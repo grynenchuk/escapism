@@ -1,0 +1,94 @@
+/* Isolated switch geometry: icon centers coincide with the moving circle. */
+body>header>.esc-theme-switch{position:relative;isolation:isolate;box-sizing:border-box;display:grid;grid-template-columns:1fr 1fr;align-items:center;flex:0 0 58px;width:58px;height:32px;min-height:32px;margin:0;padding:2px;border:1px solid var(--line);border-radius:999px;background:var(--soft);color:var(--sub);cursor:pointer;touch-action:manipulation}
+.esc-theme-switch .theme-knob{position:absolute;inset:3px auto auto 3px;width:26px;height:26px;border-radius:50%;background:var(--red);transform:none!important;transition:left .18s ease;z-index:0}
+html[data-theme=dark] .esc-theme-switch .theme-knob{left:29px;transform:none!important}
+.esc-theme-switch :is(.theme-sun,.theme-moon){position:relative;display:grid;place-items:center;width:26px;height:26px;line-height:1;z-index:1;pointer-events:none}
+.esc-theme-switch svg{display:block;width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.esc-theme-switch .theme-sun{color:#fff}html[data-theme=dark] .esc-theme-switch .theme-sun{color:var(--sub)}html[data-theme=dark] .esc-theme-switch .theme-moon{color:#fff}
+body>header>.header-guide-button{display:inline-flex;align-items:center;justify-content:center;gap:7px;line-height:1;padding-block:0}
+body>header>.header-guide-button span:first-child{display:grid;place-items:center;line-height:1;margin:0;transform:none!important}
+/* Readable labels retain the selected typeface and whole-word wrapping. */
+:root{--esc-menu-size:17px}html[data-text-size=smallest]{--esc-menu-size:14px}html[data-text-size=small]{--esc-menu-size:15px}html[data-text-size=large]{--esc-menu-size:19px}html[data-text-size=largest]{--esc-menu-size:21px}
+.community-menu :is(button,.community-menu-category){font-size:var(--esc-menu-size)!important;line-height:1.35;min-height:46px}
+.community-menu .menu-label{min-width:0;flex:1;align-items:center}
+.community-menu .menu-text{white-space:normal!important;word-break:normal!important;overflow-wrap:normal!important;hyphens:none}
+.community-menu .community-menu-other{grid-template-columns:1fr}
+.site-footer{display:grid!important;grid-template-columns:minmax(150px,.6fr) minmax(240px,1.6fr) minmax(210px,1fr)!important;align-items:start;gap:28px;padding:30px clamp(18px,4vw,56px)}
+.site-footer .footer-mission{grid-column:auto;max-width:650px;border:0;padding:0;margin:0;text-align:left;font-size:16px;line-height:1.6}
+.site-footer .footer-right{justify-self:end;text-align:right}.site-footer .footer-connect{align-items:flex-end;font-size:15px}
+@media(min-width:761px){
+ html:has(body:not(.signed-in):not(.guest-browsing)){scroll-snap-type:none;scroll-padding-top:88px}
+ body:not(.signed-in):not(.guest-browsing) .landing-benefits{height:auto!important;min-height:calc(100svh - 72px);justify-content:center;padding-top:32px!important;padding-bottom:32px!important;scroll-snap-align:none}
+ body:not(.signed-in):not(.guest-browsing) .landing-intro{scroll-snap-align:none}
+ body:not(.signed-in):not(.guest-browsing) .landing-benefits-heading{padding-top:8px}
+ body:not(.signed-in):not(.guest-browsing) .hero.landing-intro .landing-intro-actions :is(#guest-continue,#start,#landing-install){font-size:16px!important;height:auto!important;min-height:54px!important;max-height:none!important;line-height:1.25!important;flex-basis:auto!important}
+ body:not(.signed-in):not(.guest-browsing) .landing-role-list button{font-size:16px!important;padding:10px 17px;min-height:44px}
+ .hero.landing-intro p,.landing-role-description{font-size:18px!important;line-height:1.55!important}.landing-role-note{font-size:16px!important}
+ .app{width:100%;max-width:1680px;padding-inline:clamp(18px,2.5vw,48px)}
+ .community-shell{grid-template-columns:280px minmax(0,1fr);gap:20px}
+ .community-main{padding:24px; font-size:18px}
+ .community-main :is(.community-top-nav button,.home-tabs button,.feed-filter){font-size:16px;min-height:44px;line-height:1.3}
+ .community-main :is(.social-post-text,.community-bio,.work-content){font-size:20px;line-height:1.6}
+ .community-main :is(.post-action,.secondary,.primary,.card-button){font-size:16px}
+}
+
+/* Keep touch input immediate on phones without changing the visual language. */
+@media (hover:none),(pointer:coarse){
+ button,a,summary,[role="button"],[role="tab"],[role="switch"],label[for]{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+ .primary:hover,.secondary:hover,.navbtn:hover,.card-button:hover,.community-top-nav button:hover,.feed-filter:hover,.home-tabs button:hover,.social-post:hover{transform:none}
+}
+@media(max-width:760px){
+ html{scroll-behavior:auto}
+ button,a,summary,[role="button"],[role="tab"],[role="switch"],label[for]{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+ body>header,.community-bottom-nav,.guest-bottom{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+ body>header{background:var(--paper)}
+ .community-bottom-nav,.guest-bottom{background:var(--surface)}
+ .social-post{content-visibility:auto;contain-intrinsic-size:auto 380px}
+}
+@media(max-width:760px){
+ body>header>.esc-theme-switch{flex-basis:50px;width:50px;height:28px;min-height:28px}
+ .esc-theme-switch .theme-knob{width:22px;height:22px}.esc-theme-switch :is(.theme-sun,.theme-moon){width:22px;height:22px}.esc-theme-switch svg{width:15px;height:15px}html[data-theme=dark] .esc-theme-switch .theme-knob{left:25px}
+ body>header>.header-guide-button{padding:0!important;gap:0}.header-guide-button span:last-child{display:none}
+ html:has(body:not(.signed-in):not(.guest-browsing)){scroll-snap-type:y proximity;scroll-padding-top:58px}
+ body:not(.signed-in):not(.guest-browsing) :is(.landing-intro,.landing-benefits){scroll-margin-top:0}
+ body:not(.signed-in):not(.guest-browsing) .landing-intro-inner{min-height:0;padding:14px 0;gap:0}
+ body:not(.signed-in):not(.guest-browsing) .hero.landing-intro{min-height:calc(100svh - 58px);padding:20px 16px;align-content:center}
+ .site-footer{grid-template-columns:1fr!important;gap:18px;padding:24px 18px}
+ .site-footer .footer-mission{font-size:15px}.site-footer .footer-right{justify-self:stretch;text-align:left}.site-footer .footer-connect{align-items:flex-start;text-align:left}
+}
+/* Neutralize legacy icon offsets; center each existing SVG in its half of the switch. */
+body>header>#themeToggle :is(.theme-sun,.theme-moon){position:relative!important;inset:auto!important;left:auto!important;right:auto!important;top:auto!important;bottom:auto!important;transform:none!important;justify-self:center!important;align-self:center!important}
+body>header>#themeToggle .theme-knob{position:absolute!important;top:2px!important;left:2px!important;right:auto!important;bottom:auto!important;transform:none!important}
+html[data-theme=dark] body>header>#themeToggle .theme-knob{left:28px!important;transform:none!important}
+@media(max-width:760px){html[data-theme=dark] body>header>#themeToggle .theme-knob{left:24px!important}}
+
+/* Android Chrome/WebView can intermittently corrupt glyphs from remotely loaded display fonts.
+   Keep the expressive fonts in the reader, but use Android's native UI font in navigation/chat. */
+@media(max-width:760px){
+ html[data-platform="android"] :is(body>header,body>header *, .community-sidebar.is-open,.community-sidebar.is-open *, .community-menu,.community-menu *, .sidebar-chat-widget,.sidebar-chat-widget *, .community-bottom-nav,.community-bottom-nav *){
+  font-family:Roboto,"Noto Sans",Arial,sans-serif!important;
+  font-kerning:normal!important;
+  font-feature-settings:normal!important;
+  font-synthesis:none!important;
+  text-rendering:auto!important;
+  -webkit-font-smoothing:auto!important;
+ }
+ html[data-platform="android"] .community-menu :is(button,.community-menu-category),
+ html[data-platform="android"] .sidebar-chat-widget :is(button,input,textarea,select){line-height:1.35!important}
+}
+
+/* Android WebView fallback: use native glyphs across the entire app UI. Some devices
+   intermittently render the remote Neucha webfont with missing or blurred strokes. */
+@media(max-width:760px){
+ html[data-platform="android"] body,
+ html[data-platform="android"] body :is(*, *::before, *::after){
+  font-family:Roboto,"Noto Sans",Arial,sans-serif!important;
+  font-kerning:normal!important;
+  font-feature-settings:normal!important;
+  font-synthesis:none!important;
+  text-rendering:auto!important;
+  -webkit-font-smoothing:auto!important;
+  -webkit-text-size-adjust:100%;
+ }
+ html[data-platform="android"] :is(input,textarea,select,button){font-size:16px}
+}

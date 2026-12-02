@@ -1,0 +1,12 @@
+begin;
+create table public.esc_group_file_cleanup(owner_id uuid not null references auth.users(id) on delete cascade,path text not null,primary key(owner_id,path));
+alter table public.esc_group_file_cleanup enable row level security;
+revoke all on public.esc_group_file_cleanup from public,anon,authenticated;
+grant select,delete on public.esc_group_file_cleanup to authenticated;
+create policy group_cleanup_owner_read on public.esc_group_file_cleanup for select to authenticated using(owner_id=(select auth.uid()));
+create policy group_cleanup_owner_delete on public.esc_group_file_cleanup for delete to authenticated using(owner_id=(select auth.uid()));
+create policy lit_deleted_group_file_cleanup on storage.objects for delete to authenticated using(bucket_id='esc-community-files' and exists(select 1 from public.esc_group_file_cleanup q where q.owner_id=(select auth.uid()) and q.path=storage.objects.name));
+create policy lit_deleted_group_file_read on storage.objects for select to authenticated using(bucket_id='esc-community-files' and exists(select 1 from public.esc_group_file_cleanup q where q.owner_id=(select auth.uid()) and q.path=storage.objects.name));
+create function public.esc_delete_literary_group(p_id uuid) returns table(path text) language plpgsql security definer set search_path='' as $$declare u uuid:=auth.uid();begin if u is null or not exists(select 1 from public.esc_literary_communities g where g.id=p_id and g.owner_id=u) then raise exception 'community unavailable';end if;insert into public.esc_group_file_cleanup(owner_id,path) select u,p.attachment_path from public.esc_lit_group_posts p where p.community_id=p_id and p.attachment_path is not null on conflict do nothing;delete from public.esc_literary_communities g where g.id=p_id and g.owner_id=u;return query select q.path from public.esc_group_file_cleanup q where q.owner_id=u;end$$;
+revoke all on function public.esc_delete_literary_group(uuid) from public,anon;grant execute on function public.esc_delete_literary_group(uuid) to authenticated;
+commit;

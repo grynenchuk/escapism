@@ -1,0 +1,16 @@
+begin;
+create table public.esc_group_post_likes(post_id uuid not null references public.esc_lit_group_posts(id) on delete cascade,user_id uuid not null references public.esc_public_profiles(user_id) on delete cascade,primary key(post_id,user_id));
+create table public.esc_group_post_saves(post_id uuid not null references public.esc_lit_group_posts(id) on delete cascade,user_id uuid not null references public.esc_public_profiles(user_id) on delete cascade,created_at timestamptz not null default now(),primary key(post_id,user_id));
+create table public.esc_group_post_comments(id uuid primary key default gen_random_uuid(),post_id uuid not null references public.esc_lit_group_posts(id) on delete cascade,user_id uuid not null references public.esc_public_profiles(user_id) on delete cascade,body text not null check(length(trim(body)) between 1 and 3000),created_at timestamptz not null default now());
+alter table public.esc_group_post_likes enable row level security;alter table public.esc_group_post_saves enable row level security;alter table public.esc_group_post_comments enable row level security;
+grant select,insert,delete on public.esc_group_post_likes,public.esc_group_post_saves,public.esc_group_post_comments to authenticated;
+create policy group_likes_read on public.esc_group_post_likes for select to authenticated using(exists(select 1 from public.esc_lit_group_posts p where p.id=post_id));
+create policy group_likes_add on public.esc_group_post_likes for insert to authenticated with check(user_id=auth.uid() and exists(select 1 from public.esc_lit_group_posts p where p.id=post_id) and exists(select 1 from public.esc_public_profiles a where a.user_id=auth.uid() and a.is_public));
+create policy group_likes_del on public.esc_group_post_likes for delete to authenticated using(user_id=auth.uid());
+create policy group_saves_read on public.esc_group_post_saves for select to authenticated using(user_id=auth.uid());
+create policy group_saves_add on public.esc_group_post_saves for insert to authenticated with check(user_id=auth.uid() and exists(select 1 from public.esc_lit_group_posts p where p.id=post_id));
+create policy group_saves_del on public.esc_group_post_saves for delete to authenticated using(user_id=auth.uid());
+create policy group_comments_read on public.esc_group_post_comments for select to authenticated using(exists(select 1 from public.esc_lit_group_posts p where p.id=post_id));
+create policy group_comments_add on public.esc_group_post_comments for insert to authenticated with check(user_id=auth.uid() and exists(select 1 from public.esc_lit_group_posts p where p.id=post_id) and exists(select 1 from public.esc_public_profiles a where a.user_id=auth.uid() and a.is_public));
+create policy group_comments_del on public.esc_group_post_comments for delete to authenticated using(user_id=auth.uid());
+commit;

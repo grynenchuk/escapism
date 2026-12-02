@@ -1,0 +1,16 @@
+begin;
+create table public.esc_public_events(id uuid primary key default gen_random_uuid(),creator_id uuid not null references public.esc_public_profiles(user_id),title text not null check(char_length(trim(title)) between 2 and 120),details text not null default '' check(char_length(details)<=3000),location text not null default '' check(char_length(location)<=250),starts_at timestamptz not null,created_at timestamptz not null default now());
+alter table public.esc_public_events enable row level security;
+revoke all on public.esc_public_events from public,anon,authenticated;
+grant select on public.esc_public_events to authenticated;
+grant insert(creator_id,title,details,location,starts_at) on public.esc_public_events to authenticated;
+create policy public_event_read on public.esc_public_events for select to authenticated using(exists(select 1 from public.esc_public_profiles p where p.user_id=esc_public_events.creator_id and p.is_public));
+create policy public_event_create on public.esc_public_events for insert to authenticated with check(creator_id=(select auth.uid()) and exists(select 1 from public.esc_public_profiles p where p.user_id=(select auth.uid()) and p.is_public));
+create or replace function public.esc_events_directory() returns table(id uuid,title text,details text,location text,starts_at timestamptz,created_at timestamptz,group_id uuid,group_name text,creator_id uuid) language sql stable security invoker set search_path='' as $$select q.id,q.title,q.details,q.location,q.starts_at,q.created_at,q.group_id,q.group_name,q.creator_id from (select e.id,e.title,e.details,e.location,e.starts_at,e.created_at,null::uuid as group_id,null::text as group_name,e.creator_id from public.esc_public_events e union all select e.id,e.title,e.details,''::text,e.starts_at,e.created_at,g.id,g.name,e.creator_id from public.esc_lit_group_events e join public.esc_literary_communities g on g.id=e.community_id) q where auth.uid() is not null order by (q.starts_at<now()) asc,case when q.starts_at>=now() then q.starts_at end asc,case when q.starts_at<now() then q.starts_at end desc limit 200$$;
+revoke all on function public.esc_events_directory() from public,anon;
+grant execute on function public.esc_events_directory() to authenticated;
+grant delete on public.esc_lit_group_posts to authenticated;
+create policy lit_post_delete on public.esc_lit_group_posts for delete to authenticated using(author_id=(select auth.uid()) or exists(select 1 from public.esc_literary_communities c where c.id=esc_lit_group_posts.community_id and c.owner_id=(select auth.uid())));
+create policy lit_file_group_owner_read on storage.objects for select to authenticated using(bucket_id='esc-community-files' and exists(select 1 from public.esc_literary_communities c where c.id::text=(storage.foldername(storage.objects.name))[2] and c.owner_id=(select auth.uid())));
+create policy lit_file_group_owner_delete on storage.objects for delete to authenticated using(bucket_id='esc-community-files' and exists(select 1 from public.esc_literary_communities c where c.id::text=(storage.foldername(storage.objects.name))[2] and c.owner_id=(select auth.uid())));
+commit;

@@ -1,0 +1,5 @@
+begin;
+alter table public.esc_direct_messages drop constraint esc_message_attachment_valid;
+alter table public.esc_direct_messages add constraint esc_message_attachment_valid check((attachment_path is null and attachment_name is null and attachment_mime is null and attachment_size is null) or (attachment_path is not null and attachment_path like (sender::text||'/'||recipient::text||'/%') and length(attachment_path)<=200 and attachment_name is not null and char_length(attachment_name) between 1 and 160 and attachment_mime is not null and attachment_mime in ('image/jpeg','image/png','image/webp','image/gif','application/pdf','text/plain','audio/mpeg','audio/mp4','audio/ogg','audio/webm','audio/wav','audio/x-wav','video/mp4','video/webm') and attachment_size is not null and attachment_size between 1 and 10485760));
+update storage.buckets set allowed_mime_types=array_append(allowed_mime_types,'audio/webm') where id='esc-message-files' and not ('audio/webm'=any(allowed_mime_types));
+commit;
