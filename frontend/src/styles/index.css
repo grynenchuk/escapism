@@ -1,0 +1,62 @@
+@import 'tailwindcss';
+@import './tokens.css';
+@import './sheet.css';
+
+@theme inline {
+  --color-*: initial;
+  --color-paper: var(--paper);
+  --color-raised: var(--raised);
+  --color-ink: var(--ink);
+  --color-quiet: var(--ink-quiet);
+  --color-rule: var(--rule);
+  --color-field: var(--field);
+  --color-margin: var(--margin);
+  --color-on-margin: var(--on-margin);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+
+  --font-display: 'Alegreya Variable', Georgia, serif; /* titles of works and pages */
+  --font-reading: 'Literata Variable', Georgia, serif; /* the works themselves */
+  --font-sans: 'Commissioner Variable', system-ui, sans-serif; /* the interface */
+
+  --text-title: clamp(2.25rem, 1.5rem + 3.4vw, 4.25rem);
+  --text-title--line-height: 1.02;
+  --text-heading: clamp(1.5rem, 1.35rem + 0.7vw, 2rem);
+  --text-heading--line-height: 1.15;
+  --text-reading: 1.1875rem;
+  --text-reading--line-height: 1.7;
+}
+
+@layer base {
+  html {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--font-sans);
+  }
+
+  h1,
+  h2 {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+
+  ::selection {
+    background: var(--margin);
+    color: var(--on-margin);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--margin);
+    outline-offset: 3px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}

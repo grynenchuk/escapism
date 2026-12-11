@@ -1,0 +1,55 @@
+"""Celery entry points. Each worker process keeps one event loop and one connection pool."""
+
+import asyncio
+import uuid
+from dataclasses import dataclass
+
+from celery.signals import worker_process_init, worker_process_shutdown
+
+from app.core.config import get_settings
+from app.infrastructure.database import Database
+from app.modules.jobs.service import JobRunner
+from app.workers.celery_app import celery_app
+from app.workers.dispatch import dispatch
+from app.workers.handlers import HANDLERS
+
+
+@dataclass
+class _Process:
+    loop: asyncio.Runner
+    jobs: JobRunner
+
+
+_process: _Process | None = None
+
+
+@worker_process_init.connect
+def _start(**_: object) -> None:
+    global _process
+    database = Database(get_settings().database_url, pool_size=1)
+    _process = _Process(asyncio.Runner(), JobRunner(database, dispatch, HANDLERS))
+
+
+@worker_process_shutdown.connect
+def _stop(**_: object) -> None:
+    if _process:
+        _process.loop.run(_process.jobs.database.close())
+        _process.loop.close()
+
+
+def _current() -> _Process:
+    if _process is None:
+        raise RuntimeError("tasks run only inside a worker process")
+    return _process
+
+
+@celery_app.task(name="jobs.run")
+def run_job(job_id: str) -> None:
+    process = _current()
+    process.loop.run(process.jobs.run(uuid.UUID(job_id)))
+
+
+@celery_app.task(name="jobs.sweep")
+def sweep_jobs() -> None:
+    process = _current()
+    process.loop.run(process.jobs.sweep())

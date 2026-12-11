@@ -1,0 +1,56 @@
+/*
+ * The ruled margin of a school notebook: one line down the whole page. Text goes to its right. Notes about the
+ * text go to its left on wide screens, and above the text on narrow ones.
+ */
+.sheet {
+  --line: 1.25rem;
+  --gap: 1rem;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 100svh;
+  max-width: 80rem;
+  margin-inline: auto;
+  padding-inline-end: 1rem;
+}
+
+.sheet::before {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: var(--line);
+  border-inline-start: 1px solid var(--margin);
+}
+
+.sheet-row {
+  padding-inline-start: calc(var(--line) + var(--gap));
+}
+
+.sheet-note {
+  color: var(--ink-quiet);
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+
+@media (min-width: 64rem) {
+  .sheet {
+    --line: 13rem;
+    --gap: 2.5rem;
+    padding-inline-end: 2.5rem;
+  }
+
+  .sheet-row {
+    display: grid;
+    grid-template-columns: calc(var(--line) - 1.5rem) minmax(0, 1fr);
+    column-gap: calc(var(--gap) + 1.5rem);
+    padding-inline-start: 0;
+  }
+
+  .sheet-note {
+    text-align: end;
+  }
+
+  .sheet-body {
+    grid-column: 2;
+  }
+}

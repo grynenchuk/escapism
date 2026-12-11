@@ -1,0 +1,47 @@
+/*
+ * Colours by role, never by appearance. Every text and background pair is checked for contrast in
+ * tokens.test.ts, so a change here that makes text hard to read fails the tests.
+ */
+:root {
+  color-scheme: light;
+  --paper: #fbfcfd;
+  --raised: #f0f3f7;
+  --ink: #17233b;
+  --ink-quiet: #55607a;
+  --rule: #d5dce6;
+  --field: #7b869c;
+  --margin: #8d2731;
+  --on-margin: #ffffff;
+  --success: #1f6645;
+  --warning: #805306;
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+  --paper: #121722;
+  --raised: #1c2331;
+  --ink: #e3e8f1;
+  --ink-quiet: #a0abc0;
+  --rule: #2d374a;
+  --field: #75829a;
+  --margin: #e08d95;
+  --on-margin: #121722;
+  --success: #7fc9a2;
+  --warning: #e0b35c;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
+    --paper: #121722;
+    --raised: #1c2331;
+    --ink: #e3e8f1;
+    --ink-quiet: #a0abc0;
+    --rule: #2d374a;
+    --field: #75829a;
+    --margin: #e08d95;
+    --on-margin: #121722;
+    --success: #7fc9a2;
+    --warning: #e0b35c;
+  }
+}

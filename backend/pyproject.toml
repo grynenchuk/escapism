@@ -1,0 +1,53 @@
+[project]
+name = "escapism-api"
+version = "0.1.0"
+description = "Escapism literary platform API"
+requires-python = ">=3.13,<3.14"
+# Exact versions, including indirect ones, are in uv.lock.
+dependencies = [
+  "alembic==1.20.1",
+  "celery[redis]==5.7.0",
+  "fastapi==0.167.0",
+  "psycopg[binary]==3.3.10",
+  "pydantic-settings==2.16.4",
+  "redis==8.2.0",
+  "sqlalchemy[asyncio]==2.0.59",
+  "uvicorn[standard]==0.56.0",
+]
+
+[dependency-groups]
+dev = ["httpx==0.29.0", "mypy==1.20.2", "pytest==8.4.2", "pytest-asyncio==1.5.0", "ruff==0.17.7"]
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+line-length = 110
+target-version = "py313"
+extend-exclude = ["draft"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "ASYNC", "RUF"]
+# RUF001-RUF003 object to Cyrillic letters, which are the language of the product.
+ignore = ["RUF001", "RUF002", "RUF003"]
+
+[tool.mypy]
+python_version = "3.13"
+strict = true
+plugins = ["pydantic.mypy"]
+exclude = ["^draft/"]
+
+[[tool.mypy.overrides]]
+module = ["celery.*"]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+# Celery has no type information, so neither do its decorators.
+module = ["app.workers.*"]
+disallow_untyped_decorators = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q --strict-markers"
+asyncio_mode = "auto"
+filterwarnings = ["error"]

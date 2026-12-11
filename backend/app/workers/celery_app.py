@@ -1,0 +1,27 @@
+from celery import Celery
+from celery.signals import setup_logging
+
+from app.core.config import get_settings
+from app.core.logging import configure_logging
+
+settings = get_settings()
+
+celery_app = Celery("escapism", broker=settings.redis_url, include=["app.workers.tasks"])
+celery_app.conf.update(
+    task_ignore_result=True,  # results live in the jobs table
+    task_acks_late=True,
+    worker_prefetch_multiplier=1,
+    task_time_limit=10 * 60,  # a last resort: jobs time out on their own after nine minutes
+    broker_connection_retry_on_startup=True,
+    # Announcing a job must fail quickly when Redis is down; the sweep will repeat it.
+    task_publish_retry=False,
+    broker_transport_options={"socket_connect_timeout": 2, "socket_timeout": 5},
+    timezone="UTC",
+    # A sweep that waited longer than its own interval is replaced by the next one.
+    beat_schedule={"sweep-jobs": {"task": "jobs.sweep", "schedule": 60.0, "options": {"expires": 55}}},
+)
+
+
+@setup_logging.connect
+def _configure(**_: object) -> None:
+    configure_logging(settings.log_level)
