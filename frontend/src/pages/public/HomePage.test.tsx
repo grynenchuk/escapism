@@ -50,7 +50,7 @@ it('shows a whole excerpt with its author and lets the reader move on', async ()
 it('answers a chosen mood with a text for that mood, and only such texts', async () => {
   open();
   const sheet = screen.getByRole('region', { name: 'Живий аркуш' });
-  const moods = within(screen.getByRole('group', { name: 'Настрій' }));
+  const moods = within(screen.getByRole('group', { name: 'Мені зараз хочеться' }));
   const sad = MOODS.find((mood) => mood.id === 'sad')?.label ?? '';
 
   await userEvent.click(moods.getByRole('button', { name: sad }));
@@ -62,7 +62,7 @@ it('answers a chosen mood with a text for that mood, and only such texts', async
   await userEvent.click(screen.getByRole('button', { name: 'Наступний уривок' }));
   expect(sheet).toHaveTextContent(flat(sadTexts[0]?.text ?? ''), { normalizeWhitespace: true });
 
-  await userEvent.click(moods.getByRole('button', { name: 'Будь-що' }));
+  await userEvent.click(moods.getByRole('button', { name: 'будь-чого' }));
   expect(sheet).toHaveTextContent(flat(EXCERPTS[0]?.text ?? ''), { normalizeWhitespace: true });
 });
 

@@ -1,193 +1,120 @@
-import { Pause, Play, Shuffle, SkipForward } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { Pause, Play, SkipForward } from 'lucide-react';
+import { type CSSProperties, Fragment, useEffect, useId, useRef, useState } from 'react';
 
 import { SheetRow } from '@/shared/components/Sheet';
 
+import { EXCERPTS, type Excerpt, type Mood, MOODS } from './excerpts';
 import { usePrefersReducedMotion, useReveal } from './motion';
 
-export type Mood = 'strength' | 'love' | 'cosy' | 'sad' | 'escape' | 'thoughtful';
+export { EXCERPTS, MOODS } from './excerpts';
 
-interface Excerpt {
-  author: string;
-  title: string;
-  year?: number;
-  mood: Mood;
-  text: string;
-}
+// Letters as people see them, so that ї or й with a combining mark stays one letter.
+const graphemes = new Intl.Segmenter('uk', { granularity: 'grapheme' });
 
-export const MOODS: readonly { id: Mood; label: string }[] = [
-  { id: 'strength', label: 'Додай сили' },
-  { id: 'love', label: 'Закохано' },
-  { id: 'cosy', label: 'Затишно' },
-  { id: 'sad', label: 'Сумно' },
-  { id: 'escape', label: 'Хочу втекти' },
-  { id: 'thoughtful', label: 'Задумливо' },
-];
-
-// Public-domain classics, shown until the platform has works of its own to put here.
-export const EXCERPTS: readonly Excerpt[] = [
-  {
-    author: 'Леся Українка',
-    title: 'Contra spem spero!',
-    year: 1890,
-    mood: 'strength',
-    text: 'Гетьте, думи, ви хмари осінні!\nТож тепера весна золота!\nЧи то так у жалю, в голосінні\nПроминуть молодії літа?',
-  },
-  {
-    author: 'Тарас Шевченко',
-    title: 'І мертвим, і живим…',
-    year: 1845,
-    mood: 'thoughtful',
-    text: 'Учітесь, брати мої,\nДумайте, читайте,\nІ чужому научайтесь,\nЙ свого не цурайтесь.',
-  },
-  {
-    author: 'Іван Франко',
-    title: 'Ой ти, дівчино, з горіха зерня…',
-    mood: 'love',
-    text: 'Ой ти, дівчино, з горіха зерня,\nЧом твоє серденько — колюче терня?\nЧом твої устоньки — тиха молитва,\nА твоє слово остре, як бритва?',
-  },
-  {
-    author: 'Тарас Шевченко',
-    title: 'Садок вишневий коло хати…',
-    year: 1847,
-    mood: 'cosy',
-    text: 'Садок вишневий коло хати,\nХрущі над вишнями гудуть,\nПлугатарі з плугами йдуть,\nСпівають ідучи дівчата,\nА матері вечерять ждуть.',
-  },
-  {
-    author: 'Леся Українка',
-    title: 'Хотіла б я піснею стати…',
-    mood: 'escape',
-    text: 'Хотіла б я піснею стати\nУ сю хвилину ясну,\nЩоб вільно по світу літати,\nЩоб вітер розносив луну.',
-  },
-  {
-    author: 'Іван Франко',
-    title: 'Чого являєшся мені…',
-    mood: 'sad',
-    text: 'Чого являєшся мені\nУ сні?\nЧого звертаєш ти до мене\nЧудові очі ті ясні,\nСумні?',
-  },
-  {
-    author: 'Іван Франко',
-    title: 'Гімн',
-    year: 1880,
-    mood: 'strength',
-    text: 'Вічний революціонер —\nДух, що тіло рве до бою,\nРве за поступ, щастя й волю, —\nВін живе, він ще не вмер.',
-  },
-  {
-    author: 'Тарас Шевченко',
-    title: 'Заповіт',
-    year: 1845,
-    mood: 'thoughtful',
-    text: 'Як умру, то поховайте\nМене на могилі,\nСеред степу широкого,\nНа Вкраїні милій.',
-  },
-  {
-    author: 'Леся Українка',
-    title: 'Слово, чому ти не твердая криця…',
-    year: 1896,
-    mood: 'strength',
-    text: 'Слово, чому ти не твердая криця,\nЩо серед бою так ясно іскриться?\nЧом ти не гострий, безжалісний меч,\nТой, що здійма вражі голови з плеч?',
-  },
-];
-
-type Phase = 'typing' | 'erasing';
-
-const TYPE_MS = 42;
-const LINE_PAUSE_MS = 380;
-const HOLD_MS = 5200;
-const ERASE_MS = 9;
-
-/** One block per line, so a line too long for a phone wraps under itself with a hanging indent. */
-function Verses({ text, caret = false }: { text: string; caret?: boolean }) {
-  const lines = text.split('\n');
-  return lines.map((line, at) => (
-    <span key={at} className="home-verse">
-      {line}
-      {caret && at === lines.length - 1 ? <span className="home-caret" /> : null}
-    </span>
-  ));
-}
+const CHAR_MS = 26;
+const LINE_MS = 260;
+const HOLD_MS = 6500;
+const LEAVE_MS = 700;
 
 function source(excerpt: Excerpt): string {
   return excerpt.year ? `«${excerpt.title}», ${String(excerpt.year)}` : `«${excerpt.title}»`;
 }
 
+/** When each letter appears, and when the whole excerpt has been written. */
+function schedule(text: string): { lines: { char: string; at: number }[][][]; total: number } {
+  let at = 0;
+  const lines = text.split('\n').map((line, row) => {
+    if (row > 0) at += LINE_MS;
+    return line.split(' ').map((word) =>
+      Array.from(graphemes.segment(word), ({ segment }) => segment).map((char) => {
+        const letter = { char, at };
+        at += CHAR_MS;
+        return letter;
+      }),
+    );
+  });
+  return { lines, total: at };
+}
+
+function timing(ms: number): CSSProperties {
+  return { '--at': `${String(Math.round(ms))}ms` } as CSSProperties;
+}
+
 /**
- * «Живий аркуш»: a real excerpt written out letter by letter, as if someone were writing it right now. The
- * reader can say how they feel, and the sheet answers with a text for that mood.
+ * «Живий аркуш»: the reader finishes the sentence «Мені зараз хочеться …», the stage takes on the colour of
+ * that mood, and a classic excerpt for it is inked in letter by letter and signed.
  */
 export function LiveSheet() {
   const reduced = usePrefersReducedMotion();
   const { ref, shown } = useReveal<HTMLElement>();
+  const prompt = useId();
   const [mood, setMood] = useState<Mood | null>(null);
   const [index, setIndex] = useState(0);
-  const [count, setCount] = useState(0);
-  const [phase, setPhase] = useState<Phase>('typing');
   const [paused, setPaused] = useState(false);
+  const [leaving, setLeaving] = useState(false);
 
   const pool = mood ? EXCERPTS.filter((item) => item.mood === mood) : EXCERPTS;
-  const excerpt = pool[index % pool.length] ?? EXCERPTS[0];
-  const text = excerpt?.text ?? '';
-  // Without motion the whole excerpt is there at once, and only the buttons change it.
+  const position = index % pool.length;
+  const excerpt = pool[position] ?? EXCERPTS[0];
+  const { lines, total } = schedule(excerpt?.text ?? '');
   const animated = !reduced && shown;
-  const visible = animated ? text.slice(0, count) : text;
+  const cycle = total + HOLD_MS;
+
+  // The excerpt stays for a while after it is written, then lifts off the page and the next one begins.
+  // A pause keeps the time already spent, so the progress line and the change stay in step.
+  const remaining = useRef(cycle);
+  useEffect(() => {
+    remaining.current = cycle;
+  }, [cycle, mood, index]);
 
   useEffect(() => {
     if (!animated || paused) return;
-    let delay: number;
-    let step: () => void;
-    if (phase === 'typing') {
-      if (count >= text.length) {
-        delay = HOLD_MS;
-        step = () => {
-          setPhase('erasing');
-        };
-      } else {
-        delay = text[count - 1] === '\n' ? LINE_PAUSE_MS : TYPE_MS + Math.random() * 40;
-        step = () => {
-          setCount((value) => value + 1);
-        };
-      }
-    } else if (count <= 0) {
-      delay = 260;
-      step = () => {
-        setIndex((value) => value + 1);
-        setPhase('typing');
-      };
-    } else {
-      delay = ERASE_MS;
-      step = () => {
-        setCount((value) => Math.max(0, value - 3));
-      };
-    }
-    const timer = window.setTimeout(step, delay);
+    const started = performance.now();
+    const left = remaining.current;
+    const leave = window.setTimeout(() => {
+      setLeaving(true);
+    }, left);
+    const next = window.setTimeout(() => {
+      setLeaving(false);
+      setIndex((value) => value + 1);
+    }, left + LEAVE_MS);
     return () => {
-      window.clearTimeout(timer);
+      window.clearTimeout(leave);
+      window.clearTimeout(next);
+      remaining.current = Math.max(0, left - (performance.now() - started));
     };
-  }, [animated, paused, phase, count, text]);
+  }, [animated, paused, cycle, mood, index]);
 
-  const restart = (nextIndex: number) => {
+  const show = (nextIndex: number, nextMood: Mood | null = mood) => {
+    setMood(nextMood);
     setIndex(nextIndex);
-    setCount(0);
-    setPhase('typing');
+    setLeaving(false);
     setPaused(false);
   };
 
-  const choose = (chosen: Mood | null) => {
-    setMood(chosen);
-    restart(0);
-  };
+  const choices: { id: Mood | null; label: string }[] = [
+    ...MOODS,
+    { id: null, label: 'будь-чого' },
+  ];
 
   return (
     <section
       ref={ref}
       id="live-sheet"
       aria-labelledby="live-sheet-title"
-      className={`home-live reveal ${shown ? 'is-shown' : ''}`}
+      data-mood={mood ?? 'all'}
+      className={`home-live reveal ${shown ? 'is-shown' : ''} ${animated ? 'is-animated' : ''}`}
     >
       <SheetRow
         note={
-          <span className="home-live-note" key={`${mood ?? 'all'}-${String(index)}`}>
-            <span className="block font-medium text-ink">{excerpt?.author}</span>
-            <span className="block">{excerpt ? source(excerpt) : null}</span>
+          <span className="home-live-count" key={`${mood ?? 'all'}-${String(position)}`}>
+            <span className="home-note-number">
+              {String(position + 1).padStart(2, '0')}
+              <span className="text-quiet"> / {String(pool.length).padStart(2, '0')}</span>
+            </span>
+            <span className="block">
+              {mood ? MOODS.find((item) => item.id === mood)?.label : 'усе підряд'}
+            </span>
           </span>
         }
       >
@@ -197,52 +124,100 @@ export function LiveSheet() {
         >
           Живий аркуш
         </h2>
-        <p className="mt-3 font-display text-[1.6rem] leading-tight font-medium sm:text-[2rem]">
-          Який у тебе настрій? Аркуш підбере текст.
-        </p>
 
-        <div role="group" aria-label="Настрій" className="home-moods mt-5">
-          {MOODS.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              className="home-mood"
-              aria-pressed={mood === item.id}
-              onClick={() => {
-                choose(mood === item.id ? null : item.id);
-              }}
-            >
-              {item.label}
-            </button>
-          ))}
-          <button
-            type="button"
-            className="home-mood"
-            aria-pressed={mood === null}
-            onClick={() => {
-              choose(null);
-            }}
-          >
-            <Shuffle aria-hidden="true" className="size-4" />
-            Будь-що
-          </button>
+        <div className="home-moods mt-4">
+          <span id={prompt} className="home-moods-lead">
+            Мені зараз хочеться
+          </span>{' '}
+          <span role="group" aria-labelledby={prompt}>
+            {choices.map((choice, at) => (
+              <Fragment key={choice.id ?? 'all'}>
+                <span className="whitespace-nowrap">
+                  <button
+                    type="button"
+                    className="home-mood"
+                    aria-pressed={mood === choice.id}
+                    onClick={() => {
+                      show(0, mood === choice.id ? null : choice.id);
+                    }}
+                  >
+                    <span className="home-pen">
+                      {choice.label}
+                      <svg
+                        aria-hidden="true"
+                        viewBox="0 0 200 14"
+                        preserveAspectRatio="none"
+                        className="home-pen-line"
+                      >
+                        <path d="M2 9 C 40 3, 80 12, 120 6 S 180 4, 198 8" pathLength="1" />
+                      </svg>
+                    </span>
+                  </button>
+                  {at < choices.length - 1 ? (
+                    <span aria-hidden="true" className="home-mood-dot">
+                      ·
+                    </span>
+                  ) : null}
+                </span>{' '}
+              </Fragment>
+            ))}
+          </span>
         </div>
 
-        <figure className="home-live-paper mt-5" data-mood={mood ?? 'all'}>
-          {/* The full text is laid out invisibly underneath, so the page does not jump while it is written. */}
-          <blockquote className="home-live-text font-reading">
-            <span aria-hidden="true" className="invisible col-start-1 row-start-1">
-              <Verses text={text} />
-            </span>
-            <span aria-hidden="true" className="col-start-1 row-start-1">
-              <Verses text={visible} caret={animated} />
-            </span>
-            <span className="sr-only">{text}</span>
-          </blockquote>
-          <figcaption className="sr-only">
-            {excerpt?.author}, {excerpt ? source(excerpt) : null}
-          </figcaption>
-        </figure>
+        <div className="home-stage mt-6">
+          <span aria-hidden="true" className="home-stage-quote">
+            «
+          </span>
+          <figure
+            key={`${mood ?? 'all'}-${String(position)}`}
+            className={`home-stage-inner ${leaving ? 'is-leaving' : ''} ${paused ? 'is-paused' : ''}`}
+            style={{ '--cycle': `${String(cycle)}ms` } as CSSProperties}
+          >
+            <blockquote className="home-stage-text font-reading">
+              <span aria-hidden="true">
+                {lines.map((words, row) => (
+                  <span key={row} className="home-verse">
+                    {words.map((letters, column) => (
+                      <Fragment key={column}>
+                        {column > 0 ? ' ' : null}
+                        <span className="home-word-ink">
+                          {letters.map((letter, at) => (
+                            <span key={at} className="home-letter" style={timing(letter.at)}>
+                              {letter.char}
+                            </span>
+                          ))}
+                        </span>
+                      </Fragment>
+                    ))}
+                  </span>
+                ))}
+              </span>
+              <span className="sr-only">{excerpt?.text}</span>
+            </blockquote>
+            <figcaption className="home-sign" style={timing(total + 200)}>
+              <span className="home-pen">
+                — {excerpt?.author}
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 200 14"
+                  preserveAspectRatio="none"
+                  className="home-pen-line"
+                >
+                  <path d="M2 9 C 40 3, 80 12, 120 6 S 180 4, 198 8" pathLength="1" />
+                </svg>
+              </span>
+              <span className="home-sign-source">{excerpt ? source(excerpt) : null}</span>
+            </figcaption>
+          </figure>
+          {animated ? (
+            <span
+              key={`progress-${mood ?? 'all'}-${String(position)}`}
+              aria-hidden="true"
+              className={`home-progress ${paused ? 'is-paused' : ''}`}
+              style={{ '--cycle': `${String(cycle)}ms` } as CSSProperties}
+            />
+          ) : null}
+        </div>
 
         <div className="mt-6 flex flex-wrap items-center gap-x-2 gap-y-3">
           {reduced ? null : (
@@ -266,7 +241,7 @@ export function LiveSheet() {
             type="button"
             className="home-chip"
             onClick={() => {
-              restart(index + 1);
+              show(index + 1);
             }}
           >
             <SkipForward aria-hidden="true" className="size-4" />

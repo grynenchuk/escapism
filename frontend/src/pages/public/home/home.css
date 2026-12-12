@@ -331,19 +331,26 @@
   background: var(--raised);
 }
 
-/* The strip of directions */
+/* The strip of directions: two rows drifting past each other, the second one only outlined. */
 
 .home-ticker {
+  display: grid;
+  gap: 0.35rem;
   overflow: hidden;
   border-block: 1px solid var(--rule);
-  padding-block: 1.1rem;
+  padding-block: 1rem;
   mask-image: linear-gradient(to right, transparent, #000 8%, #000 92%, transparent);
 }
 
 .home-ticker-track {
   display: flex;
   width: max-content;
-  animation: home-ticker 48s linear infinite;
+  animation: home-ticker 52s linear infinite;
+}
+
+.home-ticker-reverse .home-ticker-track {
+  animation-direction: reverse;
+  animation-duration: 64s;
 }
 
 .home-ticker:hover .home-ticker-track {
@@ -356,20 +363,41 @@
 
 .home-ticker-item {
   font-family: var(--font-display);
-  font-size: clamp(1.25rem, 1rem + 1.2vw, 1.875rem);
+  font-size: clamp(1.4rem, 1rem + 1.8vw, 2.5rem);
   font-style: italic;
+  line-height: 1.25;
   white-space: nowrap;
+  transition: color 0.3s ease;
+}
+
+.home-ticker-item:hover {
+  color: var(--margin);
+}
+
+.home-ticker-reverse .home-ticker-item {
+  color: transparent;
+  -webkit-text-stroke: 1px var(--ink-quiet);
+}
+
+.home-ticker-reverse .home-ticker-item:hover {
+  color: var(--margin);
+  -webkit-text-stroke-color: var(--margin);
 }
 
 .home-ticker-item::after {
   content: '';
   display: inline-block;
-  width: 0.35em;
-  height: 0.35em;
-  margin-inline: 1.4em;
+  width: 0.3em;
+  height: 0.3em;
+  margin-inline: 1.3em;
   border-radius: 50%;
   background: var(--margin);
   vertical-align: middle;
+}
+
+.home-ticker-reverse .home-ticker-item::after {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--ink-quiet);
 }
 
 @keyframes home-ticker {
@@ -380,86 +408,253 @@
 
 /* Живий аркуш */
 
-.home-live-note {
+/* The colour of the chosen mood. Registered, so that it can flow from one mood to the next. */
+@property --mood {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #8d2731;
+}
+
+.home-live {
+  --mood: var(--margin);
+  transition: --mood 1.2s ease;
+}
+
+.home-live[data-mood='strength'] {
+  --mood: #e07a1f;
+}
+.home-live[data-mood='love'] {
+  --mood: #d6336c;
+}
+.home-live[data-mood='cosy'] {
+  --mood: #c99a16;
+}
+.home-live[data-mood='sad'] {
+  --mood: #3d6fb6;
+}
+.home-live[data-mood='escape'] {
+  --mood: #1f9e8a;
+}
+.home-live[data-mood='thoughtful'] {
+  --mood: #7c5cc4;
+}
+
+.home-live-count {
   display: block;
   animation: home-fade 0.6s ease both;
 }
 
+/* «Мені зараз хочеться сили · кохання · …», a sentence the reader finishes. */
 .home-moods {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
+  font-family: var(--font-display);
+  font-size: clamp(1.6rem, 1.05rem + 2.3vw, 2.75rem);
+  font-weight: 500;
+  line-height: 1.2;
 }
 
 .home-mood {
   display: inline-flex;
   min-height: 2.75rem;
   align-items: center;
-  gap: 0.4rem;
-  border: 1px solid var(--rule);
-  border-radius: 999px;
-  padding: 0.375rem 1rem;
-  font-size: 0.9375rem;
-  font-weight: 500;
-  transition:
-    background-color 0.25s ease,
-    color 0.25s ease,
-    border-color 0.25s ease,
-    transform 0.25s cubic-bezier(0.2, 0.7, 0.2, 1);
+  border-radius: 2px;
+  font-style: italic;
+  color: var(--ink-quiet);
+  transition: color 0.3s ease;
 }
 
 .home-mood:hover {
-  border-color: var(--field);
-  transform: translateY(-2px);
+  color: var(--ink);
 }
 
 .home-mood[aria-pressed='true'] {
-  border-color: var(--margin);
-  background: var(--margin);
-  color: var(--on-margin);
+  color: var(--margin);
 }
 
-/* A chosen mood leaves an editor's mark down the side of the sheet. */
-.home-live-paper:not([data-mood='all']) {
-  box-shadow: inset 3px 0 0 var(--margin);
+.is-shown .home-mood .home-pen-line path {
+  stroke-dashoffset: 1;
+  transition: stroke-dashoffset 0.6s cubic-bezier(0.65, 0, 0.35, 1);
 }
 
-.home-live-paper {
-  transition: box-shadow 0.4s ease;
-  border-top: 1px solid var(--rule);
-  border-bottom: 1px solid var(--rule);
-  background: var(--raised);
-  padding: clamp(1.25rem, 0.75rem + 2.5vw, 2.75rem) clamp(0.875rem, 0.25rem + 2.5vw, 2.75rem);
+.home-mood[aria-pressed='true'] .home-pen-line path {
+  stroke-dashoffset: 0;
 }
 
-.home-live-text {
+.home-mood-dot {
+  margin-inline: 0.3em;
+  color: var(--mood);
+}
+
+/* The stage: a sheet lit in the colour of the mood, with light drifting slowly across it. */
+.home-stage {
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
   display: grid;
-  font-size: clamp(1.125rem, 0.8rem + 1.6vw, 2.1rem);
-  line-height: 1.55;
-  text-wrap: pretty;
+  align-items: center;
+  min-height: clamp(19rem, 13rem + 20vw, 30rem);
+  border-radius: 2px;
+  background: var(--raised);
+  padding: clamp(2.25rem, 1rem + 4vw, 4.5rem) clamp(1.25rem, 0.25rem + 4.5vw, 4.5rem);
+}
+
+.home-stage::before {
+  content: '';
+  position: absolute;
+  inset: -30%;
+  z-index: -2;
+  background:
+    radial-gradient(
+      38% 48% at 22% 30%,
+      color-mix(in srgb, var(--mood) 28%, transparent),
+      transparent 70%
+    ),
+    radial-gradient(
+      44% 54% at 78% 72%,
+      color-mix(in srgb, var(--mood) 20%, transparent),
+      transparent 70%
+    ),
+    radial-gradient(
+      30% 40% at 62% 12%,
+      color-mix(in srgb, var(--mood) 14%, transparent),
+      transparent 70%
+    );
+  animation: home-aurora 16s ease-in-out infinite alternate;
+}
+
+@keyframes home-aurora {
+  to {
+    transform: translate(7%, -5%) rotate(10deg) scale(1.1);
+  }
+}
+
+.home-stage-quote {
+  position: absolute;
+  z-index: -1;
+  inset-block-start: -0.18em;
+  inset-inline-end: 0.06em;
+  font-family: var(--font-display);
+  font-size: clamp(9rem, 5rem + 14vw, 19rem);
+  line-height: 1;
+  color: var(--mood);
+  opacity: 0.18;
+  pointer-events: none;
+  user-select: none;
+}
+
+/* On a phone it would sit on top of the first line. */
+@media (max-width: 47.99rem) {
+  .home-stage-quote {
+    display: none;
+  }
+}
+
+.home-stage-inner {
+  transition:
+    opacity 0.7s ease,
+    transform 0.7s cubic-bezier(0.4, 0, 0.2, 1),
+    filter 0.7s ease;
+}
+
+/* The written excerpt lifts off the sheet before the next one begins. */
+.home-stage-inner.is-leaving {
+  opacity: 0;
+  transform: translateY(-1.25rem);
+  filter: blur(6px);
+}
+
+.home-stage-text {
+  font-size: clamp(1.2rem, 0.8rem + 2vw, 2.4rem);
+  line-height: 1.5;
 }
 
 .home-verse {
   display: block;
-  min-height: 1lh;
   padding-inline-start: 1.25em;
   text-indent: -1.25em;
 }
 
-.home-caret {
-  display: inline-block;
-  width: 2px;
-  height: 1.05em;
-  margin-inline-start: 2px;
-  background: var(--margin);
-  vertical-align: -0.15em;
-  animation: home-blink 1s steps(1) infinite;
+.home-word-ink {
+  white-space: nowrap;
 }
 
-@keyframes home-blink {
-  50% {
+/* Letters are inked in one by one: they bloom out of a blur in the mood's colour and dry to ink. */
+.is-animated .home-letter {
+  animation: home-letter 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation-delay: var(--at);
+}
+
+@keyframes home-letter {
+  0% {
     opacity: 0;
+    filter: blur(8px);
+    color: var(--mood);
   }
+  55% {
+    opacity: 1;
+    filter: blur(0);
+    color: var(--mood);
+  }
+}
+
+.home-sign {
+  margin-top: clamp(1.25rem, 1rem + 1vw, 2rem);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.9rem;
+  font-family: var(--font-display);
+  font-size: clamp(1.15rem, 1rem + 0.6vw, 1.5rem);
+  font-style: italic;
+  font-weight: 500;
+}
+
+.home-sign-source {
+  font-family: var(--font-sans);
+  font-size: 0.875rem;
+  font-style: normal;
+  font-weight: 400;
+  color: var(--ink-quiet);
+}
+
+.is-animated .home-sign {
+  animation: home-rise 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation-delay: var(--at);
+}
+
+/* The signature is underlined once it has been written. */
+.is-shown .home-sign .home-pen-line path {
+  stroke-dashoffset: 0;
+  transition: none;
+}
+
+.is-animated .home-sign .home-pen-line path {
+  stroke-dashoffset: 1;
+  animation: home-pen 0.9s cubic-bezier(0.65, 0, 0.35, 1) forwards;
+  animation-delay: calc(var(--at) + 0.5s);
+}
+
+/* How long until the next excerpt. */
+.home-progress {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  height: 2px;
+  background: var(--mood);
+  transform-origin: left;
+  animation: home-progress var(--cycle) linear both;
+}
+
+@keyframes home-progress {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+.is-paused .home-letter,
+.is-paused .home-sign,
+.is-paused .home-sign .home-pen-line path,
+.home-progress.is-paused {
+  animation-play-state: paused;
 }
 
 /* What is coming */
@@ -486,13 +681,620 @@
     opacity 0.9s ease 0.1s;
 }
 
+.home-promise-body {
+  display: grid;
+  gap: 1.75rem;
+  align-items: center;
+}
+
+@media (min-width: 56rem) {
+  .home-promise-body {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 23rem);
+    gap: 3rem;
+  }
+}
+
+/* The number in the margin rises a little slower than the page, where browsers can tie it to scrolling. */
+@supports (animation-timeline: view()) {
+  .home-promise-number {
+    animation: home-parallax linear both;
+    animation-timeline: view();
+  }
+}
+
+@keyframes home-parallax {
+  from {
+    translate: 0 2.5rem;
+  }
+  to {
+    translate: 0 -2.5rem;
+  }
+}
+
+/* Pictures beside the promises */
+
+.vg {
+  position: relative;
+  font-size: 0.875rem;
+}
+
+.vg-read-page,
+.vg-write-page,
+.vg-find-card {
+  position: relative;
+  border: 1px solid var(--rule);
+  border-radius: 2px;
+  background: var(--paper);
+  padding: 1.25rem 1.25rem 1rem;
+}
+
+/* Reading */
+
+.vg-read-page {
+  overflow: hidden;
+  padding-top: 1.5rem;
+}
+
+.is-shown .vg-read-page {
+  animation: vg-theme 9s 1.2s ease-in-out infinite;
+}
+
+@keyframes vg-theme {
+  0%,
+  42%,
+  100% {
+    background: var(--paper);
+    color: var(--ink);
+  }
+  50%,
+  92% {
+    background: var(--ink);
+    color: var(--paper);
+  }
+}
+
+.vg-read-ribbon {
+  position: absolute;
+  top: 0;
+  right: 1.25rem;
+  width: 0.9rem;
+  height: 2.4rem;
+  background: var(--margin);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%);
+}
+
+.is-shown .vg-read-ribbon {
+  animation: vg-ribbon 0.8s 0.6s cubic-bezier(0.3, 1.4, 0.5, 1) both;
+}
+
+@keyframes vg-ribbon {
+  from {
+    transform: translateY(-100%);
+  }
+}
+
+.vg-read-chapter {
+  font-size: 0.75rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  opacity: 0.6;
+}
+
+.vg-read-text {
+  margin-top: 0.5rem;
+  font-size: 1.05rem;
+  line-height: 1.6;
+}
+
+.vg-read-bar {
+  margin-top: 1rem;
+  height: 3px;
+  border-radius: 2px;
+  background: color-mix(in srgb, currentColor 15%, transparent);
+}
+
+.vg-read-bar span {
+  display: block;
+  width: 38%;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--margin);
+  transform-origin: left;
+}
+
+.is-shown .vg-read-bar span {
+  animation: vg-grow 1.6s 0.4s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+@keyframes vg-grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+.vg-read-meta {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 0.4rem;
+  font-size: 0.75rem;
+  opacity: 0.65;
+}
+
+.vg-read-switch {
+  position: absolute;
+  right: -0.6rem;
+  bottom: -0.9rem;
+  display: flex;
+  gap: 0.15rem;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  background: var(--raised);
+  padding: 0.3rem;
+}
+
+.vg-read-switch svg {
+  box-sizing: content-box;
+  border-radius: 999px;
+  padding: 0.3rem;
+}
+
+.vg-read-switch svg:first-child {
+  background: var(--paper);
+}
+
+.is-shown .vg-read-switch svg:first-child {
+  animation: vg-switch-a 9s 1.2s infinite;
+}
+
+.is-shown .vg-read-switch svg:last-child {
+  animation: vg-switch-b 9s 1.2s infinite;
+}
+
+@keyframes vg-switch-a {
+  0%,
+  42%,
+  100% {
+    background: var(--paper);
+  }
+  50%,
+  92% {
+    background: transparent;
+  }
+}
+
+@keyframes vg-switch-b {
+  0%,
+  42%,
+  100% {
+    background: transparent;
+  }
+  50%,
+  92% {
+    background: var(--paper);
+  }
+}
+
+/* Writing */
+
+.vg-write-page p:first-child {
+  font-size: 1.05rem;
+  line-height: 1.7;
+}
+
+.vg-strike {
+  position: relative;
+  color: var(--ink-quiet);
+}
+
+.vg-strike::after {
+  content: '';
+  position: absolute;
+  inset-inline: -0.1em;
+  top: 55%;
+  height: 2px;
+  background: var(--margin);
+  transform-origin: left;
+}
+
+.vg-fix {
+  color: var(--margin);
+  font-style: italic;
+}
+
+.vg-skeleton {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+.vg-skeleton span {
+  height: 0.5rem;
+  border-radius: 2px;
+  background: var(--raised);
+}
+
+.vg-skeleton span:nth-child(2) {
+  width: 86%;
+}
+
+.vg-skeleton span:nth-child(3) {
+  width: 62%;
+}
+
+.vg-write-note {
+  position: relative;
+  margin: -0.75rem 0 0 auto;
+  width: max-content;
+  max-width: 85%;
+  border-left: 2px solid var(--margin);
+  background: var(--raised);
+  padding: 0.5rem 0.8rem;
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-style: italic;
+}
+
+.vg-write-note span {
+  display: block;
+  font-family: var(--font-sans);
+  font-size: 0.6875rem;
+  font-style: normal;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--margin);
+}
+
+.vg-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 1rem;
+}
+
+.vg-steps li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  padding: 0.25rem 0.7rem;
+  font-size: 0.75rem;
+  color: var(--ink-quiet);
+}
+
+.vg-steps li:last-child {
+  border-color: var(--margin);
+  background: var(--margin);
+  color: var(--on-margin);
+}
+
+.is-shown .vg-strike::after {
+  animation: vg-grow 0.5s 0.7s ease-out both;
+}
+
+.is-shown .vg-fix {
+  animation: home-ink 0.8s 1.2s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+.is-shown .vg-write-note {
+  animation: vg-note 0.7s 1.7s cubic-bezier(0.3, 1.3, 0.5, 1) both;
+}
+
+@keyframes vg-note {
+  from {
+    opacity: 0;
+    transform: translateX(1rem) rotate(2deg);
+  }
+}
+
+.is-shown .vg-steps li:nth-child(1) {
+  animation: vg-step 0.9s 2.3s both;
+}
+
+.is-shown .vg-steps li:nth-child(2) {
+  animation: vg-step 0.9s 2.9s both;
+}
+
+.is-shown .vg-steps li:last-child {
+  animation: vg-done 0.6s 3.5s cubic-bezier(0.3, 1.4, 0.5, 1) both;
+}
+
+@keyframes vg-step {
+  40% {
+    border-color: var(--margin);
+    color: var(--margin);
+  }
+}
+
+@keyframes vg-done {
+  from {
+    border-color: var(--rule);
+    background: transparent;
+    color: var(--ink-quiet);
+    transform: scale(0.9);
+  }
+}
+
+/* Finding your people */
+
+.vg-find {
+  padding-block: 0.5rem;
+}
+
+.vg-find-card {
+  display: grid;
+  justify-items: center;
+  gap: 0.75rem;
+  padding-block: 1.5rem;
+  text-align: center;
+}
+
+.vg-find-label {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 500;
+}
+
+.vg-avatars {
+  display: flex;
+}
+
+.vg-avatar {
+  display: grid;
+  place-items: center;
+  width: 2.6rem;
+  height: 2.6rem;
+  margin-inline-start: -0.6rem;
+  border: 2px solid var(--paper);
+  border-radius: 50%;
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: #fff;
+}
+
+.vg-avatar:first-child {
+  margin-inline-start: 0;
+}
+
+.vg-avatar-0 {
+  background: #8d2731;
+}
+.vg-avatar-1 {
+  background: #3d6fb6;
+}
+.vg-avatar-2 {
+  background: #1f7a6b;
+}
+.vg-avatar-3 {
+  background: #7c5cc4;
+}
+.vg-avatar-4 {
+  background: #b5651d;
+}
+
+.is-shown .vg-avatar {
+  animation: vg-pop 0.6s cubic-bezier(0.3, 1.5, 0.5, 1) both;
+}
+.is-shown .vg-avatar-1 {
+  animation-delay: 0.12s;
+}
+.is-shown .vg-avatar-2 {
+  animation-delay: 0.24s;
+}
+.is-shown .vg-avatar-3 {
+  animation-delay: 0.36s;
+}
+.is-shown .vg-avatar-4 {
+  animation-delay: 1.9s;
+}
+
+@keyframes vg-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.3) translateY(0.5rem);
+  }
+}
+
+.vg-find-count {
+  color: var(--ink-quiet);
+}
+
+.vg-find-count .vg-swap {
+  font-weight: 600;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Two states in one place: the first is shown while it plays, the second is where it rests. */
+.vg-swap {
+  display: inline-grid;
+}
+
+.vg-swap > span {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  grid-area: 1 / 1;
+}
+
+.vg-swap > span:first-child {
+  visibility: hidden;
+}
+
+.is-shown .vg-swap > span:first-child {
+  animation: vg-out 1.9s step-end both;
+}
+
+.is-shown .vg-swap > span:last-child {
+  animation: vg-in 0.5s 1.9s cubic-bezier(0.3, 1.4, 0.5, 1) both;
+}
+
+@keyframes vg-out {
+  from {
+    visibility: visible;
+  }
+}
+
+@keyframes vg-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.4rem);
+  }
+}
+
+.vg-follow {
+  display: inline-flex;
+  min-height: 2.5rem;
+  align-items: center;
+  border-radius: 2px;
+  background: var(--margin);
+  padding: 0.4rem 1.1rem;
+  font-weight: 500;
+  color: var(--on-margin);
+}
+
+.vg-heart {
+  position: absolute;
+  bottom: 1.5rem;
+  width: 1.1rem;
+  height: 1.1rem;
+  fill: var(--margin);
+  stroke: none;
+  opacity: 0;
+}
+
+.vg-heart-0 {
+  left: 30%;
+}
+.vg-heart-1 {
+  left: 55%;
+}
+.vg-heart-2 {
+  left: 70%;
+}
+
+.is-shown .vg-heart {
+  animation: vg-float 2.2s 2s ease-out both;
+}
+.is-shown .vg-heart-1 {
+  animation-delay: 2.25s;
+}
+.is-shown .vg-heart-2 {
+  animation-delay: 2.5s;
+}
+
+@keyframes vg-float {
+  0% {
+    opacity: 0;
+    transform: translateY(0) scale(0.6);
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-6rem) scale(1.1) rotate(12deg);
+  }
+}
+
+/* The last word: a notebook page rules itself, then the sentence is written onto it. */
+
 .home-final {
-  padding-bottom: 2rem;
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  padding-block: clamp(3rem, 2rem + 5vw, 7rem);
+}
+
+.home-final-grid {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image:
+    linear-gradient(to right, var(--rule) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--rule) 1px, transparent 1px);
+  background-size: 1.5rem 1.5rem;
+  mask-image: radial-gradient(ellipse 70% 65% at 55% 50%, #000 10%, transparent 75%);
+  opacity: 0.7;
+  clip-path: inset(0 0 0 0);
+}
+
+.home-final:not(.is-shown) .home-final-grid {
+  clip-path: inset(0 0 100% 0);
+}
+
+.home-final.is-shown .home-final-grid {
+  animation: vg-rule 1.6s cubic-bezier(0.65, 0, 0.35, 1) both;
+}
+
+@keyframes vg-rule {
+  from {
+    clip-path: inset(0 0 100% 0);
+  }
 }
 
 .home-final-title {
-  font-size: clamp(2rem, 1.2rem + 3.6vw, 3.9rem);
-  line-height: 1.08;
+  font-size: clamp(2.1rem, 1.1rem + 4.4vw, 4.75rem);
+  line-height: 1.05;
+}
+
+.home-final-word {
+  display: inline-block;
+}
+
+.home-final:not(.is-shown) .home-final-word {
+  opacity: 0;
+}
+
+.home-final.is-shown .home-final-word {
+  animation: home-ink 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation-delay: calc(var(--step, 0) * 140ms + 500ms);
+}
+
+.home-final .home-pen-line path {
+  transition-delay: 1.5s;
+}
+
+.home-final p,
+.home-final .home-cta {
+  transition:
+    opacity 0.8s ease 1.4s,
+    transform 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) 1.4s;
+}
+
+.home-final:not(.is-shown) p,
+.home-final:not(.is-shown) .home-cta {
+  opacity: 0;
+  transform: translateY(1rem);
+}
+
+/* Ink fills the button from the left on hover. */
+.home-cta-ink {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.home-cta-ink::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--ink);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.45s cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+.home-cta-ink:hover {
+  background: var(--margin);
+}
+
+.home-cta-ink:hover::before {
+  transform: scaleX(1);
 }
 
 /* Arrives when scrolled to */
@@ -521,13 +1323,38 @@
   .home-word,
   .home-rise,
   .home-hero-note,
-  .home-live-note,
+  .home-live-count,
+  .home-stage::before,
   .home-grid,
   .home-hero::before,
   .home-glyph,
   .home-ticker-track,
-  .home-pen-now .home-pen-line path {
-    animation: none;
+  .home-pen-now .home-pen-line path,
+  .home-promise-number,
+  .vg *,
+  .vg-read-page,
+  .home-final-grid,
+  .home-final-word {
+    animation: none !important;
+  }
+
+  .home-final:not(.is-shown) .home-final-word,
+  .home-final:not(.is-shown) p,
+  .home-final:not(.is-shown) .home-cta {
+    opacity: 1;
+    transform: none;
+  }
+
+  .home-final:not(.is-shown) .home-final-grid {
+    clip-path: none;
+  }
+
+  .vg-swap > span:first-child {
+    visibility: hidden;
+  }
+
+  .vg-heart {
+    display: none;
   }
 
   .reveal,
