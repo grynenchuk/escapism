@@ -162,7 +162,7 @@ def _safe_next(value: str | None) -> str:
 async def google_start(
     settings: SettingsDep, google: GoogleDep, next: Annotated[str | None, Query(max_length=300)] = None
 ) -> RedirectResponse:
-    """Sends the browser to Google. Without Google configured, back to the sign-in page with an explanation."""
+    """Sends the browser to Google, or back to the sign-in page if Google sign-in is not configured."""
     if google is None:
         return _back_to_sign_in(settings, "google_unavailable")
     state, verifier = secrets.token_urlsafe(24), secrets.token_urlsafe(48)
