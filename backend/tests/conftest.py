@@ -47,9 +47,12 @@ async def database(settings: Settings, migrated: None) -> AsyncIterator[Database
     database = Database(settings.database_url)
     yield database
     async with database.engine.begin() as connection:
-        await connection.execute(text("truncate app.jobs"))
+        await connection.execute(text("truncate app.jobs, app.audit_log, app.users cascade"))
     await database.close()
 
 
 def pytest_configure() -> None:
     os.environ.setdefault("ESC_ENVIRONMENT", "test")
+    os.environ.setdefault("ESC_SECRET_KEY", "test-only-secret-key-not-used-anywhere-else")
+    os.environ.setdefault("ESC_SITE_URL", "https://site.test")
+    os.environ.setdefault("ESC_ALLOWED_ORIGINS", "https://site.test")

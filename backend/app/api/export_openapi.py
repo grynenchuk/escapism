@@ -12,7 +12,10 @@ TARGET = Path(__file__).parents[2] / "openapi.json"
 def document() -> str:
     # No connection is opened: that happens when the application starts serving.
     unused = Settings(
-        environment=Environment.TEST, database_url="postgresql+psycopg://unused", redis_url="redis://unused"
+        environment=Environment.TEST,
+        database_url="postgresql+psycopg://unused",
+        redis_url="redis://unused",
+        secret_key="unused" * 8,
     )
     return json.dumps(create_api(unused).openapi(), indent=2) + "\n"
 

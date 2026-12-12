@@ -13,6 +13,9 @@ x-backend: &backend
     ESC_ENVIRONMENT: development
     ESC_DATABASE_URL: postgresql+psycopg://escapism:escapism@db:5432/escapism
     ESC_REDIS_URL: redis://redis:6379/0
+    ESC_SECRET_KEY: development-only-key-never-use-it-in-production
+    ESC_SITE_URL: http://localhost:${WEB_PORT:-5173}
+    ESC_ALLOWED_ORIGINS: http://localhost:${WEB_PORT:-5173},http://127.0.0.1:${WEB_PORT:-5173}
     WATCHFILES_FORCE_POLLING: "true" # file events do not cross from Windows or macOS into containers
   volumes: ["./backend:/srv"]
 
@@ -84,6 +87,8 @@ services:
       ESC_ENVIRONMENT: test
       ESC_DATABASE_URL: postgresql+psycopg://escapism:escapism@db:5432/escapism_test
       ESC_REDIS_URL: redis://redis:6379/1
+      ESC_SITE_URL: https://site.test
+      ESC_ALLOWED_ORIGINS: https://site.test
     command: ["sh", "-c", "ruff check --no-cache . && ruff format --check --no-cache . && mypy --cache-dir /tmp/mypy app tests && pytest -p no:cacheprovider"]
     depends_on:
       db: { condition: service_healthy }

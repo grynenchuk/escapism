@@ -2,8 +2,8 @@
 
 ## Idea
 
-The ruled margin of a Ukrainian school notebook. One burgundy line runs down the whole page, through header and
-footer. The text is to its right. To its left is what people write in margins: numbers, dates, an editor's remarks.
+The ruled margin of a Ukrainian school notebook. A faint burgundy hairline marks the margin at the top of the page
+and fades out within the first screen, so it never runs beside the text being read. The text is to its right. To its left is what people write in margins: numbers, dates, an editor's remarks.
 
 That is the only decoration. No paper texture, sepia, ornaments, or handwriting imitation.
 
@@ -11,7 +11,7 @@ That is the only decoration. No paper texture, sepia, ornaments, or handwriting 
 
 | | |
 | --- | --- |
-| Margin line | One per page, always burgundy, never broken or repeated inside content |
+| Margin line | One per page: a 1 px hairline, burgundy at 30% (45% on wide screens), fading out within the first screen. Never repeated inside content |
 | Margin notes | Short, and never the only place for something important. On narrow screens they move above the text |
 | Colour | By role, from `styles/tokens.css`. Burgundy marks the line, the main action, and errors |
 | Corners, shadows | 2 px corners. No shadows: layers differ by background or a thin rule |

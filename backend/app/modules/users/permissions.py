@@ -1,0 +1,98 @@
+"""Roles and what they allow (architecture decision A3).
+
+Permissions are granular and checked by services. Roles are named sets of permissions, defined here and only
+here, so no database edit can widen a role. Everyone signed in is a reader.
+"""
+
+from collections.abc import Iterable
+from enum import StrEnum
+
+from app.core.errors import Forbidden
+
+
+class Permission(StrEnum):
+    WORK_CREATE = "work.create"
+    WORK_REVIEW = "work.review"
+    WORK_PUBLISH = "work.publish"
+    WORK_FEATURE = "work.feature"
+    WORK_EDIT_ANY = "work.edit_any"
+    WORK_DELETE_ANY = "work.delete_any"
+    COMMENT_MODERATE = "comment.moderate"
+    MEDIA_MANAGE = "media.manage"
+    TAXONOMY_MANAGE = "taxonomy.manage"
+    USER_VIEW = "user.view"
+    USER_SUSPEND = "user.suspend"
+    ROLE_ASSIGN = "role.assign"
+    ROLE_ASSIGN_ADMIN = "role.assign_admin"
+    SETTINGS_MANAGE = "settings.manage"
+    ANNOUNCE = "announce"
+    AUDIT_VIEW = "audit.view"
+    ANALYTICS_VIEW = "analytics.view"
+    JOBS_MANAGE = "jobs.manage"
+
+
+class Role(StrEnum):
+    READER = "reader"
+    AUTHOR = "author"
+    MODERATOR = "moderator"
+    EDITOR = "editor"
+    ADMINISTRATOR = "administrator"
+    SUPER_ADMINISTRATOR = "super_administrator"
+
+
+P = Permission
+_MODERATOR = {P.COMMENT_MODERATE, P.USER_VIEW}
+_EDITOR = {P.WORK_REVIEW, P.WORK_PUBLISH, P.WORK_FEATURE, P.WORK_EDIT_ANY, P.TAXONOMY_MANAGE}
+_ADMINISTRATOR = (
+    _MODERATOR
+    | _EDITOR
+    | {
+        P.WORK_DELETE_ANY,
+        P.MEDIA_MANAGE,
+        P.USER_SUSPEND,
+        P.ROLE_ASSIGN,
+        P.ANNOUNCE,
+        P.AUDIT_VIEW,
+        P.ANALYTICS_VIEW,
+        P.JOBS_MANAGE,
+    }
+)
+
+ROLE_PERMISSIONS: dict[Role, frozenset[Permission]] = {
+    Role.READER: frozenset(),
+    Role.AUTHOR: frozenset({P.WORK_CREATE}),
+    Role.MODERATOR: frozenset(_MODERATOR),
+    Role.EDITOR: frozenset(_EDITOR),
+    Role.ADMINISTRATOR: frozenset(_ADMINISTRATOR),
+    Role.SUPER_ADMINISTRATOR: frozenset(Permission),
+}
+
+# Whoever manages accounts must outrank the account. Moderators and editors are peers.
+RANK = {
+    Role.READER: 0,
+    Role.AUTHOR: 1,
+    Role.MODERATOR: 2,
+    Role.EDITOR: 2,
+    Role.ADMINISTRATOR: 3,
+    Role.SUPER_ADMINISTRATOR: 4,
+}
+# Granting or taking away these needs `role.assign_admin`.
+ADMIN_ROLES = frozenset({Role.ADMINISTRATOR, Role.SUPER_ADMINISTRATOR})
+
+
+def permissions_for(roles: Iterable[str]) -> frozenset[Permission]:
+    found: set[Permission] = set()
+    for role in roles:
+        if role in Role.__members__.values():
+            found |= ROLE_PERMISSIONS[Role(role)]
+    return frozenset(found)
+
+
+def rank(roles: Iterable[str]) -> int:
+    return max((RANK[Role(r)] for r in roles if r in Role.__members__.values()), default=0)
+
+
+def require(granted: frozenset[Permission], *needed: Permission) -> None:
+    """Every privileged service operation starts here, whichever route or worker called it."""
+    if not granted.issuperset(needed):
+        raise Forbidden()

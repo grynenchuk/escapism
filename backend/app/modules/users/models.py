@@ -1,0 +1,115 @@
+import uuid
+from datetime import datetime
+from enum import StrEnum
+
+from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, String, Text, func, text
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from app.infrastructure.database import Base
+from app.modules.users.permissions import Permission, permissions_for, rank
+
+
+class UserStatus(StrEnum):
+    ACTIVE = "active"
+    SUSPENDED = "suspended"  # by the administration; cannot sign in
+    DEACTIVATED = "deactivated"  # by the owner; signing in again reactivates
+
+
+class User(Base):
+    __tablename__ = "users"
+
+    # Legacy accounts keep their UUID.
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    email: Mapped[str] = mapped_column(String(254))
+    email_verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    password_hash: Mapped[str | None] = mapped_column(Text)
+    # Links legacy accounts, which signed in only with Google.
+    google_sub: Mapped[str | None] = mapped_column(String(255), unique=True)
+    status: Mapped[str] = mapped_column(String(12), default=UserStatus.ACTIVE, server_default="active")
+    status_reason: Mapped[str | None] = mapped_column(String(500))
+    status_changed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    last_seen_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+    # Loaded on purpose by the repository; touching them unloaded is an error, never a hidden query.
+    profile: Mapped["Profile"] = relationship(
+        back_populates="user", lazy="raise", cascade="all, delete-orphan", foreign_keys="Profile.user_id"
+    )
+    role_rows: Mapped[list["UserRole"]] = relationship(
+        lazy="raise", cascade="all, delete-orphan", foreign_keys="UserRole.user_id"
+    )
+
+    __table_args__ = (
+        Index("uq_users_email_lower", text("lower(email)"), unique=True),
+        CheckConstraint("status in ('active', 'suspended', 'deactivated')", name="status"),
+    )
+
+    @property
+    def roles(self) -> list[str]:
+        return sorted(row.role for row in self.role_rows)
+
+    @property
+    def permissions(self) -> frozenset[Permission]:
+        return permissions_for(self.roles)
+
+    @property
+    def rank(self) -> int:
+        return rank(self.roles)
+
+
+class UserRole(Base):
+    __tablename__ = "user_roles"
+
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    role: Mapped[str] = mapped_column(String(30), primary_key=True)
+    granted_by: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"), index=True
+    )
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+    __table_args__ = (Index("ix_user_roles_role", "role"),)
+
+
+class Profile(Base):
+    __tablename__ = "profiles"
+
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    slug: Mapped[str] = mapped_column(String(90), unique=True)
+    alias: Mapped[str] = mapped_column(String(60))
+    # A profile is private until its owner opens it. Works follow the profile's visibility.
+    is_public: Mapped[bool] = mapped_column(default=False, server_default=text("false"))
+    author_verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    comments_restricted_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Who may publish without review: see app/modules/publications/publishing.py.
+    publishing_right: Mapped[str | None] = mapped_column(String(20))
+    publishing_right_granted_by: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"), index=True
+    )
+    publishing_right_granted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    publishing_restricted: Mapped[bool] = mapped_column(default=False, server_default=text("false"))
+    publishing_restriction_reason: Mapped[str | None] = mapped_column(String(500))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+    user: Mapped[User] = relationship(back_populates="profile", lazy="raise", foreign_keys=[user_id])
+
+    __table_args__ = (
+        CheckConstraint(
+            "publishing_right is null or publishing_right in ('existing_author', 'approved')",
+            name="publishing_right",
+        ),
+    )
+
+
+class LegalConsent(Base):
+    __tablename__ = "legal_consents"
+
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    document: Mapped[str] = mapped_column(String(20), primary_key=True)  # terms, privacy
+    version: Mapped[str] = mapped_column(String(20), primary_key=True)
+    accepted_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

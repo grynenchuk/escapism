@@ -1,0 +1,86 @@
+import uuid
+from typing import Annotated
+
+from fastapi import APIRouter, Query, Response, status
+
+from app.api import cookies
+from app.api.dependencies import SessionDep, UserDep
+from app.api.schemas import Page
+from app.modules.users import service
+from app.modules.users.permissions import Role
+from app.modules.users.schemas import (
+    DeleteAccount,
+    Me,
+    ProfileChange,
+    RolesChange,
+    Suspension,
+    UserSort,
+    UserStatusFilter,
+    UserSummary,
+)
+
+router = APIRouter()
+
+
+@router.get("/me", tags=["account"])
+async def me(user: UserDep) -> Me:
+    return Me.of(user)
+
+
+@router.patch("/me", tags=["account"])
+async def change_profile(body: ProfileChange, user: UserDep, session: SessionDep) -> Me:
+    """Opening the profile (`is_public`) also makes its owner an author."""
+    return Me.of(await service.update_profile(session, user, body.alias, body.slug, body.is_public))
+
+
+@router.post("/me/deactivate", status_code=status.HTTP_204_NO_CONTENT, tags=["account"])
+async def deactivate(response: Response, user: UserDep, session: SessionDep) -> None:
+    """Hides the account. Signing in again brings it back."""
+    await service.deactivate(session, user)
+    cookies.clear_session(response)
+
+
+@router.delete("/me", status_code=status.HTTP_204_NO_CONTENT, tags=["account"])
+async def delete_account(body: DeleteAccount, response: Response, user: UserDep, session: SessionDep) -> None:
+    """Deletes the account and everything it owns. The person confirms by typing their address."""
+    await service.delete(session, user, body.email)
+    cookies.clear_session(response)
+
+
+@router.get("/admin/users", tags=["administration"])
+async def users(
+    actor: UserDep,
+    session: SessionDep,
+    q: Annotated[str, Query(max_length=100)] = "",
+    role: Role | None = None,
+    status: UserStatusFilter | None = None,
+    sort: UserSort = "newest",
+    limit: Annotated[int, Query(ge=1, le=100)] = 50,
+    offset: Annotated[int, Query(ge=0)] = 0,
+) -> Page[UserSummary]:
+    found, total = await service.find(session, actor, q.strip(), role, status, sort, limit, offset)
+    return Page(items=[UserSummary.of(user) for user in found], total=total)
+
+
+@router.get("/admin/users/{user_id}", tags=["administration"])
+async def user(user_id: uuid.UUID, actor: UserDep, session: SessionDep) -> UserSummary:
+    return UserSummary.of(await service.get_for(session, actor, user_id))
+
+
+@router.put("/admin/users/{user_id}/roles", tags=["administration"])
+async def set_roles(
+    user_id: uuid.UUID, body: RolesChange, actor: UserDep, session: SessionDep
+) -> UserSummary:
+    """Everyone keeps the reader role. Administrator roles need `role.assign_admin`."""
+    return UserSummary.of(await service.set_roles(session, actor, user_id, body.roles))
+
+
+@router.put("/admin/users/{user_id}/suspension", tags=["administration"])
+async def suspend(user_id: uuid.UUID, body: Suspension, actor: UserDep, session: SessionDep) -> UserSummary:
+    """Takes effect on the person's next request."""
+    return UserSummary.of(await service.suspend(session, actor, user_id, body.reason))
+
+
+@router.delete("/admin/users/{user_id}/suspension", tags=["administration"])
+async def restore(user_id: uuid.UUID, actor: UserDep, session: SessionDep) -> UserSummary:
+    return UserSummary.of(await service.restore(session, actor, user_id))

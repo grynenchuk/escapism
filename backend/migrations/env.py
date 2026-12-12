@@ -4,7 +4,10 @@ from typing import Any
 from alembic import context
 from sqlalchemy import Connection, text
 
-import app.modules.jobs.models  # noqa: F401  (registers the tables)
+import app.modules.audit.models
+import app.modules.auth.models
+import app.modules.jobs.models
+import app.modules.users.models  # noqa: F401  (each registers its tables)
 from app.core.config import get_settings
 from app.infrastructure.database import SCHEMA, Base, Database
 

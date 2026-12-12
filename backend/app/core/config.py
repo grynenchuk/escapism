@@ -1,9 +1,12 @@
 """Settings, read once from ESC_* environment variables. Nothing secret has a default."""
 
+from datetime import timedelta
 from enum import StrEnum
 from functools import lru_cache
+from typing import Annotated
 
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic import Field, field_validator
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 
 class Environment(StrEnum):
@@ -18,12 +21,53 @@ class Settings(BaseSettings):
     environment: Environment = Environment.PRODUCTION
     database_url: str  # postgresql+psycopg://…
     redis_url: str
+    # Signs access tokens. Changing it signs everyone out within the access token's lifetime.
+    secret_key: str = Field(min_length=32)
     log_level: str = "INFO"
     database_pool_size: int = 5
+
+    # Where people open the site. Links in letters lead here.
+    site_url: str = "http://localhost:5173"
+    # Requests that change data must come from one of these. Comma-separated in the environment.
+    allowed_origins: Annotated[list[str], NoDecode] = ["http://localhost:5173"]
+
+    access_minutes: int = 15
+    refresh_days: int = 30
+
+    # Google sign-in is offered only when both are set.
+    google_client_id: str = ""
+    google_client_secret: str = ""
+
+    # Without a host, letters are written to the log instead of being sent.
+    smtp_host: str = ""
+    smtp_port: int = 587
+    smtp_user: str = ""
+    smtp_password: str = ""
+    smtp_starttls: bool = True
+    mail_from: str = "Escapism <hello@escapism.top>"
+
+    @field_validator("allowed_origins", mode="before")
+    @classmethod
+    def _split(cls, value: object) -> object:
+        if isinstance(value, str):
+            return [origin.strip().rstrip("/") for origin in value.split(",") if origin.strip()]
+        return value
 
     @property
     def docs_enabled(self) -> bool:
         return self.environment is not Environment.PRODUCTION
+
+    @property
+    def access_lifetime(self) -> timedelta:
+        return timedelta(minutes=self.access_minutes)
+
+    @property
+    def refresh_lifetime(self) -> timedelta:
+        return timedelta(days=self.refresh_days)
+
+    @property
+    def google_enabled(self) -> bool:
+        return bool(self.google_client_id and self.google_client_secret)
 
 
 @lru_cache
