@@ -439,7 +439,7 @@ async def test_google_sign_in_never_leaves_the_site(world: World) -> None:
 
 
 async def test_without_google_configured_the_button_explains_itself(world: World) -> None:
-    world.client._transport.app.app.state.google = None  # type: ignore[attr-defined]
+    world.api.state.google = None
     response = await world.client.get(f"{API}/auth/google")
     assert (response.status_code, response.headers["location"]) == (
         303,

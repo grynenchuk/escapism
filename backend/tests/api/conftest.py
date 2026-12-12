@@ -7,6 +7,7 @@ from typing import Any
 
 import httpx
 import pytest
+from fastapi import FastAPI
 from redis.asyncio import Redis
 
 from app.api.middleware import RequestContext
@@ -56,6 +57,7 @@ class World:
     """What a test needs: a client, the database, the jobs it caused and the letters they sent."""
 
     client: httpx.AsyncClient
+    api: FastAPI
     database: Database
     settings: Settings
     announced: Announcements
@@ -105,4 +107,4 @@ async def world(settings: Settings, database: Database) -> AsyncIterator[World]:
     api = create_api(settings, dispatch=announced, google=google)
     transport = httpx.ASGITransport(RequestContext(api), raise_app_exceptions=False)
     async with api.router.lifespan_context(api), _client(transport) as client:
-        yield World(client, database, settings, announced, google)
+        yield World(client, api, database, settings, announced, google)
