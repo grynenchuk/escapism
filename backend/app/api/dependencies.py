@@ -49,14 +49,13 @@ async def get_session(database: DatabaseDep) -> AsyncIterator[AsyncSession]:
 SessionDep = Annotated[AsyncSession, Depends(get_session)]
 
 
-def get_google(request: Request) -> Google:
+def get_google(request: Request) -> Google | None:
+    """None while Google sign-in is not configured."""
     google: Google | None = request.app.state.google
-    if google is None:
-        raise Forbidden("Вхід через Google зараз недоступний.", "google_unavailable")
     return google
 
 
-GoogleDep = Annotated[Google, Depends(get_google)]
+GoogleDep = Annotated[Google | None, Depends(get_google)]
 
 
 async def get_principal(request: Request, session: SessionDep, settings: SettingsDep) -> auth.Principal:
