@@ -1,0 +1,513 @@
+/*
+ * The home page is the one place that moves on arrival: the margin line is drawn, the title is written in, and
+ * an editor's pen underlines it. Everything settles within two seconds and stays still after that, apart from
+ * the excerpt being written (which can be paused) and the strip of directions. With reduced motion, nothing
+ * moves and everything is simply there.
+ */
+
+@property --x {
+  syntax: '<length-percentage>';
+  inherits: true;
+  initial-value: 70%;
+}
+
+@property --y {
+  syntax: '<length-percentage>';
+  inherits: true;
+  initial-value: 35%;
+}
+
+/* The margin line draws itself down the page. */
+.sheet:has(.home)::before {
+  transform-origin: top;
+  animation: home-line 1.5s cubic-bezier(0.65, 0, 0.35, 1) both;
+}
+
+@keyframes home-line {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+.home {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(4rem, 3rem + 5vw, 8rem);
+  margin-top: -1rem;
+}
+
+/* Hero */
+
+.home-hero {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  min-height: min(78svh, 46rem);
+  padding-block: 1.5rem;
+  overflow: clip;
+}
+
+.home-hero > .sheet-row {
+  width: 100%;
+}
+
+/* School-notebook squares, visible only under the pointer, like a lamp moved across the page. */
+.home-grid {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image:
+    linear-gradient(to right, var(--rule) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--rule) 1px, transparent 1px);
+  background-size: 1.5rem 1.5rem;
+  background-position: -1px -1px;
+  mask-image: radial-gradient(
+    circle 15rem at var(--x) var(--y),
+    #000 0%,
+    rgb(0 0 0 / 0.35) 45%,
+    transparent 75%
+  );
+  opacity: 0;
+  transition:
+    opacity 0.6s ease,
+    --x 0.25s ease-out,
+    --y 0.25s ease-out;
+}
+
+.home-hero[data-lit] .home-grid {
+  opacity: 1;
+}
+
+/* A warm glow of the margin colour under the lamp. */
+.home-hero::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  background: radial-gradient(
+    circle 26rem at var(--x) var(--y),
+    color-mix(in srgb, var(--margin) 13%, transparent),
+    transparent 70%
+  );
+  opacity: 0;
+  transition:
+    opacity 0.6s ease,
+    --x 0.25s ease-out,
+    --y 0.25s ease-out;
+}
+
+.home-hero[data-lit]::before {
+  opacity: 1;
+}
+
+/* A large opening quotation mark: the page is about to say something. It drifts against the pointer. */
+.home-glyph {
+  position: absolute;
+  z-index: -1;
+  inset-inline-end: -0.04em;
+  top: 50%;
+  font-family: var(--font-display);
+  font-size: clamp(14rem, 8rem + 24vw, 34rem);
+  line-height: 1;
+  color: var(--margin);
+  opacity: 0.09;
+  pointer-events: none;
+  user-select: none;
+  translate: 0 -55%;
+  animation: home-glyph 1.6s 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+.home-glyph span {
+  display: block;
+  transform: translate(calc(var(--px, 0) * -2.5rem), calc(var(--py, 0) * -2rem));
+  transition: transform 0.8s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+@keyframes home-glyph {
+  from {
+    opacity: 0;
+    translate: 3rem -55%;
+  }
+}
+
+/* On a phone it would sit under the text and read as a stray mark. */
+@media (max-width: 47.99rem) {
+  .home-glyph {
+    display: none;
+  }
+}
+
+@media (min-width: 64rem) {
+  .home-glyph {
+    opacity: 0.14;
+    inset-inline-end: 2%;
+  }
+}
+
+/* Phones and tablets have no pointer to follow, so the lamp drifts on its own. */
+@media (hover: none) {
+  .home-grid,
+  .home-hero::before {
+    opacity: 0.8;
+    animation: home-drift 14s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes home-drift {
+  0% {
+    --x: 85%;
+    --y: 20%;
+  }
+  50% {
+    --x: 30%;
+    --y: 55%;
+  }
+  100% {
+    --x: 75%;
+    --y: 85%;
+  }
+}
+
+.home-hero-note {
+  display: block;
+  animation: home-fade 0.8s 1.2s ease both;
+}
+
+.home-note-number {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 1.125rem;
+  font-weight: 500;
+  color: var(--margin);
+}
+
+.home-title {
+  font-size: clamp(2.6rem, 1.4rem + 5.4vw, 5.75rem);
+  line-height: 1;
+  letter-spacing: -0.01em;
+}
+
+/* Words arrive like ink soaking into paper: out of a blur, from slightly below. */
+.home-word {
+  display: inline-block;
+  animation: home-ink 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation-delay: calc(var(--step, 0) * 120ms + 250ms);
+}
+
+@keyframes home-ink {
+  from {
+    opacity: 0;
+    filter: blur(10px);
+    transform: translateY(0.35em);
+  }
+}
+
+.home-rise {
+  animation: home-rise 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation-delay: calc(var(--step, 0) * 90ms + 200ms);
+}
+
+@keyframes home-rise {
+  from {
+    opacity: 0;
+    transform: translateY(1rem);
+  }
+}
+
+@keyframes home-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+/* The editor's pen */
+
+.home-pen {
+  position: relative;
+  display: inline-block;
+  white-space: nowrap;
+}
+
+.home-pen-line {
+  position: absolute;
+  left: -3%;
+  bottom: -0.14em;
+  width: 106%;
+  height: 0.34em;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.home-pen-line path {
+  fill: none;
+  stroke: var(--margin);
+  stroke-width: 3;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  transition: stroke-dashoffset 0.9s cubic-bezier(0.65, 0, 0.35, 1) 0.35s;
+}
+
+.home-pen-now .home-pen-line path {
+  animation: home-pen 0.9s cubic-bezier(0.65, 0, 0.35, 1) 1.15s forwards;
+}
+
+.is-shown .home-pen-line path {
+  stroke-dashoffset: 0;
+}
+
+@keyframes home-pen {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* Links that act as buttons */
+
+.home-cta {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  gap: 0.5rem;
+  border-radius: 2px;
+  padding: 0.5rem 1.25rem;
+  font-weight: 500;
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.home-cta svg {
+  transition: transform 0.25s ease;
+}
+
+.home-cta:hover svg {
+  transform: translate(2px, 2px);
+}
+
+.home-cta[href^='http']:hover svg {
+  transform: translate(2px, -2px);
+}
+
+.home-cta-primary {
+  background: var(--margin);
+  color: var(--on-margin);
+}
+
+.home-cta-primary:hover {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.home-cta-secondary {
+  border: 1px solid var(--field);
+}
+
+.home-cta-secondary:hover {
+  border-color: var(--ink);
+  background: var(--raised);
+}
+
+.home-chip {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  gap: 0.5rem;
+  border: 1px solid var(--rule);
+  border-radius: 2px;
+  padding: 0.375rem 0.875rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.home-chip:hover {
+  border-color: var(--field);
+  background: var(--raised);
+}
+
+/* The strip of directions */
+
+.home-ticker {
+  overflow: hidden;
+  border-block: 1px solid var(--rule);
+  padding-block: 1.1rem;
+  mask-image: linear-gradient(to right, transparent, #000 8%, #000 92%, transparent);
+}
+
+.home-ticker-track {
+  display: flex;
+  width: max-content;
+  animation: home-ticker 48s linear infinite;
+}
+
+.home-ticker:hover .home-ticker-track {
+  animation-play-state: paused;
+}
+
+.home-ticker-group {
+  display: flex;
+}
+
+.home-ticker-item {
+  font-family: var(--font-display);
+  font-size: clamp(1.25rem, 1rem + 1.2vw, 1.875rem);
+  font-style: italic;
+  white-space: nowrap;
+}
+
+.home-ticker-item::after {
+  content: '';
+  display: inline-block;
+  width: 0.35em;
+  height: 0.35em;
+  margin-inline: 1.4em;
+  border-radius: 50%;
+  background: var(--margin);
+  vertical-align: middle;
+}
+
+@keyframes home-ticker {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+/* Живий аркуш */
+
+.home-live-note {
+  display: block;
+  animation: home-fade 0.6s ease both;
+}
+
+.home-live-paper {
+  border-top: 1px solid var(--rule);
+  border-bottom: 1px solid var(--rule);
+  background: var(--raised);
+  padding: clamp(1.25rem, 0.75rem + 2.5vw, 2.75rem) clamp(1rem, 0.5rem + 2.5vw, 2.75rem);
+}
+
+.home-live-text {
+  display: grid;
+  font-size: clamp(1.3rem, 1rem + 1.4vw, 2.1rem);
+  line-height: 1.55;
+  white-space: pre-line;
+  text-wrap: pretty;
+}
+
+.home-caret {
+  display: inline-block;
+  width: 2px;
+  height: 1.05em;
+  margin-inline-start: 2px;
+  background: var(--margin);
+  vertical-align: -0.15em;
+  animation: home-blink 1s steps(1) infinite;
+}
+
+@keyframes home-blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+/* What is coming */
+
+.home-promise {
+  border-top: 1px solid var(--rule);
+  padding-block: clamp(1.75rem, 1.25rem + 2vw, 3rem);
+}
+
+.home-promise:last-child {
+  border-bottom: 1px solid var(--rule);
+}
+
+.home-promise-number {
+  display: block;
+  font-family: var(--font-display);
+  font-size: clamp(2.25rem, 1.75rem + 2vw, 3.5rem);
+  font-weight: 500;
+  line-height: 1;
+  color: var(--margin);
+  font-variant-numeric: tabular-nums;
+  transition:
+    transform 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) 0.1s,
+    opacity 0.9s ease 0.1s;
+}
+
+.home-final {
+  padding-bottom: 2rem;
+}
+
+.home-final-title {
+  font-size: clamp(2rem, 1.2rem + 3.6vw, 3.9rem);
+  line-height: 1.08;
+}
+
+/* Arrives when scrolled to */
+
+.reveal {
+  opacity: 0;
+  transform: translateY(1.5rem);
+  transition:
+    opacity 0.8s ease,
+    transform 0.9s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.reveal .home-promise-number {
+  opacity: 0;
+  transform: translateX(-1rem);
+}
+
+.reveal.is-shown,
+.reveal.is-shown .home-promise-number {
+  opacity: 1;
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sheet:has(.home)::before,
+  .home-word,
+  .home-rise,
+  .home-hero-note,
+  .home-live-note,
+  .home-grid,
+  .home-hero::before,
+  .home-glyph,
+  .home-ticker-track,
+  .home-pen-now .home-pen-line path {
+    animation: none;
+  }
+
+  .reveal,
+  .reveal .home-promise-number {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+
+  .home-pen-line path {
+    stroke-dashoffset: 0;
+    transition: none;
+  }
+
+  .home-ticker {
+    mask-image: none;
+  }
+
+  .home-ticker-track,
+  .home-ticker-group {
+    flex-wrap: wrap;
+    width: auto;
+    row-gap: 0.5rem;
+  }
+
+  .home-ticker-group + .home-ticker-group {
+    display: none;
+  }
+}
