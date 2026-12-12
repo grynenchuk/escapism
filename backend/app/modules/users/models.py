@@ -1,3 +1,5 @@
+"""Tables of the users module. Only the database is described here; rules live in the service."""
+
 import uuid
 from datetime import datetime
 from enum import StrEnum
@@ -6,7 +8,6 @@ from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, String, Tex
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.infrastructure.database import Base
-from app.modules.users.permissions import Permission, permissions_for, rank
 
 
 class UserStatus(StrEnum):
@@ -46,18 +47,6 @@ class User(Base):
         Index("uq_users_email_lower", text("lower(email)"), unique=True),
         CheckConstraint("status in ('active', 'suspended', 'deactivated')", name="status"),
     )
-
-    @property
-    def roles(self) -> list[str]:
-        return sorted(row.role for row in self.role_rows)
-
-    @property
-    def permissions(self) -> frozenset[Permission]:
-        return permissions_for(self.roles)
-
-    @property
-    def rank(self) -> int:
-        return rank(self.roles)
 
 
 class UserRole(Base):

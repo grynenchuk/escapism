@@ -3,7 +3,8 @@
 PostgreSQL 16, schema `app`. Legacy tables stay in `public` in the same database until every module is decided, so
 the importer reads them with plain SQL.
 
-**Status.** `jobs` exists. The other tables are designed but not created; each arrives with the phase that uses it.
+**Status.** `jobs` exists, and since Phase 2 `users`, `profiles`, `user_roles`, `legal_consents`, `sessions`,
+`user_tokens` and `audit_log`. The other tables are designed but not created; each arrives with the phase that uses it.
 ✓ marks tables that have draft models in `backend/draft`, ＋ marks what the draft lacks.
 
 ## Conventions

@@ -41,14 +41,18 @@ const authRoutes: RouteObject[] = [
   },
   {
     path: 'verify-email',
-    lazy: async () => ({ Component: (await import('@/pages/auth/VerifyEmailPage')).VerifyEmailPage }),
+    lazy: async () => ({
+      Component: (await import('@/pages/auth/VerifyEmailPage')).VerifyEmailPage,
+    }),
   },
   {
     element: <RequireAuth />,
     children: [
       {
         path: 'account',
-        lazy: async () => ({ Component: (await import('@/pages/account/AccountPage')).AccountPage }),
+        lazy: async () => ({
+          Component: (await import('@/pages/account/AccountPage')).AccountPage,
+        }),
       },
     ],
   },

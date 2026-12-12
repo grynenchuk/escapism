@@ -1,4 +1,5 @@
-import secrets
+"""HTTP for signing in: reads the request, calls the auth service, sets cookies and answers."""
+
 import uuid
 from typing import Annotated
 
@@ -14,9 +15,8 @@ from app.api.dependencies import (
     SessionDep,
     SettingsDep,
 )
-from app.core import security
 from app.core.config import Settings
-from app.core.errors import AppError, NotAuthenticated
+from app.core.errors import AppError
 from app.modules.auth import service as auth
 from app.modules.auth.schemas import (
     Credentials,
@@ -31,15 +31,16 @@ from app.modules.users.schemas import Me
 
 router = APIRouter(tags=["auth"])
 
-
-class _SignedOut(NotAuthenticated):
-    """Tells the error handler to remove the session cookies along with the error."""
-
-    clear_session = True
+RefreshCookie = Annotated[str | None, Cookie(alias=cookies.REFRESH)]
+AccessCookie = Annotated[str | None, Cookie(alias=cookies.ACCESS)]
+GoogleStateCookie = Annotated[str | None, Cookie(alias=cookies.GOOGLE_STATE)]
 
 
 def _agent(request: Request) -> str:
     return request.headers.get("user-agent", "")
+
+
+# Email and password
 
 
 @router.post("/auth/register", status_code=status.HTTP_201_CREATED)
@@ -77,37 +78,23 @@ async def login(
 
 @router.post("/auth/refresh", status_code=status.HTTP_204_NO_CONTENT)
 async def refresh(
-    response: Response,
-    session: SessionDep,
-    settings: SettingsDep,
-    esc_refresh: Annotated[str | None, Cookie()] = None,
+    response: Response, session: SessionDep, settings: SettingsDep, refresh_token: RefreshCookie = None
 ) -> None:
     """Renews the access cookie. The frontend calls it when a request is answered with 401."""
-    if not esc_refresh:
-        raise NotAuthenticated()
-    try:
-        tokens = await auth.refresh(session, settings, esc_refresh)
-    except NotAuthenticated as error:
-        # The error handler builds its own response, so the cookies are cleared through the exception.
-        raise _SignedOut(error.message) from None
+    tokens = await auth.refresh(session, settings, refresh_token)
     cookies.set_session(response, settings, tokens.access, tokens.refresh)
 
 
 @router.post("/auth/logout", status_code=status.HTTP_204_NO_CONTENT)
 async def logout(
-    request: Request,
     response: Response,
     session: SessionDep,
     settings: SettingsDep,
-    esc_refresh: Annotated[str | None, Cookie()] = None,
+    access_token: AccessCookie = None,
+    refresh_token: RefreshCookie = None,
 ) -> None:
     """Always succeeds and always clears the cookies, even when the session has already ended."""
-    token = request.cookies.get(cookies.ACCESS)
-    principal = await auth.authenticate(session, settings, token) if token else None
-    if principal is not None:
-        await auth.logout(session, principal)
-    elif esc_refresh:
-        await auth.logout_by_refresh(session, esc_refresh)
+    await auth.sign_out(session, settings, access_token, refresh_token)
     cookies.clear_session(response)
 
 
@@ -147,37 +134,17 @@ async def reset_password(
 # Google
 
 
-def _callback_url(settings: Settings) -> str:
-    return f"{settings.site_url.rstrip('/')}/api/v1/auth/google/callback"
-
-
-def _safe_next(value: str | None) -> str:
-    """Only a path on this site, so the sign-in cannot be used to send people elsewhere."""
-    if value and value.startswith("/") and not value.startswith("//") and "\\" not in value:
-        return value
-    return "/"
-
-
 @router.get("/auth/google", status_code=status.HTTP_303_SEE_OTHER, response_class=RedirectResponse)
 async def google_start(
     settings: SettingsDep, google: GoogleDep, next: Annotated[str | None, Query(max_length=300)] = None
 ) -> RedirectResponse:
     """Sends the browser to Google, or back to the sign-in page if Google sign-in is not configured."""
-    if google is None:
-        return _back_to_sign_in(settings, "google_unavailable")
-    state, verifier = secrets.token_urlsafe(24), secrets.token_urlsafe(48)
-    url = google.authorization_url(state, security.pkce_challenge(verifier), _callback_url(settings))
-    response = RedirectResponse(url, status.HTTP_303_SEE_OTHER)
-    value = "\n".join([state, verifier, _safe_next(next)])
-    cookies.set_google_state(response, security.sign_value(settings.secret_key, value))
-    return response
-
-
-def _back_to_sign_in(settings: Settings, code: str) -> RedirectResponse:
-    response = RedirectResponse(
-        f"{settings.site_url.rstrip('/')}/sign-in?error={code}", status.HTTP_303_SEE_OTHER
-    )
-    cookies.clear_google_state(response)
+    try:
+        start = auth.google_start(settings, google, next)
+    except AppError as error:
+        return _back_to_sign_in(settings, error.code)
+    response = RedirectResponse(start.url, status.HTTP_303_SEE_OTHER)
+    cookies.set_google_state(response, start.state)
     return response
 
 
@@ -189,23 +156,28 @@ async def google_callback(
     google: GoogleDep,
     code: str = "",
     state: str = "",
-    esc_google: Annotated[str | None, Cookie()] = None,
+    saved_state: GoogleStateCookie = None,
 ) -> RedirectResponse:
-    if google is None:
-        return _back_to_sign_in(settings, "google_unavailable")
-    saved = security.read_value(settings.secret_key, esc_google) if esc_google else None
-    parts = saved.split("\n") if saved else []
-    if len(parts) != 3 or not code or not secrets.compare_digest(parts[0], state):
-        return _back_to_sign_in(settings, "google")
+    """Google sends the person here. Errors go back to the sign-in page as `?error=<code>`."""
     try:
-        account = await google.account(code, parts[1], _callback_url(settings))
-        _, tokens = await auth.login_google(session, settings, account, _agent(request))
+        tokens, next_path = await auth.google_finish(
+            session, settings, google, saved_state, code, state, _agent(request)
+        )
     except AppError as error:
         return _back_to_sign_in(settings, error.code)
-    site = settings.site_url.rstrip("/")
-    response = RedirectResponse(f"{site}{_safe_next(parts[2])}", status.HTTP_303_SEE_OTHER)
+    response = RedirectResponse(_site(settings, next_path), status.HTTP_303_SEE_OTHER)
     cookies.clear_google_state(response)
     cookies.set_session(response, settings, tokens.access, tokens.refresh)
+    return response
+
+
+def _site(settings: Settings, path: str) -> str:
+    return f"{settings.site_url.rstrip('/')}{path}"
+
+
+def _back_to_sign_in(settings: Settings, code: str) -> RedirectResponse:
+    response = RedirectResponse(_site(settings, f"/sign-in?error={code}"), status.HTTP_303_SEE_OTHER)
+    cookies.clear_google_state(response)
     return response
 
 
@@ -214,16 +186,7 @@ async def google_callback(
 
 @router.get("/me/sessions")
 async def my_sessions(principal: PrincipalDep, session: SessionDep) -> list[SessionOut]:
-    return [
-        SessionOut(
-            id=item.id,
-            user_agent=item.user_agent,
-            created_at=item.created_at,
-            last_seen_at=item.last_seen_at,
-            current=item.id == principal.session_id,
-        )
-        for item in await auth.sessions(session, principal)
-    ]
+    return [SessionOut.of(device, principal.session_id) for device in await auth.sessions(session, principal)]
 
 
 @router.delete("/me/sessions/{session_id}", status_code=status.HTTP_204_NO_CONTENT)

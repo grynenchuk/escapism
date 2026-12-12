@@ -1,4 +1,4 @@
-"""Roles and what they allow (architecture decision A3).
+"""What an account may do: roles, permissions, rank and publishing standing (architecture decision A3).
 
 Permissions are granular and checked by services. Roles are named sets of permissions, defined here and only
 here, so no database edit can widen a role. Everyone signed in is a reader.
@@ -8,6 +8,8 @@ from collections.abc import Iterable
 from enum import StrEnum
 
 from app.core.errors import Forbidden
+from app.modules.publications.publishing import AuthorStanding, PublishingRight
+from app.modules.users.models import Profile, User
 
 
 class Permission(StrEnum):
@@ -96,3 +98,24 @@ def require(granted: frozenset[Permission], *needed: Permission) -> None:
     """Every privileged service operation starts here, whichever route or worker called it."""
     if not granted.issuperset(needed):
         raise Forbidden()
+
+
+# One account. The repository loads the role rows and the profile together with the account.
+
+
+def roles_of(user: User) -> list[Role]:
+    return sorted(Role(row.role) for row in user.role_rows if row.role in Role.__members__.values())
+
+
+def permissions_of(user: User) -> frozenset[Permission]:
+    return permissions_for(roles_of(user))
+
+
+def rank_of(user: User) -> int:
+    return rank(roles_of(user))
+
+
+def standing_of(profile: Profile) -> AuthorStanding:
+    """What the publishing rules need to know about an author."""
+    right = PublishingRight(profile.publishing_right) if profile.publishing_right else None
+    return AuthorStanding(right=right, restricted=profile.publishing_restricted)

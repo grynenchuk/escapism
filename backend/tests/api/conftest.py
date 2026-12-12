@@ -17,8 +17,8 @@ from app.infrastructure.database import Database
 from app.main import create_api
 from app.modules.auth.google import GoogleAccount, GoogleError
 from app.modules.jobs.service import JobRunner
-from app.modules.users import service as users
-from app.modules.users.permissions import Role
+from app.modules.users.permissions import Role, roles_of
+from app.modules.users.repository import UserRepository
 from app.workers.handlers import HANDLERS
 
 ORIGIN = "https://site.test"
@@ -83,9 +83,9 @@ class World:
 
     async def grant(self, user_id: str, *roles: Role) -> None:
         async with self.database.session() as session:
-            user = await users.get(session, uuid.UUID(user_id))
+            user = await UserRepository(session).get(uuid.UUID(user_id))
             assert user is not None
-            users._replace_roles(user, {Role(r) for r in user.roles} | set(roles), None)
+            UserRepository(session).set_roles(user, {*roles_of(user), *roles}, None)
             await session.commit()
 
     def other_client(self) -> httpx.AsyncClient:

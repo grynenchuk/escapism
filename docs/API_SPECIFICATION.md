@@ -1,6 +1,7 @@
 # API specification
 
-**Status: design, except `/health/live`, `/health/ready` and the error format, which exist.** For anything built, the
+**Status: design, except the health checks, the error format, and the Auth, Account, `/admin/users` and `/admin/audit`
+endpoints, which exist (Phase 2).** For anything built, the
 OpenAPI document (`backend/openapi.json`) is the reference, and the frontend's types are generated from it.
 
 ## Conventions
@@ -21,13 +22,22 @@ OpenAPI document (`backend/openapi.json`) is the reference, and the frontend's t
   cookies; the refresh cookie is sent only to `/api/v1/auth`. Nothing is kept in localStorage.
 - Reusing a replaced refresh token revokes the whole session, with a short grace period for parallel tabs.
 - Each request checks that the session and account are still active, so suspension applies immediately.
-- Requests that change data need a custom header and a known `Origin`.
+- Requests that change data need the header `X-Requested-With: escapism` and an `Origin` listed in
+  `ESC_ALLOWED_ORIGINS`; otherwise 403 `bad_origin`.
+- When the access cookie expires, the frontend calls `POST /auth/refresh` once and repeats the request.
+- A replaced refresh token shown again within 30 seconds (two tabs refreshing together) gets a new access cookie only.
+  Later, it ends the session (reason `reuse`).
+- Sign-in, registration, letters and token use are rate limited per device and per account in Redis. If Redis is down,
+  requests are let through.
+- Suspended accounts cannot sign in (403 `suspended`). A deactivated account is restored when its owner signs in.
+- Google sign-in uses PKCE and a signed state cookie. Without `ESC_GOOGLE_CLIENT_ID` and `_SECRET` the button returns
+  to `/sign-in?error=google_unavailable`.
 
 ## Endpoints
 
 | Area | Endpoints | Access |
 | --- | --- | --- |
-| Auth | `POST /auth/register`, `/login`, `/refresh`, `/logout`, `/verify-email`, `/password/forgot`, `/password/reset`; `GET /auth/google`, `/auth/google/callback` | public, rate limited |
+| Auth | `POST /auth/register`, `/login`, `/refresh`, `/logout`, `/verify-email`, `/verify-email/resend`, `/password/forgot`, `/password/reset`; `GET /auth/google`, `/auth/google/callback` | public, rate limited |
 | Account | `GET, PATCH, DELETE /me`; `POST /me/deactivate`, `/me/password`; `GET /me/sessions`, `DELETE /me/sessions/{id}` | own account |
 | Publications | `GET /works`, `/works/{slug}`, `/works/{slug}/chapters/{n}`, `/works/{id}/related` | public |
 | Discovery | `GET /home`, `/categories`, `/tags`, `/authors`, `/authors/{slug}`, `/search`, `/search/suggestions` | public |

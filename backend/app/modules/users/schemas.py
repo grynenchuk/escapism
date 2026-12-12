@@ -1,3 +1,5 @@
+"""Request bodies and responses of the users module. Responses are built from rows with `of`."""
+
 import uuid
 from datetime import datetime
 from typing import Literal
@@ -7,8 +9,9 @@ from pydantic import BaseModel, Field
 from app.api.schemas import In
 from app.modules.publications.publishing import may_publish
 from app.modules.users.models import User
-from app.modules.users.permissions import Role
-from app.modules.users.service import standing
+from app.modules.users.permissions import Role, permissions_of, roles_of, standing_of
+
+# Responses
 
 
 class Me(BaseModel):
@@ -36,10 +39,13 @@ class Me(BaseModel):
             alias=profile.alias,
             slug=profile.slug,
             is_public=profile.is_public,
-            roles=[Role(r) for r in user.roles],
-            permissions=sorted(user.permissions),
-            may_publish_directly=may_publish(standing(profile)),
+            roles=roles_of(user),
+            permissions=sorted(permissions_of(user)),
+            may_publish_directly=may_publish(standing_of(profile)),
         )
+
+
+# Requests
 
 
 class ProfileChange(In):
@@ -73,7 +79,7 @@ class UserSummary(BaseModel):
             slug=user.profile.slug,
             status=user.status,
             status_reason=user.status_reason,
-            roles=[Role(r) for r in user.roles],
+            roles=roles_of(user),
             email_verified=user.email_verified_at is not None,
             created_at=user.created_at,
             last_seen_at=user.last_seen_at,

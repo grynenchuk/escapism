@@ -1,13 +1,32 @@
+import { QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
-import { expect, it, vi } from 'vitest';
+import { beforeEach, expect, it, vi } from 'vitest';
 
+import { createQueryClient } from './queryClient';
 import { RouteError } from './RouteError';
 import { routes } from './routes';
 
+beforeEach(() => {
+  // A visitor: the header asks who is signed in, and nobody is.
+  const refused = { error: { code: 'not_authenticated', message: 'Увійди, щоб продовжити.' } };
+  vi.spyOn(globalThis, 'fetch').mockImplementation(() =>
+    Promise.resolve(
+      new Response(JSON.stringify(refused), {
+        status: 401,
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    ),
+  );
+});
+
 function open(path: string) {
-  render(<RouterProvider router={createMemoryRouter(routes, { initialEntries: [path] })} />);
+  render(
+    <QueryClientProvider client={createQueryClient()}>
+      <RouterProvider router={createMemoryRouter(routes, { initialEntries: [path] })} />
+    </QueryClientProvider>,
+  );
 }
 
 it('opens the home page with one main heading and its own tab title', async () => {

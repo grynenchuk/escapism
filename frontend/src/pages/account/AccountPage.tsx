@@ -28,7 +28,9 @@ export function AccountPage() {
     <>
       <SheetRow note="Налаштування">
         <PageHeading title={me.alias} tab="Налаштування" />
-        <p className="mt-2 text-quiet">{me.roles.map((role) => ROLE_NAMES[role] ?? role).join(', ')}</p>
+        <p className="mt-2 text-quiet">
+          {me.roles.map((role) => ROLE_NAMES[role] ?? role).join(', ')}
+        </p>
         {params.get('welcome') ? (
           <div className="mt-6">
             <Notice tone="success" title="Вітаємо в Escapism!">
@@ -46,7 +48,15 @@ export function AccountPage() {
   );
 }
 
-function Section({ note, title, children }: { note: string; title: string; children: React.ReactNode }) {
+function Section({
+  note,
+  title,
+  children,
+}: {
+  note: string;
+  title: string;
+  children: React.ReactNode;
+}) {
   return (
     <SheetRow note={note} className="mt-14">
       <section aria-label={title}>
@@ -66,7 +76,9 @@ function EmailSection({ me }: { me: Me }) {
       <p className="mt-3">{me.email}</p>
       <div className="mt-4">
         {me.email_verified ? (
-          <p className="text-quiet">Підтверджено{me.has_google ? ', вхід через Google увімкнено' : ''}.</p>
+          <p className="text-quiet">
+            Підтверджено{me.has_google ? ', вхід через Google увімкнено' : ''}.
+          </p>
         ) : resend.isSuccess ? (
           <Notice tone="success" title="Лист надіслано. Посилання діє три дні." />
         ) : (
@@ -245,7 +257,9 @@ function SessionsSection() {
   });
   const end = useMutation({
     mutationFn: (id: string) =>
-      unwrap(api.DELETE('/api/v1/me/sessions/{session_id}', { params: { path: { session_id: id } } })),
+      unwrap(
+        api.DELETE('/api/v1/me/sessions/{session_id}', { params: { path: { session_id: id } } }),
+      ),
     onSuccess: () => client.invalidateQueries({ queryKey: SESSIONS }),
   });
 
@@ -266,9 +280,13 @@ function SessionsSection() {
               <div>
                 <p className="font-medium">
                   {describeDevice(item.user_agent)}
-                  {item.current ? <span className="ml-2 text-sm text-margin">цей пристрій</span> : null}
+                  {item.current ? (
+                    <span className="ml-2 text-sm text-margin">цей пристрій</span>
+                  ) : null}
                 </p>
-                <p className="text-sm text-quiet">Востаннє: {when.format(new Date(item.last_seen_at))}</p>
+                <p className="text-sm text-quiet">
+                  Востаннє: {when.format(new Date(item.last_seen_at))}
+                </p>
               </div>
               {item.current ? null : (
                 <Button
@@ -341,7 +359,8 @@ function LeaveSection({ me }: { me: Me }) {
 
       <h3 className="mt-10 font-medium">Видалити назавжди</h3>
       <p className="mt-2 max-w-prose text-quiet">
-        Разом з обліковим записом зникнуть твої твори, коментарі й закладки. Повернути їх буде неможливо.
+        Разом з обліковим записом зникнуть твої твори, коментарі й закладки. Повернути їх буде
+        неможливо.
       </p>
       <Form
         label="Видалення облікового запису"

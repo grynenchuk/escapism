@@ -1,4 +1,7 @@
-"""Accounts and profiles, and their administration. Signing in lives in app/modules/auth."""
+"""Accounts and profiles, and their administration. Signing in lives in app/modules/auth.
+
+Reads and writes through `UserRepository` only. Other modules change an account through the functions here.
+"""
 
 import re
 import uuid
@@ -10,51 +13,27 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.errors import Conflict, Forbidden, Invalid, NotFound
 from app.core.text import slugify
 from app.modules.audit import service as audit
-from app.modules.publications.publishing import AuthorStanding, PublishingRight
-from app.modules.users.models import LegalConsent, Profile, User, UserRole, UserStatus
-from app.modules.users.permissions import ADMIN_ROLES, Permission, Role, rank, require
+from app.modules.users.models import User, UserStatus
+from app.modules.users.permissions import (
+    ADMIN_ROLES,
+    Permission,
+    Role,
+    permissions_of,
+    rank,
+    rank_of,
+    require,
+    roles_of,
+)
 from app.modules.users.repository import UserRepository
 
 # The version of the terms and privacy policy a new account accepts.
 LEGAL_VERSION = "2026-11-03"
+LEGAL_DOCUMENTS = ("terms", "privacy")
 # Same shape as legacy share links.
 SLUG = re.compile(r"[a-z0-9][a-z0-9_-]{2,39}")
 
 
-async def unique_slug(session: AsyncSession, alias: str) -> str:
-    users, base = UserRepository(session), slugify(alias, "avtor", limit=80)
-    slug, number = base, 2
-    while await users.slug_taken(slug):
-        slug, number = f"{base}-{number}", number + 1
-    return slug
-
-
-async def create(
-    session: AsyncSession,
-    email: str,
-    alias: str,
-    *,
-    password_hash: str | None = None,
-    google_sub: str | None = None,
-    verified: bool = False,
-) -> User:
-    """A new reader with a private profile. The caller commits."""
-    alias = alias.strip()[:60] or "Читач"
-    user = User(
-        id=uuid.uuid4(),
-        email=email.strip(),
-        password_hash=password_hash,
-        google_sub=google_sub,
-        email_verified_at=datetime.now(UTC) if verified else None,
-    )
-    user.profile = Profile(alias=alias, slug=await unique_slug(session, alias))
-    user.role_rows = [UserRole(role=Role.READER)]
-    UserRepository(session).add(user)
-    await session.flush()  # consents have no relationship to order them after the user
-    for document in ("terms", "privacy"):
-        session.add(LegalConsent(user_id=user.id, document=document, version=LEGAL_VERSION))
-    await session.flush()
-    return user
+# Finding accounts
 
 
 async def get(session: AsyncSession, user_id: uuid.UUID) -> User | None:
@@ -69,13 +48,68 @@ async def by_google_sub(session: AsyncSession, sub: str) -> User | None:
     return await UserRepository(session).by_google_sub(sub)
 
 
+def is_active(user: User) -> bool:
+    return user.status == UserStatus.ACTIVE
+
+
+def is_suspended(user: User) -> bool:
+    return user.status == UserStatus.SUSPENDED
+
+
+# Creating and signing in
+
+
+async def create(
+    session: AsyncSession,
+    email: str,
+    alias: str,
+    *,
+    password_hash: str | None = None,
+    google_sub: str | None = None,
+    verified: bool = False,
+) -> User:
+    """A new reader with a private profile, who has accepted the current terms. The caller commits."""
+    alias = alias.strip()[:60] or "Читач"
+    repository = UserRepository(session)
+    user = await repository.create(
+        email=email.strip(),
+        alias=alias,
+        slug=await _unique_slug(repository, alias),
+        role=Role.READER,
+        password_hash=password_hash,
+        google_sub=google_sub,
+        email_verified_at=datetime.now(UTC) if verified else None,
+    )
+    await repository.add_consents(user.id, LEGAL_DOCUMENTS, LEGAL_VERSION)
+    return user
+
+
+def sign_in(session: AsyncSession, user: User) -> None:
+    """Checks that the account may sign in. Signing in brings back a deactivated account."""
+    if is_suspended(user):
+        raise Forbidden("Обліковий запис призупинено. Напиши нам, якщо вважаєш це помилкою.", "suspended")
+    if user.status == UserStatus.DEACTIVATED:
+        _set_status(user, UserStatus.ACTIVE, None)
+        audit.record(session, user, "user.reactivate", "user", user.id, user.profile.alias)
+    user.last_seen_at = datetime.now(UTC)
+
+
 async def touch(session: AsyncSession, user_id: uuid.UUID) -> None:
     await UserRepository(session).touch(user_id)
 
 
-def standing(profile: Profile) -> AuthorStanding:
-    right = PublishingRight(profile.publishing_right) if profile.publishing_right else None
-    return AuthorStanding(right=right, restricted=profile.publishing_restricted)
+def confirm_email(user: User) -> None:
+    user.email_verified_at = user.email_verified_at or datetime.now(UTC)
+
+
+def set_password_hash(user: User, password_hash: str | None) -> None:
+    user.password_hash = password_hash
+
+
+def link_google(user: User, sub: str) -> None:
+    """Google has confirmed the address, so the account's address is confirmed too."""
+    user.google_sub = sub
+    confirm_email(user)
 
 
 # The owner
@@ -84,7 +118,7 @@ def standing(profile: Profile) -> AuthorStanding:
 async def update_profile(
     session: AsyncSession, user: User, alias: str | None, slug: str | None, is_public: bool | None
 ) -> User:
-    profile = user.profile
+    profile, repository = user.profile, UserRepository(session)
     if alias is not None:
         if not alias.strip():
             raise Invalid("Псевдонім не може бути порожнім.", "bad_alias")
@@ -93,14 +127,15 @@ async def update_profile(
         slug = slug.strip().lower()
         if not SLUG.fullmatch(slug):
             raise Invalid("Адреса: 3-40 латинських літер, цифр, дефісів або підкреслень.", "bad_slug")
-        if await UserRepository(session).slug_taken(slug, except_user=user.id):
+        if await repository.slug_taken(slug, except_user=user.id):
             raise Conflict("Ця адреса вже зайнята.", "slug_taken")
         profile.slug = slug
     if is_public is not None:
         profile.is_public = is_public
-    if profile.is_public and Role.AUTHOR not in user.roles:
+    roles = roles_of(user)
+    if profile.is_public and Role.AUTHOR not in roles:
         # Legacy rule: whoever opens a public profile becomes an author.
-        user.role_rows.append(UserRole(role=Role.AUTHOR))
+        repository.set_roles(user, [*roles, Role.AUTHOR], None)
     await session.commit()
     return user
 
@@ -112,20 +147,15 @@ async def deactivate(session: AsyncSession, user: User) -> None:
     await session.commit()
 
 
-def reactivate_on_sign_in(session: AsyncSession, user: User) -> None:
-    if user.status == UserStatus.DEACTIVATED:
-        _set_status(user, UserStatus.ACTIVE, None)
-        audit.record(session, user, "user.reactivate", "user", user.id, user.profile.alias)
-
-
 async def delete(session: AsyncSession, user: User, confirmation: str) -> None:
     """Removes the account and everything it owns. Audit entries stay."""
     if confirmation.strip().lower() != user.email.lower():
         raise Invalid("Адреса не збігається.", "bad_confirmation")
-    if Role.SUPER_ADMINISTRATOR in user.roles:
-        await _assert_not_last_super(session)
+    repository = UserRepository(session)
+    if Role.SUPER_ADMINISTRATOR in roles_of(user):
+        await _assert_not_last_super(repository)
     audit.record(session, user, "user.delete_self", "user", user.id, user.profile.alias)
-    await session.delete(user)
+    await repository.delete(user)
     await session.commit()
 
 
@@ -142,12 +172,12 @@ async def find(
     limit: int,
     offset: int,
 ) -> tuple[Sequence[User], int]:
-    require(actor.permissions, Permission.USER_VIEW)
+    require(permissions_of(actor), Permission.USER_VIEW)
     return await UserRepository(session).search(text, role, status, sort, limit, offset)
 
 
 async def get_for(session: AsyncSession, actor: User, user_id: uuid.UUID) -> User:
-    require(actor.permissions, Permission.USER_VIEW)
+    require(permissions_of(actor), Permission.USER_VIEW)
     user = await UserRepository(session).get(user_id)
     if user is None:
         raise NotFound("Користувача не знайдено.")
@@ -155,9 +185,9 @@ async def get_for(session: AsyncSession, actor: User, user_id: uuid.UUID) -> Use
 
 
 async def suspend(session: AsyncSession, actor: User, user_id: uuid.UUID, reason: str) -> User:
-    require(actor.permissions, Permission.USER_SUSPEND)
-    user = await _target(session, actor, user_id)
-    if user.status == UserStatus.SUSPENDED:
+    require(permissions_of(actor), Permission.USER_SUSPEND)
+    user = await _target(UserRepository(session), actor, user_id)
+    if is_suspended(user):
         raise Conflict("Обліковий запис уже призупинено.", "already_suspended")
     _set_status(user, UserStatus.SUSPENDED, reason)
     audit.record(session, actor, "user.suspend", "user", user.id, user.profile.alias, reason=reason)
@@ -166,9 +196,9 @@ async def suspend(session: AsyncSession, actor: User, user_id: uuid.UUID, reason
 
 
 async def restore(session: AsyncSession, actor: User, user_id: uuid.UUID) -> User:
-    require(actor.permissions, Permission.USER_SUSPEND)
-    user = await _target(session, actor, user_id)
-    if user.status != UserStatus.SUSPENDED:
+    require(permissions_of(actor), Permission.USER_SUSPEND)
+    user = await _target(UserRepository(session), actor, user_id)
+    if not is_suspended(user):
         raise Conflict("Обліковий запис не призупинено.", "not_suspended")
     _set_status(user, UserStatus.ACTIVE, None)
     audit.record(session, actor, "user.restore", "user", user.id, user.profile.alias)
@@ -177,17 +207,20 @@ async def restore(session: AsyncSession, actor: User, user_id: uuid.UUID) -> Use
 
 
 async def set_roles(session: AsyncSession, actor: User, user_id: uuid.UUID, roles: set[Role]) -> User:
-    require(actor.permissions, Permission.ROLE_ASSIGN)
-    user = await _target(session, actor, user_id)
-    current, wanted = {Role(r) for r in user.roles}, roles | {Role.READER}
+    """Everyone keeps the reader role. Administrator roles need their own permission."""
+    granted = permissions_of(actor)
+    require(granted, Permission.ROLE_ASSIGN)
+    repository = UserRepository(session)
+    user = await _target(repository, actor, user_id)
+    current, wanted = set(roles_of(user)), roles | {Role.READER}
     if (current ^ wanted) & ADMIN_ROLES:
-        require(actor.permissions, Permission.ROLE_ASSIGN_ADMIN)
-    if rank(wanted) > actor.rank:
+        require(granted, Permission.ROLE_ASSIGN_ADMIN)
+    if rank(wanted) > rank_of(actor):
         raise Forbidden("Не можна надати роль, вищу за власну.", "rank")
     if Role.SUPER_ADMINISTRATOR in current - wanted:
-        await _assert_not_last_super(session)
+        await _assert_not_last_super(repository)
     if current != wanted:
-        _replace_roles(user, wanted, actor.id)
+        repository.set_roles(user, wanted, actor.id)
         details = {"from": sorted(current), "to": sorted(wanted)}
         audit.record(session, actor, "user.roles", "user", user.id, user.profile.alias, **details)
         await session.commit()
@@ -196,23 +229,38 @@ async def set_roles(session: AsyncSession, actor: User, user_id: uuid.UUID, role
 
 async def grant_super(session: AsyncSession, email: str) -> User:
     """For the command line: the first super administrator has nobody to appoint them."""
-    user = await UserRepository(session).by_email(email)
+    repository = UserRepository(session)
+    user = await repository.by_email(email)
     if user is None:
         raise NotFound("Користувача з такою адресою немає.")
-    if Role.SUPER_ADMINISTRATOR not in user.roles:
-        _replace_roles(user, {Role(r) for r in user.roles} | {Role.SUPER_ADMINISTRATOR}, None)
-        audit.record(session, None, "user.roles", "user", user.id, user.profile.alias, to=user.roles)
+    roles = roles_of(user)
+    if Role.SUPER_ADMINISTRATOR not in roles:
+        wanted = sorted({*roles, Role.SUPER_ADMINISTRATOR})
+        repository.set_roles(user, wanted, None)
+        audit.record(session, None, "user.roles", "user", user.id, user.profile.alias, to=wanted)
         await session.commit()
     return user
 
 
-async def _target(session: AsyncSession, actor: User, user_id: uuid.UUID) -> User:
+# Helpers
+
+
+async def _unique_slug(repository: UserRepository, alias: str) -> str:
+    base = slugify(alias, "avtor", limit=80)
+    slug, number = base, 2
+    while await repository.slug_taken(slug):
+        slug, number = f"{base}-{number}", number + 1
+    return slug
+
+
+async def _target(repository: UserRepository, actor: User, user_id: uuid.UUID) -> User:
+    """The account an administrator acts on: never their own, never one of equal or higher rank."""
     if user_id == actor.id:
         raise Forbidden("Це твій власний обліковий запис: попроси іншого адміністратора.", "self")
-    user = await UserRepository(session).get(user_id, lock=True)
+    user = await repository.get(user_id, lock=True)
     if user is None:
         raise NotFound("Користувача не знайдено.")
-    if user.rank >= actor.rank and Role.SUPER_ADMINISTRATOR not in actor.roles:
+    if rank_of(user) >= rank_of(actor) and Role.SUPER_ADMINISTRATOR not in roles_of(actor):
         raise Forbidden("Не можна змінювати користувача з таким самим або вищим рівнем доступу.", "rank")
     return user
 
@@ -221,14 +269,6 @@ def _set_status(user: User, status: UserStatus, reason: str | None) -> None:
     user.status, user.status_reason, user.status_changed_at = status, reason, datetime.now(UTC)
 
 
-def _replace_roles(user: User, wanted: set[Role], granted_by: uuid.UUID | None) -> None:
-    kept = [row for row in user.role_rows if row.role in wanted]
-    have = {row.role for row in kept}
-    user.role_rows = kept + [
-        UserRole(role=role, granted_by=granted_by) for role in sorted(wanted) if role not in have
-    ]
-
-
-async def _assert_not_last_super(session: AsyncSession) -> None:
-    if await UserRepository(session).count_with_role(Role.SUPER_ADMINISTRATOR) <= 1:
+async def _assert_not_last_super(repository: UserRepository) -> None:
+    if await repository.count_with_role(Role.SUPER_ADMINISTRATOR) <= 1:
         raise Conflict("Має лишитися щонайменше один головний адміністратор.", "last_super")

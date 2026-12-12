@@ -1,5 +1,8 @@
+"""Every query about accounts. Returns rows of `models.py`; knows no rules and never commits."""
+
 import uuid
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
+from datetime import datetime
 from typing import Any
 
 from sqlalchemy import func, or_, select, update
@@ -7,7 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload, selectinload
 from sqlalchemy.sql import ColumnElement, Select
 
-from app.modules.users.models import Profile, User, UserRole
+from app.modules.users.models import LegalConsent, Profile, User, UserRole
 
 
 def _with_everything(query: Select[tuple[User]]) -> Select[tuple[User]]:
@@ -18,8 +21,7 @@ class UserRepository:
     def __init__(self, session: AsyncSession):
         self.session = session
 
-    def add(self, user: User) -> None:
-        self.session.add(user)
+    # Reading
 
     async def get(self, user_id: uuid.UUID, lock: bool = False) -> User | None:
         query = _with_everything(select(User).where(User.id == user_id))
@@ -49,14 +51,6 @@ class UserRepository:
         query = select(func.count()).select_from(UserRole).where(UserRole.role == role)
         return await self.session.scalar(query) or 0
 
-    async def touch(self, user_id: uuid.UUID) -> None:
-        await self.session.execute(
-            update(User)
-            .where(User.id == user_id)
-            .values(last_seen_at=func.now(), updated_at=User.updated_at)
-            .execution_options(synchronize_session=False)
-        )
-
     async def search(
         self, text: str, role: str | None, status: str | None, sort: str, limit: int, offset: int
     ) -> tuple[Sequence[User], int]:
@@ -79,3 +73,56 @@ class UserRepository:
             _with_everything(query).order_by(orders[sort], User.id).limit(limit).offset(offset)
         )
         return found.unique().all(), total
+
+    # Writing
+
+    async def create(
+        self,
+        *,
+        email: str,
+        alias: str,
+        slug: str,
+        role: str,
+        password_hash: str | None,
+        google_sub: str | None,
+        email_verified_at: datetime | None,
+    ) -> User:
+        user = User(
+            id=uuid.uuid4(),
+            email=email,
+            password_hash=password_hash,
+            google_sub=google_sub,
+            email_verified_at=email_verified_at,
+        )
+        user.profile = Profile(alias=alias, slug=slug)
+        user.role_rows = [UserRole(role=role)]
+        self.session.add(user)
+        await self.session.flush()
+        return user
+
+    async def add_consents(self, user_id: uuid.UUID, documents: Iterable[str], version: str) -> None:
+        self.session.add_all(
+            LegalConsent(user_id=user_id, document=document, version=version) for document in documents
+        )
+        await self.session.flush()
+
+    def set_roles(self, user: User, roles: Iterable[str], granted_by: uuid.UUID | None) -> None:
+        """Keeps the rows of roles that stay, so their grant dates and grantors stay too."""
+        wanted = set(roles)
+        kept = [row for row in user.role_rows if row.role in wanted]
+        have = {row.role for row in kept}
+        user.role_rows = kept + [
+            UserRole(role=role, granted_by=granted_by) for role in sorted(wanted) if role not in have
+        ]
+
+    async def touch(self, user_id: uuid.UUID) -> None:
+        """Last seen, without loading the account or changing `updated_at`."""
+        await self.session.execute(
+            update(User)
+            .where(User.id == user_id)
+            .values(last_seen_at=func.now(), updated_at=User.updated_at)
+            .execution_options(synchronize_session=False)
+        )
+
+    async def delete(self, user: User) -> None:
+        await self.session.delete(user)

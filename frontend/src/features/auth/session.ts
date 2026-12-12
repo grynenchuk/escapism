@@ -73,7 +73,8 @@ export function googleSignInUrl(next: string): string {
 export const GOOGLE_ERRORS: Record<string, string> = {
   google: 'Вхід через Google перервано. Спробуй ще раз.',
   google_failed: 'Google не відповів. Спробуй ще раз трохи згодом.',
-  google_unverified: 'Google не підтвердив твою адресу. Увійди паролем або підтвердь адресу в Google.',
+  google_unverified:
+    'Google не підтвердив твою адресу. Увійди паролем або підтвердь адресу в Google.',
   google_mismatch: 'Ця адреса вже пов’язана з іншим обліковим записом Google.',
   google_unavailable: 'Вхід через Google зараз недоступний. Увійди паролем.',
   suspended: 'Обліковий запис призупинено. Напиши нам, якщо вважаєш це помилкою.',
