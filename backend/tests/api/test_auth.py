@@ -436,3 +436,12 @@ async def test_google_sign_in_never_leaves_the_site(world: World) -> None:
         f"{API}/auth/google/callback", params={"code": "c", "state": world.google.seen["state"]}
     )
     assert done.headers["location"] == "https://site.test/"
+
+
+async def test_without_google_configured_the_button_explains_itself(world: World) -> None:
+    world.client._transport.app.app.state.google = None  # type: ignore[attr-defined]
+    response = await world.client.get(f"{API}/auth/google")
+    assert (response.status_code, response.headers["location"]) == (
+        303,
+        "https://site.test/sign-in?error=google_unavailable",
+    )

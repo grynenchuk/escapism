@@ -162,11 +162,22 @@ def _safe_next(value: str | None) -> str:
 async def google_start(
     settings: SettingsDep, google: GoogleDep, next: Annotated[str | None, Query(max_length=300)] = None
 ) -> RedirectResponse:
+    """Sends the browser to Google. Without Google configured, back to the sign-in page with an explanation."""
+    if google is None:
+        return _back_to_sign_in(settings, "google_unavailable")
     state, verifier = secrets.token_urlsafe(24), secrets.token_urlsafe(48)
     url = google.authorization_url(state, security.pkce_challenge(verifier), _callback_url(settings))
     response = RedirectResponse(url, status.HTTP_303_SEE_OTHER)
     value = "\n".join([state, verifier, _safe_next(next)])
     cookies.set_google_state(response, security.sign_value(settings.secret_key, value))
+    return response
+
+
+def _back_to_sign_in(settings: Settings, code: str) -> RedirectResponse:
+    response = RedirectResponse(
+        f"{settings.site_url.rstrip('/')}/sign-in?error={code}", status.HTTP_303_SEE_OTHER
+    )
+    cookies.clear_google_state(response)
     return response
 
 
@@ -180,19 +191,18 @@ async def google_callback(
     state: str = "",
     esc_google: Annotated[str | None, Cookie()] = None,
 ) -> RedirectResponse:
-    site = settings.site_url.rstrip("/")
+    if google is None:
+        return _back_to_sign_in(settings, "google_unavailable")
     saved = security.read_value(settings.secret_key, esc_google) if esc_google else None
     parts = saved.split("\n") if saved else []
-    failure = RedirectResponse(f"{site}/sign-in?error=google", status.HTTP_303_SEE_OTHER)
-    cookies.clear_google_state(failure)
     if len(parts) != 3 or not code or not secrets.compare_digest(parts[0], state):
-        return failure
+        return _back_to_sign_in(settings, "google")
     try:
         account = await google.account(code, parts[1], _callback_url(settings))
         _, tokens = await auth.login_google(session, settings, account, _agent(request))
     except AppError as error:
-        failure.headers["location"] = f"{site}/sign-in?error={error.code}"
-        return failure
+        return _back_to_sign_in(settings, error.code)
+    site = settings.site_url.rstrip("/")
     response = RedirectResponse(f"{site}{_safe_next(parts[2])}", status.HTTP_303_SEE_OTHER)
     cookies.clear_google_state(response)
     cookies.set_session(response, settings, tokens.access, tokens.refresh)
