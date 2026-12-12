@@ -1,9 +1,9 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { beforeEach, expect, it, vi } from 'vitest';
 
-import { EXCERPTS } from './home/LiveSheet';
+import { EXCERPTS, MOODS } from './home/LiveSheet';
 import { HomePage } from './HomePage';
 
 function open() {
@@ -45,6 +45,31 @@ it('shows a whole excerpt with its author and lets the reader move on', async ()
   await userEvent.click(screen.getByRole('button', { name: 'Наступний уривок' }));
   expect(sheet).toHaveTextContent(second?.author ?? '');
   expect(sheet).toHaveTextContent(flat(second?.text ?? ''), { normalizeWhitespace: true });
+});
+
+it('answers a chosen mood with a text for that mood, and only such texts', async () => {
+  open();
+  const sheet = screen.getByRole('region', { name: 'Живий аркуш' });
+  const moods = within(screen.getByRole('group', { name: 'Настрій' }));
+  const sad = MOODS.find((mood) => mood.id === 'sad')?.label ?? '';
+
+  await userEvent.click(moods.getByRole('button', { name: sad }));
+  expect(moods.getByRole('button', { name: sad })).toHaveAttribute('aria-pressed', 'true');
+  const sadTexts = EXCERPTS.filter((excerpt) => excerpt.mood === 'sad');
+  expect(sheet).toHaveTextContent(flat(sadTexts[0]?.text ?? ''), { normalizeWhitespace: true });
+
+  // With one text for the mood, moving on stays within it.
+  await userEvent.click(screen.getByRole('button', { name: 'Наступний уривок' }));
+  expect(sheet).toHaveTextContent(flat(sadTexts[0]?.text ?? ''), { normalizeWhitespace: true });
+
+  await userEvent.click(moods.getByRole('button', { name: 'Будь-що' }));
+  expect(sheet).toHaveTextContent(flat(EXCERPTS[0]?.text ?? ''), { normalizeWhitespace: true });
+});
+
+it('has a text for every mood it offers', () => {
+  for (const mood of MOODS) {
+    expect(EXCERPTS.some((excerpt) => excerpt.mood === mood.id)).toBe(true);
+  }
 });
 
 it('says honestly where the works live for now', () => {

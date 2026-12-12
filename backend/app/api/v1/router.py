@@ -1,6 +1,15 @@
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
 
+from app.api.dependencies import check_origin
 from app.api.errors import ErrorResponse
+from app.modules.audit.router import router as audit
+from app.modules.auth.router import router as auth
+from app.modules.users.router import router as users
 
-# Modules add their routers here, starting in Phase 2. Every endpoint documents the shared error format.
-router = APIRouter(prefix="/api/v1", responses={"default": {"model": ErrorResponse}})
+# Every endpoint documents the shared error format, and every change must come from the site itself.
+router = APIRouter(
+    prefix="/api/v1", responses={"default": {"model": ErrorResponse}}, dependencies=[Depends(check_origin)]
+)
+router.include_router(auth)
+router.include_router(users)
+router.include_router(audit)

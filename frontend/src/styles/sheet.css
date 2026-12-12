@@ -1,6 +1,9 @@
 /*
- * The ruled margin of a school notebook: one line down the whole page. Text goes to its right. Notes about the
- * text go to its left on wide screens, and above the text on narrow ones.
+ * The ruled margin of a school notebook. Text goes to its right. Notes about the text go to its left on wide
+ * screens, and above the text on narrow ones.
+ *
+ * The line itself is only a hint: a faint hairline at the top of the page that fades out within the first
+ * screen, so it never runs alongside the text being read.
  */
 .sheet {
   --line: 1.25rem;
@@ -15,11 +18,15 @@
 }
 
 .sheet::before {
+  --line-colour: color-mix(in srgb, var(--margin) 30%, transparent);
   content: '';
   position: absolute;
-  inset-block: 0;
+  inset-block-start: 0;
   inset-inline-start: var(--line);
-  border-inline-start: 1px solid var(--margin);
+  width: 1px;
+  height: min(100%, 90svh);
+  background: linear-gradient(to bottom, var(--line-colour), transparent);
+  pointer-events: none;
 }
 
 .sheet-row {
@@ -37,6 +44,10 @@
     --line: 13rem;
     --gap: 2.5rem;
     padding-inline-end: 2.5rem;
+  }
+
+  .sheet::before {
+    --line-colour: color-mix(in srgb, var(--margin) 45%, transparent);
   }
 
   .sheet-row {

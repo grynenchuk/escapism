@@ -9,6 +9,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 from starlette.exceptions import HTTPException
 
+from app.api.cookies import clear_session
 from app.core.errors import AppError
 
 logger = logging.getLogger(__name__)
@@ -45,7 +46,10 @@ def _respond(request: Request, status: int, body: ErrorBody) -> JSONResponse:
 
 async def _app_error(request: Request, error: Exception) -> JSONResponse:
     assert isinstance(error, AppError)
-    return _respond(request, error.status, ErrorBody(code=error.code, message=error.message))
+    response = _respond(request, error.status, ErrorBody(code=error.code, message=error.message))
+    if getattr(error, "clear_session", False):
+        clear_session(response)
+    return response
 
 
 async def _validation_error(request: Request, error: Exception) -> JSONResponse:
