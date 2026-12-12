@@ -1,5 +1,6 @@
 import type { RouteObject } from 'react-router';
 
+import { RequireAuth } from '@/features/auth/RequireAuth';
 import { HomePage } from '@/pages/public/HomePage';
 import { NotFoundPage } from '@/pages/public/NotFoundPage';
 
@@ -16,6 +17,43 @@ const developmentRoutes: RouteObject[] = import.meta.env.DEV
     ]
   : [];
 
+// Each page below is its own file, loaded when first opened: the home page does not carry the account pages.
+const authRoutes: RouteObject[] = [
+  {
+    path: 'sign-in',
+    lazy: async () => ({ Component: (await import('@/pages/auth/SignInPage')).SignInPage }),
+  },
+  {
+    path: 'register',
+    lazy: async () => ({ Component: (await import('@/pages/auth/RegisterPage')).RegisterPage }),
+  },
+  {
+    path: 'forgot-password',
+    lazy: async () => ({
+      Component: (await import('@/pages/auth/PasswordPages')).ForgotPasswordPage,
+    }),
+  },
+  {
+    path: 'reset-password',
+    lazy: async () => ({
+      Component: (await import('@/pages/auth/PasswordPages')).ResetPasswordPage,
+    }),
+  },
+  {
+    path: 'verify-email',
+    lazy: async () => ({ Component: (await import('@/pages/auth/VerifyEmailPage')).VerifyEmailPage }),
+  },
+  {
+    element: <RequireAuth />,
+    children: [
+      {
+        path: 'account',
+        lazy: async () => ({ Component: (await import('@/pages/account/AccountPage')).AccountPage }),
+      },
+    ],
+  },
+];
+
 export const routes: RouteObject[] = [
   {
     element: <SiteLayout />,
@@ -26,6 +64,7 @@ export const routes: RouteObject[] = [
         errorElement: <RouteError />,
         children: [
           { index: true, element: <HomePage /> },
+          ...authRoutes,
           ...developmentRoutes,
           { path: '*', element: <NotFoundPage /> },
         ],

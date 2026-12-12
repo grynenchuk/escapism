@@ -1,5 +1,6 @@
 import { Link, Outlet, ScrollRestoration } from 'react-router';
 
+import { AccountLink } from '@/features/auth/AccountLink';
 import { Mark } from '@/shared/components/Mark';
 import { ThemeSwitch } from '@/shared/theme/ThemeSwitch';
 
@@ -21,7 +22,10 @@ export function SiteLayout() {
               Escapism
             </span>
           </Link>
-          <ThemeSwitch />
+          <div className="flex items-center gap-1 sm:gap-3">
+            <AccountLink />
+            <ThemeSwitch />
+          </div>
         </div>
       </header>
 
