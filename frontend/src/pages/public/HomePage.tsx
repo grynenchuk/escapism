@@ -1,14 +1,240 @@
-import { PageHeading } from '@/shared/components/PageHeading';
+import './home/home.css';
+
+import { ArrowDown, ArrowUpRight } from 'lucide-react';
+import { type CSSProperties, type PointerEvent, type ReactNode, useRef } from 'react';
+
 import { SheetRow } from '@/shared/components/Sheet';
 
+import { LiveSheet } from './home/LiveSheet';
+import { useReveal } from './home/motion';
+
+const LEGACY_SITE = 'https://escapism.top';
+
+// The directions of the current site, in its own words.
+const DIRECTIONS = [
+  'Поезія',
+  'Проза',
+  'Есеїстика',
+  'Літературна критика',
+  'Фанфіки',
+  'Драматургія',
+  'Переклад',
+  'Книжкові блоги',
+];
+
+const PROMISES: { title: string; mark: string; text: string }[] = [
+  {
+    title: 'Читай без шуму',
+    mark: 'без шуму',
+    text: 'Рівний аркуш, твій улюблений шрифт і закладка там, де ти зупинився, — на телефоні й за комп’ютером.',
+  },
+  {
+    title: 'Пиши, а редакція підкаже',
+    mark: 'підкаже',
+    text: 'Чернетки, розділи й версії в одному місці. Уважні редактори читають і допомагають тексту стати сильнішим.',
+  },
+  {
+    title: 'Знаходь своїх',
+    mark: 'своїх',
+    text: 'Підписки на авторів, власні добірки й розмови під творами з людьми, яким справді не байдуже.',
+  },
+];
+
+function today(): string {
+  return new Intl.DateTimeFormat('uk-UA', { day: 'numeric', month: 'long' }).format(new Date());
+}
+
 export function HomePage() {
+  const hero = useRef<HTMLElement>(null);
+
+  // The notebook grid follows the pointer: a hand lamp over the page.
+  const light = (event: PointerEvent<HTMLElement>) => {
+    const element = hero.current;
+    if (!element) return;
+    const box = element.getBoundingClientRect();
+    element.style.setProperty('--x', `${String(event.clientX - box.left)}px`);
+    element.style.setProperty('--y', `${String(event.clientY - box.top)}px`);
+    // From -1 to 1 across the hero, for the slow drift of the large quotation mark.
+    element.style.setProperty('--px', ((event.clientX - box.left) / box.width - 0.5).toFixed(3));
+    element.style.setProperty('--py', ((event.clientY - box.top) / box.height - 0.5).toFixed(3));
+    element.dataset['lit'] = 'true';
+  };
+
   return (
-    <SheetRow note="Чистий аркуш">
-      <PageHeading title="Час виходити з буденності" tab="Літературний простір" />
-      <p className="mt-6 max-w-[34rem] font-reading text-reading lg:mt-8">
-        Тут буде текст, з якого почнеться сьогоднішнє читання. Творів поки немає: вони з’являться,
-        щойно автори їх опублікують.
-      </p>
-    </SheetRow>
+    <div className="home">
+      <section
+        ref={hero}
+        className="home-hero"
+        onPointerMove={light}
+        onPointerLeave={() => {
+          if (hero.current) delete hero.current.dataset['lit'];
+        }}
+      >
+        <div aria-hidden="true" className="home-grid" />
+        <div aria-hidden="true" className="home-glyph">
+          <span>«</span>
+        </div>
+        <SheetRow
+          note={
+            <span className="home-hero-note">
+              <span className="home-note-number">№ 1</span>
+              <span className="block">{today()}</span>
+            </span>
+          }
+        >
+          <p
+            className="home-rise text-sm font-medium tracking-[0.18em] text-margin uppercase"
+            style={delay(0)}
+          >
+            Літературний простір
+          </p>
+          <title>Літературний простір · Escapism</title>
+          {/* Named outright: some readers drop the spaces between separately animated words. */}
+          <h1
+            aria-label="Час виходити з буденності"
+            className="home-title mt-4 text-title font-medium lg:mt-6"
+          >
+            {['Час', 'виходити', 'з'].map((word, at) => (
+              <span key={word}>
+                <span className="home-word" style={delay(at + 1)}>
+                  {word}
+                </span>{' '}
+              </span>
+            ))}
+            <span className="home-word" style={delay(4)}>
+              <PenMark drawn>буденності</PenMark>
+            </span>
+          </h1>
+          <p
+            className="home-rise mt-6 max-w-[36rem] font-reading text-reading text-quiet lg:mt-8"
+            style={delay(9)}
+          >
+            Місце, де українські автори пишуть, а читачі знаходять тексти, від яких не відірватися.
+            Без гонитви за переглядами — лише слово, аркуш і ти.
+          </p>
+          <div className="home-rise mt-8 flex flex-wrap gap-3" style={delay(11)}>
+            <a href="#live-sheet" className="home-cta home-cta-primary">
+              Почати читати
+              <ArrowDown aria-hidden="true" className="size-4" />
+            </a>
+            <a href={LEGACY_SITE} className="home-cta home-cta-secondary">
+              Чинний Escapism
+              <ArrowUpRight aria-hidden="true" className="size-4" />
+            </a>
+          </div>
+        </SheetRow>
+      </section>
+
+      <div aria-hidden="true" className="home-ticker">
+        <div className="home-ticker-track">
+          {[0, 1].map((copy) => (
+            <span key={copy} className="home-ticker-group">
+              {DIRECTIONS.map((direction) => (
+                <span key={direction} className="home-ticker-item">
+                  {direction}
+                </span>
+              ))}
+            </span>
+          ))}
+        </div>
+      </div>
+
+      <LiveSheet />
+
+      <Promises />
+
+      <FinalWord />
+    </div>
+  );
+}
+
+function delay(step: number): CSSProperties {
+  return { '--step': step } as CSSProperties;
+}
+
+function Promises() {
+  return (
+    <section aria-labelledby="promises-title" className="home-promises">
+      <SheetRow note={<span className="home-note-number">Зміст</span>}>
+        <h2 id="promises-title" className="text-heading font-medium">
+          Що на тебе чекає
+        </h2>
+      </SheetRow>
+      <ol className="mt-8 lg:mt-12">
+        {PROMISES.map((promise, at) => (
+          <Promise key={promise.title} number={at + 1} {...promise} />
+        ))}
+      </ol>
+    </section>
+  );
+}
+
+function Promise({
+  number,
+  title,
+  mark,
+  text,
+}: {
+  number: number;
+  title: string;
+  mark: string;
+  text: string;
+}) {
+  const { ref, shown } = useReveal<HTMLLIElement>();
+  const at = title.lastIndexOf(mark);
+  return (
+    <li ref={ref} className={`home-promise reveal ${shown ? 'is-shown' : ''}`}>
+      <SheetRow
+        note={<span className="home-promise-number">{String(number).padStart(2, '0')}</span>}
+      >
+        <h3 className="font-display text-[1.75rem] leading-tight font-medium sm:text-[2.25rem]">
+          {title.slice(0, at)}
+          <PenMark>{mark}</PenMark>
+        </h3>
+        <p className="mt-3 max-w-[36rem] text-quiet">{text}</p>
+      </SheetRow>
+    </li>
+  );
+}
+
+/** An editor's red-pen underline, drawn when its line scrolls into view. */
+function PenMark({ children, drawn = false }: { children: ReactNode; drawn?: boolean }) {
+  return (
+    <span className={`home-pen ${drawn ? 'home-pen-now' : ''}`}>
+      {children}
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 200 14"
+        preserveAspectRatio="none"
+        className="home-pen-line"
+      >
+        <path d="M2 9 C 40 3, 80 12, 120 6 S 180 4, 198 8" pathLength="1" />
+      </svg>
+    </span>
+  );
+}
+
+function FinalWord() {
+  const { ref, shown } = useReveal<HTMLElement>();
+  return (
+    <section
+      ref={ref}
+      aria-labelledby="final-title"
+      className={`home-final reveal ${shown ? 'is-shown' : ''}`}
+    >
+      <SheetRow note={<span className="home-note-number">Скоро</span>}>
+        <h2 id="final-title" className="home-final-title font-display font-medium">
+          Кожна історія починається з <PenMark>чистого аркуша</PenMark>.
+        </h2>
+        <p className="mt-5 max-w-[34rem] text-quiet">
+          Нова версія Escapism ще пишеться. Поки що всі твори, автори й розмови живуть на чинному
+          сайті.
+        </p>
+        <a href={LEGACY_SITE} className="home-cta home-cta-primary mt-8">
+          Перейти на escapism.top
+          <ArrowUpRight aria-hidden="true" className="size-4" />
+        </a>
+      </SheetRow>
+    </section>
   );
 }

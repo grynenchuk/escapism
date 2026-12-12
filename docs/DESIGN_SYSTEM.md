@@ -16,7 +16,7 @@ That is the only decoration. No paper texture, sepia, ornaments, or handwriting 
 | Colour | By role, from `styles/tokens.css`. Burgundy marks the line, the main action, and errors |
 | Corners, shadows | 2 px corners. No shadows: layers differ by background or a thin rule |
 | Cards | Only for things that can be picked up and moved. Lists are lists |
-| Motion | State changes only. Nothing moves when the system asks for reduced motion |
+| Motion | State changes only. One exception, the home page: on arrival the margin line is drawn, the title is written in and underlined by an editor's pen, the notebook squares follow the pointer, and «Живий аркуш» writes out an excerpt (with a pause button). Nothing moves when the system asks for reduced motion |
 | Touch targets | At least 44 × 44 px |
 
 ## Type
