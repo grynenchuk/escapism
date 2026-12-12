@@ -11,10 +11,13 @@ export function AccountLink() {
   return (
     <Link
       to={person ? '/account' : '/sign-in'}
-      className="flex min-h-11 items-center gap-2 rounded-sm px-2 font-medium hover:bg-raised"
+      className="flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-sm px-2 font-medium hover:bg-raised"
     >
       <CircleUserRound aria-hidden="true" className="size-5" />
-      <span className="max-w-32 truncate sm:max-w-48">{person ? person.alias : 'Увійти'}</span>
+      {/* On a phone the header has room only for the icon; the name stays for screen readers. */}
+      <span className="sr-only sm:not-sr-only sm:max-w-48 sm:truncate">
+        {person ? person.alias : 'Увійти'}
+      </span>
     </Link>
   );
 }

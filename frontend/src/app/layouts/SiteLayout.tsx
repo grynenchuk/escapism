@@ -18,7 +18,8 @@ export function SiteLayout() {
         <div className="sheet-body flex items-center justify-between gap-2">
           <Link to="/" className="flex min-h-11 items-center gap-2 sm:gap-3">
             <Mark className="h-6 w-auto text-margin sm:h-7" />
-            <span className="font-display text-xl leading-none font-medium sm:text-2xl">
+            {/* The narrowest phones have room for the mark alone; the name stays for screen readers. */}
+            <span className="font-display text-xl leading-none font-medium max-[22.5rem]:sr-only sm:text-2xl">
               Escapism
             </span>
           </Link>

@@ -7,6 +7,7 @@ import { SheetRow } from '@/shared/components/Sheet';
 
 import { LiveSheet } from './home/LiveSheet';
 import { useReveal } from './home/motion';
+import { FindVignette, ReadVignette, WriteVignette } from './home/Vignettes';
 
 const LEGACY_SITE = 'https://escapism.top';
 
@@ -22,21 +23,38 @@ const DIRECTIONS = [
   'Книжкові блоги',
 ];
 
-const PROMISES: { title: string; mark: string; text: string }[] = [
+// A few of the genres within those directions, for the second, outlined row.
+const GENRES = [
+  'Лірика',
+  'Фентезі',
+  'Вільний вірш',
+  'Детектив',
+  'Хоку',
+  'Особисте есе',
+  'Історична проза',
+  'Рецензія',
+  'Горор',
+  'Комедія',
+];
+
+const PROMISES: { title: string; mark: string; text: string; picture: () => ReactNode }[] = [
   {
     title: 'Читай без шуму',
     mark: 'без шуму',
     text: 'Рівний аркуш, твій улюблений шрифт і закладка там, де ти зупинився, — на телефоні й за комп’ютером.',
+    picture: ReadVignette,
   },
   {
     title: 'Пиши, а редакція підкаже',
     mark: 'підкаже',
     text: 'Чернетки, розділи й версії в одному місці. Уважні редактори читають і допомагають тексту стати сильнішим.',
+    picture: WriteVignette,
   },
   {
     title: 'Знаходь своїх',
     mark: 'своїх',
     text: 'Підписки на авторів, власні добірки й розмови під творами з людьми, яким справді не байдуже.',
+    picture: FindVignette,
   },
 ];
 
@@ -126,17 +144,8 @@ export function HomePage() {
       </section>
 
       <div aria-hidden="true" className="home-ticker">
-        <div className="home-ticker-track">
-          {[0, 1].map((copy) => (
-            <span key={copy} className="home-ticker-group">
-              {DIRECTIONS.map((direction) => (
-                <span key={direction} className="home-ticker-item">
-                  {direction}
-                </span>
-              ))}
-            </span>
-          ))}
-        </div>
+        <TickerRow items={DIRECTIONS} />
+        <TickerRow items={GENRES} reverse />
       </div>
 
       <LiveSheet />
@@ -144,6 +153,24 @@ export function HomePage() {
       <Promises />
 
       <FinalWord />
+    </div>
+  );
+}
+
+function TickerRow({ items, reverse = false }: { items: string[]; reverse?: boolean }) {
+  return (
+    <div className={`home-ticker-row ${reverse ? 'home-ticker-reverse' : ''}`}>
+      <div className="home-ticker-track">
+        {[0, 1].map((copy) => (
+          <span key={copy} className="home-ticker-group">
+            {items.map((item) => (
+              <span key={item} className="home-ticker-item">
+                {item}
+              </span>
+            ))}
+          </span>
+        ))}
+      </div>
     </div>
   );
 }
@@ -174,11 +201,13 @@ function Promise({
   title,
   mark,
   text,
+  picture: Picture,
 }: {
   number: number;
   title: string;
   mark: string;
   text: string;
+  picture: () => ReactNode;
 }) {
   const { ref, shown } = useReveal<HTMLLIElement>();
   const at = title.lastIndexOf(mark);
@@ -187,11 +216,16 @@ function Promise({
       <SheetRow
         note={<span className="home-promise-number">{String(number).padStart(2, '0')}</span>}
       >
-        <h3 className="font-display text-[1.75rem] leading-tight font-medium sm:text-[2.25rem]">
-          {title.slice(0, at)}
-          <PenMark>{mark}</PenMark>
-        </h3>
-        <p className="mt-3 max-w-[36rem] text-quiet">{text}</p>
+        <div className="home-promise-body">
+          <div>
+            <h3 className="font-display text-[1.75rem] leading-tight font-medium sm:text-[2.25rem]">
+              {title.slice(0, at)}
+              <PenMark>{mark}</PenMark>
+            </h3>
+            <p className="mt-3 max-w-[34rem] text-quiet">{text}</p>
+          </div>
+          <Picture />
+        </div>
       </SheetRow>
     </li>
   );
@@ -220,17 +254,31 @@ function FinalWord() {
     <section
       ref={ref}
       aria-labelledby="final-title"
-      className={`home-final reveal ${shown ? 'is-shown' : ''}`}
+      className={`home-final ${shown ? 'is-shown' : ''}`}
     >
+      <div aria-hidden="true" className="home-final-grid" />
       <SheetRow note={<span className="home-note-number">Скоро</span>}>
-        <h2 id="final-title" className="home-final-title font-display font-medium">
-          Кожна історія починається з <PenMark>чистого аркуша</PenMark>.
+        <h2
+          id="final-title"
+          aria-label="Кожна історія починається з чистого аркуша."
+          className="home-final-title font-display font-medium"
+        >
+          {['Кожна', 'історія', 'починається', 'з'].map((word, at) => (
+            <span key={word}>
+              <span className="home-final-word" style={delay(at)}>
+                {word}
+              </span>{' '}
+            </span>
+          ))}
+          <span className="home-final-word" style={delay(4)}>
+            <PenMark>чистого аркуша</PenMark>.
+          </span>
         </h2>
         <p className="mt-5 max-w-[34rem] text-quiet">
           Нова версія Escapism ще пишеться. Поки що всі твори, автори й розмови живуть на чинному
           сайті.
         </p>
-        <a href={LEGACY_SITE} className="home-cta home-cta-primary mt-8">
+        <a href={LEGACY_SITE} className="home-cta home-cta-primary home-cta-ink mt-8">
           Перейти на escapism.top
           <ArrowUpRight aria-hidden="true" className="size-4" />
         </a>
