@@ -1,4 +1,4 @@
-import type { FormEvent, ReactNode } from 'react';
+import type { ReactNode, SubmitEvent } from 'react';
 
 import { ApiError } from '@/shared/api/errors';
 import { Notice } from '@/shared/components/Notice';
@@ -19,7 +19,7 @@ export function FormError({ error }: { error: unknown }) {
 }
 
 /** Reads a submitted form as plain strings. */
-export function formValues(event: FormEvent<HTMLFormElement>): Record<string, string> {
+export function formValues(event: SubmitEvent<HTMLFormElement>): Record<string, string> {
   event.preventDefault();
   const values: Record<string, string> = {};
   new FormData(event.currentTarget).forEach((value, key) => {
@@ -33,7 +33,7 @@ export function Form({
   label,
   children,
 }: {
-  onSubmit: (event: FormEvent<HTMLFormElement>) => void;
+  onSubmit: (event: SubmitEvent<HTMLFormElement>) => void;
   label: string;
   children: ReactNode;
 }) {

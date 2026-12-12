@@ -16,7 +16,8 @@ export function useLinkToken(): string {
 
 export function ForgotPasswordPage() {
   const forgot = useMutation({
-    mutationFn: (email: string) => unwrap(api.POST('/api/v1/auth/password/forgot', { body: { email } })),
+    mutationFn: (email: string) =>
+      unwrap(api.POST('/api/v1/auth/password/forgot', { body: { email } })),
   });
 
   return (

@@ -9,7 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.modules.audit.models import AuditEntry
 from app.modules.audit.repository import AuditRepository
 from app.modules.users.models import User
-from app.modules.users.permissions import Permission, require
+from app.modules.users.permissions import Permission, permissions_of, require
 
 
 def label(user: User) -> str:
@@ -26,15 +26,13 @@ def record(
     **details: Any,
 ) -> None:
     AuditRepository(session).add(
-        AuditEntry(
-            actor_id=actor.id if actor else None,
-            actor_label=label(actor) if actor else "Система",
-            action=action,
-            target_type=target_type,
-            target_id=str(target_id),
-            target_label=target_label[:200],
-            details=details,
-        )
+        actor_id=actor.id if actor else None,
+        actor_label=label(actor) if actor else "Система",
+        action=action,
+        target_type=target_type,
+        target_id=str(target_id),
+        target_label=target_label[:200],
+        details=details,
     )
 
 
@@ -46,5 +44,5 @@ async def entries(
     limit: int,
     offset: int,
 ) -> tuple[Sequence[AuditEntry], int]:
-    require(actor.permissions, Permission.AUDIT_VIEW)
+    require(permissions_of(actor), Permission.AUDIT_VIEW)
     return await AuditRepository(session).search(action, target_id, limit, offset)

@@ -34,7 +34,8 @@ Backend tests recreate a separate database, `escapism_test`, and refuse to run a
 | After changing the API | `run --rm backend-tests python -m app.api.export_openapi`, then `run --rm frontend-tests npm run types` |
 | Change a Python dependency | Edit `backend/pyproject.toml`, `run --rm --user root backend-tests uv lock`, then `up --build` |
 | Change an npm dependency | `run --rm frontend npm install <name>@<version> --save-exact` |
-| Read logs | `logs -f api worker` |
+| Read logs (in development, letters are written here instead of being sent) | `logs -f api worker` |
+| Make an account a super administrator | `run --rm api python -m app.modules.users.commands grant-super <email>` |
 | Delete the development database | `down --volumes` |
 
 Read a generated migration before applying it, and make sure it has a working `downgrade`: a test reverses all of them.
@@ -48,5 +49,22 @@ Read a generated migration before applying it, and make sure it has a working `d
 4. To do something later or slowly, call `enqueue` in the same transaction, then `commit` from `app.modules.jobs.service`,
    and register the handler in `app/workers/handlers.py`. A handler can run twice after a crash, so effects outside
    the database must tolerate that.
+
+### How a backend module is laid out
+
+Each module in `backend/app/modules/<name>/` has the same files, and each file has one job:
+
+| File | Holds | Never |
+| --- | --- | --- |
+| `models.py` | Tables: columns, keys, indexes, relationships | methods, rules |
+| `repository.py` | `<Name>Repository(session)`: every query, every new or deleted row | rules, commits |
+| `service.py` | The rules: permission checks, changes to loaded rows, audit, commit | SQL, HTTP, another module's repository |
+| `schemas.py` | Request bodies (`In`) and responses, built from rows with `of()` | queries, service calls |
+| `router.py` | HTTP: read the request, call one service function, set cookies, return a schema | rules, repositories |
+
+A request goes `router -> service -> repository -> models`, and the answer comes back as a schema. Modules reach
+each other through services only: `auth` asks `users.sign_in`, `users.set_password_hash` and so on, and never imports
+the users repository. Permissions are checked in services with `require(permissions_of(actor), ...)` from
+`modules/users/permissions.py`, which also holds `roles_of`, `rank_of` and `standing_of`.
 
 `backend/draft/` is old code waiting to be ported. Nothing imports it.

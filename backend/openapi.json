@@ -194,6 +194,22 @@
         "operationId": "logout_api_v1_auth_logout_post",
         "parameters": [
           {
+            "name": "esc_access",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Esc Access"
+            }
+          },
+          {
             "name": "esc_refresh",
             "in": "cookie",
             "required": false,
@@ -405,6 +421,7 @@
           "auth"
         ],
         "summary": "Google Callback",
+        "description": "Google sends the person here. Errors go back to the sign-in page as `?error=<code>`.",
         "operationId": "google_callback_api_v1_auth_google_callback_get",
         "parameters": [
           {

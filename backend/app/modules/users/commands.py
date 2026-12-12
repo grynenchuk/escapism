@@ -9,6 +9,7 @@ import asyncio
 from app.core.config import get_settings
 from app.infrastructure.database import Database
 from app.modules.users import service
+from app.modules.users.permissions import roles_of
 
 
 async def grant_super(email: str) -> None:
@@ -16,7 +17,7 @@ async def grant_super(email: str) -> None:
     try:
         async with database.session() as session:
             user = await service.grant_super(session, email)
-            print(f"{user.email}: {', '.join(user.roles)}")
+            print(f"{user.email}: {', '.join(roles_of(user))}")
     finally:
         await database.close()
 

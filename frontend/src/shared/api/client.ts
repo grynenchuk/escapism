@@ -12,7 +12,12 @@ let refreshing: Promise<boolean> | null = null;
 /** Renews the session once, however many requests found it expired at the same moment. */
 export function refreshSession(): Promise<boolean> {
   refreshing ??= globalThis
-    .fetch(new Request(new URL(REFRESH, window.location.origin), { method: 'POST', headers: SITE_HEADER }))
+    .fetch(
+      new Request(new URL(REFRESH, window.location.origin), {
+        method: 'POST',
+        headers: SITE_HEADER,
+      }),
+    )
     .then((response) => response.ok)
     .catch(() => false)
     .finally(() => {
@@ -28,7 +33,8 @@ export function refreshSession(): Promise<boolean> {
 async function fetchWithRefresh(request: Request): Promise<Response> {
   const again = request.clone();
   const response = await globalThis.fetch(request);
-  if (response.status !== 401 || new URL(request.url).pathname.startsWith('/api/v1/auth/')) return response;
+  if (response.status !== 401 || new URL(request.url).pathname.startsWith('/api/v1/auth/'))
+    return response;
   return (await refreshSession()) ? globalThis.fetch(again) : response;
 }
 

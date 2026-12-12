@@ -1,3 +1,5 @@
+"""Request bodies and responses of the auth module."""
+
 import uuid
 from datetime import datetime
 from typing import Literal
@@ -5,8 +7,12 @@ from typing import Literal
 from pydantic import BaseModel, EmailStr, Field
 
 from app.api.schemas import In
+from app.modules.auth.models import Session
 
 Password = Field(min_length=10, max_length=200)
+
+
+# Requests
 
 
 class Registration(In):
@@ -38,9 +44,22 @@ class PasswordChange(In):
     new: str = Password
 
 
+# Responses
+
+
 class SessionOut(BaseModel):
     id: uuid.UUID
     user_agent: str
     created_at: datetime
     last_seen_at: datetime
     current: bool
+
+    @classmethod
+    def of(cls, device: Session, current_id: uuid.UUID) -> "SessionOut":
+        return cls(
+            id=device.id,
+            user_agent=device.user_agent,
+            created_at=device.created_at,
+            last_seen_at=device.last_seen_at,
+            current=device.id == current_id,
+        )

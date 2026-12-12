@@ -199,7 +199,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Google Start */
+        /**
+         * Google Start
+         * @description Sends the browser to Google, or back to the sign-in page if Google sign-in is not configured.
+         */
         get: operations["google_start_api_v1_auth_google_get"];
         put?: never;
         post?: never;
@@ -216,7 +219,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Google Callback */
+        /**
+         * Google Callback
+         * @description Google sends the person here. Errors go back to the sign-in page as `?error=<code>`.
+         */
         get: operations["google_callback_api_v1_auth_google_callback_get"];
         put?: never;
         post?: never;
@@ -831,6 +837,7 @@ export interface operations {
             header?: never;
             path?: never;
             cookie?: {
+                esc_access?: string | null;
                 esc_refresh?: string | null;
             };
         };

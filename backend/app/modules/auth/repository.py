@@ -1,5 +1,8 @@
+"""Every query about sessions and one-time tokens. Knows no rules and never commits."""
+
 import uuid
 from collections.abc import Sequence
+from datetime import datetime
 
 from sqlalchemy import delete, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -11,8 +14,26 @@ class AuthRepository:
     def __init__(self, session: AsyncSession):
         self.session = session
 
-    def add(self, item: Session | UserToken) -> None:
-        self.session.add(item)
+    # Sessions
+
+    def open_session(
+        self, user_id: uuid.UUID, refresh_hash: str, user_agent: str, now: datetime, expires_at: datetime
+    ) -> Session:
+        device = Session(
+            id=uuid.uuid4(),
+            user_id=user_id,
+            refresh_hash=refresh_hash,
+            user_agent=user_agent,
+            last_seen_at=now,
+            expires_at=expires_at,
+        )
+        self.session.add(device)
+        return device
+
+    def rotate(self, device: Session, new_hash: str, now: datetime) -> None:
+        """The old token is kept for a short while, for tabs that refresh at the same moment."""
+        device.previous_hash, device.refresh_hash = device.refresh_hash, new_hash
+        device.rotated_at = device.last_seen_at = now
 
     async def live_session(self, session_id: uuid.UUID) -> Session | None:
         found: Session | None = await self.session.scalar(
@@ -62,6 +83,13 @@ class AuthRepository:
             .execution_options(synchronize_session=False)
         )
         return len(result.all())
+
+    # One-time tokens
+
+    def add_token(self, user_id: uuid.UUID, token_hash: str, purpose: str, expires_at: datetime) -> None:
+        self.session.add(
+            UserToken(token_hash=token_hash, user_id=user_id, purpose=purpose, expires_at=expires_at)
+        )
 
     async def take_token(self, token_hash: str, purpose: str) -> uuid.UUID | None:
         """Deletes the token and returns its user: a link works once, even if opened twice at once."""
