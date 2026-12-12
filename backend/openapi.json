@@ -361,6 +361,7 @@
           "auth"
         ],
         "summary": "Google Start",
+        "description": "Sends the browser to Google, or back to the sign-in page if Google sign-in is not configured.",
         "operationId": "google_start_api_v1_auth_google_get",
         "parameters": [
           {
