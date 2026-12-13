@@ -1,6 +1,7 @@
 import { Pause, Play, SkipForward } from 'lucide-react';
 import { type CSSProperties, Fragment, useEffect, useId, useRef, useState } from 'react';
 
+import { InkedText, PenLine, schedule, timing } from '@/shared/components/Ink';
 import { SheetRow } from '@/shared/components/Sheet';
 
 import { EXCERPTS, type Excerpt, type Mood, MOODS } from './excerpts';
@@ -8,36 +9,11 @@ import { usePrefersReducedMotion, useReveal } from './motion';
 
 export { EXCERPTS, MOODS } from './excerpts';
 
-// Letters as people see them, so that ї or й with a combining mark stays one letter.
-const graphemes = new Intl.Segmenter('uk', { granularity: 'grapheme' });
-
-const CHAR_MS = 26;
-const LINE_MS = 260;
 const HOLD_MS = 6500;
 const LEAVE_MS = 700;
 
 function source(excerpt: Excerpt): string {
   return excerpt.year ? `«${excerpt.title}», ${String(excerpt.year)}` : `«${excerpt.title}»`;
-}
-
-/** When each letter appears, and when the whole excerpt has been written. */
-function schedule(text: string): { lines: { char: string; at: number }[][][]; total: number } {
-  let at = 0;
-  const lines = text.split('\n').map((line, row) => {
-    if (row > 0) at += LINE_MS;
-    return line.split(' ').map((word) =>
-      Array.from(graphemes.segment(word), ({ segment }) => segment).map((char) => {
-        const letter = { char, at };
-        at += CHAR_MS;
-        return letter;
-      }),
-    );
-  });
-  return { lines, total: at };
-}
-
-function timing(ms: number): CSSProperties {
-  return { '--at': `${String(Math.round(ms))}ms` } as CSSProperties;
 }
 
 /**
@@ -56,7 +32,7 @@ export function LiveSheet() {
   const pool = mood ? EXCERPTS.filter((item) => item.mood === mood) : EXCERPTS;
   const position = index % pool.length;
   const excerpt = pool[position] ?? EXCERPTS[0];
-  const { lines, total } = schedule(excerpt?.text ?? '');
+  const { total } = schedule(excerpt?.text ?? '');
   const animated = !reduced && shown;
   const cycle = total + HOLD_MS;
 
@@ -143,14 +119,7 @@ export function LiveSheet() {
                   >
                     <span className="home-pen">
                       {choice.label}
-                      <svg
-                        aria-hidden="true"
-                        viewBox="0 0 200 14"
-                        preserveAspectRatio="none"
-                        className="home-pen-line"
-                      >
-                        <path d="M2 9 C 40 3, 80 12, 120 6 S 180 4, 198 8" pathLength="1" />
-                      </svg>
+                      <PenLine />
                     </span>
                   </button>
                   {at < choices.length - 1 ? (
@@ -174,37 +143,12 @@ export function LiveSheet() {
             style={{ '--cycle': `${String(cycle)}ms` } as CSSProperties}
           >
             <blockquote className="home-stage-text font-reading">
-              <span aria-hidden="true">
-                {lines.map((words, row) => (
-                  <span key={row} className="home-verse">
-                    {words.map((letters, column) => (
-                      <Fragment key={column}>
-                        {column > 0 ? ' ' : null}
-                        <span className="home-word-ink">
-                          {letters.map((letter, at) => (
-                            <span key={at} className="home-letter" style={timing(letter.at)}>
-                              {letter.char}
-                            </span>
-                          ))}
-                        </span>
-                      </Fragment>
-                    ))}
-                  </span>
-                ))}
-              </span>
-              <span className="sr-only">{excerpt?.text}</span>
+              <InkedText text={excerpt?.text ?? ''} />
             </blockquote>
             <figcaption className="home-sign" style={timing(total + 200)}>
               <span className="home-pen">
                 — {excerpt?.author}
-                <svg
-                  aria-hidden="true"
-                  viewBox="0 0 200 14"
-                  preserveAspectRatio="none"
-                  className="home-pen-line"
-                >
-                  <path d="M2 9 C 40 3, 80 12, 120 6 S 180 4, 198 8" pathLength="1" />
-                </svg>
+                <PenLine />
               </span>
               <span className="home-sign-source">{excerpt ? source(excerpt) : null}</span>
             </figcaption>

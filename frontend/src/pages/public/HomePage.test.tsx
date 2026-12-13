@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
@@ -7,10 +8,14 @@ import { EXCERPTS, MOODS } from './home/LiveSheet';
 import { HomePage } from './HomePage';
 
 function open() {
+  // Nobody is signed in, and the server is not asked.
+  const client = new QueryClient({ defaultOptions: { queries: { enabled: false } } });
   render(
-    <MemoryRouter>
-      <HomePage />
-    </MemoryRouter>,
+    <QueryClientProvider client={client}>
+      <MemoryRouter>
+        <HomePage />
+      </MemoryRouter>
+    </QueryClientProvider>,
   );
 }
 
@@ -70,6 +75,15 @@ it('has a text for every mood it offers', () => {
   for (const mood of MOODS) {
     expect(EXCERPTS.some((excerpt) => excerpt.mood === mood.id)).toBe(true);
   }
+});
+
+it('offers both ways in right on the first screen', () => {
+  open();
+  expect(screen.getByRole('link', { name: 'Зареєструватися' })).toHaveAttribute(
+    'href',
+    '/register',
+  );
+  expect(screen.getByRole('link', { name: 'Увійти' })).toHaveAttribute('href', '/sign-in');
 });
 
 it('says honestly where the works live for now', () => {

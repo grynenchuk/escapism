@@ -1,14 +1,21 @@
+import '../auth/auth.css';
+import './account.css';
+
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Monitor, Smartphone } from 'lucide-react';
+import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 
 import { fieldError, Form, FormError, formValues } from '@/features/auth/AuthForm';
 import { type Me, ME, SESSIONS, useMe, useSignOut } from '@/features/auth/session';
+import { useReveal } from '@/pages/public/home/motion';
 import { api, unwrap } from '@/shared/api/client';
 import { Button } from '@/shared/components/Button';
 import { Notice } from '@/shared/components/Notice';
-import { PageHeading } from '@/shared/components/PageHeading';
 import { SheetRow } from '@/shared/components/Sheet';
 import { TextField } from '@/shared/components/TextField';
+
+import { AccountCover } from './AccountCover';
 
 const ROLE_NAMES: Record<string, string> = {
   reader: 'читач',
@@ -19,51 +26,75 @@ const ROLE_NAMES: Record<string, string> = {
   super_administrator: 'головний адміністратор',
 };
 
+type Draft = Record<string, string> | null;
+
 /** Only reached inside RequireAuth, so the person is known. */
 export function AccountPage() {
   const me = useMe().data;
   const [params] = useSearchParams();
+  // What is typed in the profile form, shown on the cover before it is saved.
+  const [draft, setDraft] = useState<Draft>(null);
   if (!me) return null;
+  const welcome = Boolean(params.get('welcome'));
   return (
-    <>
-      <SheetRow note="Налаштування">
-        <PageHeading title={me.alias} tab="Налаштування" />
-        <p className="mt-2 text-quiet">
-          {me.roles.map((role) => ROLE_NAMES[role] ?? role).join(', ')}
-        </p>
-        {params.get('welcome') ? (
-          <div className="mt-6">
-            <Notice tone="success" title="Вітаємо в Escapism!">
-              Ми надіслали лист, щоб підтвердити адресу.
-            </Notice>
-          </div>
-        ) : null}
-      </SheetRow>
-      <EmailSection me={me} />
-      <ProfileSection me={me} />
-      {me.has_password ? <PasswordSection /> : null}
-      <SessionsSection />
-      <LeaveSection me={me} />
-    </>
+    <SheetRow note="Мій аркуш">
+      <title>Налаштування · Escapism</title>
+      <AccountCover
+        alias={draft?.['alias'] ?? me.alias}
+        slug={draft?.['slug'] ?? me.slug}
+        open={draft ? draft['is_public'] === 'yes' : me.is_public}
+        roles={me.roles.map((role) => ROLE_NAMES[role] ?? role).join(', ')}
+        emailConfirmed={me.email_verified}
+        welcome={welcome}
+      />
+      {welcome ? (
+        <div className="mt-6">
+          <Notice tone="success" title="Вітаємо в Escapism!">
+            Ми надіслали лист, щоб підтвердити адресу.
+          </Notice>
+        </div>
+      ) : null}
+      <div className="account-pages">
+        <div className="account-column">
+          <ProfileSection me={me} onDraft={setDraft} />
+          {me.has_password ? <PasswordSection /> : null}
+        </div>
+        <div className="account-column">
+          <EmailSection me={me} />
+          <SessionsSection />
+        </div>
+        <div className="account-wide">
+          <LeaveSection me={me} />
+        </div>
+      </div>
+    </SheetRow>
   );
 }
 
 function Section({
-  note,
+  number,
   title,
+  danger = false,
   children,
 }: {
-  note: string;
+  number: string;
   title: string;
+  danger?: boolean;
   children: React.ReactNode;
 }) {
+  const { ref, shown } = useReveal<HTMLElement>();
   return (
-    <SheetRow note={note} className="mt-14">
-      <section aria-label={title}>
-        <h2 className="font-display text-2xl font-medium">{title}</h2>
-        {children}
-      </section>
-    </SheetRow>
+    <section
+      ref={ref}
+      aria-label={title}
+      className={`auth-card account-card ${danger ? 'account-danger' : ''} ${shown ? 'is-shown' : ''}`}
+    >
+      <span aria-hidden="true" className="account-number">
+        {number}
+      </span>
+      <h2 className="pr-16 font-display text-2xl font-medium">{title}</h2>
+      {children}
+    </section>
   );
 }
 
@@ -72,8 +103,8 @@ function EmailSection({ me }: { me: Me }) {
     mutationFn: () => unwrap(api.POST('/api/v1/auth/verify-email/resend')),
   });
   return (
-    <Section note="Адреса" title="Електронна адреса">
-      <p className="mt-3">{me.email}</p>
+    <Section number="03" title="Електронна адреса">
+      <p className="mt-3 break-words">{me.email}</p>
       <div className="mt-4">
         {me.email_verified ? (
           <p className="text-quiet">
@@ -105,19 +136,22 @@ function EmailSection({ me }: { me: Me }) {
   );
 }
 
-function ProfileSection({ me }: { me: Me }) {
+function ProfileSection({ me, onDraft }: { me: Me; onDraft: (draft: Draft) => void }) {
   const client = useQueryClient();
   const save = useMutation({
     mutationFn: (body: { alias: string; slug: string; is_public: boolean }) =>
       unwrap(api.PATCH('/api/v1/me', { body })),
     onSuccess: (updated) => {
       client.setQueryData(ME, updated);
+      // The server may tidy what was typed; the cover shows what was saved.
+      onDraft(null);
     },
   });
   return (
-    <Section note="Профіль" title="Профіль">
+    <Section number="01" title="Профіль">
       <Form
         label="Профіль"
+        onValues={onDraft}
         onSubmit={(event) => {
           const values = formValues(event);
           save.mutate({
@@ -149,7 +183,7 @@ function ProfileSection({ me }: { me: Me }) {
             value="yes"
             type="checkbox"
             defaultChecked={me.is_public}
-            className="mt-1 size-5 shrink-0 accent-margin"
+            className="account-switch"
           />
           <span>
             Відкритий профіль
@@ -177,7 +211,7 @@ function PasswordSection() {
   });
   const client = useQueryClient();
   return (
-    <Section note="Пароль" title="Пароль">
+    <Section number="02" title="Пароль">
       <Form
         label="Зміна пароля"
         onSubmit={(event) => {
@@ -264,7 +298,7 @@ function SessionsSection() {
   });
 
   return (
-    <Section note="Пристрої" title="Де ти увійшов(-ла)">
+    <Section number="04" title="Де ти увійшов(-ла)">
       {sessions.isPending ? (
         <p role="status" className="mt-4 text-quiet">
           Завантажуємо…
@@ -277,7 +311,14 @@ function SessionsSection() {
         <ul className="mt-4 divide-y divide-rule border-y border-rule">
           {sessions.data.map((item) => (
             <li key={item.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
-              <div>
+              <span aria-hidden="true" className="account-device">
+                {/Android|iPhone|iPad/.test(item.user_agent) ? (
+                  <Smartphone className="size-5" />
+                ) : (
+                  <Monitor className="size-5" />
+                )}
+              </span>
+              <div className="min-w-0 grow">
                 <p className="font-medium">
                   {describeDevice(item.user_agent)}
                   {item.current ? (
@@ -327,7 +368,7 @@ function LeaveSection({ me }: { me: Me }) {
   });
 
   return (
-    <Section note="Вихід" title="Вийти або піти">
+    <Section number="05" title="Вийти або піти" danger>
       <div className="mt-4 flex flex-wrap gap-3">
         <Button
           look="secondary"

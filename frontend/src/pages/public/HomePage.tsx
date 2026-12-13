@@ -2,7 +2,10 @@ import './home/home.css';
 
 import { ArrowDown, ArrowUpRight } from 'lucide-react';
 import { type CSSProperties, type PointerEvent, type ReactNode, useRef } from 'react';
+import { Link } from 'react-router';
 
+import { useMe } from '@/features/auth/session';
+import { PenLine } from '@/shared/components/Ink';
 import { SheetRow } from '@/shared/components/Sheet';
 
 import { LiveSheet } from './home/LiveSheet';
@@ -130,16 +133,7 @@ export function HomePage() {
             Місце, де українські автори пишуть, а читачі знаходять тексти, від яких не відірватися.
             Без гонитви за переглядами — лише слово, аркуш і ти.
           </p>
-          <div className="home-rise mt-8 flex flex-wrap gap-3" style={delay(11)}>
-            <a href="#live-sheet" className="home-cta home-cta-primary">
-              Почати читати
-              <ArrowDown aria-hidden="true" className="size-4" />
-            </a>
-            <a href={LEGACY_SITE} className="home-cta home-cta-secondary">
-              Чинний Escapism
-              <ArrowUpRight aria-hidden="true" className="size-4" />
-            </a>
-          </div>
+          <HeroActions />
         </SheetRow>
       </section>
 
@@ -153,6 +147,41 @@ export function HomePage() {
       <Promises />
 
       <FinalWord />
+    </div>
+  );
+}
+
+/** A visitor is offered the two ways in first; someone signed in, their own page. */
+function HeroActions() {
+  const person = useMe().data ?? null;
+  return (
+    <div className="home-rise mt-8" style={delay(11)}>
+      <div className="flex flex-wrap gap-3">
+        {person ? (
+          <Link to="/account" className="home-cta home-cta-primary">
+            Мій аркуш
+          </Link>
+        ) : (
+          <>
+            <Link to="/register" className="home-cta home-cta-primary home-cta-beckon">
+              Зареєструватися
+            </Link>
+            <Link to="/sign-in" className="home-cta home-cta-secondary">
+              Увійти
+            </Link>
+          </>
+        )}
+      </div>
+      <div className="mt-4 flex flex-wrap gap-x-6 gap-y-1 text-sm font-medium">
+        <a href="#live-sheet" className="home-cta home-cta-text">
+          Почати читати
+          <ArrowDown aria-hidden="true" className="size-4" />
+        </a>
+        <a href={LEGACY_SITE} className="home-cta home-cta-text">
+          Чинний Escapism
+          <ArrowUpRight aria-hidden="true" className="size-4" />
+        </a>
+      </div>
     </div>
   );
 }
@@ -236,14 +265,7 @@ function PenMark({ children, drawn = false }: { children: ReactNode; drawn?: boo
   return (
     <span className={`home-pen ${drawn ? 'home-pen-now' : ''}`}>
       {children}
-      <svg
-        aria-hidden="true"
-        viewBox="0 0 200 14"
-        preserveAspectRatio="none"
-        className="home-pen-line"
-      >
-        <path d="M2 9 C 40 3, 80 12, 120 6 S 180 4, 198 8" pathLength="1" />
-      </svg>
+      <PenLine />
     </span>
   );
 }

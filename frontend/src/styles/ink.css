@@ -1,0 +1,264 @@
+/*
+ * Ink, pen and the lit sheet: shared by the home page and the sign-in and registration pages.
+ */
+
+@keyframes home-ink {
+  from {
+    opacity: 0;
+    filter: blur(10px);
+    transform: translateY(0.35em);
+  }
+}
+
+.home-rise {
+  animation: home-rise 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation-delay: calc(var(--step, 0) * 90ms + 200ms);
+}
+
+@keyframes home-rise {
+  from {
+    opacity: 0;
+    transform: translateY(1rem);
+  }
+}
+
+@keyframes home-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+/* The editor's pen */
+
+.home-pen {
+  position: relative;
+  display: inline-block;
+  white-space: nowrap;
+}
+
+.home-pen-line {
+  position: absolute;
+  left: -3%;
+  bottom: -0.14em;
+  width: 106%;
+  height: 0.34em;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.home-pen-line path {
+  fill: none;
+  stroke: var(--margin);
+  stroke-width: 3;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+  clip-path: inset(-100% 105% -100% -5%);
+  transition: clip-path 0.9s cubic-bezier(0.65, 0, 0.35, 1) 0.35s;
+}
+
+.home-pen-now .home-pen-line path {
+  animation: home-pen 0.9s cubic-bezier(0.65, 0, 0.35, 1) 1.15s forwards;
+}
+
+.is-shown .home-pen-line path {
+  clip-path: inset(-100% -5% -100% -5%);
+}
+
+@keyframes home-pen {
+  to {
+    clip-path: inset(-100% -5% -100% -5%);
+  }
+}
+
+.home-chip {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  gap: 0.5rem;
+  border: 1px solid var(--rule);
+  border-radius: 2px;
+  padding: 0.375rem 0.875rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.home-chip:hover {
+  border-color: var(--field);
+  background: var(--raised);
+}
+
+/* The stage: a sheet lit in the colour of the mood, with light drifting slowly across it. */
+.home-stage {
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  display: grid;
+  align-items: center;
+  min-height: clamp(19rem, 13rem + 20vw, 30rem);
+  border-radius: 2px;
+  background: var(--raised);
+  padding: clamp(2.25rem, 1rem + 4vw, 4.5rem) clamp(1.25rem, 0.25rem + 4.5vw, 4.5rem);
+}
+
+.home-stage::before {
+  content: '';
+  position: absolute;
+  inset: -30%;
+  z-index: -2;
+  background:
+    radial-gradient(
+      38% 48% at 22% 30%,
+      color-mix(in srgb, var(--mood) 28%, transparent),
+      transparent 70%
+    ),
+    radial-gradient(
+      44% 54% at 78% 72%,
+      color-mix(in srgb, var(--mood) 20%, transparent),
+      transparent 70%
+    ),
+    radial-gradient(
+      30% 40% at 62% 12%,
+      color-mix(in srgb, var(--mood) 14%, transparent),
+      transparent 70%
+    );
+  animation: home-aurora 16s ease-in-out infinite alternate;
+}
+
+@keyframes home-aurora {
+  to {
+    transform: translate(7%, -5%) rotate(10deg) scale(1.1);
+  }
+}
+
+.home-stage-quote {
+  position: absolute;
+  z-index: -1;
+  inset-block-start: -0.18em;
+  inset-inline-end: 0.06em;
+  font-family: var(--font-display);
+  font-size: clamp(9rem, 5rem + 14vw, 19rem);
+  line-height: 1;
+  color: var(--mood);
+  opacity: 0.18;
+  pointer-events: none;
+  user-select: none;
+}
+
+/* On a phone it would sit on top of the first line. */
+@media (max-width: 47.99rem) {
+  .home-stage-quote {
+    display: none;
+  }
+}
+
+.home-stage-inner {
+  transition:
+    opacity 0.7s ease,
+    transform 0.7s cubic-bezier(0.4, 0, 0.2, 1),
+    filter 0.7s ease;
+}
+
+/* The written excerpt lifts off the sheet before the next one begins. */
+.home-stage-inner.is-leaving {
+  opacity: 0;
+  transform: translateY(-1.25rem);
+  filter: blur(6px);
+}
+
+.home-stage-text {
+  font-size: clamp(1.2rem, 0.8rem + 2vw, 2.4rem);
+  line-height: 1.5;
+}
+
+.home-verse {
+  display: block;
+  padding-inline-start: 1.25em;
+  text-indent: -1.25em;
+}
+
+.home-word-ink {
+  white-space: nowrap;
+}
+
+/* Letters are inked in one by one: they bloom out of a blur in the mood's colour and dry to ink. */
+.is-animated .home-letter {
+  animation: home-letter 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation-delay: var(--at);
+}
+
+@keyframes home-letter {
+  0% {
+    opacity: 0;
+    filter: blur(8px);
+    color: var(--mood);
+  }
+  55% {
+    opacity: 1;
+    filter: blur(0);
+    color: var(--mood);
+  }
+}
+
+.home-sign {
+  margin-top: clamp(1.25rem, 1rem + 1vw, 2rem);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.9rem;
+  font-family: var(--font-display);
+  font-size: clamp(1.15rem, 1rem + 0.6vw, 1.5rem);
+  font-style: italic;
+  font-weight: 500;
+}
+
+.home-sign-source {
+  font-family: var(--font-sans);
+  font-size: 0.875rem;
+  font-style: normal;
+  font-weight: 400;
+  color: var(--ink-quiet);
+}
+
+.is-animated .home-sign {
+  animation: home-rise 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation-delay: var(--at);
+}
+
+/* The signature is underlined once it has been written. */
+.is-shown .home-sign .home-pen-line path {
+  clip-path: inset(-100% -5% -100% -5%);
+  transition: none;
+}
+
+.is-animated .home-sign .home-pen-line path {
+  clip-path: inset(-100% 105% -100% -5%);
+  animation: home-pen 0.9s cubic-bezier(0.65, 0, 0.35, 1) forwards;
+  animation-delay: calc(var(--at) + 0.5s);
+}
+
+/* How long until the next excerpt. */
+.home-progress {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  height: 2px;
+  background: var(--mood);
+  transform-origin: left;
+  animation: home-progress var(--cycle) linear both;
+}
+
+@keyframes home-progress {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+.is-paused .home-letter,
+.is-paused .home-sign,
+.is-paused .home-sign .home-pen-line path,
+.home-progress.is-paused {
+  animation-play-state: paused;
+}

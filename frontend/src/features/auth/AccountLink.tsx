@@ -3,12 +3,12 @@ import { Link } from 'react-router';
 
 import { useMe } from './session';
 
-/** The header's way in: "Увійти" for a visitor, the person's name once signed in. */
+/** The header's way in: "Увійти" and "Реєстрація" for a visitor, the person's name once signed in. */
 export function AccountLink() {
   const me = useMe();
   if (me.isPending) return <span className="min-h-11 min-w-11" aria-hidden="true" />;
   const person = me.data ?? null;
-  return (
+  const link = (
     <Link
       to={person ? '/account' : '/sign-in'}
       className="flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-sm px-2 font-medium hover:bg-raised"
@@ -19,5 +19,18 @@ export function AccountLink() {
         {person ? person.alias : 'Увійти'}
       </span>
     </Link>
+  );
+  if (person) return link;
+  return (
+    <>
+      {link}
+      {/* A phone's header has no room for it; there the home page offers registration itself. */}
+      <Link
+        to="/register"
+        className="hidden min-h-11 items-center rounded-sm border border-margin px-3 font-medium text-margin hover:bg-margin hover:text-on-margin sm:flex"
+      >
+        Реєстрація
+      </Link>
+    </>
   );
 }
