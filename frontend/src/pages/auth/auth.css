@@ -1,0 +1,292 @@
+/*
+ * Sign-in and registration: the form arrives line by line, and beside it a sheet like the home page's «Живий
+ * аркуш» is written. With reduced motion everything is simply there.
+ */
+
+/* The form lies on its own notebook page: a red margin along the top edge and a soft shadow. */
+.auth-card {
+  position: relative;
+  max-width: 32rem;
+  margin-top: 2rem;
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--raised) 55%, var(--paper));
+  padding: clamp(1.25rem, 0.5rem + 3vw, 2.25rem);
+  box-shadow: 0 1.5rem 3rem -2rem color-mix(in srgb, var(--ink) 35%, transparent);
+  overflow: clip;
+}
+
+.auth-card::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 3px;
+  background: linear-gradient(to right, var(--margin), transparent);
+  transform-origin: left;
+  animation: auth-edge 1.2s 0.2s cubic-bezier(0.65, 0, 0.35, 1) both;
+}
+
+@keyframes auth-edge {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+.auth-card .auth-form {
+  max-width: none;
+  margin-top: 0;
+}
+
+.auth-card input:not([type='checkbox']) {
+  min-height: 3rem;
+  border-radius: 4px;
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.auth-card input:not([type='checkbox']):focus-visible {
+  border-color: var(--margin);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--margin) 18%, transparent);
+  outline: 2px solid transparent;
+}
+
+.auth-spread button[type='submit'],
+.auth-card:not(.account-card) button[type='submit'] {
+  width: 100%;
+  min-height: 3rem;
+}
+
+/* The submit button takes the whole line; a link beside it moves underneath. */
+.auth-card .auth-form > div:has(> button[type='submit']) {
+  justify-content: center;
+}
+
+.auth-google {
+  display: flex;
+  min-height: 3rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  border: 1px solid var(--field);
+  border-radius: 4px;
+  background: var(--paper);
+  padding: 0.5rem 1rem;
+  font-weight: 500;
+  text-align: center;
+  transition: border-color 0.2s ease;
+}
+
+.auth-google:hover {
+  border-color: var(--ink);
+}
+
+.auth-google-mark {
+  font-size: 1.35rem;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--margin);
+}
+
+.auth-or {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-block: 1.25rem;
+  font-size: 0.875rem;
+  color: var(--ink-quiet);
+}
+
+.auth-or::before,
+.auth-or::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--rule);
+}
+
+.auth-switch {
+  margin-top: 1.5rem;
+  border-top: 1px solid var(--rule);
+  padding-top: 1.25rem;
+  text-align: center;
+}
+
+.auth-spread {
+  display: flex;
+  flex-direction: column;
+}
+
+.auth-aside {
+  --mood: var(--margin);
+  order: -1;
+  max-width: 32rem;
+  margin-top: 1.5rem;
+}
+
+/* On a phone the excerpt waits under the form, so the fields come first. */
+.auth-aside-after {
+  order: 1;
+}
+
+.auth-stage {
+  min-height: 0;
+  border-radius: 6px;
+  padding: clamp(1.25rem, 0.5rem + 2.5vw, 3rem);
+}
+
+/* A phone keeps the title page short: the name as it is typed, and the password line. */
+@media (max-width: 63.99rem) {
+  .auth-title .auth-stage-text,
+  .auth-title .auth-key + p,
+  .auth-title .home-stage-quote {
+    display: none;
+  }
+
+  .auth-title .auth-key {
+    margin-top: 1rem;
+  }
+}
+
+@media (min-width: 64rem) {
+  .auth-spread {
+    display: grid;
+    grid-template-columns: minmax(0, 28rem) minmax(0, 1fr);
+    column-gap: 2rem;
+    align-items: start;
+  }
+
+  .auth-aside,
+  .auth-aside-after {
+    position: sticky;
+    top: 2rem;
+    order: 0;
+    max-width: none;
+    margin-top: 2rem;
+  }
+
+  .auth-stage {
+    min-height: 32rem;
+  }
+}
+
+.auth-stage-text {
+  font-size: clamp(1.15rem, 1rem + 0.5vw, 1.5rem);
+}
+
+.auth-title {
+  --mood: #7c5cc4;
+}
+
+.auth-name {
+  margin-top: 0.5rem;
+  font-size: clamp(2rem, 1.4rem + 2vw, 3.25rem);
+  font-style: italic;
+  font-weight: 500;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.auth-name .auth-pen {
+  white-space: pre-wrap;
+}
+
+.auth-name .home-letter {
+  --at: 0ms;
+}
+
+.auth-blank {
+  color: var(--ink-quiet);
+  opacity: 0.6;
+}
+
+/* Hidden outright while blank: a dashed-away stroke that does not scale still leaves a stub. */
+.auth-title .auth-pen .home-pen-line {
+  opacity: 0;
+}
+
+.auth-title .auth-pen.is-written .home-pen-line {
+  opacity: 1;
+}
+
+.auth-title .auth-pen .home-pen-line path {
+  clip-path: inset(-100% 105% -100% -5%);
+  transition: clip-path 0.6s cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+.auth-title .auth-pen.is-written .home-pen-line path {
+  clip-path: inset(-100% -5% -100% -5%);
+}
+
+/* The line grows with the password. */
+.auth-key {
+  margin-top: 1.75rem;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--rule);
+}
+
+.auth-key span {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--margin);
+  transform: scaleX(var(--strength, 0));
+  transform-origin: left;
+  transition: transform 0.4s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.auth-stamp {
+  width: max-content;
+  margin-top: 1rem;
+  border: 2px solid var(--margin);
+  border-radius: 4px;
+  padding: 0.2rem 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--margin);
+  rotate: -6deg;
+  animation: auth-stamp 0.45s cubic-bezier(0.3, 1.5, 0.5, 1) both;
+}
+
+@keyframes auth-stamp {
+  from {
+    opacity: 0;
+    scale: 2;
+  }
+}
+
+/* Fields arrive one after another. Errors added later arrive at once. */
+.auth-form > * {
+  animation: home-rise 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+.auth-form > :nth-child(2) {
+  animation-delay: 0.08s;
+}
+
+.auth-form > :nth-child(3) {
+  animation-delay: 0.16s;
+}
+
+.auth-form > :nth-child(4) {
+  animation-delay: 0.24s;
+}
+
+.auth-form > :nth-child(5) {
+  animation-delay: 0.32s;
+}
+
+.auth-form > :nth-child(6) {
+  animation-delay: 0.4s;
+}
+
+/* The long Google label stays on one line on a phone. */
+@media (max-width: 29.99rem) {
+  .auth-google {
+    gap: 0.5rem;
+    padding-inline: 0.5rem;
+    font-size: 0.875rem;
+  }
+}

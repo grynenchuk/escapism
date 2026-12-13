@@ -9,6 +9,8 @@ import { PageHeading } from '@/shared/components/PageHeading';
 import { SheetRow } from '@/shared/components/Sheet';
 import { TextField } from '@/shared/components/TextField';
 
+import { AuthCard } from './AuthSheets';
+
 /** Links in letters carry their secret after "#", so it never reaches a server log. */
 export function useLinkToken(): string {
   return useLocation().hash.replace(/^#/, '');
@@ -34,27 +36,29 @@ export function ForgotPasswordPage() {
           <p className="mt-4 max-w-prose text-quiet">
             Назви адресу, з якою реєструвався(-лася). Надішлемо посилання, щоб задати новий пароль.
           </p>
-          <Form
-            label="Відновлення пароля"
-            onSubmit={(event) => {
-              forgot.mutate(formValues(event)['email'] ?? '');
-            }}
-          >
-            <TextField
-              label="Електронна адреса"
-              name="email"
-              type="email"
-              autoComplete="email"
-              required
-              error={fieldError(forgot.error, 'email')}
-            />
-            <FormError error={forgot.error} />
-            <div>
-              <Button type="submit" busy={forgot.isPending}>
-                Надіслати посилання
-              </Button>
-            </div>
-          </Form>
+          <AuthCard>
+            <Form
+              label="Відновлення пароля"
+              onSubmit={(event) => {
+                forgot.mutate(formValues(event)['email'] ?? '');
+              }}
+            >
+              <TextField
+                label="Електронна адреса"
+                name="email"
+                type="email"
+                autoComplete="email"
+                required
+                error={fieldError(forgot.error, 'email')}
+              />
+              <FormError error={forgot.error} />
+              <div>
+                <Button type="submit" busy={forgot.isPending}>
+                  Надіслати посилання
+                </Button>
+              </div>
+            </Form>
+          </AuthCard>
         </>
       )}
       <p className="mt-10">
@@ -103,29 +107,31 @@ export function ResetPasswordPage() {
           </div>
         </div>
       ) : (
-        <Form
-          label="Новий пароль"
-          onSubmit={(event) => {
-            reset.mutate(formValues(event)['password'] ?? '');
-          }}
-        >
-          <TextField
+        <AuthCard>
+          <Form
             label="Новий пароль"
-            name="password"
-            type="password"
-            autoComplete="new-password"
-            minLength={10}
-            required
-            hint="Щонайменше 10 символів."
-            error={fieldError(reset.error, 'password')}
-          />
-          <FormError error={reset.error} />
-          <div>
-            <Button type="submit" busy={reset.isPending}>
-              Зберегти пароль
-            </Button>
-          </div>
-        </Form>
+            onSubmit={(event) => {
+              reset.mutate(formValues(event)['password'] ?? '');
+            }}
+          >
+            <TextField
+              label="Новий пароль"
+              name="password"
+              type="password"
+              autoComplete="new-password"
+              minLength={10}
+              required
+              hint="Щонайменше 10 символів."
+              error={fieldError(reset.error, 'password')}
+            />
+            <FormError error={reset.error} />
+            <div>
+              <Button type="submit" busy={reset.isPending}>
+                Зберегти пароль
+              </Button>
+            </div>
+          </Form>
+        </AuthCard>
       )}
     </SheetRow>
   );

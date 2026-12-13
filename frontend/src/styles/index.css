@@ -1,6 +1,7 @@
 @import 'tailwindcss';
 @import './tokens.css';
 @import './sheet.css';
+@import './ink.css';
 
 @theme inline {
   --color-*: initial;
