@@ -74,17 +74,21 @@ async def author(
     slug: str,
     session: SessionDep,
     viewer: OptionalUserDep,
+    q: Annotated[str, Query(max_length=100)] = "",
+    category_id: Annotated[str | None, Query(max_length=90)] = None,
+    sort: Annotated[str, Query(pattern="^(newest|oldest)$")] = "newest",
     limit: Annotated[int, Query(ge=1, le=100)] = 24,
     offset: Annotated[int, Query(ge=0)] = 0,
 ) -> AuthorPage:
     profile = await service.author(session, slug)
     followers, following = await follows.stats(session, profile.user_id, viewer)
+    rubrics = await service.author_categories(session, profile.user_id)
     found, total = await service.catalogue(
         session,
-        q="",
-        category_id=None,
+        q=q,
+        category_id=category_id,
         format=None,
-        sort="newest",
+        sort=sort,
         limit=limit,
         offset=offset,
         author_id=profile.user_id,
@@ -94,6 +98,7 @@ async def author(
         slug=profile.slug,
         followers=followers,
         following=following,
+        categories=[CategoryOut.of(category, works) for category, works in rubrics],
         works=Page(items=[WorkCard.of(item) for item in found], total=total),
     )
 

@@ -106,6 +106,23 @@ class PublicationRepository:
         result = await self.session.scalars(statement)
         return result.one_or_none()
 
+    async def author_categories(self, author_id: uuid.UUID) -> list[tuple[Category, int]]:
+        """The rubrics an author's public works fall into, each with how many works are in it."""
+        counts = (
+            select(Work.category_id, func.count().label("works"))
+            .join(Profile, Profile.user_id == Work.author_id)
+            .join(User, User.id == Work.author_id)
+            .where(Work.author_id == author_id, public_work_filter(), Work.category_id.is_not(None))
+            .group_by(Work.category_id)
+            .subquery()
+        )
+        rows = await self.session.execute(
+            select(Category, counts.c.works)
+            .join(counts, counts.c.category_id == Category.id)
+            .order_by(Category.position, Category.label)
+        )
+        return [(category, works) for category, works in rows.all()]
+
     async def categories(self) -> tuple[list[Category], dict[str, int]]:
         rows = await self.session.scalars(
             select(Category).order_by(Category.parent_id.nullsfirst(), Category.position, Category.label)
@@ -151,9 +168,7 @@ class PublicationRepository:
 
     async def draft_for(self, work_id: uuid.UUID, author_id: uuid.UUID) -> Work | None:
         result = await self.session.scalars(
-            select(Work)
-            .where(Work.id == work_id, Work.author_id == author_id)
-            .with_for_update(of=Work)
+            select(Work).where(Work.id == work_id, Work.author_id == author_id).with_for_update(of=Work)
         )
         return result.one_or_none()
 

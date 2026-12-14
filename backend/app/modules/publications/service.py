@@ -43,6 +43,10 @@ async def categories(session: AsyncSession) -> tuple[list[Category], dict[str, i
     return await PublicationRepository(session).categories()
 
 
+async def author_categories(session: AsyncSession, author_id: uuid.UUID) -> list[tuple[Category, int]]:
+    return await PublicationRepository(session).author_categories(author_id)
+
+
 async def get_public(session: AsyncSession, slug: str) -> Work:
     work = await PublicationRepository(session).by_slug(slug)
     if work is None:
