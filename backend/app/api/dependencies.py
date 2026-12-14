@@ -87,3 +87,13 @@ def check_origin(request: Request, settings: SettingsDep) -> None:
     origin = request.headers.get("origin", "").rstrip("/")
     if request.headers.get(CSRF_HEADER) != CSRF_VALUE or origin not in settings.allowed_origins:
         raise Forbidden("Запит надіслано не з сайту Escapism.", "bad_origin")
+
+
+async def get_optional_user(request: Request, session: SessionDep, settings: SettingsDep) -> User | None:
+    """The signed-in person, or None for a visitor. Public pages use it to show what the viewer may do."""
+    token = request.cookies.get(ACCESS)
+    principal = await auth.authenticate(session, settings, token) if token else None
+    return principal.user if principal else None
+
+
+OptionalUserDep = Annotated[User | None, Depends(get_optional_user)]

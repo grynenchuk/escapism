@@ -5,8 +5,9 @@ from typing import Annotated
 
 from fastapi import APIRouter, Query, Response, status
 
-from app.api.dependencies import SessionDep, UserDep
+from app.api.dependencies import OptionalUserDep, SessionDep, UserDep
 from app.api.schemas import Page
+from app.modules.follows import service as follows
 from app.modules.publications import service
 from app.modules.publications.models import WorkFormat
 from app.modules.publications.schemas import (
@@ -72,10 +73,12 @@ async def work(slug: str, session: SessionDep) -> WorkPage:
 async def author(
     slug: str,
     session: SessionDep,
+    viewer: OptionalUserDep,
     limit: Annotated[int, Query(ge=1, le=100)] = 24,
     offset: Annotated[int, Query(ge=0)] = 0,
 ) -> AuthorPage:
     profile = await service.author(session, slug)
+    followers, following = await follows.stats(session, profile.user_id, viewer)
     found, total = await service.catalogue(
         session,
         q="",
@@ -89,6 +92,8 @@ async def author(
     return AuthorPage(
         alias=profile.alias,
         slug=profile.slug,
+        followers=followers,
+        following=following,
         works=Page(items=[WorkCard.of(item) for item in found], total=total),
     )
 

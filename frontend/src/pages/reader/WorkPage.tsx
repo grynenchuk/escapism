@@ -1,6 +1,9 @@
 import { useQuery } from '@tanstack/react-query';
-import { Link, useParams } from 'react-router';
+import { LayoutGrid, List } from 'lucide-react';
+import type { CSSProperties } from 'react';
+import { Link, useParams, useSearchParams } from 'react-router';
 
+import { Avatar, hue } from '@/features/shell/AppShell';
 import { api, unwrap } from '@/shared/api/client';
 
 import './reader.css';
@@ -78,8 +81,13 @@ export function ChapterPage() {
   );
 }
 
+const FORMAT_LABEL = { post: 'Допис', article: 'Стаття', book: 'Книжка' } as const;
+
+/** The author's page: a profile header, then the works as tiles (default) or as a feed. */
 export function AuthorPage() {
   const { slug = '' } = useParams();
+  const [params, setParams] = useSearchParams();
+  const view = params.get('view') === 'feed' ? 'feed' : 'tiles';
   const query = useQuery({
     queryKey: ['author', slug],
     queryFn: () => unwrap(api.GET('/api/v1/authors/{slug}', { params: { path: { slug } } })),
@@ -102,21 +110,71 @@ export function AuthorPage() {
       </div>
     );
 
+  const { alias, works } = query.data;
+  const setView = (next: 'tiles' | 'feed') => {
+    setParams(next === 'feed' ? { view: 'feed' } : {}, { replace: true, preventScrollReset: true });
+  };
+
   return (
-    <div className="reader-page reader-reading">
+    <div className="reader-page reader-reading author-page">
       <Link className="reader-back" to="/read">
         ← До каталогу
       </Link>
-      <header>
-        <p className="reader-kicker">АВТОР</p>
-        <h1>{query.data.alias}</h1>
+      <header className="author-head">
+        <Avatar name={alias} size="lg" />
+        <div>
+          <p className="reader-kicker">АВТОР</p>
+          <h1>{alias}</h1>
+          <p className="author-count">Творів: {works.total}</p>
+        </div>
       </header>
-      <div className="reader-work-grid">
-        {query.data.works.items.map((work) => (
-          <WorkCard key={work.id} work={work} showAuthor={false} />
-        ))}
-      </div>
-      {query.data.works.total === 0 ? <p>Автор поки не має опублікованих творів.</p> : null}
+      {works.items.length === 0 ? (
+        <p>Автор поки не має опублікованих творів.</p>
+      ) : (
+        <>
+          <div className="author-views" role="group" aria-label="Вигляд сторінки">
+            <button
+              type="button"
+              aria-pressed={view === 'tiles'}
+              onClick={() => {
+                setView('tiles');
+              }}
+            >
+              <LayoutGrid aria-hidden="true" size={16} /> Плитка
+            </button>
+            <button
+              type="button"
+              aria-pressed={view === 'feed'}
+              onClick={() => {
+                setView('feed');
+              }}
+            >
+              <List aria-hidden="true" size={16} /> Стрічка
+            </button>
+          </div>
+          {view === 'tiles' ? (
+            <div className="author-tiles">
+              {works.items.map((work) => (
+                <Link
+                  key={work.id}
+                  to={`/works/${work.slug}`}
+                  className="author-tile"
+                  style={{ '--h': hue(work.slug) } as CSSProperties}
+                >
+                  <span>{work.title}</span>
+                  <small>{FORMAT_LABEL[work.format]}</small>
+                </Link>
+              ))}
+            </div>
+          ) : (
+            <div className="author-feed">
+              {works.items.map((work) => (
+                <WorkCard key={work.id} work={work} showAuthor={false} />
+              ))}
+            </div>
+          )}
+        </>
+      )}
     </div>
   );
 }
