@@ -11,6 +11,7 @@ import { SheetRow } from '@/shared/components/Sheet';
 import { LiveSheet } from './home/LiveSheet';
 import { useReveal } from '@/shared/motion';
 import { FindVignette, ReadVignette, WriteVignette } from './home/Vignettes';
+import { PersonalHome } from './home/PersonalHome';
 
 const LEGACY_SITE = 'https://escapism.top';
 
@@ -66,7 +67,10 @@ function today(): string {
 }
 
 export function HomePage() {
+  const person = useMe();
   const hero = useRef<HTMLElement>(null);
+
+  if (person.data) return <PersonalHome key={person.data.id} person={person.data} />;
 
   // The notebook grid follows the pointer: a hand lamp over the page.
   const light = (event: PointerEvent<HTMLElement>) => {
@@ -153,24 +157,15 @@ export function HomePage() {
 
 /** A visitor is offered the two ways in first; someone signed in, their own page. */
 function HeroActions() {
-  const person = useMe().data ?? null;
   return (
     <div className="home-rise mt-8" style={delay(11)}>
       <div className="flex flex-wrap gap-3">
-        {person ? (
-          <Link to="/account" className="home-cta home-cta-primary">
-            Мій аркуш
-          </Link>
-        ) : (
-          <>
-            <Link to="/register" className="home-cta home-cta-primary home-cta-beckon">
-              Зареєструватися
-            </Link>
-            <Link to="/sign-in" className="home-cta home-cta-secondary">
-              Увійти
-            </Link>
-          </>
-        )}
+        <Link to="/register" className="home-cta home-cta-primary home-cta-beckon">
+          Зареєструватися
+        </Link>
+        <Link to="/sign-in" className="home-cta home-cta-secondary">
+          Увійти
+        </Link>
       </div>
       <div className="mt-4 flex flex-wrap gap-x-6 gap-y-1 text-sm font-medium">
         <a href="#live-sheet" className="home-cta home-cta-text">
