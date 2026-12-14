@@ -1,11 +1,8 @@
-import type { Me } from '@/features/auth/session';
 
-/** Put people in the workspace that can use the most specialized tools they have. */
-export function homeFor(me: Me): string {
-  const permissions = new Set(me.permissions);
-  if (permissions.has('settings.manage')) return '/administration';
-  if (permissions.has('work.review')) return '/editor';
-  if (permissions.has('user.view')) return '/moderation';
-  if (permissions.has('work.create')) return '/author';
+/**
+ * Where a signed-in person lands: always "Головна" (/reader), the same page the logo and the first tab
+ * open. Role workspaces are reached from the rail and the "Ще" sheet, not by surprise after sign-in.
+ */
+export function homeFor(): string {
   return '/reader';
 }

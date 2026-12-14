@@ -1,6 +1,6 @@
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { BookOpen, Search } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 
 import { Skeleton } from '@/shared/components/Loader';
@@ -13,12 +13,28 @@ import '@/pages/public/home/home.css';
 
 import { MoodPicker } from '@/pages/public/home/MoodPicker';
 import { WorkCard } from '@/pages/reader/WorkCard';
+import { WorkReading } from '@/pages/reader/WorkPage';
 
 export function CataloguePage() {
   const guest = useMe().data === null;
   // The shell's search bar lands here with ?q=, so the catalogue opens already filtered.
   const [params] = useSearchParams();
   const fromSearch = params.get('q') ?? '';
+  // ?work= opens a text in place of the cards: the search, rubrics and header stay where they are.
+  const opened = params.get('work');
+  const withWork = (slug: string | null) => {
+    const next = new URLSearchParams(params);
+    if (slug) next.set('work', slug);
+    else next.delete('work');
+    const query = next.toString();
+    return `/read${query ? `?${query}` : ''}`;
+  };
+  const results = useRef<HTMLElement>(null);
+  useEffect(() => {
+    // Bring the top of the text (or the cards on return) into view, without jumping the page.
+    const box = results.current?.getBoundingClientRect();
+    if (box && box.top < 0) results.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, [opened]);
   const [term, setTerm] = useState(fromSearch);
   const [queryText, setQueryText] = useState(fromSearch);
   const [seen, setSeen] = useState(fromSearch);
@@ -46,7 +62,11 @@ export function CataloguePage() {
           },
         }),
       ),
+    // A new rubric or search keeps the current cards on screen until the next list arrives,
+    // so only the list changes: no skeleton flash, no jump of the page.
+    placeholderData: keepPreviousData,
   });
+  const updating = works.isPlaceholderData;
 
   const page = (
     <div className="reader-page public-catalogue">
@@ -114,43 +134,60 @@ export function CataloguePage() {
         ))}
       </section>
 
-      <section className="reader-discover" aria-labelledby="public-catalogue-title">
-        <div className="reader-section-heading">
-          <div>
-            <p className="reader-kicker">ДЛЯ ЧИТАННЯ</p>
-            <h2 id="public-catalogue-title">
-              {queryText ? `Результати: ${queryText}` : 'Нові твори'}
-            </h2>
+      <section
+        ref={results}
+        className="reader-discover"
+        aria-labelledby={opened ? undefined : 'public-catalogue-title'}
+        aria-label={opened ? 'Твір' : undefined}
+      >
+        {opened ? (
+          <div key={opened} className="reader-reading catalogue-swap">
+            <WorkReading slug={opened} back={withWork(null)} />
           </div>
-          <p>
-            {works.data
-              ? `${String(works.data.total)} творів у каталозі`
-              : 'Обери текст і читай без реєстрації.'}
-          </p>
-        </div>
-        {works.isPending ? <Skeleton count={6} label="Завантажуємо каталог…" /> : null}
-        {works.isError ? (
-          <ErrorState
-            compact
-            title="Каталог не завантажився"
-            onRetry={() => void works.refetch()}
-          />
-        ) : null}
-        {works.data?.items.length === 0 ? (
-          <p className="reader-empty">
-            Поки новий каталог наповнюється, твори доступні в чинному Escapism.{' '}
-            <a href="https://escapism.top/" target="_blank" rel="noreferrer">
-              Відкрити чинний каталог →
-            </a>
-          </p>
-        ) : null}
-        {works.data?.items.length ? (
-          <div className="reader-work-grid">
-            {works.data.items.map((work) => (
-              <WorkCard key={work.id} work={work} />
-            ))}
+        ) : (
+          <div key="list" className="catalogue-swap">
+            <div className="reader-section-heading">
+              <div>
+                <p className="reader-kicker">ДЛЯ ЧИТАННЯ</p>
+                <h2 id="public-catalogue-title">
+                  {queryText ? `Результати: ${queryText}` : 'Нові твори'}
+                </h2>
+              </div>
+              <p>
+                {works.data
+                  ? `${String(works.data.total)} творів у каталозі`
+                  : 'Обери текст і читай без реєстрації.'}
+              </p>
+            </div>
+            {works.isPending ? <Skeleton count={6} label="Завантажуємо каталог…" /> : null}
+            {works.isError ? (
+              <ErrorState
+                compact
+                title="Каталог не завантажився"
+                onRetry={() => void works.refetch()}
+              />
+            ) : null}
+            {works.data?.items.length === 0 ? (
+              <p className="reader-empty">
+                Поки новий каталог наповнюється, твори доступні в чинному Escapism.{' '}
+                <a href="https://escapism.top/" target="_blank" rel="noreferrer">
+                  Відкрити чинний каталог →
+                </a>
+              </p>
+            ) : null}
+            {works.data?.items.length ? (
+              <div
+                key={`${queryText}|${categoryId}`}
+                className={`reader-work-grid catalogue-results ${updating ? 'is-updating' : ''}`}
+                aria-busy={updating}
+              >
+                {works.data.items.map((work) => (
+                  <WorkCard key={work.id} work={work} to={withWork(work.slug)} />
+                ))}
+              </div>
+            ) : null}
           </div>
-        ) : null}
+        )}
       </section>
       <p className="catalogue-sign-in">
         Маєш профіль? <Link to="/sign-in">Увійди</Link>, щоб відкрити особисту сторінку.
