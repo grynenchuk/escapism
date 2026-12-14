@@ -12,72 +12,222 @@
   place-content: center;
 }
 
+/* One cycle: write three lines (0–66%), turn the page (66–92%), rest. */
+.loader {
+  --loader-cycle: 3.2s;
+}
 .loader-book {
   position: relative;
-  width: 4rem;
-  height: 2.75rem;
-  perspective: 300px;
-}
-.loader-book::before,
-.loader-book::after {
-  content: '';
-  position: absolute;
-  bottom: 0;
-  width: 50%;
-  height: 100%;
-  border: 2px solid var(--margin);
-  background: var(--paper);
-}
-.loader-book::before {
-  left: 0;
-  border-radius: 0.4rem 0 0 0.4rem;
-}
-.loader-book::after {
-  right: 0;
-  border-radius: 0 0.4rem 0.4rem 0;
-}
-.loader-spine {
-  position: absolute;
-  inset: auto 50% -0.35rem;
-  z-index: 3;
-  width: 2px;
-  height: calc(100% + 0.35rem);
-  background: var(--margin);
+  width: 8rem;
+  height: 4.6rem;
+  perspective: 600px;
+  filter: drop-shadow(0 10px 14px color-mix(in srgb, var(--ink) 18%, transparent));
 }
 .loader-page {
   position: absolute;
-  z-index: 2;
   top: 0;
-  left: 50%;
   width: 50%;
   height: 100%;
-  border: 2px solid var(--margin);
-  border-left: 0;
-  border-radius: 0 0.4rem 0.4rem 0;
-  background:
-    repeating-linear-gradient(
-      to bottom,
-      transparent 0 0.45rem,
-      color-mix(in srgb, var(--margin) 30%, transparent) 0.45rem calc(0.45rem + 1px)
-    ),
-    var(--paper);
+  border: 1.5px solid color-mix(in srgb, var(--ink) 35%, transparent);
+  background: linear-gradient(to right, var(--paper), var(--raised));
+}
+.loader-left {
+  left: 0;
+  border-radius: 0.6rem 0.15rem 0.15rem 0.6rem;
+  background: linear-gradient(to left, var(--raised), var(--paper) 40%);
+  transform: skewY(3deg);
+  transform-origin: right;
+}
+.loader-right {
+  right: 0;
+  border-radius: 0.15rem 0.6rem 0.6rem 0.15rem;
+  transform: skewY(-3deg);
+  transform-origin: left;
+}
+.loader-turn {
+  right: 0;
+  z-index: 2;
+  border-radius: 0.15rem 0.6rem 0.6rem 0.15rem;
   transform-origin: left center;
-  animation: loader-turn 1.8s cubic-bezier(0.6, 0, 0.3, 1) infinite;
+  backface-visibility: hidden;
+  opacity: 0;
+  animation: loader-turn var(--loader-cycle) cubic-bezier(0.55, 0, 0.3, 1) infinite;
 }
-.loader-page:nth-child(3) {
-  animation-delay: 0.2s;
+.loader-spine {
+  position: absolute;
+  left: 50%;
+  top: -0.15rem;
+  bottom: -0.3rem;
+  z-index: 3;
+  width: 2px;
+  margin-left: -1px;
+  border-radius: 2px;
+  background: var(--margin);
 }
-.loader-page:nth-child(4) {
-  animation-delay: 0.4s;
+
+.loader-lines {
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: var(--margin);
+  stroke-width: 1.6;
+  stroke-linecap: round;
 }
+.loader-lines-done {
+  stroke: color-mix(in srgb, var(--ink) 25%, transparent);
+  stroke-width: 1.2;
+}
+.loader-line {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: var(--loader-cycle) ease-in-out infinite;
+}
+.loader-line-1 {
+  animation-name: loader-write-1;
+}
+.loader-line-2 {
+  animation-name: loader-write-2;
+}
+.loader-line-3 {
+  animation-name: loader-write-3;
+}
+@keyframes loader-write-1 {
+  0% {
+    stroke-dashoffset: 1;
+  }
+  20%,
+  70% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  80%,
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0;
+  }
+}
+@keyframes loader-write-2 {
+  0%,
+  22% {
+    stroke-dashoffset: 1;
+  }
+  42%,
+  70% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  80%,
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0;
+  }
+}
+@keyframes loader-write-3 {
+  0%,
+  44% {
+    stroke-dashoffset: 1;
+  }
+  62%,
+  70% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  80%,
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0;
+  }
+}
+
+/* The quill rides along each line, lifts between them, and steps aside while the page turns. */
+.loader-quill {
+  position: absolute;
+  z-index: 4;
+  top: 0;
+  left: 50%;
+  width: 2.4rem;
+  height: 2.4rem;
+  overflow: visible;
+  transform-origin: 10% 90%;
+  animation: loader-quill var(--loader-cycle) ease-in-out infinite;
+}
+.loader-feather {
+  fill: color-mix(in srgb, var(--margin) 85%, var(--paper));
+  stroke: var(--margin);
+  stroke-width: 1;
+}
+.loader-shaft {
+  stroke: var(--ink);
+  stroke-width: 1.2;
+  stroke-linecap: round;
+}
+@keyframes loader-quill {
+  0% {
+    transform: translate(0.5rem, -0.6rem) rotate(0deg);
+  }
+  5% {
+    transform: translate(0.6rem, -0.75rem) rotate(-4deg);
+  }
+  10% {
+    transform: translate(1.6rem, -0.6rem) rotate(3deg);
+  }
+  15% {
+    transform: translate(2.6rem, -0.75rem) rotate(-4deg);
+  }
+  20% {
+    transform: translate(3.4rem, -0.6rem) rotate(0deg);
+  }
+  22% {
+    transform: translate(0.5rem, -0.1rem) rotate(0deg);
+  }
+  32% {
+    transform: translate(1.8rem, 0) rotate(3deg);
+  }
+  42% {
+    transform: translate(3.1rem, -0.1rem) rotate(-3deg);
+  }
+  44% {
+    transform: translate(0.5rem, 0.45rem) rotate(0deg);
+  }
+  54% {
+    transform: translate(1.5rem, 0.55rem) rotate(3deg);
+  }
+  62% {
+    transform: translate(2.3rem, 0.45rem) rotate(-3deg);
+  }
+  70% {
+    transform: translate(4rem, -1.4rem) rotate(18deg);
+  }
+  92% {
+    transform: translate(4rem, -1.4rem) rotate(18deg);
+  }
+  100% {
+    transform: translate(0.5rem, -0.6rem) rotate(0deg);
+  }
+}
+
 @keyframes loader-turn {
   0%,
-  10% {
-    transform: rotateY(0);
+  66% {
+    opacity: 0;
+    transform: rotateY(0deg);
   }
-  60%,
+  67% {
+    opacity: 1;
+    transform: rotateY(0deg);
+  }
+  80% {
+    transform: rotateY(-90deg);
+    box-shadow: -8px 0 16px color-mix(in srgb, var(--ink) 20%, transparent);
+  }
+  92% {
+    opacity: 1;
+    transform: rotateY(-178deg);
+  }
+  93%,
   100% {
-    transform: rotateY(-180deg);
+    opacity: 0;
+    transform: rotateY(-178deg);
   }
 }
 
@@ -160,7 +310,12 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .loader-page,
+  .loader-line {
+    stroke-dashoffset: 0;
+  }
+  .loader-turn,
+  .loader-quill,
+  .loader-line,
   .loader-label,
   .skeleton-bar,
   .skeleton-item {
