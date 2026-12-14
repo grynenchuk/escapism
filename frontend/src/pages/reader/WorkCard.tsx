@@ -1,0 +1,39 @@
+import { ArrowRight, Clock } from 'lucide-react';
+import { Link } from 'react-router';
+
+import type { components } from '@/shared/api/schema';
+
+type Work = components['schemas']['WorkCard'];
+
+/**
+ * One work in a list: the opening lines set in the reading face, so a card reads like the first page of
+ * the text. The whole card opens the work; the author's name stays its own link.
+ */
+export function WorkCard({ work, showAuthor = true }: { work: Work; showAuthor?: boolean }) {
+  const opening = work.excerpt || work.summary;
+  return (
+    <article className="reader-work-card">
+      <p className="reader-kicker">{work.category?.label ?? work.format}</p>
+      <h2>
+        <Link to={`/works/${work.slug}`} className="reader-work-link">
+          {work.title}
+        </Link>
+      </h2>
+      {opening ? <p className="reader-work-opening">{opening}</p> : null}
+      <footer>
+        {showAuthor ? (
+          <Link to={`/authors/${work.author.slug}`} className="reader-work-author">
+            {work.author.alias}
+          </Link>
+        ) : null}
+        <span className="reader-work-time">
+          <Clock aria-hidden="true" size={14} />
+          {work.minutes} хв
+        </span>
+        <span className="reader-work-cue" aria-hidden="true">
+          Читати <ArrowRight size={14} />
+        </span>
+      </footer>
+    </article>
+  );
+}

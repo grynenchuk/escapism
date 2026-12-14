@@ -1,9 +1,7 @@
 import { useEffect } from 'react';
 import { useRouteError } from 'react-router';
 
-import { Button } from '@/shared/components/Button';
-import { PageHeading } from '@/shared/components/PageHeading';
-import { SheetRow } from '@/shared/components/Sheet';
+import { ErrorState } from '@/shared/components/ErrorState';
 
 export function RouteError() {
   const error = useRouteError();
@@ -12,17 +10,12 @@ export function RouteError() {
   }, [error]);
 
   return (
-    <SheetRow>
-      <PageHeading title="Сторінка не відкрилася" />
-      <p className="mt-4 max-w-prose">Щось пішло не так на нашому боці. Онови сторінку.</p>
-      <Button
-        className="mt-6"
-        onClick={() => {
-          window.location.reload();
-        }}
-      >
-        Оновити сторінку
-      </Button>
-    </SheetRow>
+    <div className="reader-page">
+      <ErrorState
+        title="Сторінка не відкрилася"
+        text="Щось пішло не так на нашому боці. Онови сторінку або повернись на головну."
+        back={{ to: '/', label: 'На головну' }}
+      />
+    </div>
   );
 }

@@ -161,10 +161,11 @@ describe('signing in', () => {
     );
   });
 
-  it('names the person in the header once signed in', async () => {
+  it('opens the personal menu, which names the person, once signed in', async () => {
     server({ 'GET /api/v1/me': () => json(200, ME) });
     open('/');
-    expect(await screen.findByRole('link', { name: 'Леся' })).toHaveAttribute('href', '/account');
+    await userEvent.click(await screen.findByRole('button', { name: 'Мій простір' }));
+    expect(await screen.findByRole('link', { name: /Леся/ })).toHaveAttribute('href', '/account');
   });
 });
 

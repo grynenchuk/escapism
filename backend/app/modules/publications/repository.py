@@ -25,14 +25,15 @@ class PublicationRepository:
     def __init__(self, session: AsyncSession):
         self.session = session
 
-    def public_query(self) -> Select[tuple[Work]]:
+    def public_query(self, *, include_body: bool = False) -> Select[tuple[Work]]:
+        body_option = undefer(Work.body) if include_body else defer(Work.body)
         return (
             select(Work)
             .join(Profile, Profile.user_id == Work.author_id)
             .join(User, User.id == Work.author_id)
             .where(public_work_filter())
             .options(
-                defer(Work.body),
+                body_option,
                 selectinload(Work.tags),
                 selectinload(Work.chapters).load_only(
                     Chapter.id,
@@ -92,7 +93,7 @@ class PublicationRepository:
         return list(rows.unique()), total
 
     async def by_slug(self, slug: str) -> Work | None:
-        query = self.public_query().options(undefer(Work.body)).where(Work.slug == slug)
+        query = self.public_query(include_body=True).where(Work.slug == slug)
         result = await self.session.scalars(query)
         return result.unique().one_or_none()
 

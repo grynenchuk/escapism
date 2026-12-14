@@ -1500,3 +1500,35 @@
     filter: none;
   }
 }
+
+/* The quotation mark sits above the passage, never on it. */
+.mood-card {
+  padding-top: 3rem;
+}
+.mood-quote {
+  top: 0.2rem;
+  left: 1.1rem;
+  font-size: 3.5rem;
+}
+@media (max-width: 40rem) {
+  .mood {
+    padding-inline: 0;
+  }
+  .mood-card {
+    padding: 2.75rem 1.15rem 1.15rem;
+  }
+  .mood-actions {
+    display: grid;
+    grid-template-columns: 1fr auto;
+  }
+  .mood-save,
+  .mood-next {
+    justify-content: center;
+  }
+  .mood-chips {
+    gap: 0.4rem;
+  }
+  .mood-chip {
+    padding-inline: 1rem;
+  }
+}

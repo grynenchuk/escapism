@@ -45,3 +45,18 @@
     --warning: #e0b35c;
   }
 }
+
+/*
+ * Shape, depth and motion shared by every component: menus, panels, cards and the navigation frame.
+ * Kept apart from the colours above, which the contrast test reads.
+ */
+:root {
+  --radius-sm: 0.75rem;
+  --radius-md: 1.25rem;
+  --radius-lg: 1.5rem;
+  --radius-pill: 999px;
+  --shadow-panel: 0 -12px 40px -16px color-mix(in srgb, var(--ink) 35%, transparent);
+  --shadow-accent: 0 8px 18px -6px color-mix(in srgb, var(--margin) 45%, transparent);
+  --motion-fast: 0.15s ease;
+  --motion-base: 0.24s cubic-bezier(0.2, 0.8, 0.2, 1);
+}

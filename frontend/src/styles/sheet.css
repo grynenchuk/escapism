@@ -18,6 +18,8 @@
 }
 
 .sheet::before {
+  /* Kept for reference but hidden: the margin line got in the way more than it helped. */
+  display: none;
   --line-colour: color-mix(in srgb, var(--margin) 30%, transparent);
   content: '';
   position: absolute;

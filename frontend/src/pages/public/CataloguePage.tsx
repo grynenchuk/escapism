@@ -1,9 +1,10 @@
 import { useQuery } from '@tanstack/react-query';
 import { BookOpen, Search } from 'lucide-react';
 import { useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 
 import { Skeleton } from '@/shared/components/Loader';
+import { ErrorState } from '@/shared/components/ErrorState';
 import { useMe } from '@/features/auth/session';
 import { api, unwrap } from '@/shared/api/client';
 
@@ -11,11 +12,21 @@ import '@/pages/reader/reader.css';
 import '@/pages/public/home/home.css';
 
 import { MoodPicker } from '@/pages/public/home/MoodPicker';
+import { WorkCard } from '@/pages/reader/WorkCard';
 
 export function CataloguePage() {
   const guest = useMe().data === null;
-  const [term, setTerm] = useState('');
-  const [queryText, setQueryText] = useState('');
+  // The shell's search bar lands here with ?q=, so the catalogue opens already filtered.
+  const [params] = useSearchParams();
+  const fromSearch = params.get('q') ?? '';
+  const [term, setTerm] = useState(fromSearch);
+  const [queryText, setQueryText] = useState(fromSearch);
+  const [seen, setSeen] = useState(fromSearch);
+  if (seen !== fromSearch) {
+    setSeen(fromSearch);
+    setTerm(fromSearch);
+    setQueryText(fromSearch);
+  }
   const [categoryId, setCategoryId] = useState('');
   const categories = useQuery({
     queryKey: ['categories'],
@@ -37,8 +48,8 @@ export function CataloguePage() {
       ),
   });
 
-  return (
-    <main className="reader-page public-catalogue">
+  const page = (
+    <div className="reader-page public-catalogue">
       <header className="reader-hero public-catalogue-hero">
         <div>
           <p className="reader-kicker">ВІДКРИТИЙ КАТАЛОГ</p>
@@ -118,7 +129,13 @@ export function CataloguePage() {
           </p>
         </div>
         {works.isPending ? <Skeleton count={6} label="Завантажуємо каталог…" /> : null}
-        {works.isError ? <p role="alert">Не вдалося завантажити каталог. Спробуй ще раз.</p> : null}
+        {works.isError ? (
+          <ErrorState
+            compact
+            title="Каталог не завантажився"
+            onRetry={() => void works.refetch()}
+          />
+        ) : null}
         {works.data?.items.length === 0 ? (
           <p className="reader-empty">
             Поки новий каталог наповнюється, твори доступні в чинному Escapism.{' '}
@@ -130,17 +147,7 @@ export function CataloguePage() {
         {works.data?.items.length ? (
           <div className="reader-work-grid">
             {works.data.items.map((work) => (
-              <article className="reader-work-card" key={work.id}>
-                <p className="reader-kicker">{work.category?.label ?? work.format}</p>
-                <h2>
-                  <Link to={`/works/${work.slug}`}>{work.title}</Link>
-                </h2>
-                <p>{work.excerpt || work.summary}</p>
-                <div>
-                  <Link to={`/authors/${work.author.slug}`}>{work.author.alias}</Link>
-                  <span>{work.minutes} хв читання</span>
-                </div>
-              </article>
+              <WorkCard key={work.id} work={work} />
             ))}
           </div>
         ) : null}
@@ -148,6 +155,7 @@ export function CataloguePage() {
       <p className="catalogue-sign-in">
         Маєш профіль? <Link to="/sign-in">Увійди</Link>, щоб відкрити особисту сторінку.
       </p>
-    </main>
+    </div>
   );
+  return page;
 }

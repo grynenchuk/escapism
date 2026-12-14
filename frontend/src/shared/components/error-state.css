@@ -1,0 +1,104 @@
+.error-state {
+  display: grid;
+  justify-items: center;
+  gap: 0.6rem;
+  width: 100%;
+  margin-block: 1rem;
+  padding: clamp(2rem, 5vw, 3.5rem) 1.25rem;
+  border: 1px dashed color-mix(in srgb, var(--margin) 35%, var(--rule));
+  border-radius: var(--radius-md);
+  background:
+    radial-gradient(
+      60% 80% at 50% 0%,
+      color-mix(in srgb, var(--margin) 8%, transparent),
+      transparent 70%
+    ),
+    var(--paper);
+  text-align: center;
+  animation: error-state-in var(--motion-base) both;
+}
+.error-state-icon {
+  display: grid;
+  place-items: center;
+  width: 4rem;
+  height: 4rem;
+  margin-bottom: 0.4rem;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--margin) 12%, var(--paper));
+  color: var(--margin);
+}
+.error-state h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.4rem, 1.2rem + 0.8vw, 1.9rem);
+  font-weight: 500;
+  line-height: 1.15;
+}
+.error-state p {
+  max-width: 28rem;
+  margin: 0;
+  color: var(--ink-quiet);
+  line-height: 1.6;
+}
+.error-state-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.6rem;
+  margin-top: 0.75rem;
+}
+.error-state-primary,
+.error-state-secondary {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 2.75rem;
+  padding: 0 1.2rem;
+  border-radius: var(--radius-pill);
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background var(--motion-fast),
+    border-color var(--motion-fast);
+}
+.error-state-primary {
+  border: 0;
+  background: var(--margin);
+  color: var(--on-margin);
+}
+.error-state-primary:hover {
+  background: color-mix(in srgb, var(--margin) 88%, var(--ink));
+}
+.error-state-secondary {
+  border: 1px solid var(--rule);
+  color: var(--ink) !important;
+}
+.error-state-secondary:hover {
+  border-color: var(--margin);
+}
+.error-state :is(button, a):focus-visible {
+  outline: 2px solid var(--margin);
+  outline-offset: 2px;
+}
+.error-state-compact {
+  padding-block: 1.75rem;
+}
+.error-state-compact .error-state-icon {
+  width: 3rem;
+  height: 3rem;
+}
+.error-state-compact h2 {
+  font-size: 1.25rem;
+}
+@keyframes error-state-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.4rem);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .error-state {
+    animation: none;
+  }
+}

@@ -1,10 +1,34 @@
-import { Link, Outlet, ScrollRestoration } from 'react-router';
+import { Link, NavLink, Outlet, ScrollRestoration, useLocation } from 'react-router';
 
 import { AccountLink } from '@/features/auth/AccountLink';
+import { useMe } from '@/features/auth/session';
+import { AppShell } from '@/features/shell/AppShell';
+import { isStandalone, navigationFor } from '@/features/shell/navigation';
 import { Mark } from '@/shared/components/Mark';
 import { ThemeSwitch } from '@/shared/theme/ThemeSwitch';
 
+/*
+ * The one layout of the site. A signed-in person gets the app frame (rail, tab bar, system panel) on
+ * every page; a visitor gets the paper page with a slim header. Both are built from navigation.ts.
+ */
 export function SiteLayout() {
+  const me = useMe().data;
+  const { pathname } = useLocation();
+  // Visitors see the page at once; it moves into the app frame when the session is known. Sign-in and
+  // one-time-link pages always stay in the plain frame, so their state is never remounted midway.
+  if (me && !isStandalone(pathname)) {
+    return (
+      <AppShell>
+        <Outlet />
+        <ScrollRestoration />
+      </AppShell>
+    );
+  }
+  return <GuestFrame />;
+}
+
+function GuestFrame() {
+  const links = navigationFor(null).guest;
   return (
     <div className="sheet">
       <a
@@ -18,12 +42,26 @@ export function SiteLayout() {
         <div className="sheet-body flex items-center justify-between gap-2">
           <Link to="/" className="flex min-h-11 items-center gap-2 sm:gap-3">
             <Mark className="h-6 w-auto text-margin sm:h-7" />
-            {/* The narrowest phones have room for the mark alone; the name stays for screen readers. */}
-            <span className="font-display text-xl leading-none font-medium max-[22.5rem]:sr-only sm:text-2xl">
+            {/* Narrow phones have room for the mark alone; the name stays for screen readers. */}
+            <span className="font-display text-xl leading-none font-medium max-[26rem]:sr-only sm:text-2xl">
               Escapism
             </span>
           </Link>
           <div className="flex items-center gap-1 sm:gap-3">
+            <nav aria-label="Основна навігація" className="flex">
+              {links.map(({ id, to, label, icon: Icon }) => (
+                <NavLink
+                  key={id}
+                  to={to}
+                  className={({ isActive }) =>
+                    `flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-sm px-2 font-medium hover:bg-raised ${isActive ? 'text-margin' : ''}`
+                  }
+                >
+                  <Icon aria-hidden="true" className="size-5" />
+                  <span className="sr-only sm:not-sr-only">{label}</span>
+                </NavLink>
+              ))}
+            </nav>
             <AccountLink />
             <ThemeSwitch />
           </div>

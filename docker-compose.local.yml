@@ -9,14 +9,23 @@ x-local: &local
 
 services:
   db:
-    ports: ["127.0.0.1:${POSTGRES_PORT:-5433}:5432"]
+    ports:
+      - target: 5432
+        published: "${POSTGRES_PORT:-5433}"
+        host_ip: 127.0.0.1
+        protocol: tcp
+        mode: host
   redis:
-    ports: ["127.0.0.1:${REDIS_PORT:-6380}:6379"]
+    ports:
+      - target: 6379
+        published: "${REDIS_PORT:-6380}"
+        host_ip: 127.0.0.1
+        protocol: tcp
+        mode: host
   migrate: { environment: *local }
   api: { environment: *local }
   worker: { environment: *local }
   scheduler: { environment: *local }
-
   certs:
     build: { context: deploy/certs }
     image: escapism-certs
@@ -32,6 +41,10 @@ services:
     volumes: ["certs:/etc/nginx/certs:ro"]
     depends_on:
       certs: { condition: service_completed_successfully }
+
+networks:
+  data:
+    internal: false
 
 volumes:
   certs:
