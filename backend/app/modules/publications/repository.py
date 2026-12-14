@@ -4,21 +4,13 @@ import re
 import uuid
 from collections.abc import Sequence
 
-from sqlalchemy import Select, and_, func, or_, select
+from sqlalchemy import Select, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import defer, selectinload, undefer
-from sqlalchemy.sql.elements import ColumnElement
 
-from app.modules.publications.models import Category, Chapter, Tag, Work, WorkStatus, WorkTag
+from app.modules.publications.models import Category, Chapter, Tag, Work, WorkTag
+from app.modules.publications.visibility import public_work_filter
 from app.modules.users.models import Profile, User, UserStatus
-
-
-def public_work_filter() -> ColumnElement[bool]:
-    return and_(
-        Work.status == WorkStatus.PUBLISHED,
-        Profile.is_public.is_(True),
-        User.status == UserStatus.ACTIVE,
-    )
 
 
 class PublicationRepository:
