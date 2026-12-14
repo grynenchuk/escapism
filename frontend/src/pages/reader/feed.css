@@ -4,8 +4,10 @@
  * appears on the left and the panels spread into a grid.
  */
 
-.feed {
-  /* Everything comes from the Escapism tokens, so light, dark and the margin red follow the site. */
+.feed,
+.wk {
+  /* Everything comes from the Escapism tokens, so light, dark and the margin red follow the site.
+     The reading view carries them too: guests open it outside the signed-in shell. */
   --f-bg: var(--paper);
   --f-card: var(--paper);
   --f-card-2: var(--raised);
@@ -17,7 +19,8 @@
   --f-on-gold: var(--on-margin);
   --f-glow: color-mix(in srgb, var(--margin) 14%, transparent);
   --f-radius: var(--radius-md);
-
+}
+.feed {
   position: relative;
   min-height: 100svh;
   background: var(--f-bg);
@@ -175,8 +178,8 @@
   font-size: 0.8rem;
 }
 .feed-avatar-lg {
-  width: 100%;
-  height: 100%;
+  width: 3.5rem;
+  height: 3.5rem;
   font-size: 1.1rem;
 }
 
@@ -232,6 +235,8 @@
   transform: scale(1.05);
 }
 .feed-story-ring > .feed-avatar {
+  width: 100%;
+  height: 100%;
   border: 3px solid var(--f-bg);
 }
 .feed-story-new .feed-story-ring {
@@ -873,6 +878,15 @@
   .feed-post-big {
     grid-column: 1 / -1;
   }
+  /* Half-width posts are too narrow for labels: icons only, like on phones. */
+  .feed-post:not(.feed-post-big) .feed-post-actions span:not(.feed-heart) {
+    display: none;
+  }
+  /* The echo map is shorter than the stream: it stays in view while the posts scroll by. */
+  .feed-echo {
+    position: sticky;
+    top: 5.5rem;
+  }
 
   .feed-tiles {
     grid-template-columns: 1.3fr 1fr 1fr;
@@ -880,4 +894,342 @@
   .feed-tiles > :first-child {
     grid-column: auto;
   }
+}
+
+/* ---- Motion for the personal home ---- */
+
+/* Letters of the alphabet drift through the hero like dust in lamplight. */
+.feed-glyphs {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+.feed-glyphs > span {
+  position: absolute;
+  bottom: -2rem;
+  left: calc(4% + var(--i) * 9.5%);
+  color: color-mix(in srgb, var(--margin) 22%, transparent);
+  font-family: var(--font-display);
+  font-size: calc(1.1rem + (var(--i) * 0.37rem) - (var(--i) * var(--i) * 0.03rem));
+  animation: feed-glyph calc(11s + var(--i) * 1.3s) linear infinite;
+  animation-delay: calc(var(--i) * -1.9s);
+}
+@keyframes feed-glyph {
+  0% {
+    transform: translateY(0) rotate(0);
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  85% {
+    opacity: 0.9;
+  }
+  100% {
+    transform: translateY(-26rem) rotate(40deg);
+    opacity: 0;
+  }
+}
+
+.feed-wave {
+  display: inline-block;
+  transform-origin: 70% 80%;
+  animation: feed-wave 2.4s ease-in-out 0.6s 2;
+}
+@keyframes feed-wave {
+  0%,
+  60%,
+  100% {
+    transform: rotate(0);
+  }
+  10%,
+  30% {
+    transform: rotate(16deg);
+  }
+  20%,
+  40% {
+    transform: rotate(-8deg);
+  }
+}
+
+.feed-word {
+  display: inline-block;
+  animation: feed-word 0.7s var(--motion-base) both;
+  animation-delay: calc(0.1s + var(--i) * 0.12s);
+}
+@keyframes feed-word {
+  from {
+    opacity: 0;
+    transform: translateY(0.45em) rotate(2deg);
+    filter: blur(6px);
+  }
+}
+
+.feed-rotor {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: bottom;
+  padding-bottom: 0.12em;
+}
+.feed-rotor em {
+  display: inline-block;
+  animation: feed-rotor 0.6s var(--motion-base) both;
+}
+@keyframes feed-rotor {
+  from {
+    opacity: 0;
+    transform: translateY(80%) skewY(6deg);
+  }
+}
+
+.feed-hero-copy > .feed-lead,
+.feed-hero-copy > .feed-hero-actions {
+  animation: feed-word 0.7s 0.55s var(--motion-base) both;
+}
+.feed-day {
+  animation: feed-day 0.8s 0.35s var(--motion-base) both;
+}
+@keyframes feed-day {
+  from {
+    opacity: 0;
+    transform: translateX(24px) rotate(1deg);
+  }
+}
+
+/* The cover follows the pointer and floats when left alone. */
+.feed-cover-stage {
+  display: block;
+  perspective: 600px;
+}
+.feed-cover-stage > .feed-cover {
+  transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) rotate(3deg);
+  transition: transform 0.25s ease-out;
+  animation: feed-float 5s ease-in-out infinite;
+}
+.feed-cover-stage > .feed-cover::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(
+    115deg,
+    transparent 35%,
+    rgb(255 255 255 / 0.28) 50%,
+    transparent 65%
+  );
+  background-size: 250% 100%;
+  animation: feed-sheen 4.5s ease-in-out infinite;
+}
+@keyframes feed-float {
+  50% {
+    translate: 0 -6px;
+  }
+}
+@keyframes feed-sheen {
+  0%,
+  60% {
+    background-position: 120% 0;
+  }
+  100% {
+    background-position: -40% 0;
+  }
+}
+
+/* Author rings turn slowly, like a record. */
+.feed-story-ring {
+  position: relative;
+}
+.feed-story:not(.feed-story-new) .feed-story-ring {
+  background: none;
+}
+.feed-story:not(.feed-story-new) .feed-story-ring::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: conic-gradient(
+    from 0deg,
+    var(--margin),
+    color-mix(in srgb, var(--margin) 30%, var(--paper)),
+    var(--margin)
+  );
+  animation: feed-spin 6s linear infinite;
+}
+.feed-story-ring {
+  isolation: isolate;
+}
+.feed-story {
+  animation: feed-word 0.5s var(--motion-base) both;
+}
+.feed-story:nth-child(2) {
+  animation-delay: 0.05s;
+}
+.feed-story:nth-child(3) {
+  animation-delay: 0.1s;
+}
+.feed-story:nth-child(4) {
+  animation-delay: 0.15s;
+}
+.feed-story:nth-child(5) {
+  animation-delay: 0.2s;
+}
+.feed-story:nth-child(n + 6) {
+  animation-delay: 0.25s;
+}
+.feed-story-new .feed-story-ring svg {
+  animation: feed-nib 2.8s ease-in-out infinite;
+}
+@keyframes feed-spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+@keyframes feed-nib {
+  50% {
+    transform: translate(2px, -2px) rotate(-12deg);
+  }
+}
+
+/* Blocks rise in as they scroll into view. */
+[data-reveal] {
+  opacity: 0;
+  transform: translateY(22px);
+  transition:
+    opacity 0.6s ease,
+    transform 0.7s var(--motion-base);
+  transition-delay: calc(var(--i, 0) * 70ms);
+}
+[data-reveal].is-in {
+  opacity: 1;
+  transform: none;
+}
+.feed-archive-tile[data-reveal]:nth-child(2) {
+  --i: 1;
+}
+.feed-archive-tile[data-reveal]:nth-child(3) {
+  --i: 2;
+}
+.feed-archive-tile[data-reveal]:nth-child(4) {
+  --i: 3;
+}
+
+.feed-post {
+  transition:
+    opacity 0.6s ease,
+    transform 0.7s var(--motion-base),
+    box-shadow 0.2s,
+    border-color 0.2s;
+}
+.feed-post.is-in:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 16px 30px -22px color-mix(in srgb, var(--ink) 60%, transparent);
+}
+
+/* A heart that jumps when liked. */
+.feed-heart {
+  display: inline-grid;
+}
+.feed-post-actions .is-on .feed-heart {
+  animation: feed-heart 0.45s var(--motion-base);
+}
+@keyframes feed-heart {
+  40% {
+    transform: scale(1.45) rotate(-10deg);
+  }
+  70% {
+    transform: scale(0.9);
+  }
+}
+
+.feed-pill {
+  position: relative;
+  overflow: hidden;
+}
+.feed-pill::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    110deg,
+    transparent 30%,
+    rgb(255 255 255 / 0.35) 50%,
+    transparent 70%
+  );
+  transform: translateX(-120%);
+  transition: transform 0.6s ease;
+}
+.feed-pill:hover::after {
+  transform: translateX(120%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .feed-page *,
+  .feed-page *::before,
+  .feed-page *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+  [data-reveal] {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.feed-archive-link {
+  display: contents;
+}
+.feed-archive-tile {
+  cursor: pointer;
+  transition:
+    transform 0.2s,
+    border-color 0.2s;
+}
+.feed-archive-tile:hover {
+  border-color: var(--margin);
+}
+.feed-archive-tile.is-in:hover {
+  transform: translateY(-3px);
+}
+.feed-archive-tile:has(a:focus-visible) {
+  outline: 2px solid var(--margin);
+  outline-offset: 2px;
+}
+
+/* ---- Calmer home: even spacing between blocks, motion only where it means something ---- */
+
+.feed-page {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  min-width: 0;
+}
+@media (min-width: 64rem) {
+  .feed-page {
+    gap: 2rem;
+  }
+}
+.feed-page .feed-grid,
+.feed-page .feed-tiles {
+  gap: 1.5rem;
+}
+
+/* Continuous motion is switched off: it competed with the text. */
+.feed-story:not(.feed-story-new) .feed-story-ring::before,
+.feed-story-new .feed-story-ring svg,
+.feed-cover-stage > .feed-cover,
+.feed-cover-stage > .feed-cover::after,
+.feed-hero::before {
+  animation: none;
+}
+.feed-cover-stage > .feed-cover::after {
+  display: none;
+}
+.feed-pill::after {
+  display: none;
+}
+.feed-story {
+  animation: none;
 }

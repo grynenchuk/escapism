@@ -1,11 +1,14 @@
 import {
+  Bell,
   BookOpen,
   Feather,
   Home,
   Library,
   type LucideIcon,
+  MessageCircle,
   Shield,
   UserRound,
+  Users,
   UsersRound,
 } from 'lucide-react';
 
@@ -78,6 +81,27 @@ export const NAVIGATION: NavItem[] = [
     permission: 'work.create',
     tab: 3,
     accent: true,
+  },
+  {
+    id: 'community',
+    to: '/community',
+    label: 'Спільнота',
+    icon: Users,
+    group: 'primary',
+  },
+  {
+    id: 'messages',
+    to: '/messages',
+    label: 'Повідомлення',
+    icon: MessageCircle,
+    group: 'primary',
+  },
+  {
+    id: 'notifications',
+    to: '/notifications',
+    label: 'Сповіщення',
+    icon: Bell,
+    group: 'primary',
   },
   {
     id: 'editor',

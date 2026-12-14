@@ -1,0 +1,293 @@
+/* The draft editor: a sheet of paper in the middle, settings on the side, a quiet bar on top. */
+
+.draft {
+  display: grid;
+  gap: 1rem;
+}
+
+.draft-bar {
+  position: sticky;
+  top: 0.5rem;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.5rem 0.6rem 0.5rem 0.9rem;
+  border: 1px solid var(--f-line);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--f-card) 85%, transparent);
+  backdrop-filter: blur(12px);
+  animation: draft-in 0.5s var(--motion-base) both;
+}
+.draft-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--f-quiet) !important;
+  font-size: 0.9rem;
+}
+.draft-back:hover {
+  color: var(--f-ink) !important;
+}
+.draft-back svg {
+  transition: transform var(--motion-fast);
+}
+.draft-back:hover svg {
+  transform: translateX(-3px);
+}
+.draft-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.2rem 0.7rem;
+  border-radius: 999px;
+  font-size: 0.8rem;
+}
+.draft-state.is-clean {
+  background: color-mix(in srgb, var(--success) 12%, transparent);
+  color: var(--success);
+}
+.draft-state.is-dirty {
+  background: color-mix(in srgb, var(--warning) 14%, transparent);
+  color: var(--warning);
+}
+.draft-dot {
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 999px;
+  background: currentColor;
+  animation: draft-blink 1.2s ease-in-out infinite;
+}
+.draft-bar-gap {
+  flex: 1;
+}
+.draft-icon {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 999px;
+  color: var(--f-quiet);
+}
+.draft-icon:hover,
+.draft-icon[aria-pressed='true'] {
+  background: var(--f-card-2);
+  color: var(--f-ink);
+}
+.draft-save {
+  min-height: 2.5rem;
+}
+.draft-save:disabled {
+  opacity: 0.55;
+  box-shadow: none;
+  transform: none;
+}
+
+.draft-layout {
+  display: grid;
+  gap: 1rem;
+}
+@media (min-width: 64rem) {
+  .draft-layout {
+    grid-template-columns: minmax(0, 1fr) 19rem;
+    align-items: start;
+  }
+}
+
+.draft-sheet {
+  position: relative;
+  display: grid;
+  gap: 0.75rem;
+  padding: clamp(1.25rem, 4vw, 3.5rem);
+  border: 1px solid var(--f-line);
+  border-radius: 0.5rem 1.25rem 1.25rem 0.5rem;
+  background:
+    linear-gradient(
+      90deg,
+      transparent 0 2.2rem,
+      color-mix(in srgb, var(--margin) 35%, transparent) 2.2rem calc(2.2rem + 1px),
+      transparent 0
+    ),
+    var(--paper);
+  box-shadow:
+    0 1px 0 var(--f-line),
+    0 30px 60px -45px color-mix(in srgb, var(--ink) 60%, transparent);
+  animation: draft-in 0.6s 0.08s var(--motion-base) both;
+}
+.draft-kicker {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  color: var(--f-quiet);
+  font-size: 0.8rem;
+}
+.draft-chip {
+  padding: 0.12rem 0.6rem;
+  border-radius: 999px;
+  background: var(--f-gold-soft);
+  color: var(--f-gold);
+  font-weight: 700;
+}
+.draft textarea {
+  width: 100%;
+  resize: none;
+  background: none;
+  color: var(--ink);
+}
+.draft-title {
+  overflow: hidden;
+  field-sizing: content;
+  font-family: var(--font-display);
+  font-size: clamp(1.9rem, 1.3rem + 2.4vw, 3rem);
+  font-weight: 500;
+  line-height: 1.1;
+}
+.draft-body {
+  min-height: 60svh;
+  field-sizing: content;
+  font-family: var(--font-reading);
+  font-size: 1.15rem;
+  line-height: 1.85;
+}
+.draft-title:focus,
+.draft-body:focus {
+  outline: none;
+}
+.draft-title::placeholder,
+.draft-body::placeholder {
+  color: color-mix(in srgb, var(--ink-quiet) 70%, transparent);
+}
+.draft-count {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.2rem;
+  padding-top: 0.75rem;
+  border-top: 1px dashed var(--f-line);
+  color: var(--f-quiet);
+  font-size: 0.8rem;
+}
+.draft-count span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.draft-side {
+  display: grid;
+  gap: 1rem;
+  animation: draft-in 0.6s 0.16s var(--motion-base) both;
+}
+@media (min-width: 64rem) {
+  .draft-side {
+    position: sticky;
+    top: 4.5rem;
+  }
+}
+.draft-card {
+  display: grid;
+  gap: 0.5rem;
+  padding: 1.1rem;
+  border: 1px solid var(--f-line);
+  border-radius: var(--f-radius);
+  background: var(--f-card);
+}
+.draft-card label {
+  margin-top: 0.4rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+.draft-card textarea,
+.draft-card select {
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--f-line);
+  border-radius: 0.75rem;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 0.92rem;
+}
+.draft-card textarea:focus-visible,
+.draft-card select:focus-visible {
+  outline: 2px solid var(--margin);
+  outline-offset: 1px;
+}
+.draft-cover {
+  width: 5.5rem;
+  justify-self: center;
+  margin-block: 0.25rem 0.5rem;
+  transition: --h 0.4s;
+  animation: feed-float 5s ease-in-out infinite;
+}
+.draft-limit {
+  justify-self: end;
+  color: var(--f-quiet);
+  font-size: 0.72rem;
+}
+.draft-note {
+  color: var(--f-quiet);
+  font-size: 0.85rem;
+}
+.draft-note a {
+  color: var(--f-gold) !important;
+  text-decoration: underline !important;
+}
+.draft-card .feed-ghost {
+  justify-content: center;
+  margin-top: 0;
+}
+.draft-delete {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-height: 2.4rem;
+  border-radius: 999px;
+  color: var(--margin);
+  font-size: 0.88rem;
+}
+.draft-delete:hover {
+  background: color-mix(in srgb, var(--margin) 10%, transparent);
+}
+.draft-hint {
+  color: var(--f-quiet);
+  font-size: 0.75rem;
+  text-align: center;
+}
+.draft-hint kbd {
+  padding: 0.05rem 0.35rem;
+  border: 1px solid var(--f-line);
+  border-radius: 0.3rem;
+  font-family: inherit;
+}
+
+/* Focus mode: only the sheet stays. */
+.draft.is-focus .draft-layout {
+  grid-template-columns: minmax(0, 46rem);
+  justify-content: center;
+}
+.draft.is-focus .draft-side {
+  display: none;
+}
+.draft.is-focus .draft-sheet {
+  border-color: transparent;
+  box-shadow: none;
+  background: none;
+}
+
+@keyframes draft-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+@keyframes draft-blink {
+  50% {
+    opacity: 0.3;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .draft *,
+  .draft {
+    animation: none !important;
+  }
+}

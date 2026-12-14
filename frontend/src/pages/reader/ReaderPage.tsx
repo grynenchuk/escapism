@@ -3,10 +3,7 @@ import './reader.css';
 import { useQuery } from '@tanstack/react-query';
 import {
   ArrowRight,
-  BookOpen,
   Bookmark,
-  Feather,
-  FolderHeart,
   Heart,
   MessageCircle,
   PenLine,
@@ -14,16 +11,20 @@ import {
   Sparkles,
   Star,
 } from 'lucide-react';
-import { type CSSProperties, useState } from 'react';
+import { type CSSProperties, type PointerEvent, useState } from 'react';
 import { Link } from 'react-router';
 
 import { Skeleton } from '@/shared/components/Loader';
 import { ErrorState } from '@/shared/components/ErrorState';
 import { useMe } from '@/features/auth/session';
 import { Avatar, hue } from '@/features/shell/AppShell';
+import { LiteraryTinder } from '@/features/discovery/LiteraryTinder';
 import { EchoExplorer } from '@/features/workspaces/EchoExplorer';
 import { api, unwrap } from '@/shared/api/client';
 import type { components } from '@/shared/api/schema';
+import { useCycle, useReveal } from '@/shared/motion/useReveal';
+
+const WORDS = ['історії.', 'світи.', 'вірші.', 'мрії.', 'голоси.'];
 
 type Work = components['schemas']['WorkCard'];
 
@@ -48,10 +49,14 @@ export function ReaderPage() {
   });
   const works = catalogue.data?.items ?? [];
   const featured = works[0];
+  // The work of the day is not repeated as the first post or the first card in the deck.
+  const rest = works.filter((work) => work.id !== featured?.id);
   const authors = [...new Map(works.map((work) => [work.author.slug, work.author])).values()];
+  const word = useCycle(WORDS);
+  const page = useReveal<HTMLDivElement>([works.length]);
 
   return (
-    <>
+    <div ref={page} className="feed-page">
       {authors.length ? (
         <section className="feed-stories" aria-label="Автори, яких варто прочитати">
           {canWrite ? (
@@ -76,20 +81,33 @@ export function ReaderPage() {
       <section className="feed-hero" aria-labelledby="feed-title">
         <div className="feed-hero-copy">
           <p className="feed-hello">Привіт, {alias}!</p>
-          <h1 id="feed-title">
-            Твій простір.
+          <h1 id="feed-title" aria-label={`Твій простір. Твої ${word}`}>
+            <span className="feed-word" style={{ '--i': 0 } as CSSProperties}>
+              Твій
+            </span>{' '}
+            <span className="feed-word" style={{ '--i': 1 } as CSSProperties}>
+              простір.
+            </span>
             <br />
-            Твої <em>історії.</em>
+            <span className="feed-word" style={{ '--i': 2 } as CSSProperties}>
+              Твої
+            </span>{' '}
+            <span className="feed-rotor">
+              <em key={word}>{word}</em>
+            </span>
           </h1>
-          <p className="feed-lead">
-            Відкривай нові світи, знаходь однодумців і ділись своїми думками.
-          </p>
+          {works.length ? (
+            <p className="feed-lead">
+              У стрічці {works.length} свіжих текстів від {authors.length}{' '}
+              {authors.length === 1 ? 'автора' : 'авторів'}.
+            </p>
+          ) : null}
           <div className="feed-hero-actions">
             <a href="#feed" className="feed-pill">
               Читати далі <ArrowRight aria-hidden="true" size={16} />
             </a>
-            <a href="#echo" className="feed-link">
-              <Sparkles aria-hidden="true" size={16} /> Персональні рекомендації
+            <a href="#tinder" className="feed-link">
+              <Sparkles aria-hidden="true" size={16} /> Знайти текст до душі
             </a>
           </div>
         </div>
@@ -105,7 +123,7 @@ export function ReaderPage() {
         />
       ) : null}
 
-      <div className="feed-grid">
+      <div className="feed-grid" data-reveal>
         <section id="feed" className="feed-panel feed-stream" aria-labelledby="stream-title">
           <PanelHead id="stream-title" title="Твоя літературна стрічка" to="/read" />
           {works.length === 0 && !catalogue.isPending ? (
@@ -114,8 +132,8 @@ export function ReaderPage() {
             </p>
           ) : null}
           <div className="feed-posts">
-            {works.slice(0, 6).map((work, at) => (
-              <Post key={work.id} work={work} big={at === 0} />
+            {rest.slice(0, 6).map((work, at) => (
+              <Post key={work.id} work={work} big={at === 0} index={at} />
             ))}
           </div>
         </section>
@@ -125,56 +143,12 @@ export function ReaderPage() {
         </div>
       </div>
 
-      <div className="feed-tiles">
-        <section className="feed-panel" aria-labelledby="archive-title">
-          <PanelHead id="archive-title" title="Твій літературний архів" />
-          <ul className="feed-archive">
-            <ArchiveTile icon={BookOpen} label="Продовжити читання" />
-            <ArchiveTile icon={Bookmark} label="Збережені твори" />
-            <ArchiveTile icon={Heart} label="Улюблені автори" />
-            <ArchiveTile icon={FolderHeart} label="Мої добірки" />
-          </ul>
-        </section>
-
-        <section className="feed-panel feed-studio" aria-labelledby="studio-title">
-          <PanelHead id="studio-title" title="Творча майстерня" />
-          <div className="feed-studio-body">
-            <Feather aria-hidden="true" size={40} />
-            <p>
-              Твій голос важливий.
-              <br />
-              Поділись думками зі світом.
-            </p>
-          </div>
-          {canWrite ? (
-            <Link to="/author" className="feed-pill">
-              Написати <ArrowRight aria-hidden="true" size={16} />
-            </Link>
-          ) : (
-            <Link to="/read" className="feed-pill">
-              Читати авторів <ArrowRight aria-hidden="true" size={16} />
-            </Link>
-          )}
-        </section>
-
-        <section
-          id="community"
-          className="feed-panel feed-community"
-          aria-labelledby="community-title"
-        >
-          <PanelHead id="community-title" title="Літературна спільнота" />
-          <div className="feed-faces">
-            {authors.slice(0, 4).map((author) => (
-              <Avatar key={author.slug} name={author.alias} />
-            ))}
-            {authors.length > 4 ? (
-              <span className="feed-avatar feed-avatar-md feed-more">+{authors.length - 4}</span>
-            ) : null}
-          </div>
-          <p className="feed-quiet">Обговорюй, знайомся, надихайся.</p>
-        </section>
-      </div>
-    </>
+      {works.length ? (
+        <div id="tinder" data-reveal>
+          <LiteraryTinder works={featured ? [...rest, featured] : rest} />
+        </div>
+      ) : null}
+    </div>
   );
 }
 
@@ -206,20 +180,39 @@ function DayCard({ work }: { work: Work }) {
           Читати <ArrowRight aria-hidden="true" size={15} />
         </Link>
       </div>
-      <span className="feed-cover" style={{ '--h': hue(work.title) } as CSSProperties}>
-        <span>{work.title}</span>
+      <span className="feed-cover-stage" onPointerMove={tilt} onPointerLeave={untilt}>
+        <span className="feed-cover" style={{ '--h': hue(work.title) } as CSSProperties}>
+          <span>{work.title}</span>
+        </span>
       </span>
     </aside>
   );
 }
 
+/** The cover leans towards the pointer, like a book picked up from the shelf. */
+function tilt(event: PointerEvent<HTMLElement>) {
+  const box = event.currentTarget.getBoundingClientRect();
+  const x = (event.clientX - box.left) / box.width - 0.5;
+  const y = (event.clientY - box.top) / box.height - 0.5;
+  event.currentTarget.style.setProperty('--rx', `${String(-y * 18)}deg`);
+  event.currentTarget.style.setProperty('--ry', `${String(x * 22)}deg`);
+}
+function untilt(event: PointerEvent<HTMLElement>) {
+  event.currentTarget.style.removeProperty('--rx');
+  event.currentTarget.style.removeProperty('--ry');
+}
+
 /** A post in the feed: likes and saves are kept on this device until the backend learns them. */
-function Post({ work, big }: { work: Work; big: boolean }) {
+function Post({ work, big, index }: { work: Work; big: boolean; index: number }) {
   const [liked, setLiked] = useState(false);
   const [saved, setSaved] = useState(false);
   const text = work.excerpt || work.summary;
   return (
-    <article className={`feed-post ${big ? 'feed-post-big' : ''}`}>
+    <article
+      className={`feed-post ${big ? 'feed-post-big' : ''}`}
+      data-reveal
+      style={{ '--i': index } as CSSProperties}
+    >
       <header className="feed-post-head">
         <Avatar name={work.author.alias} size="sm" />
         <div>
@@ -241,25 +234,31 @@ function Post({ work, big }: { work: Work; big: boolean }) {
         <button
           type="button"
           aria-pressed={liked}
+          aria-label="Подобається"
           onClick={() => {
             setLiked(!liked);
           }}
           className={liked ? 'is-on' : ''}
         >
-          <Heart aria-hidden="true" size={18} /> <span>Подобається</span>
+          <span className="feed-heart">
+            <Heart aria-hidden="true" size={18} fill={liked ? 'currentColor' : 'none'} />
+          </span>{' '}
+          <span>Подобається</span>
         </button>
-        <Link to={`/works/${work.slug}`}>
+        <Link to={`/works/${work.slug}`} aria-label="Обговорити">
           <MessageCircle aria-hidden="true" size={18} /> <span>Обговорити</span>
         </Link>
         <button
           type="button"
           aria-pressed={saved}
+          aria-label="Зберегти"
           onClick={() => {
             setSaved(!saved);
           }}
           className={saved ? 'is-on' : ''}
         >
-          <Bookmark aria-hidden="true" size={18} /> <span>Зберегти</span>
+          <Bookmark aria-hidden="true" size={18} fill={saved ? 'currentColor' : 'none'} />{' '}
+          <span>Зберегти</span>
         </button>
         <button
           type="button"
@@ -275,15 +274,5 @@ function Post({ work, big }: { work: Work; big: boolean }) {
         </button>
       </footer>
     </article>
-  );
-}
-
-function ArchiveTile({ icon: Icon, label }: { icon: typeof BookOpen; label: string }) {
-  return (
-    <li className="feed-archive-tile">
-      <Icon aria-hidden="true" size={24} />
-      <span>{label}</span>
-      <small>Незабаром</small>
-    </li>
   );
 }
