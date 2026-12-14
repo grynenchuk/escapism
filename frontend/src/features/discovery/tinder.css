@@ -524,3 +524,73 @@
     padding: 0.8rem;
   }
 }
+
+/*
+ * One fixed card size for every text: the deck never jumps. Long excerpts scroll inside the card
+ * (vertical scrolling and horizontal swiping do not conflict: the card only takes sideways drags).
+ */
+.tnd-stage {
+  height: clamp(22rem, calc(100dvh - 22rem), 30rem);
+  min-height: 0;
+}
+.tnd-card {
+  height: 100%;
+  min-height: 0;
+}
+.tnd-under {
+  height: 100%;
+}
+.tnd-text {
+  max-height: none;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  padding-bottom: 1.5rem;
+  mask-image: linear-gradient(to bottom, #000 85%, transparent);
+}
+.tnd-card h2 {
+  flex: none;
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+.tnd-card-foot,
+.tnd-meta {
+  flex: none;
+}
+
+/* The next card rises from the deck instead of appearing at once. */
+/* Runs once per card (each card mounts anew); "backwards" leaves dragging to the inline transform. */
+.tnd-top {
+  animation: tnd-enter 0.28s ease-out backwards;
+}
+@keyframes tnd-enter {
+  from {
+    opacity: 0.4;
+    transform: translateY(0.55rem) scale(0.96);
+  }
+}
+.tnd-read {
+  animation: tnd-open 0.22s ease-out both;
+}
+@keyframes tnd-open {
+  from {
+    opacity: 0;
+    transform: translateY(0.5rem);
+  }
+}
+
+@media (max-width: 47.99rem) {
+  .tnd-stage {
+    height: clamp(18rem, calc(100dvh - 24rem), 30rem);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tnd-top,
+  .tnd-read {
+    animation: none;
+  }
+}
