@@ -78,7 +78,9 @@ export const routes: RouteObject[] = [
           },
           {
             path: 'works/:slug/chapters/:position',
-            lazy: async () => ({ Component: (await import('@/pages/reader/WorkPage')).ChapterPage }),
+            lazy: async () => ({
+              Component: (await import('@/pages/reader/WorkPage')).ChapterPage,
+            }),
           },
           {
             path: 'authors/:slug',

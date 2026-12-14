@@ -41,7 +41,9 @@ export function ReaderPage() {
           </div>
         </div>
         <aside className="reader-note" aria-label="Каталог творів">
-          <span className="reader-ornament" aria-hidden="true">«</span>
+          <span className="reader-ornament" aria-hidden="true">
+            «
+          </span>
           <span className="reader-kicker">НОВИЙ КАТАЛОГ</span>
           <p>Добірка опублікованих творів у новому Escapism.</p>
           <a href={LEGACY_SITE} target="_blank" rel="noreferrer">
@@ -60,7 +62,9 @@ export function ReaderPage() {
         </div>
         {catalogue.isPending ? <p role="status">Завантажуємо каталог…</p> : null}
         {catalogue.isError ? (
-          <p role="alert">Не вдалося завантажити каталог. Спробуй оновити сторінку трохи пізніше.</p>
+          <p role="alert">
+            Не вдалося завантажити каталог. Спробуй оновити сторінку трохи пізніше.
+          </p>
         ) : null}
         {catalogue.data?.items.length === 0 ? (
           <div className="reader-empty">
@@ -75,7 +79,9 @@ export function ReaderPage() {
             {catalogue.data.items.map((work) => (
               <article className="reader-work-card" key={work.id}>
                 <p className="reader-kicker">{work.category?.label ?? work.format}</p>
-                <h3><Link to={`/works/${work.slug}`}>{work.title}</Link></h3>
+                <h3>
+                  <Link to={`/works/${work.slug}`}>{work.title}</Link>
+                </h3>
                 <p>{work.excerpt || work.summary}</p>
                 <div>
                   <Link to={`/authors/${work.author.slug}`}>{work.author.alias}</Link>
@@ -105,9 +111,18 @@ export function ReaderPage() {
       </section>
 
       <nav className="reader-mobile-nav" aria-label="Навігація читача">
-        <a href="#catalogue"><BookOpen aria-hidden="true" /><span>Читати</span></a>
-        <a href="#personal-space"><Bookmark aria-hidden="true" /><span>Полиця</span></a>
-        <Link to="/account"><UserRound aria-hidden="true" /><span>Профіль</span></Link>
+        <a href="#catalogue">
+          <BookOpen aria-hidden="true" />
+          <span>Читати</span>
+        </a>
+        <a href="#personal-space">
+          <Bookmark aria-hidden="true" />
+          <span>Полиця</span>
+        </a>
+        <Link to="/account">
+          <UserRound aria-hidden="true" />
+          <span>Профіль</span>
+        </Link>
       </nav>
     </div>
   );
