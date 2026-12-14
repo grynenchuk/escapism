@@ -13,7 +13,7 @@ import { AuthSpread, GoogleLink, ReturnSheet } from './AuthSheets';
 
 export function SignInPage() {
   const [params] = useSearchParams();
-  const next = safePath(params.get('next'), '/account');
+  const next = safePath(params.get('next'), '/');
   const googleError = GOOGLE_ERRORS[params.get('error') ?? ''];
   const signIn = useSignIn();
   const navigate = useNavigate();
