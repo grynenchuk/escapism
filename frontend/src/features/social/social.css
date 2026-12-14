@@ -771,3 +771,7 @@
   color: var(--ink);
   text-decoration-color: var(--margin);
 }
+.wk-discussion .sp-head {
+  flex-wrap: wrap;
+  row-gap: 0.25rem;
+}

@@ -20,7 +20,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { type CSSProperties, useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { Link, useLocation, useNavigate } from 'react-router';
 
 import { useMe } from '@/features/auth/session';
 import { hue } from '@/features/shell/AppShell';
@@ -109,6 +109,14 @@ export function AuthorStudio() {
   const client = useQueryClient();
   const navigate = useNavigate();
   const [title, setTitle] = useState('');
+  const { hash } = useLocation();
+  // "Новий твір" from the menu lands here: take the writer straight to the title field.
+  useEffect(() => {
+    if (hash !== '#new') return;
+    const field = document.getElementById('draft-title');
+    field?.scrollIntoView({ block: 'center' });
+    field?.focus({ preventScroll: true });
+  }, [hash]);
   const [format, setFormat] = useState<Format>('post');
   const [prompt, setPrompt] = useState(() => PROMPTS[Math.floor(Math.random() * PROMPTS.length)]);
   const [filter, setFilter] = useState<'all' | 'draft' | 'published'>('all');

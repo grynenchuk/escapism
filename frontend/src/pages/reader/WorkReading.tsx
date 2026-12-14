@@ -26,6 +26,7 @@ import { useMe } from '@/features/auth/session';
 import { FollowButton } from '@/features/follows/FollowButton';
 import { Avatar, hue } from '@/features/shell/AppShell';
 import '@/features/social/social.css';
+import { useWorkDiscussion } from '@/features/social/social';
 import { WorkDiscussion } from '@/features/social/WorkDiscussion';
 import { api, unwrap } from '@/shared/api/client';
 import { ErrorState } from '@/shared/components/ErrorState';
@@ -129,6 +130,12 @@ export function WorkReading({ slug, back }: { slug: string; back: string }) {
   // Lines the reader selected in the text, offered for discussion with a small button above them.
   const [fragment, setFragment] = useState<{ text: string; x: number; y: number } | null>(null);
   const [quote, setQuote] = useState<string | null>(null);
+  // Same query as the discussion below (shared cache): how many people already talk about this text.
+  const discussion = useWorkDiscussion(slug, 'top');
+  const talk = (discussion.data?.pages[0]?.items ?? []).reduce(
+    (sum, post) => sum + 1 + post.reply_count,
+    0,
+  );
   useEffect(() => {
     if (!fragment) return;
     const clear = () => {
@@ -149,8 +156,9 @@ export function WorkReading({ slug, back }: { slug: string; back: string }) {
       const box = selection.getRangeAt(0).getBoundingClientRect();
       setFragment({
         text: text.slice(0, 500),
-        x: box.left + box.width / 2,
-        y: Math.max(box.top, 56),
+        x: Math.min(Math.max(box.left + box.width / 2, 110), window.innerWidth - 110),
+        // On touch screens the system's own copy menu sits above the selection: offer ours below it.
+        y: matchMedia('(pointer: coarse)').matches ? box.bottom + 56 : Math.max(box.top, 56),
       });
     }, 0);
   };
@@ -258,7 +266,7 @@ export function WorkReading({ slug, back }: { slug: string; back: string }) {
         </button>
         <a href="#discussion">
           <MessageCircle aria-hidden="true" size={18} />
-          <span>Обговорити</span>
+          <span>{talk ? `Коментарі · ${String(talk)}` : 'Коментувати'}</span>
         </a>
         <button type="button" onClick={share}>
           {copied ? (
