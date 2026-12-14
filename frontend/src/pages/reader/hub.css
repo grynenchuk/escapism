@@ -92,7 +92,7 @@ a.hub-card:hover .hub-link svg {
 .hub-deck {
   position: relative;
   height: 8.5rem;
-  margin: 0.25rem 0 0.25rem;
+  margin: 0.5rem 0 1.25rem;
 }
 .hub-deck-card {
   position: absolute;
@@ -104,7 +104,8 @@ a.hub-card:hover .hub-link svg {
   border: 1px solid var(--rule);
   border-radius: 2px;
   background: var(--paper);
-  transform: rotate(calc(var(--i) * 2.5deg)) translate(calc(var(--i) * 6px), calc(var(--i) * 4px));
+  /* The cards behind only peek out below: no tilt, so nothing crosses the heading or the labels. */
+  transform: translate(calc(var(--i) * 8px), calc(var(--i) * 7px));
   z-index: calc(3 - var(--i));
   transition: transform 0.5s cubic-bezier(0.2, 0.7, 0.2, 1);
 }
@@ -127,7 +128,7 @@ a.hub-card:hover .hub-link svg {
   font-size: 0.78rem;
 }
 a.hub-card:hover .hub-deck-card:first-child {
-  transform: rotate(-4deg) translateX(-10px);
+  transform: translateX(-6px);
 }
 .hub-deck-marks {
   display: flex;

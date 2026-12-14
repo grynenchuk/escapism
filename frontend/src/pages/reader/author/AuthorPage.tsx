@@ -149,9 +149,7 @@ export function AuthorPage() {
         content={author.bio || `Твори та обговорення автора ${author.alias} на Escapism.`}
       />
 
-      <div className="ap-cover" aria-hidden="true">
-        <span>{author.alias}</span>
-      </div>
+      <div className="ap-cover" aria-hidden="true" />
 
       <div className="ap-layout">
         <aside className="ap-person" aria-label="Про автора">
