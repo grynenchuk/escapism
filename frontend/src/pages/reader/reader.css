@@ -1173,7 +1173,8 @@
   color: var(--ink-quiet);
   font-size: 0.85rem;
 }
-.author-views button[aria-pressed='true'] {
+.author-views button[aria-pressed='true'],
+.author-views button[aria-selected='true'] {
   background: var(--margin);
   color: var(--on-margin);
 }
