@@ -155,6 +155,11 @@ class AuthorPage(In):
     followers: int
     # Whether the signed-in viewer follows this author; always false for visitors.
     following: bool
+    # How many people the author follows, and how many posts (without replies) they have.
+    following_count: int
+    post_count: int
+    # Whether this is the viewer's own page.
+    mine: bool
     # Rubrics of the author's public works, for filtering the works on the page.
     categories: list[CategoryOut]
     works: Page[WorkCard]

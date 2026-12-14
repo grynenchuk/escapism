@@ -1,141 +1,158 @@
+import '@/features/social/social.css';
 import './inbox-parts.css';
 
-import {
-  AtSign,
-  Bell,
-  BookOpen,
-  CheckCheck,
-  Heart,
-  type LucideIcon,
-  MessageCircle,
-  Settings,
-  Sparkles,
-  UserPlus,
-  UsersRound,
-} from 'lucide-react';
+import { Bell, CheckCheck, Heart, type LucideIcon, MessageCircle, UserPlus } from 'lucide-react';
 import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
-import { Link, useLocation } from 'react-router';
+import { Link, useLocation, useNavigate } from 'react-router';
 
 import { Avatar } from '@/features/shell/AppShell';
-
 import {
-  ago,
-  type Chat,
-  CHATS,
-  markRead,
-  type Note,
-  type NoteKind,
-  NOTES,
-  useInbox,
-} from './inbox';
+  type Conversation,
+  groupNotifications,
+  type NoteGroup,
+  since,
+  useConversations,
+  useCounts,
+  useNotifications,
+  useReadNotifications,
+} from '@/features/social/social';
 
-export const KIND: Record<NoteKind, { icon: LucideIcon; tone: string; label: string }> = {
-  like: { icon: Heart, tone: 'hsl(350 70% 52%)', label: 'Вподобання' },
-  comment: { icon: MessageCircle, tone: 'hsl(215 65% 52%)', label: 'Коментарі' },
-  follow: { icon: UserPlus, tone: 'hsl(150 50% 40%)', label: 'Підписки' },
-  mention: { icon: AtSign, tone: 'hsl(265 55% 55%)', label: 'Згадки' },
-  work: { icon: BookOpen, tone: 'hsl(32 80% 48%)', label: 'Нові твори' },
-  community: { icon: UsersRound, tone: 'hsl(185 60% 38%)', label: 'Спільноти' },
-  system: { icon: Sparkles, tone: 'var(--margin)', label: 'Escapism' },
+/*
+ * Rows for notifications and conversations, shared by the top-bar popups and the full pages, and the
+ * popups themselves. On phones the top-bar buttons open the full pages instead of a squeezed popup.
+ */
+
+export const KIND: Record<NoteGroup['kind'], { icon: LucideIcon; tone: string; verb: string }> = {
+  like: { icon: Heart, tone: 'hsl(350 65% 52%)', verb: 'вподобали твій допис' },
+  reply: { icon: MessageCircle, tone: 'hsl(215 60% 50%)', verb: 'відповів(-ла) на твій допис' },
+  follow: { icon: UserPlus, tone: 'hsl(150 45% 38%)', verb: 'тепер стежать за тобою' },
 };
 
-export function NoteRow({
-  note,
-  read,
-  onOpen,
-}: {
-  note: Note;
-  read: boolean;
-  onOpen?: () => void;
-}) {
-  const kind = KIND[note.kind];
+function names(group: NoteGroup): ReactNode {
+  const people = [...new Map(group.notes.map((note) => [note.actor.slug, note.actor])).values()];
+  const first = people[0];
+  if (!first) return null;
+  if (people.length === 1) return <strong>{first.alias}</strong>;
+  const rest = people.length - 1;
+  return (
+    <>
+      <strong>{first.alias}</strong> та ще {rest}{' '}
+      {rest === 1 ? 'людина' : rest < 5 ? 'людини' : 'людей'}
+    </>
+  );
+}
+
+function verbOf(group: NoteGroup): string {
+  const single = new Set(group.notes.map((note) => note.actor.slug)).size === 1;
+  if (group.kind === 'reply') return 'відповідає на твій допис';
+  if (group.kind === 'like') return single ? 'вподобує твій допис' : 'вподобали твій допис';
+  return single ? 'стежить за тобою' : 'стежать за тобою';
+}
+
+/** Where a notification leads: the post it is about, or the person who followed. */
+export function targetOf(group: NoteGroup): string {
+  const first = group.notes[0];
+  if (!first) return '/notifications';
+  if (group.kind === 'follow') return `/authors/${first.actor.slug}`;
+  return first.post_id ? `/posts/${first.post_id}` : '/notifications';
+}
+
+export function NoteGroupRow({ group, onOpen }: { group: NoteGroup; onOpen?: () => void }) {
+  const read = useReadNotifications();
+  const kind = KIND[group.kind];
   const Icon = kind.icon;
+  const faces = [...new Set(group.notes.map((note) => note.actor.alias))].slice(0, 2);
+  const snippet = group.notes[0]?.snippet;
   return (
     <Link
-      to={note.to}
-      className={`ib-note ${read ? '' : 'is-unread'}`}
+      to={targetOf(group)}
+      className={`sp-row ${group.read ? '' : 'is-unread'}`}
       style={{ '--tone': kind.tone } as CSSProperties}
       onClick={() => {
-        markRead(note.id);
+        if (!group.read) read.mutate(group.notes.map((note) => note.id));
         onOpen?.();
       }}
     >
-      <span className="ib-note-face">
-        <Avatar name={note.who} />
-        <span className="ib-note-kind">
+      <span className={`sp-row-face ${faces.length > 1 ? 'is-stack' : ''}`}>
+        {faces.map((name) => (
+          <Avatar key={name} name={name} />
+        ))}
+        <span className="sp-row-kind">
           <Icon aria-hidden="true" size={11} strokeWidth={2.6} />
         </span>
       </span>
-      <span className="ib-note-text">
+      <span className="sp-row-text">
         <span>
-          <strong>{note.who}</strong> {note.text} {note.target ? <em>{note.target}</em> : null}
+          {names(group)} {verbOf(group)}
         </span>
-        <small>{ago(note.ago)} тому</small>
+        {snippet ? <small>«{snippet}»</small> : null}
       </span>
-      {read ? null : <span className="ib-unread-dot" aria-label="Непрочитане" />}
+      <span className="sp-row-meta">
+        <time dateTime={group.latest}>{since(group.latest)}</time>
+        {group.read ? null : <span className="sp-dot" aria-label="Непрочитане" />}
+      </span>
     </Link>
   );
 }
 
-export function ChatRow({
+export function ConversationRow({
   chat,
-  unread,
-  active,
+  active = false,
   onOpen,
 }: {
-  chat: Chat;
-  unread: number;
+  chat: Conversation;
   active?: boolean;
   onOpen?: () => void;
 }) {
   return (
     <Link
-      to={`/messages?chat=${chat.id}`}
-      className={`ib-chat ${active ? 'is-active' : ''} ${unread ? 'is-unread' : ''}`}
-      onClick={() => {
-        markRead(`chat:${chat.id}`);
-        onOpen?.();
-      }}
+      to={`/messages/${chat.id}`}
+      className={`sp-row ${active ? 'is-active' : ''} ${chat.unread ? 'is-unread' : ''}`}
+      aria-current={active ? 'page' : undefined}
+      onClick={onOpen}
     >
-      {chat.group ? (
-        <span className="ib-group">
-          <UsersRound aria-hidden="true" size={18} />
-        </span>
-      ) : (
-        <span className="ib-online">
-          <Avatar name={chat.name} />
-        </span>
-      )}
-      <span className="ib-chat-text">
-        <strong>{chat.name}</strong>
-        <small>{chat.last}</small>
+      <span className="sp-row-face">
+        <Avatar name={chat.with.alias} />
       </span>
-      <span className="ib-chat-meta">
-        <time>{ago(chat.ago)}</time>
-        {unread ? <span className="ib-count">{unread}</span> : null}
+      <span className="sp-row-text">
+        <strong>{chat.with.alias}</strong>
+        <small>
+          {chat.last_mine ? 'Ти: ' : ''}
+          {chat.last_message ?? 'Розмова без повідомлень'}
+        </small>
+      </span>
+      <span className="sp-row-meta">
+        {chat.last_message_at ? (
+          <time dateTime={chat.last_message_at}>{since(chat.last_message_at)}</time>
+        ) : null}
+        {chat.unread ? (
+          <span className="sp-count">{chat.unread > 99 ? '99+' : chat.unread}</span>
+        ) : null}
       </span>
     </Link>
   );
 }
 
-/** A dropdown under a top-bar button; a sheet from the bottom on phones. */
+const PHONE = '(max-width: 47.99rem)';
+
+/** A dropdown under a top-bar button on wide screens; on phones the button opens the full page. */
 function Popover({
   icon: Icon,
   label,
   count,
+  page,
   children,
 }: {
   icon: LucideIcon;
   label: string;
   count: number;
+  page: string;
   children: (close: () => void) => ReactNode;
 }) {
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
-  const sheet = useRef<HTMLDivElement>(null);
+  const navigate = useNavigate();
   const { pathname } = useLocation();
-  // Leaving the page closes the popup; adjusted during render rather than in an effect.
   const [seenPath, setSeenPath] = useState(pathname);
   if (seenPath !== pathname) {
     setSeenPath(pathname);
@@ -144,8 +161,7 @@ function Popover({
   useEffect(() => {
     if (!open) return;
     const away = (event: MouseEvent) => {
-      const target = event.target as Node;
-      if (!box.current?.contains(target) && !sheet.current?.contains(target)) setOpen(false);
+      if (!box.current?.contains(event.target as Node)) setOpen(false);
     };
     const key = (event: KeyboardEvent) => {
       if (event.key === 'Escape') setOpen(false);
@@ -160,115 +176,116 @@ function Popover({
   const close = () => {
     setOpen(false);
   };
+  const onPage = pathname === page || pathname.startsWith(`${page}/`);
   return (
     <div className="ib-pop-wrap" ref={box}>
       <button
         type="button"
-        className={`shell-icon-button ib-trigger ${open ? 'is-open' : ''}`}
+        className={`shell-icon-button ib-trigger ${open || onPage ? 'is-open' : ''}`}
         aria-label={count ? `${label}: ${String(count)} нових` : label}
         aria-haspopup="dialog"
         aria-expanded={open}
         onClick={() => {
-          setOpen(!open);
+          if (window.matchMedia(PHONE).matches || onPage) void navigate(page);
+          else setOpen(!open);
         }}
       >
         <Icon aria-hidden="true" size={20} />
-        {count ? (
-          <span className="ib-badge" key={count}>
-            {count > 9 ? '9+' : count}
-          </span>
-        ) : null}
+        {count ? <span className="ib-badge">{count > 9 ? '9+' : count}</span> : null}
       </button>
-      {/* Rendered in the body: the top bar's stacking context would put the sheet under the bottom tab bar. */}
-      {open
-        ? createPortal(
-            <>
-              <button type="button" className="ib-scrim" aria-label="Закрити" onClick={close} />
-              <div ref={sheet} className="ib-pop" role="dialog" aria-label={label}>
-                {children(close)}
-              </div>
-            </>,
-            document.body,
-          )
-        : null}
+      {open ? (
+        <div className="ib-pop" role="dialog" aria-label={label}>
+          {children(close)}
+        </div>
+      ) : null}
     </div>
   );
 }
 
 export function NotificationsPopover() {
-  const inbox = useInbox();
+  const counts = useCounts();
   return (
-    <Popover icon={Bell} label="Сповіщення" count={inbox.unreadNotes}>
-      {(close) => (
-        <>
-          <header className="ib-pop-head">
-            <h2>Сповіщення</h2>
-            <button
-              type="button"
-              disabled={!inbox.unreadNotes}
-              onClick={() => {
-                markRead(...NOTES.map((note) => note.id));
-              }}
-            >
-              <CheckCheck aria-hidden="true" size={15} /> Прочитати всі
-            </button>
-            <Link
-              to="/notifications?settings=1"
-              aria-label="Налаштування сповіщень"
-              className="ib-pop-gear"
-              onClick={close}
-            >
-              <Settings aria-hidden="true" size={16} />
-            </Link>
-          </header>
-          <div className="ib-pop-list">
-            {NOTES.map((note) => (
-              <NoteRow key={note.id} note={note} read={inbox.isNoteRead(note)} onOpen={close} />
-            ))}
-          </div>
-          <footer className="ib-pop-foot">
-            <span className="ib-sample">Приклади · справжні сповіщення незабаром</span>
-            <Link to="/notifications" onClick={close}>
-              Усі сповіщення
-            </Link>
-          </footer>
-        </>
-      )}
+    <Popover icon={Bell} label="Сповіщення" count={counts.notifications} page="/notifications">
+      {(close) => <NotificationsPanel close={close} />}
     </Popover>
   );
 }
 
-export function MessagesPopover() {
-  const inbox = useInbox();
+function NotificationsPanel({ close }: { close: () => void }) {
+  const notes = useNotifications();
+  const read = useReadNotifications();
+  const groups = groupNotifications(notes.data ?? []).slice(0, 12);
+  const unread = groups.some((group) => !group.read);
   return (
-    <Popover icon={MessageCircle} label="Повідомлення" count={inbox.unreadChats}>
-      {(close) => (
-        <>
-          <header className="ib-pop-head">
-            <h2>Повідомлення</h2>
-            <button
-              type="button"
-              disabled={!inbox.unreadChats}
-              onClick={() => {
-                markRead(...CHATS.map((chat) => `chat:${chat.id}`));
-              }}
-            >
-              <CheckCheck aria-hidden="true" size={15} /> Прочитати всі
-            </button>
-          </header>
-          <div className="ib-pop-list">
-            {CHATS.map((chat) => (
-              <ChatRow key={chat.id} chat={chat} unread={inbox.chatUnread(chat)} onOpen={close} />
-            ))}
+    <>
+      <header className="ib-pop-head">
+        <h2>Сповіщення</h2>
+        <button
+          type="button"
+          disabled={!unread}
+          onClick={() => {
+            read.mutate(undefined);
+          }}
+        >
+          <CheckCheck aria-hidden="true" size={15} /> Прочитати всі
+        </button>
+      </header>
+      <div className="ib-pop-list">
+        {notes.isPending ? <p className="sp-empty">Завантажуємо…</p> : null}
+        {notes.data && !groups.length ? (
+          <div className="sp-empty">
+            <Bell aria-hidden="true" size={32} />
+            <p>Тут з’являться вподобання, відповіді й нові підписники.</p>
           </div>
-          <footer className="ib-pop-foot">
-            <span className="ib-sample">Приклади · чати незабаром</span>
-            <Link to="/messages" onClick={close}>
-              Усі повідомлення
-            </Link>
-          </footer>
-        </>
-      )}
+        ) : null}
+        {groups.map((group) => (
+          <NoteGroupRow key={group.key} group={group} onOpen={close} />
+        ))}
+      </div>
+      <footer className="ib-pop-foot">
+        <span />
+        <Link to="/notifications" onClick={close}>
+          Усі сповіщення
+        </Link>
+      </footer>
+    </>
+  );
+}
+
+export function MessagesPopover() {
+  const counts = useCounts();
+  return (
+    <Popover icon={MessageCircle} label="Повідомлення" count={counts.messages} page="/messages">
+      {(close) => <MessagesPanel close={close} />}
     </Popover>
+  );
+}
+
+function MessagesPanel({ close }: { close: () => void }) {
+  const chats = useConversations();
+  return (
+    <>
+      <header className="ib-pop-head">
+        <h2>Повідомлення</h2>
+      </header>
+      <div className="ib-pop-list">
+        {chats.isPending ? <p className="sp-empty">Завантажуємо…</p> : null}
+        {chats.data && !chats.data.length ? (
+          <div className="sp-empty">
+            <MessageCircle aria-hidden="true" size={32} />
+            <p>Напиши комусь зі сторінки автора — розмова з’явиться тут.</p>
+          </div>
+        ) : null}
+        {chats.data?.slice(0, 8).map((chat) => (
+          <ConversationRow key={chat.id} chat={chat} onOpen={close} />
+        ))}
+      </div>
+      <footer className="ib-pop-foot">
+        <span />
+        <Link to="/messages" onClick={close}>
+          Усі повідомлення
+        </Link>
+      </footer>
+    </>
   );
 }

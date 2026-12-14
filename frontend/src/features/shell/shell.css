@@ -354,3 +354,18 @@
     display: none;
   }
 }
+
+/* Phones: notifications live in the tab bar, so the top bar keeps only messages and the avatar. */
+@media (max-width: 47.99rem) {
+  .shell-top-bell {
+    display: none;
+  }
+}
+.feed.shell {
+  --sp-sticky-top: 3.75rem;
+}
+@media (min-width: 64rem) {
+  .feed.shell {
+    --sp-sticky-top: 4.6rem;
+  }
+}

@@ -1,26 +1,121 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { BookOpen, Search } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { ArrowRight, Clock, Search, Send, X } from 'lucide-react';
+import { type CSSProperties, useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 
-import { Skeleton } from '@/shared/components/Loader';
-import { ErrorState } from '@/shared/components/ErrorState';
 import { useMe } from '@/features/auth/session';
 import { api, unwrap } from '@/shared/api/client';
+import type { components } from '@/shared/api/schema';
+import { ErrorState } from '@/shared/components/ErrorState';
+import { Skeleton } from '@/shared/components/Loader';
 
 import '@/pages/reader/reader.css';
 import '@/pages/public/home/home.css';
+import './catalogue.css';
 
 import { MoodPicker } from '@/pages/public/home/MoodPicker';
-import { WorkCard } from '@/pages/reader/WorkCard';
 import { WorkReading } from '@/pages/reader/WorkPage';
+
+type Work = components['schemas']['WorkCard'];
+
+const FORMAT: Record<Work['format'], string> = { post: 'Допис', article: 'Стаття', book: 'Книга' };
+
+/** A stable hue per author, so the same person always has the same initial colour. */
+function hueOf(text: string): number {
+  let hash = 0;
+  for (const char of text) hash = (hash * 31 + char.charCodeAt(0)) % 360;
+  return hash;
+}
+
+const relative = new Intl.RelativeTimeFormat('uk', { numeric: 'auto' });
+function when(iso: string): string {
+  const minutes = Math.round((Date.parse(iso) - Date.now()) / 60_000);
+  if (Number.isNaN(minutes)) return '';
+  if (minutes > -60) return relative.format(Math.min(minutes, 0), 'minute');
+  if (minutes > -60 * 24) return relative.format(Math.round(minutes / 60), 'hour');
+  if (minutes > -60 * 24 * 7) return relative.format(Math.round(minutes / 1440), 'day');
+  return new Intl.DateTimeFormat('uk-UA', { day: 'numeric', month: 'long' }).format(
+    Date.parse(iso),
+  );
+}
+
+function plural(n: number, one: string, few: string, many: string): string {
+  const mod10 = n % 10;
+  const mod100 = n % 100;
+  if (mod10 === 1 && mod100 !== 11) return one;
+  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return few;
+  return many;
+}
+
+function CatalogueItem({
+  work,
+  to,
+  lead,
+  index,
+}: {
+  work: Work;
+  to: string;
+  lead: boolean;
+  index: number;
+}) {
+  const opening = work.excerpt || work.summary;
+  const author = work.author.alias;
+  return (
+    <li
+      className={`cat-item ${lead ? 'is-lead' : ''}`}
+      style={{ '--i': Math.min(index, 12), '--hue': hueOf(author) } as CSSProperties}
+    >
+      <Link
+        to={`/authors/${work.author.slug}`}
+        className="cat-avatar"
+        aria-hidden="true"
+        tabIndex={-1}
+      >
+        {author.trim().charAt(0).toUpperCase()}
+      </Link>
+      <div>
+        <p className="cat-byline">
+          <Link to={`/authors/${work.author.slug}`}>{author}</Link>
+          <span>
+            <time dateTime={work.published_at}>{when(work.published_at)}</time>
+          </span>
+        </p>
+        <h3 className="cat-title">
+          <Link to={to} preventScrollReset>
+            {work.title}
+          </Link>
+        </h3>
+        {opening ? <p className="cat-opening">{opening}</p> : null}
+        <div className="cat-meta">
+          <span className="cat-tag">{work.category?.label ?? FORMAT[work.format]}</span>
+          <span>
+            <Clock aria-hidden="true" size={14} />
+            {work.minutes} хв
+          </span>
+          <span className="cat-actions">
+            <Link
+              to={`/community?share=${encodeURIComponent(work.slug)}`}
+              aria-label={`Поділитися твором «${work.title}» в історії`}
+            >
+              <Send aria-hidden="true" size={15} />
+              <span>В історію</span>
+            </Link>
+            <Link to={to} preventScrollReset className="cat-read" tabIndex={-1} aria-hidden="true">
+              Читати <ArrowRight size={15} />
+            </Link>
+          </span>
+        </div>
+      </div>
+    </li>
+  );
+}
 
 export function CataloguePage() {
   const guest = useMe().data === null;
   // The shell's search bar lands here with ?q=, so the catalogue opens already filtered.
   const [params] = useSearchParams();
   const fromSearch = params.get('q') ?? '';
-  // ?work= opens a text in place of the cards: the search, rubrics and header stay where they are.
+  // ?work= opens a text in place of the list: the search, rubrics and header stay where they are.
   const opened = params.get('work');
   const withWork = (slug: string | null) => {
     const next = new URLSearchParams(params);
@@ -29,14 +124,16 @@ export function CataloguePage() {
     const query = next.toString();
     return `/read${query ? `?${query}` : ''}`;
   };
+
   const results = useRef<HTMLElement>(null);
+  const input = useRef<HTMLInputElement>(null);
   useEffect(() => {
-    // Bring the top of the text (or the cards on return) into view, without jumping the page.
+    // Bring the top of the text (or the list on return) into view, without jumping the page.
     const box = results.current?.getBoundingClientRect();
-    // An opened work is always brought up to the top of the screen: you came to read it.
     const away = box && (box.top < 0 || (opened && box.top > window.innerHeight * 0.25));
     if (away) results.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }, [opened]);
+
   const [term, setTerm] = useState(fromSearch);
   const [queryText, setQueryText] = useState(fromSearch);
   const [seen, setSeen] = useState(fromSearch);
@@ -45,6 +142,34 @@ export function CataloguePage() {
     setTerm(fromSearch);
     setQueryText(fromSearch);
   }
+  // Search as you type, after a short pause, so each keystroke is not a request.
+  useEffect(() => {
+    const next = term.trim();
+    if (next === queryText) return;
+    const timer = window.setTimeout(() => {
+      setQueryText(next);
+    }, 350);
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [term, queryText]);
+
+  // "/" jumps to the search field from anywhere on the page, as on most reading sites.
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      const typing = target?.closest('input, textarea, [contenteditable="true"]');
+      if (event.key === '/' && !typing && !event.metaKey && !event.ctrlKey) {
+        event.preventDefault();
+        input.current?.focus();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+    };
+  }, []);
+
   const [categoryId, setCategoryId] = useState('');
   const categories = useQuery({
     queryKey: ['categories'],
@@ -64,104 +189,128 @@ export function CataloguePage() {
           },
         }),
       ),
-    // A new rubric or search keeps the current cards on screen until the next list arrives,
-    // so only the list changes: no skeleton flash, no jump of the page.
+    // A new rubric or search keeps the current list on screen until the next one arrives.
     placeholderData: keepPreviousData,
   });
   const updating = works.isPlaceholderData;
+  const filtered = Boolean(queryText || categoryId);
+  const rubric = categories.data?.find((category) => category.id === categoryId)?.label;
+  const total = works.data?.total;
 
-  const page = (
-    <div className="reader-page public-catalogue">
-      <header className="reader-hero public-catalogue-hero">
-        <div>
-          <p className="reader-kicker">ВІДКРИТИЙ КАТАЛОГ</p>
-          <h1>Читай у своєму темпі.</h1>
-          <p className="reader-lead">
-            Твори Escapism відкриті для читання. Знайди історію або автора, з яких хочеться почати.
-          </p>
-          <form
-            className="catalogue-search"
-            onSubmit={(event) => {
-              event.preventDefault();
-              setQueryText(term.trim());
+  const reset = () => {
+    setTerm('');
+    setQueryText('');
+    setCategoryId('');
+  };
+
+  return (
+    <div className="cat">
+      <header className="cat-head">
+        <p className="cat-kicker">Відкритий каталог</p>
+        <h1>
+          Читай у <em>своєму</em> темпі.
+        </h1>
+        <p className="cat-lead">
+          Твори Escapism відкриті для читання. Знайди історію або автора, з яких хочеться почати.
+        </p>
+        <form
+          className="cat-search"
+          role="search"
+          onSubmit={(event) => {
+            event.preventDefault();
+            setQueryText(term.trim());
+            input.current?.blur();
+          }}
+        >
+          <Search aria-hidden="true" size={19} />
+          <label className="sr-only" htmlFor="catalogue-search">
+            Пошук творів та авторів
+          </label>
+          <input
+            ref={input}
+            id="catalogue-search"
+            type="search"
+            enterKeyHint="search"
+            autoComplete="off"
+            value={term}
+            placeholder="Твір, автор або слово з тексту"
+            onChange={(event) => {
+              setTerm(event.target.value);
             }}
-          >
-            <label className="sr-only" htmlFor="catalogue-search">
-              Пошук творів та авторів
-            </label>
-            <Search aria-hidden="true" size={18} />
-            <input
-              id="catalogue-search"
-              value={term}
-              placeholder="Пошук творів та авторів"
-              onChange={(event) => {
-                setTerm(event.target.value);
+          />
+          {term ? (
+            <button
+              type="button"
+              className="cat-search-clear"
+              aria-label="Очистити пошук"
+              onClick={() => {
+                setTerm('');
+                setQueryText('');
+                input.current?.focus();
               }}
-            />
-            <button type="submit">Знайти</button>
-          </form>
-        </div>
-        <div className="public-catalogue-mark" aria-hidden="true">
-          <BookOpen />
-        </div>
+            >
+              <X size={18} aria-hidden="true" />
+            </button>
+          ) : (
+            <kbd aria-hidden="true">/</kbd>
+          )}
+        </form>
       </header>
 
       {guest ? <MoodPicker /> : null}
 
-      <section className="catalogue-taxonomy" aria-label="Рубрики творів">
-        {categories.isPending ? (
-          <Skeleton variant="line" count={1} label="Завантажуємо рубрики…" />
-        ) : null}
-        <button
-          type="button"
-          aria-pressed={!categoryId}
-          onClick={() => {
-            setCategoryId('');
-          }}
-        >
-          Усі рубрики
-        </button>
-        {categories.data?.map((category) => (
+      <nav className="cat-rubrics" aria-label="Рубрики творів">
+        <div className="cat-rubrics-row">
           <button
             type="button"
-            aria-pressed={category.id === categoryId}
-            className="catalogue-taxonomy-item"
-            key={category.id}
+            className="cat-rubric"
+            aria-pressed={!categoryId}
             onClick={() => {
-              setCategoryId(category.id);
+              setCategoryId('');
             }}
           >
-            {category.label}
+            Усе
           </button>
-        ))}
-      </section>
+          {categories.data?.map((category) => (
+            <button
+              type="button"
+              className="cat-rubric"
+              aria-pressed={category.id === categoryId}
+              key={category.id}
+              onClick={() => {
+                setCategoryId(category.id);
+              }}
+            >
+              {category.label}
+            </button>
+          ))}
+        </div>
+      </nav>
 
       <section
         ref={results}
-        className="reader-discover"
-        aria-labelledby={opened ? undefined : 'public-catalogue-title'}
+        className="cat-body"
+        aria-labelledby={opened ? undefined : 'catalogue-title'}
         aria-label={opened ? 'Твір' : undefined}
       >
         {opened ? (
-          <div key={opened} className="reader-reading catalogue-swap">
+          <div key={opened} className="reader-reading catalogue-swap cat-reading">
             <WorkReading slug={opened} back={withWork(null)} />
           </div>
         ) : (
           <div key="list" className="catalogue-swap">
-            <div className="reader-section-heading">
-              <div>
-                <p className="reader-kicker">ДЛЯ ЧИТАННЯ</p>
-                <h2 id="public-catalogue-title">
-                  {queryText ? `Результати: ${queryText}` : 'Нові твори'}
-                </h2>
-              </div>
-              <p>
-                {works.data
-                  ? `${String(works.data.total)} творів у каталозі`
-                  : 'Обери текст і читай без реєстрації.'}
+            <div className="cat-status">
+              <h2 id="catalogue-title">
+                {queryText ? `«${queryText}»` : (rubric ?? 'Нове в каталозі')}
+              </h2>
+              <p aria-live="polite">
+                {total === undefined
+                  ? ''
+                  : `${String(total)} ${plural(total, 'твір', 'твори', 'творів')}`}
               </p>
             </div>
-            {works.isPending ? <Skeleton count={6} label="Завантажуємо каталог…" /> : null}
+
+            {works.isPending ? <Skeleton count={5} label="Завантажуємо каталог…" /> : null}
             {works.isError ? (
               <ErrorState
                 compact
@@ -169,32 +318,52 @@ export function CataloguePage() {
                 onRetry={() => void works.refetch()}
               />
             ) : null}
+
             {works.data?.items.length === 0 ? (
-              <p className="reader-empty">
-                Поки новий каталог наповнюється, твори доступні в чинному Escapism.{' '}
-                <a href="https://escapism.top/" target="_blank" rel="noreferrer">
-                  Відкрити чинний каталог →
-                </a>
-              </p>
+              filtered ? (
+                <div className="cat-empty">
+                  <strong>Нічого не знайшлося</strong>
+                  <span>Спробуй інше слово або іншу рубрику.</span>
+                  <button type="button" onClick={reset}>
+                    Показати весь каталог
+                  </button>
+                </div>
+              ) : (
+                <div className="cat-empty">
+                  <strong>Каталог наповнюється</strong>
+                  <span>Поки що твори доступні в чинному Escapism.</span>
+                  <a href="https://escapism.top/" target="_blank" rel="noreferrer">
+                    Відкрити чинний каталог
+                  </a>
+                </div>
+              )
             ) : null}
+
             {works.data?.items.length ? (
-              <div
-                key={`${queryText}|${categoryId}`}
-                className={`reader-work-grid catalogue-results ${updating ? 'is-updating' : ''}`}
-                aria-busy={updating}
-              >
-                {works.data.items.map((work) => (
-                  <WorkCard key={work.id} work={work} to={withWork(work.slug)} />
-                ))}
+              <div className={`cat-results ${updating ? 'is-updating' : ''}`} aria-busy={updating}>
+                <ul key={`${queryText}|${categoryId}`} className="cat-list">
+                  {works.data.items.map((work, index) => (
+                    <CatalogueItem
+                      key={work.id}
+                      work={work}
+                      to={withWork(work.slug)}
+                      lead={index === 0 && !filtered}
+                      index={index}
+                    />
+                  ))}
+                </ul>
               </div>
             ) : null}
           </div>
         )}
       </section>
-      <p className="catalogue-sign-in">
-        Маєш профіль? <Link to="/sign-in">Увійди</Link>, щоб відкрити особисту сторінку.
-      </p>
+
+      {guest ? (
+        <p className="cat-foot">
+          Маєш профіль? <Link to="/sign-in">Увійди</Link>, щоб стежити за авторами й ділитися
+          прочитаним.
+        </p>
+      ) : null}
     </div>
   );
-  return page;
 }

@@ -9,6 +9,7 @@ import app.modules.auth.models
 import app.modules.follows.models
 import app.modules.jobs.models
 import app.modules.publications.models
+import app.modules.social.models
 import app.modules.stories.models
 import app.modules.users.models  # noqa: F401  (each registers its tables)
 from app.core.config import get_settings

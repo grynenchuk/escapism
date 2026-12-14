@@ -6,9 +6,10 @@ import {
   Library,
   type LucideIcon,
   MessageCircle,
-  MessagesSquare,
+  Settings,
   Shield,
   Sparkles,
+  SquarePen,
   UserPlus,
   UserRound,
   Users,
@@ -51,8 +52,8 @@ export interface NavItem {
   accent?: boolean;
   /** Visible to visitors in the public header. */
   public?: boolean;
-  /** Number for the badge. No API reports unread items yet, so nothing sets it; the badge is ready. */
-  count?: (me: Me) => number | undefined;
+  /** The address for this person, when it depends on who they are (their own profile). */
+  toFor?: (me: Me) => string;
 }
 
 export const NAVIGATION: NavItem[] = [
@@ -62,7 +63,7 @@ export const NAVIGATION: NavItem[] = [
     label: 'Головна',
     icon: Home,
     group: 'primary',
-    exact: true,
+    also: ['/posts'],
     tab: 1,
   },
   {
@@ -76,27 +77,27 @@ export const NAVIGATION: NavItem[] = [
     public: true,
   },
   {
+    id: 'compose',
+    to: '/reader?compose=1',
+    label: 'Допис',
+    icon: SquarePen,
+    group: 'primary',
+    tab: 3,
+    accent: true,
+  },
+  {
     id: 'write',
     to: '/author',
     label: 'Писати',
     icon: Feather,
     group: 'primary',
     permission: 'work.create',
-    tab: 3,
-    accent: true,
   },
   {
     id: 'discover',
     to: '/discover',
     label: 'Відкриття',
     icon: Sparkles,
-    group: 'primary',
-  },
-  {
-    id: 'chat',
-    to: '/chat',
-    label: 'Загальний чат',
-    icon: MessagesSquare,
     group: 'primary',
   },
   {
@@ -126,6 +127,7 @@ export const NAVIGATION: NavItem[] = [
     label: 'Сповіщення',
     icon: Bell,
     group: 'primary',
+    tab: 4,
   },
   {
     id: 'editor',
@@ -152,12 +154,20 @@ export const NAVIGATION: NavItem[] = [
     permission: 'settings.manage',
   },
   {
-    id: 'account',
+    id: 'profile',
     to: '/account',
+    toFor: (me) => `/authors/${me.slug}`,
     label: 'Профіль',
     icon: UserRound,
     group: 'personal',
-    tab: 4,
+    tab: 5,
+  },
+  {
+    id: 'account',
+    to: '/account',
+    label: 'Налаштування',
+    icon: Settings,
+    group: 'personal',
   },
 ];
 
@@ -167,9 +177,12 @@ function under(pathname: string, prefix: string): boolean {
 }
 
 /** The single rule for "you are here", used by every menu. */
-export function isActive(item: NavItem, pathname: string): boolean {
-  if (item.exact) return pathname === item.to;
-  return [item.to, ...(item.also ?? [])].some((prefix) => under(pathname, prefix));
+export function isActive(item: NavItem, pathname: string, me?: Me | null): boolean {
+  if (item.to.includes('?')) return false;
+  const to = me && item.toFor ? item.toFor(me) : item.to;
+  if (item.exact) return pathname === to;
+  if (item.toFor) return under(pathname, to);
+  return [to, ...(item.also ?? [])].some((prefix) => under(pathname, prefix));
 }
 
 export function allowedFor(me: Me | null | undefined) {

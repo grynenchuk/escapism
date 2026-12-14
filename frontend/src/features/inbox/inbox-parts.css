@@ -1,4 +1,4 @@
-/* Rows and popups shared by the top bar and the inbox pages. */
+/* The top-bar popups for notifications and messages (wide screens; phones open the full pages). */
 
 .ib-pop-wrap {
   position: relative;
@@ -8,7 +8,7 @@
 }
 .ib-trigger.is-open {
   background: var(--raised);
-  color: var(--margin);
+  color: var(--ink);
 }
 .ib-badge {
   position: absolute;
@@ -26,44 +26,33 @@
   font-size: 0.62rem;
   font-weight: 800;
   line-height: 1;
-  animation: ib-bump 0.5s var(--motion-base);
 }
-
 .ib-scrim {
   position: fixed;
   inset: 0;
   z-index: 40;
-  background: color-mix(in srgb, var(--ink) 30%, transparent);
-  animation: ib-fade 0.2s ease;
+  border: 0;
+  background: none;
 }
 .ib-pop {
-  position: fixed;
-  inset: auto 0 0;
+  position: absolute;
+  inset: calc(100% + 0.5rem) 0 auto auto;
   z-index: 41;
   display: flex;
   flex-direction: column;
-  max-height: 80svh;
+  width: min(24rem, calc(100vw - 2rem));
+  max-height: min(34rem, 75svh);
   overflow: hidden;
   border: 1px solid var(--rule);
-  border-radius: 1.25rem 1.25rem 0 0;
+  border-radius: 1rem;
   background: var(--paper);
-  box-shadow: var(--shadow-panel);
-  animation: ib-sheet 0.3s var(--motion-base);
+  box-shadow: 0 20px 40px -24px color-mix(in srgb, var(--ink) 50%, transparent);
 }
-@media (min-width: 40rem) {
-  .ib-scrim {
-    background: none;
-  }
-  .ib-pop {
-    position: absolute;
-    inset: calc(100% + 0.5rem) 0 auto auto;
-    width: 24rem;
-    max-height: min(34rem, 75svh);
-    border-radius: 1.1rem;
-    box-shadow: 0 24px 50px -20px color-mix(in srgb, var(--ink) 45%, transparent);
-    transform-origin: top right;
-    animation: ib-drop 0.22s var(--motion-base);
-  }
+.ib-pop .sp-row {
+  padding-inline: 1rem;
+}
+.ib-pop .sp-empty {
+  padding-block: 2.5rem;
 }
 
 .ib-pop-head {
@@ -128,201 +117,3 @@
 }
 
 /* Notification row */
-.ib-note {
-  position: relative;
-  display: flex;
-  align-items: flex-start;
-  gap: 0.75rem;
-  padding: 0.7rem 0.6rem;
-  border-radius: 0.9rem;
-  transition: background var(--motion-fast);
-  animation: ib-slide 0.35s var(--motion-base) both;
-}
-.ib-note:hover {
-  background: var(--raised);
-}
-.ib-note.is-unread {
-  background: color-mix(in srgb, var(--tone) 7%, transparent);
-}
-.ib-note.is-unread:hover {
-  background: color-mix(in srgb, var(--tone) 13%, transparent);
-}
-.ib-note-face {
-  position: relative;
-  flex: none;
-}
-.ib-note-kind {
-  position: absolute;
-  right: -0.2rem;
-  bottom: -0.2rem;
-  display: grid;
-  place-items: center;
-  width: 1.25rem;
-  height: 1.25rem;
-  border: 2px solid var(--paper);
-  border-radius: 999px;
-  background: var(--tone);
-  color: #fff;
-}
-.ib-note-text {
-  display: grid;
-  flex: 1;
-  min-width: 0;
-  overflow-wrap: anywhere;
-  gap: 0.15rem;
-  font-size: 0.88rem;
-  line-height: 1.35;
-}
-.ib-note-text em {
-  font-style: normal;
-  font-weight: 600;
-  color: var(--tone);
-}
-.ib-note-text small {
-  color: var(--ink-quiet);
-  font-size: 0.74rem;
-}
-.ib-unread-dot {
-  flex: none;
-  align-self: center;
-  width: 0.55rem;
-  height: 0.55rem;
-  border-radius: 999px;
-  background: var(--tone);
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--tone) 18%, transparent);
-}
-
-/* Chat row */
-.ib-chat {
-  display: flex;
-  align-items: center;
-  gap: 0.7rem;
-  padding: 0.6rem;
-  border-radius: 0.9rem;
-  transition: background var(--motion-fast);
-  animation: ib-slide 0.35s var(--motion-base) both;
-}
-.ib-chat:hover {
-  background: var(--raised);
-}
-.ib-chat.is-active {
-  background: color-mix(in srgb, var(--margin) 12%, var(--paper));
-  box-shadow: inset 3px 0 0 var(--margin);
-}
-.ib-group {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 2.5rem;
-  height: 2.5rem;
-  border-radius: 0.8rem;
-  background: color-mix(in srgb, var(--margin) 14%, var(--paper));
-  color: var(--margin);
-}
-.ib-online {
-  position: relative;
-  flex: none;
-}
-.ib-online::after {
-  content: '';
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  width: 0.65rem;
-  height: 0.65rem;
-  border: 2px solid var(--paper);
-  border-radius: 999px;
-  background: hsl(145 60% 42%);
-}
-.ib-chat-text {
-  display: grid;
-  min-width: 0;
-  flex: 1;
-}
-.ib-chat-text strong {
-  font-size: 0.9rem;
-}
-.ib-chat-text small {
-  overflow: hidden;
-  color: var(--ink-quiet);
-  font-size: 0.8rem;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.ib-chat.is-unread .ib-chat-text small {
-  color: var(--ink);
-  font-weight: 600;
-}
-.ib-chat-meta {
-  display: grid;
-  justify-items: end;
-  gap: 0.25rem;
-}
-.ib-chat-meta time {
-  color: var(--ink-quiet);
-  font-size: 0.72rem;
-}
-.ib-count {
-  min-width: 1.25rem;
-  padding: 0.05rem 0.4rem;
-  border-radius: 999px;
-  background: var(--margin);
-  color: var(--on-margin);
-  font-size: 0.7rem;
-  font-weight: 700;
-  text-align: center;
-}
-
-.ib-pop-list > :nth-child(2) {
-  animation-delay: 30ms;
-}
-.ib-pop-list > :nth-child(3) {
-  animation-delay: 60ms;
-}
-.ib-pop-list > :nth-child(4) {
-  animation-delay: 90ms;
-}
-.ib-pop-list > :nth-child(5) {
-  animation-delay: 120ms;
-}
-.ib-pop-list > :nth-child(n + 6) {
-  animation-delay: 150ms;
-}
-
-@keyframes ib-drop {
-  from {
-    opacity: 0;
-    transform: translateY(-6px) scale(0.96);
-  }
-}
-@keyframes ib-sheet {
-  from {
-    transform: translateY(100%);
-  }
-}
-@keyframes ib-fade {
-  from {
-    opacity: 0;
-  }
-}
-@keyframes ib-slide {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-}
-@keyframes ib-bump {
-  40% {
-    transform: scale(1.35);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .ib-pop,
-  .ib-scrim,
-  .ib-badge,
-  .ib-note,
-  .ib-chat {
-    animation: none !important;
-  }
-}
