@@ -49,6 +49,10 @@ const authRoutes: RouteObject[] = [
     element: <RequireAuth />,
     children: [
       {
+        path: 'reader',
+        lazy: async () => ({ Component: (await import('@/pages/reader/ReaderPage')).ReaderPage }),
+      },
+      {
         path: 'account',
         lazy: async () => ({
           Component: (await import('@/pages/account/AccountPage')).AccountPage,
@@ -68,6 +72,18 @@ export const routes: RouteObject[] = [
         errorElement: <RouteError />,
         children: [
           { index: true, element: <HomePage /> },
+          {
+            path: 'works/:slug',
+            lazy: async () => ({ Component: (await import('@/pages/reader/WorkPage')).WorkPage }),
+          },
+          {
+            path: 'works/:slug/chapters/:position',
+            lazy: async () => ({ Component: (await import('@/pages/reader/WorkPage')).ChapterPage }),
+          },
+          {
+            path: 'authors/:slug',
+            lazy: async () => ({ Component: (await import('@/pages/reader/WorkPage')).AuthorPage }),
+          },
           ...authRoutes,
           ...developmentRoutes,
           { path: '*', element: <NotFoundPage /> },

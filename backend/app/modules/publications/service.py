@@ -1,0 +1,171 @@
+"""Public reading catalogue and the author's private draft shelf."""
+
+import re
+import secrets
+import uuid
+
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.errors import Forbidden, Invalid, NotFound
+from app.core.text import count_words, excerpt, slugify
+from app.modules.publications.models import Work, WorkFormat, WorkStatus, WorkVersion
+from app.modules.publications.repository import PublicationRepository
+from app.modules.users.models import Profile, User
+from app.modules.users.permissions import Permission, permissions_of, require
+
+
+async def catalogue(
+    session: AsyncSession,
+    *,
+    q: str = "",
+    category_id: str | None = None,
+    format: WorkFormat | None = None,
+    sort: str = "newest",
+    limit: int = 24,
+    offset: int = 0,
+    author_id: uuid.UUID | None = None,
+) -> tuple[list[Work], int]:
+    return await PublicationRepository(session).catalogue(
+        q=q.strip(),
+        category_id=category_id,
+        format=format.value if format else None,
+        sort=sort,
+        limit=limit,
+        offset=offset,
+        author_id=author_id,
+    )
+
+
+async def categories(session: AsyncSession):
+    return await PublicationRepository(session).categories()
+
+
+async def get_public(session: AsyncSession, slug: str) -> Work:
+    work = await PublicationRepository(session).by_slug(slug)
+    if work is None:
+        raise NotFound("Твір не знайдено.")
+    work.view_count += 1
+    await session.commit()
+    return work
+
+
+async def get_chapter(session: AsyncSession, slug: str, position: int):
+    repository = PublicationRepository(session)
+    work = await repository.by_slug(slug)
+    if work is None:
+        raise NotFound("Твір не знайдено.")
+    if work.format != WorkFormat.BOOK:
+        raise NotFound("Розділ не знайдено.")
+    chapter = await repository.chapter(work.id, position)
+    if chapter is None:
+        raise NotFound("Розділ не знайдено.")
+    work.view_count += 1
+    await session.commit()
+    return chapter
+
+
+async def home(session: AsyncSession):
+    works, _ = await catalogue(session, limit=12)
+    category_rows, category_counts = await categories(session)
+    category_items = [category for category in category_rows if category.parent_id is None]
+    return works, category_items, category_counts
+
+
+async def author(session: AsyncSession, slug: str) -> Profile:
+    profile = await PublicationRepository(session).author_by_slug(slug)
+    if profile is None:
+        raise NotFound("Автора не знайдено.")
+    return profile
+
+
+def _new_slug(title: str) -> str:
+    base = slugify(title, "tvir", 90)
+    return f"{base}-{secrets.token_hex(3)}"
+
+
+async def create_draft(session: AsyncSession, user: User, format: WorkFormat, title: str) -> Work:
+    require(permissions_of(user), Permission.WORK_CREATE)
+    if not user.profile.is_public:
+        raise Forbidden("Спершу відкрий профіль для читачів у налаштуваннях.", "profile_required")
+    work = Work(author_id=user.id, format=format.value, title=title.strip(), slug=_new_slug(title))
+    session.add(work)
+    await session.commit()
+    await session.refresh(work)
+    return work
+
+
+async def drafts(session: AsyncSession, user: User) -> list[Work]:
+    require(permissions_of(user), Permission.WORK_CREATE)
+    return await PublicationRepository(session).managed_for(user.id)
+
+
+async def update_draft(
+    session: AsyncSession,
+    user: User,
+    work_id: uuid.UUID,
+    *,
+    title: str | None,
+    summary: str | None,
+    body: str | None,
+    category_id: str | None,
+) -> Work:
+    require(permissions_of(user), Permission.WORK_CREATE)
+    repository = PublicationRepository(session)
+    work = await repository.draft_for(work_id, user.id)
+    if work is None or work.status != WorkStatus.DRAFT:
+        raise NotFound("Чернетку не знайдено.")
+
+    changed = any(
+        value is not None and value != current
+        for value, current in (
+            (title, work.title),
+            (summary, work.summary),
+            (body, work.body),
+            (category_id, work.category_id),
+        )
+    )
+    if changed:
+        number = (await session.scalar(select(WorkVersion.number).where(WorkVersion.work_id == work.id).order_by(WorkVersion.number.desc()).limit(1)) or 0) + 1
+        session.add(
+            WorkVersion(
+                work_id=work.id,
+                number=number,
+                editor_id=user.id,
+                title=work.title,
+                summary=work.summary,
+                body=work.body,
+            )
+        )
+
+    if title is not None:
+        work.title = title.strip()
+        work.slug = _new_slug(work.title)
+    if summary is not None:
+        work.summary = summary.strip()
+    if body is not None:
+        work.body = body
+        work.word_count = count_words(body)
+        work.excerpt = excerpt(body)
+    if category_id is not None:
+        if category_id and await repository.category(category_id) is None:
+            raise Invalid("Обраної рубрики не існує.", "category_not_found")
+        work.category_id = category_id or None
+    await session.commit()
+    await session.refresh(work)
+    return work
+
+
+async def delete_draft(session: AsyncSession, user: User, work_id: uuid.UUID) -> None:
+    require(permissions_of(user), Permission.WORK_CREATE)
+    work = await PublicationRepository(session).draft_for(work_id, user.id)
+    if work is None:
+        raise NotFound("Чернетку не знайдено.")
+    await session.delete(work)
+    await session.commit()
+
+
+def normalize_text(value: str) -> str:
+    """Keep user text as plain text; the React reader escapes it by rendering normal text nodes."""
+    return re.sub(r"\r\n?", "\n", value).strip()
+

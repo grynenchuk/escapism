@@ -1,0 +1,156 @@
+"""Every catalogue query in one place."""
+
+import re
+import uuid
+from collections.abc import Sequence
+
+from sqlalchemy import Select, and_, func, or_, select
+from sqlalchemy.orm import selectinload
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.modules.publications.models import Category, Chapter, Tag, Work, WorkStatus, WorkTag
+from app.modules.users.models import Profile, User, UserStatus
+
+
+def public_work_filter():
+    return and_(
+        Work.status == WorkStatus.PUBLISHED,
+        Profile.is_public.is_(True),
+        User.status == UserStatus.ACTIVE,
+    )
+
+
+class PublicationRepository:
+    def __init__(self, session: AsyncSession):
+        self.session = session
+
+    def public_query(self) -> Select[tuple[Work]]:
+        return (
+            select(Work)
+            .join(Profile, Profile.user_id == Work.author_id)
+            .join(User, User.id == Work.author_id)
+            .where(public_work_filter())
+            .options(selectinload(Work.tags), selectinload(Work.chapters))
+        )
+
+    async def catalogue(
+        self,
+        *,
+        q: str,
+        category_id: str | None,
+        format: str | None,
+        sort: str,
+        limit: int,
+        offset: int,
+        author_id: uuid.UUID | None = None,
+    ) -> tuple[list[Work], int]:
+        query = self.public_query()
+        if q:
+            terms = []
+            for word in re.findall(r"\w+", q.lower())[:8]:
+                keep = max(2, len(word) - (0 if len(word) < 4 else 1 if len(word) == 4 else 2))
+                terms.append(f"{word[:keep]}:*")
+            if terms:
+                tsquery = func.to_tsquery("simple", " & ".join(terms))
+                query = query.where(
+                    or_(Work.search.op("@@")(tsquery), Work.title.ilike(f"%{q}%"), Work.author.has(Profile.alias.ilike(f"%{q}%")))
+                )
+            else:
+                query = query.where(Work.title.ilike(f"%{q}%"))
+        if category_id:
+            children = select(Category.id).where(Category.parent_id == category_id)
+            query = query.where(or_(Work.category_id == category_id, Work.category_id.in_(children)))
+        if format:
+            query = query.where(Work.format == format)
+        if author_id:
+            query = query.where(Work.author_id == author_id)
+
+        total = await self.session.scalar(select(func.count()).select_from(query.order_by(None).subquery())) or 0
+        if sort == "oldest":
+            ordering = (Work.published_at.asc(), Work.id)
+        else:
+            ordering = (Work.published_at.desc(), Work.id)
+        rows = await self.session.scalars(query.order_by(*ordering).limit(limit).offset(offset))
+        return list(rows.unique()), total
+
+    async def by_slug(self, slug: str) -> Work | None:
+        query = self.public_query().where(Work.slug == slug)
+        return (await self.session.scalars(query)).unique().one_or_none()
+
+    async def chapter(self, work_id: uuid.UUID, position: int) -> Chapter | None:
+        statement = (
+            select(Chapter)
+            .join(Work)
+            .join(Profile, Profile.user_id == Work.author_id)
+            .join(User, User.id == Work.author_id)
+            .where(
+                Chapter.work_id == work_id,
+                Chapter.position == position,
+                Chapter.status == "published",
+                public_work_filter(),
+            )
+            .options(selectinload(Chapter.work))
+        )
+        return await self.session.scalar(statement)
+
+    async def categories(self) -> tuple[list[Category], dict[str, int]]:
+        rows = await self.session.scalars(
+            select(Category).order_by(Category.parent_id.nullsfirst(), Category.position, Category.label)
+        )
+        counts = (
+            select(Work.category_id, func.count())
+            .join(Profile, Profile.user_id == Work.author_id)
+            .join(User, User.id == Work.author_id)
+            .where(public_work_filter())
+            .group_by(Work.category_id)
+        )
+        return list(rows), {category_id: count for category_id, count in await self.session.execute(counts) if category_id}
+
+    async def author_by_slug(self, slug: str) -> Profile | None:
+        return await self.session.scalar(
+            select(Profile)
+            .join(User, User.id == Profile.user_id)
+            .where(Profile.slug == slug, Profile.is_public.is_(True), User.status == UserStatus.ACTIVE)
+        )
+
+    async def public_authors(self, limit: int = 8) -> Sequence[Profile]:
+        has_work = select(Work.author_id).where(public_work_filter()).distinct()
+        result = await self.session.scalars(
+            select(Profile)
+            .join(User, User.id == Profile.user_id)
+            .where(Profile.user_id.in_(has_work), Profile.is_public.is_(True), User.status == UserStatus.ACTIVE)
+            .order_by(Profile.alias)
+            .limit(limit)
+        )
+        return result.all()
+
+    async def managed_for(self, user_id: uuid.UUID) -> list[Work]:
+        result = await self.session.scalars(
+            select(Work)
+            .where(Work.author_id == user_id)
+            .order_by(Work.updated_at.desc())
+        )
+        return result.all()
+
+    async def draft_for(self, work_id: uuid.UUID, author_id: uuid.UUID) -> Work | None:
+        return await self.session.scalar(
+            select(Work)
+            .where(Work.id == work_id, Work.author_id == author_id)
+            .with_for_update()
+        )
+
+    async def slug_taken(self, slug: str) -> bool:
+        return await self.session.scalar(select(Work.id).where(Work.slug == slug)) is not None
+
+    async def category(self, category_id: str) -> Category | None:
+        return await self.session.get(Category, category_id)
+
+    async def category_for(self, work: Work) -> Category | None:
+        return await self.session.get(Category, work.category_id) if work.category_id else None
+
+    async def tags_for(self, work_id: uuid.UUID) -> list[str]:
+        result = await self.session.scalars(
+            select(Tag.name).join(WorkTag).where(WorkTag.work_id == work_id).order_by(Tag.name)
+        )
+        return result.all()
+
