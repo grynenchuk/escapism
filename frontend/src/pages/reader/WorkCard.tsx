@@ -1,4 +1,4 @@
-import { ArrowRight, Clock } from 'lucide-react';
+import { ArrowRight, Clock, Send } from 'lucide-react';
 import { Link } from 'react-router';
 
 import type { components } from '@/shared/api/schema';
@@ -39,6 +39,14 @@ export function WorkCard({
           <Clock aria-hidden="true" size={14} />
           {work.minutes} хв
         </span>
+        <Link
+          to={`/community?share=${encodeURIComponent(work.slug)}`}
+          className="reader-work-share"
+          aria-label={`Поділитися твором «${work.title}» в історії`}
+        >
+          <Send aria-hidden="true" size={14} />
+          <span>В історію</span>
+        </Link>
         <span className="reader-work-cue" aria-hidden="true">
           Читати <ArrowRight size={14} />
         </span>

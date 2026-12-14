@@ -1,5 +1,7 @@
 .cm {
   display: grid;
+  width: 100%;
+  min-width: 0;
   gap: 1.4rem;
 }
 .cm h2 {
@@ -111,9 +113,100 @@
   transform: rotate(calc(var(--i) * 90deg)) translateX(6rem) rotate(calc(var(--i) * -90deg));
 }
 @media (max-width: 47.99rem) {
+  .cm {
+    gap: 1rem;
+  }
+  .cm-hero {
+    padding: 1.35rem 1rem;
+  }
+  .cm-hero h1 {
+    max-width: 19rem;
+    font-size: clamp(1.8rem, 8vw, 2.5rem);
+    overflow-wrap: anywhere;
+  }
+  .cm-lead {
+    max-width: 25rem;
+    font-size: 0.92rem;
+    line-height: 1.5;
+  }
+  .cm-sample {
+    max-width: 100%;
+    border-radius: 2px;
+    font-size: 0.7rem;
+    line-height: 1.4;
+  }
   .cm-orbit {
-    right: -2rem;
-    opacity: 0.35;
+    top: auto;
+    right: 1.4rem;
+    bottom: 1.4rem;
+    opacity: 0.18;
+    transform: scale(0.78);
+    transform-origin: bottom right;
+  }
+  .cm-clubs {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.65rem;
+  }
+  .cm-clubs li {
+    min-width: 0;
+    padding: 0.9rem;
+    border-radius: 2px;
+  }
+  .cm-club-tag {
+    top: 0.9rem;
+    right: 0.9rem;
+  }
+  .cm-club-foot {
+    gap: 0.5rem;
+    flex-wrap: wrap;
+  }
+  .cm-club-foot button {
+    min-height: 2.75rem;
+    padding-inline: 0.9rem;
+    touch-action: manipulation;
+  }
+  .cm-panel {
+    min-width: 0;
+    padding: 0.85rem;
+  }
+  .cm-head {
+    gap: 0.5rem;
+    margin-bottom: 0.65rem;
+  }
+  .cm h2 {
+    min-width: 0;
+    font-size: 1.2rem;
+  }
+  .cm-topics li,
+  .cm-events li {
+    min-width: 0;
+    gap: 0.55rem;
+    padding-inline: 0.2rem;
+  }
+  .cm-topics li > span:nth-child(2),
+  .cm-events li > span:last-child {
+    overflow-wrap: anywhere;
+  }
+  .cm-topics strong,
+  .cm-events strong {
+    line-height: 1.35;
+  }
+  .cm-topics small,
+  .cm-events small {
+    flex-wrap: wrap;
+    line-height: 1.4;
+  }
+  .cm-replies {
+    flex: none;
+    padding-inline: 0.45rem;
+  }
+  .cm-authors {
+    gap: 0.75rem;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+  .cm-authors a {
+    flex: none;
   }
 }
 
@@ -315,6 +408,300 @@
 }
 .cm-authors a:hover .feed-avatar {
   transform: translateY(-4px) scale(1.06);
+}
+
+/* Work sharing: a horizontal story rail, like a shelf of small invitations to read. */
+.cm-stories {
+  min-width: 0;
+  padding-block: 0.8rem 0.6rem;
+  border-block: 1px solid var(--f-line);
+}
+.cm-stories .cm-head {
+  margin-bottom: 0.65rem;
+}
+.cm-stories .cm-head h2 {
+  margin: 0;
+}
+.cm-stories .cm-head p {
+  margin-top: 0.15rem;
+  color: var(--f-quiet);
+  font-size: 0.8rem;
+}
+.cm-story-list {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.8rem;
+  min-height: 5.7rem;
+  overflow-x: auto;
+  padding: 0.2rem 0.1rem 0.45rem;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+}
+.cm-story-list::-webkit-scrollbar {
+  display: none;
+}
+.cm-story-add,
+.cm-story-item {
+  display: grid;
+  flex: none;
+  justify-items: center;
+  gap: 0.35rem;
+  width: 4.5rem;
+  color: var(--f-ink);
+  text-align: center;
+  cursor: pointer;
+}
+.cm-story-ring {
+  display: grid;
+  place-items: center;
+  width: 3.65rem;
+  height: 3.65rem;
+  padding: 0.16rem;
+  border: 2px solid var(--margin);
+  border-radius: 50%;
+  background: var(--f-card);
+  transition: transform var(--motion-fast);
+}
+.cm-story-item:hover .cm-story-ring,
+.cm-story-add:hover .cm-story-ring {
+  transform: scale(1.06);
+}
+.cm-story-ring .feed-avatar {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  font-size: 0.9rem;
+}
+.cm-story-ring.is-add {
+  border-style: dashed;
+  color: var(--margin);
+}
+.cm-story-add small,
+.cm-story-item small {
+  width: 100%;
+  overflow: hidden;
+  color: var(--f-quiet);
+  font-size: 0.68rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cm-story-empty,
+.cm-story-loading,
+.cm-story-error {
+  align-self: center;
+  color: var(--f-quiet);
+  font-size: 0.82rem;
+}
+.cm-story-error {
+  color: var(--margin);
+}
+
+.cm-dialog {
+  position: fixed;
+  inset: 50% auto auto 50%;
+  width: min(33rem, calc(100vw - 2rem));
+  max-width: none;
+  max-height: min(82svh, 44rem);
+  margin: 0;
+  padding: 1rem;
+  overflow: auto;
+  transform: translate(-50%, -50%);
+  border: 1px solid var(--f-line);
+  border-radius: var(--f-radius);
+  background: var(--f-card);
+  color: var(--f-ink);
+  box-shadow: var(--shadow-panel);
+}
+.cm-dialog[open] {
+  animation: cm-dialog-in 180ms ease-out both;
+}
+.cm-dialog::backdrop {
+  background: color-mix(in srgb, var(--ink) 48%, transparent);
+  backdrop-filter: blur(2px);
+}
+.cm-dialog > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--f-line);
+}
+.cm-dialog > header h2 {
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+}
+.cm-dialog > header button {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 50%;
+  color: var(--f-quiet);
+}
+.cm-story-form {
+  display: grid;
+  gap: 0.9rem;
+}
+.cm-story-form label {
+  display: grid;
+  gap: 0.35rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+.cm-story-form label > span {
+  display: inline;
+  color: var(--f-quiet);
+  font-weight: 400;
+}
+.cm-story-form input,
+.cm-story-form select,
+.cm-story-form textarea {
+  width: 100%;
+  min-height: 2.8rem;
+  padding: 0.65rem 0.75rem;
+  border: 1px solid var(--f-line);
+  border-radius: var(--f-radius);
+  background: var(--f-bg);
+  color: var(--f-ink);
+  font: inherit;
+}
+.cm-story-form textarea {
+  min-height: 5rem;
+  resize: vertical;
+}
+.cm-story-note {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--f-quiet);
+  font-size: 0.8rem;
+}
+.cm-story-form footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  padding-top: 0.4rem;
+}
+.cm-story-form footer button,
+.cm-story-delete {
+  min-height: 2.75rem;
+  padding: 0.55rem 0.9rem;
+  border-radius: var(--f-radius);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+.cm-story-cancel {
+  border: 1px solid var(--f-line);
+  color: var(--f-quiet);
+}
+.cm-story-publish {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  background: var(--margin);
+  color: var(--on-margin);
+}
+.cm-story-publish:disabled,
+.cm-story-delete:disabled {
+  opacity: 0.55;
+}
+.cm-story-view {
+  display: grid;
+  gap: 0.8rem;
+}
+.cm-story-view-author {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+.cm-story-view-author small {
+  margin-left: auto;
+  color: var(--f-quiet);
+  font-size: 0.75rem;
+  font-weight: 400;
+}
+.cm-story-view-caption {
+  font-family: var(--font-reading);
+  font-size: 1.05rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.cm-story-work {
+  display: grid;
+  gap: 0.35rem;
+  padding: 1rem;
+  border: 1px solid var(--f-line);
+  border-left: 3px solid var(--margin);
+  background: var(--f-card-2);
+}
+.cm-story-work-kicker,
+.cm-story-work small {
+  color: var(--f-quiet);
+  font-size: 0.75rem;
+}
+.cm-story-work strong {
+  font-family: var(--font-display);
+  font-size: 1.45rem;
+  font-weight: 500;
+  line-height: 1.15;
+}
+.cm-story-work > span:last-child {
+  margin-top: 0.35rem;
+  color: var(--margin);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+.cm-story-delete {
+  justify-self: start;
+  border: 1px solid var(--f-line);
+  color: var(--margin);
+}
+@keyframes cm-dialog-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, calc(-50% + 0.6rem));
+  }
+}
+
+@media (max-width: 47.99rem) {
+  .cm-story-list {
+    gap: 0.7rem;
+  }
+  .cm-dialog {
+    inset: auto 0 0;
+    width: 100%;
+    max-width: none;
+    max-height: min(88svh, 48rem);
+    transform: none;
+    padding: 0.85rem 1rem calc(1rem + env(safe-area-inset-bottom));
+    border: 0;
+    border-radius: 1rem 1rem 0 0;
+  }
+  .cm-dialog[open] {
+    animation-name: cm-dialog-rise;
+  }
+  @keyframes cm-dialog-rise {
+    from {
+      opacity: 0;
+      transform: translateY(1rem);
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cm-dialog[open],
+  .cm-story-ring,
+  .cm-story-item,
+  .cm-story-add {
+    animation: none;
+    transition: none;
+  }
 }
 
 @keyframes cm-rise {
