@@ -1,0 +1,168 @@
+/*
+ * Reading a work, set like the public home and using the whole width: the title spreads over the sheet,
+ * the text keeps a calm measure in the middle, and on wide screens the actions stand in the margin to
+ * the left, following the reader down the page. Opening a work from the catalogue turns the page.
+ */
+
+/* The work opened inside "Читати": centred on the sheet, not pinned to the left. */
+.reader-reading {
+  max-width: none;
+  padding-block: clamp(1rem, 3vw, 2.5rem);
+}
+.reader-reading.catalogue-swap {
+  transform-origin: left center;
+  animation: wk-turn 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+@keyframes wk-turn {
+  from {
+    opacity: 0;
+    transform: perspective(1600px) rotateY(-9deg) translateX(1.5rem);
+    filter: blur(4px);
+  }
+}
+
+.wk {
+  max-width: 72rem;
+  width: 100%;
+  margin-inline: auto;
+}
+
+/* Hero: no card — an editorial opening between two hairlines. */
+.wk-hero {
+  padding: clamp(1.5rem, 1rem + 2vw, 3rem) 0;
+  border: 0;
+  border-block: 1px solid var(--rule);
+  border-radius: 0;
+  background: none;
+  overflow: visible;
+}
+@media (min-width: 40rem) {
+  .wk-hero {
+    grid-template-columns: minmax(0, 1fr) 11rem;
+    gap: clamp(1.5rem, 4vw, 4rem);
+  }
+  .wk-hero .wk-cover {
+    grid-column: 2;
+    grid-row: 1;
+    width: 11rem;
+  }
+  .wk-hero-text {
+    grid-column: 1;
+    grid-row: 1;
+  }
+}
+.wk-hero h1 {
+  font-size: clamp(2.4rem, 1.4rem + 4.2vw, 5.25rem);
+  line-height: 1;
+  letter-spacing: -0.01em;
+}
+.wk-chip {
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  font-weight: 500;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  font-size: 0.72rem;
+}
+.wk-summary {
+  max-width: 40rem;
+  font-size: 1.1rem;
+}
+.wk-tags li {
+  border-radius: 2px;
+}
+.wk-follow {
+  border-radius: 2px;
+}
+.wk-follow:hover {
+  background: var(--ink);
+  color: var(--paper);
+}
+.wk-progress {
+  background: var(--margin);
+}
+
+/* The text: a comfortable measure, centred under the title. */
+.wk-prose,
+.wk-toc,
+.wk-end,
+.wk-reactions,
+.wk-author,
+.wk-talk {
+  width: 100%;
+  max-width: 42rem;
+  justify-self: center;
+}
+
+.wk-bar {
+  border-radius: 2px;
+  box-shadow: none;
+}
+.wk-bar > *,
+.wk-reactions button,
+.wk-sort,
+.wk-sort button {
+  border-radius: 2px !important;
+}
+.wk-author,
+.wk-compose {
+  border-radius: 2px;
+  background: none;
+}
+
+/* Wide screens: the actions move to the left margin and follow the reader. */
+@media (min-width: 72rem) {
+  .wk {
+    grid-template-columns: 9rem minmax(0, 1fr) 9rem;
+    column-gap: 2rem;
+    /* Spacing by margins, so the rows the sticky bar spans add no empty gaps. */
+    row-gap: 0;
+  }
+  .wk > * {
+    grid-column: 2;
+    margin-top: 1.5rem;
+  }
+  .wk > :first-child {
+    margin-top: 0;
+  }
+  .wk > .wk-back,
+  .wk > .wk-hero {
+    grid-column: 1 / -1;
+  }
+  .wk > .wk-progress {
+    grid-column: auto;
+  }
+  .wk > .wk-bar {
+    grid-column: 1;
+    grid-row: 3 / span 12;
+    position: sticky;
+    top: 6rem;
+    align-self: start;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.15rem;
+    padding: 0;
+    border: 0;
+    background: none;
+    backdrop-filter: none;
+  }
+  .wk > .wk-bar > * {
+    justify-content: flex-start;
+    width: 100%;
+  }
+  .wk > .wk-bar .wk-size {
+    margin: 0.75rem 0 0;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--rule);
+  }
+}
+
+.reader-discover {
+  scroll-margin-top: 4.5rem;
+}
+.wk-size {
+  border-radius: 2px;
+  background: none;
+  border: 1px solid var(--rule);
+}

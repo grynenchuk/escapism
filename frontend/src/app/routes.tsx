@@ -67,6 +67,16 @@ const authRoutes: RouteObject[] = [
         }),
       },
       {
+        path: 'discover',
+        lazy: async () => ({
+          Component: (await import('@/pages/discover/DiscoverPage')).DiscoverPage,
+        }),
+      },
+      {
+        path: 'chat',
+        lazy: async () => ({ Component: (await import('@/pages/chat/ChatPage')).ChatPage }),
+      },
+      {
         path: 'messages',
         lazy: async () => ({ Component: (await import('@/pages/inbox/InboxPages')).MessagesPage }),
       },

@@ -1,0 +1,147 @@
+/*
+ * Paper: the signed-in pages wear the same look as the public home. Cards become strips between hairline
+ * rules, corners are 2px, glows and lifted shadows go, buttons are the home page's flat ink-and-margin ones.
+ * Prefixed with `.feed.shell` so it wins over the older feed styles without touching them.
+ */
+
+.feed.shell {
+  --f-radius: 2px;
+  --f-glow: transparent;
+  --radius-sm: 2px;
+  --radius-md: 2px;
+  --radius-lg: 2px;
+  --shadow-accent: none;
+}
+
+/* The catalogue uses the whole width of the page, like the feed. */
+.feed.shell .reader-page.public-catalogue {
+  width: 100%;
+}
+
+/* Rail: the chosen section is underlined in margin red, not a tinted pill. */
+.feed.shell .feed-rail-link {
+  border-radius: 2px;
+}
+.feed.shell .feed-rail-link.is-active {
+  background: none;
+  box-shadow: inset 2px 0 0 var(--margin);
+  color: var(--margin) !important;
+}
+
+/* Hero and work of the day: paper, a hairline above and below. */
+.feed.shell .feed-hero {
+  border: 0;
+  border-block: 1px solid var(--rule);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.feed.shell .feed-hero::before,
+.feed.shell .feed-hero::after {
+  display: none;
+}
+.feed.shell .feed-hello {
+  color: var(--margin);
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+.feed.shell .feed-day {
+  border-radius: 2px;
+  border-color: var(--rule);
+  background: var(--paper);
+  box-shadow: none;
+}
+.feed.shell .feed-cover {
+  border-radius: 1px 3px 3px 1px;
+}
+
+/* Buttons from the public home. */
+.feed.shell .feed-pill {
+  border-radius: 2px;
+  box-shadow: none;
+}
+.feed.shell .feed-pill:hover {
+  background: var(--ink);
+  color: var(--paper);
+  box-shadow: none;
+  transform: none;
+}
+.feed.shell .feed-ghost {
+  border-radius: 2px;
+  border-color: var(--field);
+  background: none;
+}
+.feed.shell .feed-ghost:hover {
+  border-color: var(--ink);
+  background: var(--raised);
+}
+
+/* Panels become strips: no box, a rule on top. */
+.feed.shell .feed-panel {
+  padding: 1.25rem 0 0;
+  border: 0;
+  border-top: 1px solid var(--rule);
+  border-radius: 0;
+  background: none;
+}
+.feed.shell .feed-panel-head h2 {
+  font-size: clamp(1.4rem, 1.1rem + 1vw, 1.9rem);
+}
+
+/* Posts: separated by hairlines, lifted by nothing. */
+.feed.shell .feed-post {
+  border-radius: 0;
+  border: 0;
+  border-bottom: 1px solid var(--rule);
+  background: none;
+  box-shadow: none;
+}
+.feed.shell .feed-post:hover {
+  box-shadow: none;
+  transform: none;
+}
+.feed.shell .feed-post-body h3 {
+  font-family: var(--font-display);
+}
+.feed.shell .feed-post-body p {
+  font-family: var(--font-reading);
+}
+.feed.shell .feed-tag {
+  border-radius: 2px;
+}
+
+/* Inputs and badges. */
+.feed.shell .feed-search {
+  border-radius: 2px;
+}
+.feed.shell .feed-tab-accent svg,
+.feed.shell .feed-badge {
+  box-shadow: none;
+}
+
+/* Wider hero areas on the reading pages: no tinted wash. */
+.feed.shell .reader-hero,
+.feed.shell .reader-featured-work {
+  background: none;
+}
+
+/* The recommended post: a large italic title on paper, a margin-red rule instead of a dark "photo". */
+.feed.shell .feed-post-big .feed-post-body {
+  margin: 0.75rem 0 0;
+  padding: 0.25rem 0 0.5rem 1rem;
+  border-left: 2px solid var(--margin);
+  border-radius: 0;
+  background: none;
+  color: var(--ink);
+}
+.feed.shell .feed-post-big .feed-post-body h3 {
+  font-size: clamp(1.7rem, 1.3rem + 1.4vw, 2.4rem);
+  font-style: italic;
+  font-weight: 500;
+}
+.feed.shell .feed-post-big .feed-post-body p,
+.feed.shell .feed-post-big .feed-post-time {
+  color: var(--ink-quiet);
+}

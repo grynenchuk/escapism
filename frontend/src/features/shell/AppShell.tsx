@@ -1,5 +1,6 @@
 import '@/pages/reader/feed.css';
 import './shell.css';
+import './paper.css';
 
 import { LogOut, Menu, Search } from 'lucide-react';
 import {
@@ -109,6 +110,23 @@ function PersonalMenu({ me }: { me: Me }) {
           <small>Профіль і налаштування</small>
         </span>
       </Link>
+
+      {nav.more.some((item) => item.group === 'primary') ? (
+        <nav aria-label="Розділи" className="shell-menu-group shell-menu-sections">
+          <p className="shell-group-title">Розділи</p>
+          {nav.more
+            .filter((item) => item.group === 'primary')
+            .map((item) => (
+              <NavEntry
+                key={item.id}
+                item={item}
+                me={me}
+                className="shell-menu-link"
+                iconSize={19}
+              />
+            ))}
+        </nav>
+      ) : null}
 
       {nav.workspaces.length ? (
         <nav aria-label="Робочі простори" className="shell-menu-group">

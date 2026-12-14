@@ -18,11 +18,12 @@ import { Skeleton } from '@/shared/components/Loader';
 import { ErrorState } from '@/shared/components/ErrorState';
 import { useMe } from '@/features/auth/session';
 import { Avatar, hue } from '@/features/shell/AppShell';
-import { LiteraryTinder } from '@/features/discovery/LiteraryTinder';
 import { EchoExplorer } from '@/features/workspaces/EchoExplorer';
 import { api, unwrap } from '@/shared/api/client';
 import type { components } from '@/shared/api/schema';
 import { useCycle, useReveal } from '@/shared/motion/useReveal';
+
+import { HomeHub } from './HomeHub';
 
 const WORDS = ['історії.', 'світи.', 'вірші.', 'мрії.', 'голоси.'];
 
@@ -106,13 +107,15 @@ export function ReaderPage() {
             <a href="#feed" className="feed-pill">
               Читати далі <ArrowRight aria-hidden="true" size={16} />
             </a>
-            <a href="#tinder" className="feed-link">
+            <Link to="/discover" className="feed-link">
               <Sparkles aria-hidden="true" size={16} /> Знайти текст до душі
-            </a>
+            </Link>
           </div>
         </div>
         {featured ? <DayCard work={featured} /> : null}
       </section>
+
+      <HomeHub works={rest.length ? rest : works} me={alias === 'читачу' ? 'Ти' : alias} />
 
       {catalogue.isPending ? <Skeleton count={3} label="Завантажуємо стрічку…" /> : null}
       {catalogue.isError ? (
@@ -142,12 +145,6 @@ export function ReaderPage() {
           {works.length ? <EchoExplorer works={works} /> : null}
         </div>
       </div>
-
-      {works.length ? (
-        <div id="tinder" data-reveal>
-          <LiteraryTinder works={featured ? [...rest, featured] : rest} />
-        </div>
-      ) : null}
     </div>
   );
 }

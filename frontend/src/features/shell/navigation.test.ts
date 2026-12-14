@@ -27,6 +27,8 @@ describe('navigation', () => {
     const admin = navigationFor(person(['work.create', 'settings.manage']));
     expect(admin.tabs.map((entry) => entry.id)).toEqual(['home', 'read', 'write', 'account']);
     expect(admin.more.map((entry) => entry.id)).toEqual([
+      'discover',
+      'chat',
       'community',
       'messages',
       'notifications',

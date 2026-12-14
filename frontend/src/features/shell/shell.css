@@ -347,3 +347,10 @@
   width: 3rem;
   height: 3rem;
 }
+
+/* Sections that do not fit the phone tab bar; on wide screens the rail already lists them. */
+@media (min-width: 64rem) {
+  .shell-menu-sections {
+    display: none;
+  }
+}

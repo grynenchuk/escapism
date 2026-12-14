@@ -33,7 +33,9 @@ export function CataloguePage() {
   useEffect(() => {
     // Bring the top of the text (or the cards on return) into view, without jumping the page.
     const box = results.current?.getBoundingClientRect();
-    if (box && box.top < 0) results.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    // An opened work is always brought up to the top of the screen: you came to read it.
+    const away = box && (box.top < 0 || (opened && box.top > window.innerHeight * 0.25));
+    if (away) results.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }, [opened]);
   const [term, setTerm] = useState(fromSearch);
   const [queryText, setQueryText] = useState(fromSearch);
