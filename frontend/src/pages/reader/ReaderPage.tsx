@@ -62,7 +62,7 @@ function initials(name: string): string {
 function hue(seed: string): number {
   let sum = 0;
   for (const char of seed) sum = (sum * 31 + char.charCodeAt(0)) % 360;
-  return 15 + (sum % 50);
+  return 200 + (sum % 160);
 }
 
 function ago(date: string): string {
@@ -110,7 +110,9 @@ export function ReaderPage() {
               key={label}
               to={to}
               end
-              className={({ isActive }) => `feed-rail-link${isActive ? 'is-active' : ''}`}
+              className={({ isActive }) =>
+                `feed-rail-link ${isActive && !to.includes('#') ? 'is-active' : ''}`
+              }
             >
               <Icon aria-hidden="true" size={19} />
               <span>{label}</span>
@@ -265,7 +267,7 @@ export function ReaderPage() {
             to={to}
             end
             className={({ isActive }) =>
-              `feed-tab${'accent' in rest ? 'feed-tab-accent' : ''}${isActive ? 'is-active' : ''}`
+              `feed-tab ${'accent' in rest ? 'feed-tab-accent' : ''} ${isActive && !to.includes('#') ? 'is-active' : ''}`
             }
           >
             <Icon aria-hidden="true" size={22} />
@@ -318,7 +320,7 @@ function Post({ work, big }: { work: Work; big: boolean }) {
   const [saved, setSaved] = useState(false);
   const text = work.excerpt || work.summary;
   return (
-    <article className={`feed-post${big ? 'feed-post-big' : ''}`}>
+    <article className={`feed-post ${big ? 'feed-post-big' : ''}`}>
       <header className="feed-post-head">
         <Avatar name={work.author.alias} size="sm" />
         <div>
