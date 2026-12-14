@@ -58,7 +58,11 @@ const authRoutes: RouteObject[] = [
       },
       {
         path: 'reader',
-        lazy: async () => ({ Component: (await import('@/pages/reader/ReaderPage')).ReaderPage }),
+        lazy: async () => ({ Component: (await import('@/pages/social/FeedPage')).FeedPage }),
+      },
+      {
+        path: 'posts/:id',
+        lazy: async () => ({ Component: (await import('@/pages/social/ThreadPage')).ThreadPage }),
       },
       {
         path: 'community',
@@ -82,6 +86,10 @@ const authRoutes: RouteObject[] = [
       },
       {
         path: 'messages',
+        lazy: async () => ({ Component: (await import('@/pages/inbox/InboxPages')).MessagesPage }),
+      },
+      {
+        path: 'messages/:id',
         lazy: async () => ({ Component: (await import('@/pages/inbox/InboxPages')).MessagesPage }),
       },
       {

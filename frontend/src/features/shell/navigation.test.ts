@@ -17,23 +17,36 @@ describe('navigation', () => {
     expect(isActive(item('write'), '/authors/lesia')).toBe(false);
     expect(isActive(item('read'), '/authors/lesia')).toBe(true);
     expect(isActive(item('read'), '/works/x/chapters/2')).toBe(true);
-    expect(isActive(item('home'), '/reader/x')).toBe(false);
+    expect(isActive(item('home'), '/posts/1')).toBe(true);
+    expect(isActive(item('compose'), '/reader')).toBe(false);
   });
 
   it('shows each person only what they may open', () => {
     const reader = navigationFor(person([]));
-    expect(reader.tabs.map((entry) => entry.id)).toEqual(['home', 'read', 'account']);
+    expect(reader.tabs.map((entry) => entry.id)).toEqual([
+      'home',
+      'read',
+      'compose',
+      'notifications',
+      'profile',
+    ]);
     expect(reader.workspaces).toHaveLength(0);
     const admin = navigationFor(person(['work.create', 'settings.manage']));
-    expect(admin.tabs.map((entry) => entry.id)).toEqual(['home', 'read', 'write', 'account']);
+    expect(admin.tabs.map((entry) => entry.id)).toEqual([
+      'home',
+      'read',
+      'compose',
+      'notifications',
+      'profile',
+    ]);
     expect(admin.more.map((entry) => entry.id)).toEqual([
+      'write',
       'discover',
-      'chat',
       'community',
       'people',
       'messages',
-      'notifications',
       'administration',
+      'account',
     ]);
   });
 

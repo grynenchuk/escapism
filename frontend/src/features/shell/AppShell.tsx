@@ -2,7 +2,7 @@ import '@/pages/reader/feed.css';
 import './shell.css';
 import './paper.css';
 
-import { LogOut, Menu, Search } from 'lucide-react';
+import { LogOut, Search } from 'lucide-react';
 import {
   type CSSProperties,
   type ReactNode,
@@ -13,8 +13,8 @@ import {
 import { Link, useLocation, useNavigate } from 'react-router';
 
 import { type Me, useMe, useSignOut } from '@/features/auth/session';
-import { useInbox } from '@/features/inbox/inbox';
 import { MessagesPopover, NotificationsPopover } from '@/features/inbox/InboxParts';
+import { useCounts } from '@/features/social/social';
 import { ThemeSwitch } from '@/shared/theme/ThemeSwitch';
 
 import { isActive, type NavItem, navigationFor } from './navigation';
@@ -55,10 +55,9 @@ export function Avatar({ name, size = 'md' }: { name: string; size?: 'sm' | 'md'
 }
 
 /** The one counter style for every menu. Hidden at zero. */
-function Badge({ item, me }: { item: NavItem; me: Me | null | undefined }) {
-  const inbox = useInbox();
-  const live = { messages: inbox.unreadChats, notifications: inbox.unreadNotes }[item.id];
-  const count = live ?? (me && item.count ? item.count(me) : undefined);
+function Badge({ item }: { item: NavItem }) {
+  const counts = useCounts();
+  const count = { messages: counts.messages, notifications: counts.notifications }[item.id];
   if (!count) return null;
   return (
     <span className="shell-badge" aria-label={`${String(count)} нових`}>
@@ -79,17 +78,17 @@ function NavEntry({
   iconSize: number;
 }) {
   const { pathname } = useLocation();
-  const active = isActive(item, pathname);
+  const active = isActive(item, pathname, me);
   const Icon = item.icon;
   return (
     <Link
-      to={item.to}
+      to={me && item.toFor ? item.toFor(me) : item.to}
       aria-current={active ? 'page' : undefined}
       className={`${className} ${active ? 'is-active' : ''} ${item.accent ? 'is-accent' : ''}`}
     >
       <span className="shell-icon">
         <Icon aria-hidden="true" size={iconSize} />
-        <Badge item={item} me={me} />
+        <Badge item={item} />
       </span>
       <span>{item.label}</span>
     </Link>
@@ -103,11 +102,11 @@ function PersonalMenu({ me }: { me: Me }) {
   const navigate = useNavigate();
   return (
     <div className="shell-menu">
-      <Link to="/account" className="shell-menu-person">
+      <Link to={`/authors/${me.slug}`} className="shell-menu-person">
         <Avatar name={me.alias} />
         <span>
           <strong>{me.alias}</strong>
-          <small>Профіль і налаштування</small>
+          <small>@{me.slug} · мій профіль</small>
         </span>
       </Link>
 
@@ -127,6 +126,20 @@ function PersonalMenu({ me }: { me: Me }) {
             ))}
         </nav>
       ) : null}
+
+      <nav aria-label="Особисте" className="shell-menu-group">
+        {nav.personal
+          .filter((entry) => entry.id === 'account')
+          .map((entry) => (
+            <NavEntry
+              key={entry.id}
+              item={entry}
+              me={me}
+              className="shell-menu-link"
+              iconSize={19}
+            />
+          ))}
+      </nav>
 
       {nav.workspaces.length ? (
         <nav aria-label="Робочі простори" className="shell-menu-group">
@@ -162,15 +175,12 @@ function PersonalMenu({ me }: { me: Me }) {
 export function AppShell({ children }: { children: ReactNode }) {
   const me = useMe().data;
   const navigate = useNavigate();
-  const { pathname } = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
   const closeMenu = useCallback(() => {
     setMenuOpen(false);
   }, []);
   const nav = navigationFor(me);
   const alias = me?.alias ?? 'Гість';
-  // "Ще" is lit when the current page lives only in the sheet (a role workspace).
-  const moreActive = nav.more.some((item) => isActive(item, pathname));
 
   const search = (event: SyntheticEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -234,7 +244,9 @@ export function AppShell({ children }: { children: ReactNode }) {
           <span className="shell-top-action">
             <MessagesPopover />
           </span>
-          <NotificationsPopover />
+          <span className="shell-top-bell">
+            <NotificationsPopover />
+          </span>
           <button
             type="button"
             className="feed-me shell-me"
@@ -258,20 +270,6 @@ export function AppShell({ children }: { children: ReactNode }) {
         {nav.tabs.map((item) => (
           <NavEntry key={item.id} item={item} me={me} className="feed-tab" iconSize={22} />
         ))}
-        <button
-          type="button"
-          className={`feed-tab ${moreActive ? 'is-active' : ''}`}
-          aria-haspopup="dialog"
-          aria-expanded={menuOpen}
-          onClick={() => {
-            setMenuOpen(true);
-          }}
-        >
-          <span className="shell-icon">
-            <Menu aria-hidden="true" size={22} />
-          </span>
-          <span>Ще</span>
-        </button>
       </nav>
 
       <SystemPanel open={menuOpen} onClose={closeMenu} title="Мій простір">

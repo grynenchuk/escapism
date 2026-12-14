@@ -14,7 +14,14 @@ async def follow(session: AsyncSession, user: User, slug: str) -> None:
     author = await publications.author(session, slug)
     if author.user_id == user.id:
         raise Invalid("Не можна стежити за самим собою.", "self_follow")
-    await FollowRepository(session).add_once(user.id, author.user_id)
+    repository = FollowRepository(session)
+    new = author.user_id not in await repository.followed_among(user.id, [author.user_id])
+    await repository.add_once(user.id, author.user_id)
+    if new:
+        # Imported here: the social module imports follows for the feed.
+        from app.modules.social.service import notify_follow
+
+        await notify_follow(session, author.user_id, user.id)
     await session.commit()
 
 

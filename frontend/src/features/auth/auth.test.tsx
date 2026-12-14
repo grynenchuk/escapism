@@ -161,11 +161,18 @@ describe('signing in', () => {
     );
   });
 
-  it('opens the personal menu, which names the person, once signed in', async () => {
+  it('opens the personal menu, which leads to the person’s profile and settings', async () => {
     server({ 'GET /api/v1/me': () => json(200, ME) });
     open('/');
     await userEvent.click(await screen.findByRole('button', { name: 'Мій простір' }));
-    expect(await screen.findByRole('link', { name: /Леся/ })).toHaveAttribute('href', '/account');
+    expect(await screen.findByRole('link', { name: /Леся/ })).toHaveAttribute(
+      'href',
+      `/authors/${ME.slug}`,
+    );
+    expect(screen.getAllByRole('link', { name: 'Налаштування' })[0]).toHaveAttribute(
+      'href',
+      '/account',
+    );
   });
 });
 

@@ -93,11 +93,17 @@ async def author(
         offset=offset,
         author_id=profile.user_id,
     )
+    from app.modules.social.service import profile_stats
+
+    post_count, following_count = await profile_stats(session, profile.user_id)
     return AuthorPage(
         alias=profile.alias,
         slug=profile.slug,
         followers=followers,
         following=following,
+        following_count=following_count,
+        post_count=post_count,
+        mine=viewer is not None and viewer.id == profile.user_id,
         categories=[CategoryOut.of(category, works) for category, works in rubrics],
         works=Page(items=[WorkCard.of(item) for item in found], total=total),
     )
