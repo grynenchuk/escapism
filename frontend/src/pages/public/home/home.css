@@ -1145,3 +1145,174 @@
     display: none;
   }
 }
+
+/* Mood picker: the visitor's first taste, and the shelf that asks them to stay. */
+
+.mood {
+  display: grid;
+  gap: 1.5rem;
+  max-width: 48rem;
+  margin-inline: auto;
+  padding-inline: 1rem;
+  text-align: center;
+}
+.mood-kicker {
+  color: var(--margin);
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+.mood-head h2 {
+  margin-block: 0.4rem 0.5rem;
+  font-size: clamp(1.9rem, 1.2rem + 3vw, 3rem);
+  font-weight: 500;
+  line-height: 1.1;
+}
+.mood-chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+}
+.mood-chip {
+  min-height: 2.75rem;
+  padding: 0 1.2rem;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  background: var(--paper);
+  color: var(--ink);
+  font-weight: 500;
+  transition:
+    background 0.15s,
+    border-color 0.15s,
+    transform 0.15s;
+}
+.mood-chip:hover {
+  border-color: var(--margin);
+}
+.mood-chip:active {
+  transform: scale(0.96);
+}
+.mood-chip.is-on {
+  border-color: var(--margin);
+  background: var(--margin);
+  color: var(--on-margin);
+}
+.mood-card {
+  position: relative;
+  display: grid;
+  gap: 1rem;
+  min-height: 14rem;
+  padding: 2.25rem 1.5rem 1.5rem;
+  border: 1px solid var(--rule);
+  border-radius: 1.25rem;
+  background: var(--raised);
+  text-align: start;
+  animation: mood-in 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.mood-card-empty {
+  place-items: center;
+  border-style: dashed;
+  background: none;
+  color: var(--ink-quiet);
+  animation: none;
+}
+@keyframes mood-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px) rotate(-0.6deg);
+  }
+}
+.mood-quote {
+  position: absolute;
+  top: -0.6rem;
+  left: 1rem;
+  color: var(--margin);
+  font-family: var(--font-display);
+  font-size: 4rem;
+  line-height: 1;
+}
+.mood-text {
+  font-size: clamp(1.1rem, 1rem + 0.6vw, 1.35rem);
+  line-height: 1.6;
+}
+.mood-meta {
+  color: var(--ink-quiet);
+  font-size: 0.85rem;
+}
+.mood-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.mood-save,
+.mood-next {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 2.75rem;
+  padding: 0 1.1rem;
+  border-radius: 999px;
+  font-weight: 600;
+}
+.mood-save {
+  border: 1px solid var(--margin);
+  color: var(--margin);
+}
+.mood-save.is-on {
+  background: var(--margin);
+  color: var(--on-margin);
+}
+.mood-save.is-on svg {
+  fill: currentColor;
+}
+.mood-next {
+  color: var(--ink-quiet);
+}
+.mood-next:hover {
+  color: var(--ink);
+}
+.mood-shelf {
+  display: grid;
+  gap: 1rem;
+  padding: 1.25rem;
+  border: 1px solid var(--margin);
+  border-radius: 1.25rem;
+  background: color-mix(in srgb, var(--margin) 8%, var(--paper));
+  text-align: start;
+  animation: mood-in 0.45s ease;
+}
+.mood-shelf-title {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+}
+.mood-books {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 3rem;
+}
+.mood-books span {
+  width: 0.7rem;
+  height: calc(70% + var(--i) * 5%);
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--margin) calc(55% + var(--i) * 8%), var(--ink));
+  animation: mood-in 0.4s ease;
+}
+.mood-join {
+  justify-self: start;
+}
+@media (min-width: 40rem) {
+  .mood-shelf {
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mood-card,
+  .mood-shelf,
+  .mood-books span {
+    animation: none;
+  }
+}

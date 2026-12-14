@@ -9,6 +9,7 @@ import { PenLine } from '@/shared/components/Ink';
 import { SheetRow } from '@/shared/components/Sheet';
 
 import { LiveSheet } from './home/LiveSheet';
+import { MoodPicker } from './home/MoodPicker';
 import { useReveal } from '@/shared/motion';
 import { FindVignette, ReadVignette, WriteVignette } from './home/Vignettes';
 
@@ -144,6 +145,8 @@ export function HomePage() {
         <TickerRow items={DIRECTIONS} />
         <TickerRow items={GENRES} reverse />
       </div>
+
+      <MoodPicker />
 
       <LiveSheet />
 
