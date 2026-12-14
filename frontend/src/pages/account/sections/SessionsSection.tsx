@@ -3,6 +3,7 @@ import { Monitor, Smartphone } from 'lucide-react';
 
 import { FormError } from '@/features/auth/AuthForm';
 import { SESSIONS } from '@/features/auth/session';
+import { Skeleton } from '@/shared/components/Loader';
 import { api, unwrap } from '@/shared/api/client';
 import { Button } from '@/shared/components/Button';
 import { Notice } from '@/shared/components/Notice';

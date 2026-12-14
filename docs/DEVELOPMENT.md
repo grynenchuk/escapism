@@ -38,10 +38,10 @@ Start only the data services and apply migrations:
 docker compose -f docker-compose.yml -f docker-compose.local.yml up -d db redis migrate
 ```
 
-In a second PowerShell window, start the API:
+In a second PowerShell window, start the API. The helper selects the event loop Windows needs for async PostgreSQL:
 
 ```powershell
-.\.venv\Scripts\python.exe -m uvicorn --factory app.main:create_app --app-dir backend --host 127.0.0.1 --port 8010
+.\.venv\Scripts\python.exe tools\run_local_api.py
 ```
 
 In a third window, start the React app:
