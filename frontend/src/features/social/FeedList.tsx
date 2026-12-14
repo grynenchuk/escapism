@@ -36,7 +36,7 @@ export function FeedList({
   empty: ReactNode;
 }) {
   const posts = query.data?.pages.flatMap((page) => page.items) ?? [];
-  const more = useAutoMore(Boolean(query.hasNextPage) && !query.isFetchingNextPage, () => {
+  const more = useAutoMore(query.hasNextPage && !query.isFetchingNextPage, () => {
     void query.fetchNextPage();
   });
   if (query.isPending) return <Skeleton count={4} label="Завантажуємо обговорення…" />;

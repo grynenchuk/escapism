@@ -42,7 +42,6 @@ export function NotificationsPage() {
   const [onlyUnread, setOnlyUnread] = useState(false);
   const groups = groupNotifications(notes.data ?? []).filter((group) => !onlyUnread || !group.read);
   const unread = (notes.data ?? []).some((note) => !note.read);
-  let lastBucket = '';
 
   return (
     <div className="sp-column">
@@ -109,10 +108,10 @@ export function NotificationsPage() {
           )}
         </div>
       ) : null}
-      {groups.map((group) => {
+      {groups.map((group, index) => {
         const label = bucket(group);
-        const heading = label !== lastBucket ? label : null;
-        lastBucket = label;
+        const previous = groups[index - 1];
+        const heading = previous && bucket(previous) === label ? null : label;
         return (
           <Fragment key={group.key}>
             {heading ? <p className="sp-section-label">{heading}</p> : null}
@@ -248,6 +247,7 @@ function groupsOf(messages: ChatMessage[]) {
 function ChatView({ id }: { id: string }) {
   const head = useConversation(id);
   const messages = useMessages(id);
+  const chatGroups = groupsOf(messages.data ?? []);
   const send = useSendMessage(id);
   const markRead = useReadConversation();
   const [text, setText] = useState('');
@@ -279,7 +279,6 @@ function ChatView({ id }: { id: string }) {
   };
 
   const other = head.data?.with;
-  let lastDay = '';
 
   return (
     <section className="msg-chat" aria-label={other ? `Розмова з ${other.alias}` : 'Розмова'}>
@@ -318,12 +317,11 @@ function ChatView({ id }: { id: string }) {
             <p>Це початок вашої розмови. Привітайся!</p>
           </div>
         ) : null}
-        {groupsOf(messages.data ?? []).map((group) => {
+        {chatGroups.map((group, index) => {
           const first = group.items[0];
           const last = group.items.at(-1);
           if (!first || !last) return null;
-          const heading = group.day !== lastDay ? group.day : null;
-          lastDay = group.day;
+          const heading = chatGroups[index - 1]?.day === group.day ? null : group.day;
           return (
             <Fragment key={first.id}>
               {heading ? <p className="msg-day">{heading}</p> : null}

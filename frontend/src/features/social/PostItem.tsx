@@ -37,7 +37,7 @@ export function PostItem({
   const copy = async () => {
     const url = new URL(href, window.location.origin).toString();
     try {
-      if (navigator.share && matchMedia('(pointer: coarse)').matches) {
+      if (matchMedia('(pointer: coarse)').matches) {
         await navigator.share({ url });
         return;
       }
