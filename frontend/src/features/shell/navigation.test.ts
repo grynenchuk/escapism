@@ -28,23 +28,18 @@ describe('navigation', () => {
       'read',
       'discussions',
       'notifications',
-      'profile',
     ]);
     expect(reader.workspaces).toHaveLength(0);
     const admin = navigationFor(person(['work.create', 'settings.manage']));
-    expect(admin.tabs.map((entry) => entry.id)).toEqual([
-      'home',
-      'read',
-      'write',
-      'discussions',
-      'notifications',
-    ]);
+    expect(admin.tabs.map((entry) => entry.id)).toEqual(['home', 'read', 'write', 'discussions']);
     expect(admin.more.map((entry) => entry.id)).toEqual([
       'discover',
       'community',
       'people',
       'messages',
+      'notifications',
       'administration',
+      'profile',
       'account',
     ]);
   });

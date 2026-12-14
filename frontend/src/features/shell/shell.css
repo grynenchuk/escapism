@@ -166,16 +166,18 @@
 
 /* System panel: bottom sheet on phones */
 
+/* Phones and tablets: a drawer from the right edge, full height, where the thumb already is. */
 .system-panel {
   position: fixed;
-  inset: auto 0 0;
-  width: 100%;
+  inset: 0 0 0 auto;
+  width: min(22rem, 88vw);
   max-width: none;
-  max-height: min(85svh, 40rem);
+  height: 100dvh;
+  max-height: none;
   margin: 0;
   padding: 0;
   border: 0;
-  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  border-radius: var(--radius-lg) 0 0 var(--radius-lg);
   background: var(--paper);
   color: var(--ink);
   box-shadow: var(--shadow-panel);
@@ -192,9 +194,10 @@
 .system-panel-body {
   display: grid;
   gap: 0.75rem;
-  padding: 0.5rem 1rem calc(1rem + env(safe-area-inset-bottom));
+  padding: calc(1rem + env(safe-area-inset-top)) 1rem calc(1rem + env(safe-area-inset-bottom));
 }
 .system-panel-grip {
+  display: none;
   justify-self: center;
   width: 2.5rem;
   height: 0.3rem;
@@ -215,7 +218,7 @@
 
 @keyframes system-panel-rise {
   from {
-    transform: translateY(100%);
+    transform: translateX(100%);
   }
 }
 @keyframes system-panel-drop {
@@ -314,6 +317,7 @@
   .system-panel {
     inset: 4.5rem 2rem auto auto;
     width: 22rem;
+    height: auto;
     max-height: calc(100svh - 6rem);
     border: 1px solid var(--rule);
     border-radius: var(--radius-md);

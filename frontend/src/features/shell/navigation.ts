@@ -195,20 +195,20 @@ export function allowedFor(me: Me | null | undefined) {
 export function navigationFor(me: Me | null | undefined) {
   const items = NAVIGATION.filter(allowedFor(me));
   const byTab = (a: NavItem, b: NavItem) => (a.tab ?? 0) - (b.tab ?? 0);
+  // Four places fit a phone beside the "Меню" button the shell adds at the right, under the thumb.
+  const tabs = items
+    .filter((item) => item.tab !== undefined)
+    .sort(byTab)
+    .slice(0, 4);
   return {
     items,
     primary: items.filter((item) => item.group === 'primary'),
     workspaces: items.filter((item) => item.group === 'workspace'),
     personal: items.filter((item) => item.group === 'personal'),
-    /** The phone tab bar; the "Ще" button is added after these by the shell. */
-    // Five places fit a phone. "Писати" sits in the middle for authors; their profile is then the
-    // avatar in the top bar, so it gives up its tab.
-    tabs: items
-      .filter((item) => item.tab !== undefined)
-      .sort(byTab)
-      .slice(0, 5),
+    /** The phone tab bar; the shell adds the "Меню" button after these. */
+    tabs,
     /** What did not fit in the tab bar: shown in the "Ще" sheet. */
-    more: items.filter((item) => item.tab === undefined),
+    more: items.filter((item) => !tabs.includes(item)),
     guest: NAVIGATION.filter((item) => item.public),
   };
 }

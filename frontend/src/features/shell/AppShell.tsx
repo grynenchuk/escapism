@@ -2,7 +2,7 @@ import '@/pages/reader/feed.css';
 import './shell.css';
 import './paper.css';
 
-import { BookOpen, FilePen, Hash, LogOut, Search } from 'lucide-react';
+import { BookOpen, FilePen, Hash, LogOut, Menu, Search } from 'lucide-react';
 import {
   type CSSProperties,
   type ReactNode,
@@ -58,6 +58,18 @@ export function Avatar({ name, size = 'md' }: { name: string; size?: 'sm' | 'md'
 function Badge({ item }: { item: NavItem }) {
   const counts = useCounts();
   const count = { messages: counts.messages, notifications: counts.notifications }[item.id];
+  if (!count) return null;
+  return (
+    <span className="shell-badge" aria-label={`${String(count)} нових`}>
+      {count > 99 ? '99+' : count}
+    </span>
+  );
+}
+
+/** Everything new behind the "Меню" button: notifications and messages that are not on the bar. */
+function MenuBadge() {
+  const counts = useCounts();
+  const count = counts.notifications + counts.messages;
   if (!count) return null;
   return (
     <span className="shell-badge" aria-label={`${String(count)} нових`}>
@@ -328,6 +340,23 @@ export function AppShell({ children }: { children: ReactNode }) {
             <NavEntry key={item.id} item={item} me={me} className="feed-tab" iconSize={22} />
           ),
         )}
+        {me ? (
+          <button
+            type="button"
+            className="feed-tab shell-tab-menu"
+            aria-haspopup="dialog"
+            aria-expanded={menuOpen}
+            onClick={() => {
+              setMenuOpen(true);
+            }}
+          >
+            <span className="shell-icon">
+              <Menu aria-hidden="true" size={22} />
+              <MenuBadge />
+            </span>
+            <span>Меню</span>
+          </button>
+        ) : null}
       </nav>
 
       <SystemPanel open={createOpen} onClose={closeCreate} title="Що пишемо?">
