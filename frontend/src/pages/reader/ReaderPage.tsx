@@ -182,13 +182,7 @@ export function ReaderPage() {
           {featured ? <DayCard work={featured} /> : null}
         </section>
 
-        {catalogue.isPending ? (
-          <div className="feed-skeletons" role="status" aria-label="Завантажуємо стрічку">
-            <span />
-            <span />
-            <span />
-          </div>
-        ) : null}
+        {catalogue.isPending ? <Skeleton count={3} label="Завантажуємо стрічку…" /> : null}
         {catalogue.isError ? (
           <p role="alert" className="feed-panel">
             Не вдалося завантажити стрічку. Спробуй оновити сторінку трохи пізніше.

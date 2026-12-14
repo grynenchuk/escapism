@@ -10,6 +10,7 @@ import { PageHeading } from '@/shared/components/PageHeading';
 import { SheetRow } from '@/shared/components/Sheet';
 
 import { useLinkToken } from './PasswordPages';
+import { Loader, Skeleton } from '@/shared/components/Loader';
 
 export function VerifyEmailPage() {
   const token = useLinkToken();
@@ -52,9 +53,7 @@ export function VerifyEmailPage() {
             .
           </Notice>
         ) : (
-          <p role="status" className="text-quiet">
-            Перевіряємо посилання…
-          </p>
+          <Loader label="Перевіряємо посилання…" />
         )}
       </div>
     </SheetRow>

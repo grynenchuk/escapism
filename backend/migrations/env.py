@@ -7,7 +7,7 @@ from sqlalchemy import Connection, text
 import app.modules.audit.models
 import app.modules.auth.models
 import app.modules.jobs.models
-import app.modules.publications.models  # noqa: F401  (each registers its tables)
+import app.modules.publications.models
 import app.modules.users.models  # noqa: F401  (each registers its tables)
 from app.core.config import get_settings
 from app.infrastructure.database import SCHEMA, Base, Database

@@ -6,7 +6,7 @@ from datetime import datetime
 from pydantic import Field
 
 from app.api.schemas import In, Page
-from app.modules.publications.models import Chapter, Category, Work, WorkFormat, WorkStatus
+from app.modules.publications.models import Category, Chapter, Work, WorkFormat, WorkStatus
 
 
 class AuthorOut(In):
@@ -55,9 +55,7 @@ class WorkCard(In):
             title=work.title,
             summary=work.summary,
             excerpt=work.excerpt,
-            category=(
-                CategoryOut.of(work.category, category_count) if work.category is not None else None
-            ),
+            category=(CategoryOut.of(work.category, category_count) if work.category is not None else None),
             tags=[tag.name for tag in work.tags],
             author=AuthorOut(alias=work.author.alias, slug=work.author.slug),
             published_at=work.published_at,
@@ -79,12 +77,17 @@ class WorkPage(WorkCard):
     view_count: int
 
     @classmethod
-    def of(cls, work: Work) -> "WorkPage":
+    def from_work(cls, work: Work) -> "WorkPage":
         return cls(
             **WorkCard.of(work).model_dump(),
             body=work.body,
             chapters=[
-                ChapterHead(id=chapter.id, position=chapter.position, title=chapter.title, word_count=chapter.word_count)
+                ChapterHead(
+                    id=chapter.id,
+                    position=chapter.position,
+                    title=chapter.title,
+                    word_count=chapter.word_count,
+                )
                 for chapter in work.chapters
                 if chapter.status == "published"
             ],

@@ -8,6 +8,10 @@ x-local: &local
   ESC_ALLOWED_ORIGINS: https://localhost:${HTTPS_PORT:-8443},https://127.0.0.1:${HTTPS_PORT:-8443}
 
 services:
+  db:
+    ports: ["127.0.0.1:${POSTGRES_PORT:-5433}:5432"]
+  redis:
+    ports: ["127.0.0.1:${REDIS_PORT:-6380}:6379"]
   migrate: { environment: *local }
   api: { environment: *local }
   worker: { environment: *local }

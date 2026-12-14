@@ -4,6 +4,7 @@ import { Notice } from '@/shared/components/Notice';
 import { SheetRow } from '@/shared/components/Sheet';
 
 import { useMe } from './session';
+import { Loader, Skeleton } from '@/shared/components/Loader';
 
 /** Pages inside it are for signed-in people. Visitors are sent to sign in and brought back afterwards. */
 export function RequireAuth() {
@@ -13,9 +14,7 @@ export function RequireAuth() {
   if (me.isPending) {
     return (
       <SheetRow>
-        <p role="status" className="text-quiet">
-          Перевіряємо, чи ти увійшов(-ла)…
-        </p>
+        <Loader full label="Відкриваємо твій простір…" />
       </SheetRow>
     );
   }

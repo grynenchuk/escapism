@@ -26,6 +26,34 @@ python tools/stack.py smoke  # checks it from outside
 It is a separate Compose project from the one above, with its own database. All commands: `python tools/stack.py`.
 Details and what production still needs: [PROJECT_TECHNICAL_AUDIT_AND_REFACTORING.md](PROJECT_TECHNICAL_AUDIT_AND_REFACTORING.md).
 
+## Run the API locally on Windows
+
+Python 3.13 and the locked backend dependencies are installed in the repository's `.venv`. The root `.env` is
+loaded by the API; it contains the PostgreSQL account and local connection URLs. PostgreSQL and Redis run in Docker,
+bound only to this computer (`127.0.0.1:5433` and `127.0.0.1:6380`).
+
+Start only the data services and apply migrations:
+
+```powershell
+docker compose -f docker-compose.yml -f docker-compose.local.yml up -d db redis migrate
+```
+
+In a second PowerShell window, start the API:
+
+```powershell
+.\.venv\Scripts\python.exe -m uvicorn --factory app.main:create_app --app-dir backend --host 127.0.0.1 --port 8010
+```
+
+In a third window, start the React app:
+
+```powershell
+Set-Location frontend
+npm run dev
+```
+
+Open `http://localhost:5173`. Vite sends `/api` requests to the local API on port 8010. To reinstall the locked Python
+packages later, run `uv sync --project backend --active --locked` from the repository root with `.venv` active.
+
 ## Checks
 
 ```sh

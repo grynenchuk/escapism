@@ -28,7 +28,7 @@ router = APIRouter()
 async def home(session: SessionDep) -> HomeOut:
     works, categories, counts = await service.home(session)
     return HomeOut(
-        latest=[WorkCard.of(work, counts.get(work.category_id, 0)) for work in works],
+        latest=[WorkCard.of(work, counts.get(work.category_id or "", 0)) for work in works],
         categories=[CategoryOut.of(category, counts.get(category.id, 0)) for category in categories],
     )
 
@@ -53,7 +53,9 @@ async def works(
         session, q=q, category_id=category_id, format=format, sort=sort, limit=limit, offset=offset
     )
     _, counts = await service.categories(session)
-    return Page(items=[WorkCard.of(work, counts.get(work.category_id, 0)) for work in found], total=total)
+    return Page(
+        items=[WorkCard.of(work, counts.get(work.category_id or "", 0)) for work in found], total=total
+    )
 
 
 @router.get("/works/{slug}/chapters/{position}", tags=["publishing"])
@@ -63,7 +65,7 @@ async def chapter(slug: str, position: int, session: SessionDep) -> ChapterPage:
 
 @router.get("/works/{slug}", tags=["publishing"])
 async def work(slug: str, session: SessionDep) -> WorkPage:
-    return WorkPage.of(await service.get_public(session, slug))
+    return WorkPage.from_work(await service.get_public(session, slug))
 
 
 @router.get("/authors/{slug}", tags=["publishing"])
@@ -75,7 +77,13 @@ async def author(
 ) -> AuthorPage:
     profile = await service.author(session, slug)
     found, total = await service.catalogue(
-        session, q="", category_id=None, format=None, sort="newest", limit=limit, offset=offset,
+        session,
+        q="",
+        category_id=None,
+        format=None,
+        sort="newest",
+        limit=limit,
+        offset=offset,
         author_id=profile.user_id,
     )
     return AuthorPage(
@@ -101,9 +109,7 @@ async def create_draft(body: WorkCreate, user: UserDep, session: SessionDep) -> 
 
 
 @router.patch("/manage/works/{work_id}", tags=["publishing"])
-async def update_draft(
-    work_id: uuid.UUID, body: WorkUpdate, user: UserDep, session: SessionDep
-) -> WorkDraft:
+async def update_draft(work_id: uuid.UUID, body: WorkUpdate, user: UserDep, session: SessionDep) -> WorkDraft:
     return WorkDraft.of(
         await service.update_draft(
             session,

@@ -4,6 +4,7 @@ import { Link, useParams } from 'react-router';
 import { api, unwrap } from '@/shared/api/client';
 
 import './reader.css';
+import { Loader, Skeleton } from '@/shared/components/Loader';
 
 export function WorkPage() {
   const { slug = '' } = useParams();
@@ -15,7 +16,7 @@ export function WorkPage() {
   if (query.isPending)
     return (
       <main className="reader-page reader-reading">
-        <p role="status">Відкриваємо твір…</p>
+        <Loader full label="Відкриваємо твір…" />
       </main>
     );
   if (query.isError)
@@ -82,7 +83,7 @@ export function ChapterPage() {
   if (query.isPending)
     return (
       <main className="reader-page reader-reading">
-        <p role="status">Відкриваємо розділ…</p>
+        <Loader full label="Відкриваємо розділ…" />
       </main>
     );
   if (query.isError)
@@ -120,7 +121,7 @@ export function AuthorPage() {
   if (query.isPending)
     return (
       <main className="reader-page reader-reading">
-        <p role="status">Завантажуємо сторінку автора…</p>
+        <Loader full label="Завантажуємо сторінку автора…" />
       </main>
     );
   if (query.isError)

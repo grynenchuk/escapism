@@ -1,116 +1,70 @@
+import { useQuery } from '@tanstack/react-query';
 import { ArrowRight, Bookmark, RefreshCw } from 'lucide-react';
 import { type CSSProperties, useState } from 'react';
 import { Link } from 'react-router';
+
+import { api, unwrap } from '@/shared/api/client';
+import type { components } from '@/shared/api/schema';
+import { Loader } from '@/shared/components/Loader';
 
 /*
  * The hook for visitors: pick a mood, get a passage that fits it, and save it to a shelf. The shelf
  * lives on this device; keeping it for good is what registering offers.
  */
 
-type Passage = { id: string; text: string; title: string; author: string; minutes: number };
+type Work = components['schemas']['WorkCard'];
+type Passage = {
+  id: string;
+  slug: string;
+  text: string;
+  title: string;
+  author: string;
+  minutes: number;
+};
 
-const MOODS: { id: string; label: string; passages: Passage[] }[] = [
+/** Each mood is a set of tags and rubrics; works from the catalogue are matched against them. */
+const MOODS: { id: string; label: string; tags: string[]; categories: string[] }[] = [
   {
     id: 'cosy',
     label: 'Затишно',
-    passages: [
-      {
-        id: 'cosy-1',
-        text: 'Чайник зашепотів раніше, ніж я встигла засумувати. Так у нашому домі завжди: тепло приходить на пів хвилини швидше за смуток.',
-        title: 'Пів хвилини тепла',
-        author: 'Оля Вербицька',
-        minutes: 6,
-      },
-      {
-        id: 'cosy-2',
-        text: 'Бабуся складала листи в бляшанку з-під печива. Казала, що слова теж треба тримати там, де пахне ваніллю, — тоді вони не черствіють.',
-        title: 'Бляшанка',
-        author: 'Назар Ткач',
-        minutes: 4,
-      },
-    ],
+    tags: ['родина', 'спогади', 'читання', 'блог'],
+    categories: ['literary-blog'],
   },
-  {
-    id: 'restless',
-    label: 'Тривожно',
-    passages: [
-      {
-        id: 'restless-1',
-        text: 'Ліфт зупинився між поверхами, і світло блимнуло рівно тричі. Я вже чув цей ритм — минулої ночі, крізь стіну, з порожньої квартири.',
-        title: 'Тринадцятий без номера',
-        author: 'Марко Лісовий',
-        minutes: 12,
-      },
-      {
-        id: 'restless-2',
-        text: 'На мапі місто закінчувалося річкою. Але того ранку за річкою з’явилися дахи, і з одного з них хтось махав мені моїм же шарфом.',
-        title: 'Протилежний берег',
-        author: 'Яна Остапчук',
-        minutes: 9,
-      },
-    ],
-  },
-  {
-    id: 'love',
-    label: 'Закохано',
-    passages: [
-      {
-        id: 'love-1',
-        text: 'Ти сказав «до завтра» так, ніби завтра — це місце, і ми обоє знаємо адресу.',
-        title: 'Адреса',
-        author: 'Христина Мельник',
-        minutes: 3,
-      },
-      {
-        id: 'love-2',
-        text: 'Ми ділили навушники в нічному потязі, і кожна станція звучала як приспів, який хочеться почути ще раз.',
-        title: 'Нічний на Ворохту',
-        author: 'Денис Гай',
-        minutes: 7,
-      },
-    ],
-  },
-  {
-    id: 'sad',
-    label: 'Сумно',
-    passages: [
-      {
-        id: 'sad-1',
-        text: 'Його пальто досі висить у передпокої. Я не прибираю: хай хоч щось у цьому домі чекає так само вперто, як я.',
-        title: 'Передпокій',
-        author: 'Ірина Чорна',
-        minutes: 5,
-      },
-      {
-        id: 'sad-2',
-        text: 'Восени тато вчив мене відпускати повітряних зміїв. Тепер я розумію: він учив мене відпускати.',
-        title: 'Змій',
-        author: 'Остап Ярема',
-        minutes: 4,
-      },
-    ],
-  },
+  { id: 'restless', label: 'Тривожно', tags: ['містика', 'горор'], categories: [] },
+  { id: 'love', label: 'Закохано', tags: ['кохання', 'море', 'лірика'], categories: ['poetry'] },
+  { id: 'sad', label: 'Сумно', tags: ['втрата', 'тиша', 'мініатюра'], categories: [] },
   {
     id: 'brave',
     label: 'Сміливо',
-    passages: [
-      {
-        id: 'brave-1',
-        text: 'Карта брехала, компас мовчав, а дракон виявився меншим, ніж його слава. Головне — не показати йому, що я теж.',
-        title: 'Менший за славу',
-        author: 'Тарас Вітрич',
-        minutes: 15,
-      },
-      {
-        id: 'brave-2',
-        text: 'Вона вийшла на сцену без жодного рядка в голові — і вперше за роки сказала щось справді своє.',
-        title: 'Без суфлера',
-        author: 'Леся Гордій',
-        minutes: 8,
-      },
-    ],
+    tags: ['фентезі', 'пригоди', 'театр', 'сміливість'],
+    categories: ['drama', 'fanfiction'],
   },
 ];
+
+function toPassage(work: Work): Passage {
+  return {
+    id: work.id,
+    slug: work.slug,
+    text: work.excerpt || work.summary,
+    title: work.title,
+    author: work.author.alias,
+    minutes: work.minutes,
+  };
+}
+
+/** Works that fit the mood best come first; with no match at all, any work will do. */
+function forMood(works: Work[], mood: (typeof MOODS)[number]): Passage[] {
+  const scored = works
+    .map((work) => ({
+      work,
+      score:
+        work.tags.filter((tag) => mood.tags.includes(tag)).length * 2 +
+        Number(Boolean(work.category && mood.categories.includes(work.category.id))),
+    }))
+    .filter(({ score }) => score > 0)
+    .sort((x, y) => y.score - x.score);
+  return (scored.length ? scored.map(({ work }) => work) : works).map(toPassage);
+}
 
 const SHELF_KEY = 'escapism.guest-shelf';
 
@@ -128,8 +82,14 @@ export function MoodPicker() {
   const [turn, setTurn] = useState(0);
   const [shelf, setShelf] = useState<Passage[]>(readShelf);
 
+  const catalogue = useQuery({
+    queryKey: ['catalogue', 'moods'],
+    queryFn: () => unwrap(api.GET('/api/v1/works', { params: { query: { limit: 100 } } })),
+  });
+  const works = catalogue.data?.items ?? [];
   const chosen = MOODS.find((item) => item.id === mood);
-  const passage = chosen ? chosen.passages[turn % chosen.passages.length] : undefined;
+  const passages = chosen ? forMood(works, chosen) : [];
+  const passage = passages.length ? passages[turn % passages.length] : undefined;
   const saved = passage ? shelf.some((item) => item.id === passage.id) : false;
 
   const toggle = () => {
@@ -140,7 +100,7 @@ export function MoodPicker() {
   };
 
   return (
-    <section aria-labelledby="mood-title" className="mood">
+    <section aria-labelledby="mood-title" className="mood" data-mood={mood ?? undefined}>
       <div className="mood-head">
         <p className="mood-kicker">Спробуй просто зараз</p>
         <h2 id="mood-title" className="font-display">
@@ -167,14 +127,30 @@ export function MoodPicker() {
       </div>
 
       <div className="mood-stage" aria-live="polite">
+        <span aria-hidden="true" className="mood-deck" />
+        <span aria-hidden="true" className="mood-deck mood-deck-2" />
         {passage ? (
           <article key={passage.id} className="mood-card">
             <span aria-hidden="true" className="mood-quote">
               «
             </span>
-            <p className="mood-text font-reading">{passage.text}</p>
+            <p className="mood-text font-reading" aria-label={passage.text}>
+              {passage.text.split(' ').map((word, at) => (
+                <span
+                  key={at}
+                  aria-hidden="true"
+                  className="mood-word"
+                  style={{ '--i': Math.min(at, 40) } as CSSProperties}
+                >
+                  {word}{' '}
+                </span>
+              ))}
+            </p>
             <p className="mood-meta">
-              <strong>{passage.title}</strong> · {passage.author} · {passage.minutes} хв
+              <Link to={`/works/${passage.slug}`} className="mood-title">
+                {passage.title}
+              </Link>{' '}
+              · {passage.author} · {passage.minutes} хв
             </p>
             <div className="mood-actions">
               <button
@@ -189,6 +165,7 @@ export function MoodPicker() {
               <button
                 type="button"
                 className="mood-next"
+                disabled={passages.length < 2}
                 onClick={() => {
                   setTurn(turn + 1);
                 }}
@@ -198,9 +175,21 @@ export function MoodPicker() {
             </div>
           </article>
         ) : (
+          {catalogue.isPending && mood ? (
+            <div className="mood-card mood-card-empty">
+              <Loader label="Шукаємо уривок під настрій…" />
+            </div>
+          ) : (
           <div className="mood-card mood-card-empty">
-            <p>Твій уривок з’явиться тут.</p>
+            <p>
+              {catalogue.isPending && mood
+                ? 'Шукаємо уривок…'
+                : mood && !works.length
+                  ? 'Твори скоро з’являться — зазирни трохи згодом.'
+                  : 'Твій уривок з’явиться тут.'}
+            </p>
           </div>
+          )}
         )}
       </div>
 
