@@ -2,7 +2,7 @@ import './tinder.css';
 
 import { useQuery } from '@tanstack/react-query';
 import { ArrowLeft, BookOpen, Heart, RotateCcw, Undo2, X } from 'lucide-react';
-import { type CSSProperties, type PointerEvent, useCallback, useEffect, useRef, useState } from 'react';
+import { type CSSProperties, type PointerEvent, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 
 import { Avatar, hue } from '@/features/shell/AppShell';
@@ -71,31 +71,27 @@ export function LiteraryTinder({ works }: { works: Work[] }) {
     localStorage.setItem(KEY, JSON.stringify(next));
   };
 
-  const decide = useCallback(
-    (verdict: Verdict) => {
-      if (!top || leaving) return;
-      setReading(false);
-      setLeaving(verdict);
-      window.setTimeout(() => {
-        const next: Saved = {
-          seen: { ...saved.seen, [top.id]: verdict },
-          likes: saved.likes + (verdict === 'like' ? 1 : 0),
-          order: [...(saved.order ?? []), top.id].slice(-50),
-        };
-        setSaved(next);
-        localStorage.setItem(KEY, JSON.stringify(next));
-        setLeaving(null);
-        setDrag({ x: 0, y: 0, active: false });
-      }, 220);
-    },
-    [top, leaving, saved],
-  );
+  const decide = (verdict: Verdict) => {
+    if (!top || leaving) return;
+    setReading(false);
+    setLeaving(verdict);
+    window.setTimeout(() => {
+      const next: Saved = {
+        seen: { ...saved.seen, [top.id]: verdict },
+        likes: saved.likes + (verdict === 'like' ? 1 : 0),
+        order: [...(saved.order ?? []), top.id].slice(-50),
+      };
+      setSaved(next);
+      localStorage.setItem(KEY, JSON.stringify(next));
+      setLeaving(null);
+      setDrag({ x: 0, y: 0, active: false });
+    }, 220);
+  };
 
-  const undo = useCallback(() => {
+  const undo = () => {
     if (!lastId || leaving) return;
     const verdict = saved.seen[lastId];
-    const seen = { ...saved.seen };
-    delete seen[lastId];
+    const seen = Object.fromEntries(Object.entries(saved.seen).filter(([id]) => id !== lastId));
     const next: Saved = {
       seen,
       likes: Math.max(0, saved.likes - (verdict === 'like' ? 1 : 0)),
@@ -104,9 +100,9 @@ export function LiteraryTinder({ works }: { works: Work[] }) {
     setSaved(next);
     localStorage.setItem(KEY, JSON.stringify(next));
     setReading(false);
-  }, [lastId, leaving, saved, order]);
+  };
 
-  // Keys for those at a keyboard; ignored while typing anywhere.
+  // Keys for those at a keyboard; ignored while typing. Rebound each render to see the current card.
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement;
@@ -124,7 +120,7 @@ export function LiteraryTinder({ works }: { works: Work[] }) {
     return () => {
       window.removeEventListener('keydown', onKey);
     };
-  }, [decide, undo, top]);
+  });
 
   const onDown = (event: PointerEvent<HTMLElement>) => {
     if ((event.target as HTMLElement).closest('a,button')) return;
