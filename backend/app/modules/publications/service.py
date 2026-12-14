@@ -52,6 +52,11 @@ async def get_public(session: AsyncSession, slug: str) -> Work:
     return work
 
 
+async def public_work(session: AsyncSession, slug: str) -> Work | None:
+    """A public work for another module to refer to. Does not count a view."""
+    return await PublicationRepository(session).by_slug(slug)
+
+
 async def get_chapter(session: AsyncSession, slug: str, position: int) -> Chapter:
     repository = PublicationRepository(session)
     work = await repository.by_slug(slug)
