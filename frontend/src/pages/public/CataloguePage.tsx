@@ -68,7 +68,9 @@ export function CataloguePage() {
       </header>
 
       <section className="catalogue-taxonomy" aria-label="Рубрики творів">
-        {categories.isPending ? <p role="status">Завантажуємо рубрики…</p> : null}
+        {categories.isPending ? (
+          <Skeleton variant="line" count={1} label="Завантажуємо рубрики…" />
+        ) : null}
         <button
           type="button"
           aria-pressed={!categoryId}
@@ -107,7 +109,7 @@ export function CataloguePage() {
               : 'Обери текст і читай без реєстрації.'}
           </p>
         </div>
-        {works.isPending ? <p role="status">Завантажуємо каталог…</p> : null}
+        {works.isPending ? <Skeleton count={6} label="Завантажуємо каталог…" /> : null}
         {works.isError ? <p role="alert">Не вдалося завантажити каталог. Спробуй ще раз.</p> : null}
         {works.data?.items.length === 0 ? (
           <p className="reader-empty">

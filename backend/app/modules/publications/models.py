@@ -44,7 +44,9 @@ class Category(Base):
     __tablename__ = "categories"
 
     id: Mapped[str] = mapped_column(String(90), primary_key=True)
-    parent_id: Mapped[str | None] = mapped_column(ForeignKey("categories.id", ondelete="RESTRICT"), index=True)
+    parent_id: Mapped[str | None] = mapped_column(
+        ForeignKey("categories.id", ondelete="RESTRICT"), index=True
+    )
     slug: Mapped[str] = mapped_column(String(90), unique=True)
     label: Mapped[str] = mapped_column(String(100))
     position: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
@@ -75,7 +77,9 @@ class Work(Base):
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
     author_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
-    category_id: Mapped[str | None] = mapped_column(ForeignKey("categories.id", ondelete="SET NULL"), index=True)
+    category_id: Mapped[str | None] = mapped_column(
+        ForeignKey("categories.id", ondelete="SET NULL"), index=True
+    )
     format: Mapped[str] = mapped_column(String(10), default=WorkFormat.POST, server_default="post")
     status: Mapped[str] = mapped_column(String(12), default=WorkStatus.DRAFT, server_default="draft")
     slug: Mapped[str] = mapped_column(String(110), unique=True)

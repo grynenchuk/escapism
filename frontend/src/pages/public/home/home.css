@@ -1316,3 +1316,187 @@
     animation: none;
   }
 }
+.mood-title {
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: var(--margin);
+  text-underline-offset: 3px;
+}
+.mood-next:disabled {
+  opacity: 0.4;
+}
+.mood-card .mood-actions {
+  margin-top: auto;
+}
+
+/* Wow layer: a mood-coloured glow, a deck of sheets, words that ink in one by one. */
+.mood {
+  --mood-tint: var(--margin);
+  position: relative;
+  isolation: isolate;
+  padding-block: clamp(2rem, 5vw, 4rem);
+}
+.mood::before {
+  content: '';
+  position: absolute;
+  inset: 0 -10%;
+  z-index: -1;
+  background:
+    radial-gradient(
+      40% 45% at 50% 60%,
+      color-mix(in srgb, var(--mood-tint) 22%, transparent),
+      transparent 70%
+    ),
+    radial-gradient(
+      25% 30% at 20% 20%,
+      color-mix(in srgb, var(--mood-tint) 10%, transparent),
+      transparent 70%
+    );
+  filter: blur(10px);
+  transition: background 0.8s ease;
+  animation: mood-glow 8s ease-in-out infinite alternate;
+}
+@keyframes mood-glow {
+  to {
+    transform: scale(1.08) translateY(-2%);
+  }
+}
+.mood[data-mood='cosy'] {
+  --mood-tint: #d98a3d;
+}
+.mood[data-mood='restless'] {
+  --mood-tint: #5b4bb0;
+}
+.mood[data-mood='love'] {
+  --mood-tint: #d0456a;
+}
+.mood[data-mood='sad'] {
+  --mood-tint: #4a7aa8;
+}
+.mood[data-mood='brave'] {
+  --mood-tint: #c0392b;
+}
+.mood-chip.is-on {
+  border-color: var(--mood-tint);
+  background: var(--mood-tint);
+  color: #fff;
+  box-shadow: 0 8px 22px -8px var(--mood-tint);
+}
+.mood-stage {
+  position: relative;
+  perspective: 1200px;
+}
+.mood-deck {
+  position: absolute;
+  inset: 0.6rem 1.2rem -0.6rem;
+  z-index: -1;
+  border: 1px solid var(--rule);
+  border-radius: 1.25rem;
+  background: var(--raised);
+  opacity: 0.7;
+  transform: rotate(-2deg);
+  transition: transform 0.5s ease;
+}
+.mood-deck-2 {
+  inset: 1.2rem 2.4rem -1.2rem;
+  opacity: 0.4;
+  transform: rotate(2.5deg);
+}
+.mood-stage:hover .mood-deck {
+  transform: rotate(-4deg) translateX(-6px);
+}
+.mood-stage:hover .mood-deck-2 {
+  transform: rotate(5deg) translateX(8px);
+}
+.mood-card {
+  background:
+    radial-gradient(
+      80% 60% at 100% 0%,
+      color-mix(in srgb, var(--mood-tint) 12%, transparent),
+      transparent 70%
+    ),
+    var(--paper);
+  box-shadow:
+    0 30px 60px -30px color-mix(in srgb, var(--mood-tint) 55%, transparent),
+    0 2px 6px rgb(0 0 0 / 0.06);
+  transform-origin: 50% 100%;
+  animation: mood-flip 0.7s cubic-bezier(0.2, 0.9, 0.2, 1);
+}
+.mood-card-empty {
+  background: none;
+  box-shadow: none;
+}
+@keyframes mood-flip {
+  from {
+    opacity: 0;
+    transform: rotateX(-35deg) translateY(30px) scale(0.96);
+  }
+}
+.mood-quote {
+  color: var(--mood-tint);
+  font-size: 5rem;
+  animation: mood-in 0.6s 0.2s both;
+}
+.mood-word {
+  display: inline;
+  opacity: 0;
+  filter: blur(4px);
+  animation: mood-ink 0.5s ease forwards;
+  animation-delay: calc(0.25s + var(--i) * 45ms);
+}
+@keyframes mood-ink {
+  to {
+    opacity: 1;
+    filter: blur(0);
+  }
+}
+.mood-save {
+  border-color: var(--mood-tint);
+  color: var(--mood-tint);
+  transition: transform 0.15s;
+}
+.mood-save:active {
+  transform: scale(0.94);
+}
+.mood-save.is-on {
+  background: var(--mood-tint);
+  color: #fff;
+}
+.mood-save.is-on svg {
+  animation: feed-pop 0.4s ease;
+}
+@keyframes feed-pop {
+  50% {
+    transform: scale(1.4) rotate(-8deg);
+  }
+}
+.mood-books span {
+  background: color-mix(in srgb, var(--mood-tint) calc(55% + var(--i) * 8%), var(--ink));
+  transform-origin: bottom;
+  animation: mood-drop 0.6s cubic-bezier(0.3, 1.5, 0.5, 1) both;
+}
+@keyframes mood-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-40px) rotate(-12deg);
+  }
+}
+.mood-shelf {
+  border-color: var(--mood-tint);
+  background: color-mix(in srgb, var(--mood-tint) 8%, var(--paper));
+  box-shadow: 0 20px 40px -28px var(--mood-tint);
+}
+@media (prefers-reduced-motion: reduce) {
+  .mood::before,
+  .mood-card,
+  .mood-quote,
+  .mood-books span {
+    animation: none;
+  }
+  .mood-word {
+    animation: none;
+    opacity: 1;
+    filter: none;
+  }
+}

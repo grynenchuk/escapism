@@ -94,7 +94,9 @@ def upgrade() -> None:
         ),
         sa.CheckConstraint("format in ('post', 'article', 'book')", name=op.f("ck_works_format")),
         sa.CheckConstraint("status in ('draft', 'published')", name=op.f("ck_works_status")),
-        sa.CheckConstraint("status <> 'published' or published_at is not null", name=op.f("ck_works_published_has_date")),
+        sa.CheckConstraint(
+            "status <> 'published' or published_at is not null", name=op.f("ck_works_published_has_date")
+        ),
         sa.ForeignKeyConstraint(["author_id"], ["app.users.id"], ondelete="CASCADE"),
         sa.ForeignKeyConstraint(["category_id"], ["app.categories.id"], ondelete="SET NULL"),
         sa.PrimaryKeyConstraint("id", name=op.f("pk_works")),

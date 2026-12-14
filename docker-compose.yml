@@ -22,7 +22,7 @@ x-backend: &backend
   cap_drop: ["ALL"]
   environment: &environment
     ESC_ENVIRONMENT: ${ESC_ENVIRONMENT:-production}
-    ESC_DATABASE_URL: postgresql+psycopg://escapism:${POSTGRES_PASSWORD:?set it in .env}@db:5432/escapism
+    ESC_DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-escapism}:${POSTGRES_PASSWORD:?set it in .env}@db:5432/${POSTGRES_DB:-escapism}
     ESC_REDIS_URL: redis://redis:6379/0
     ESC_SECRET_KEY: ${ESC_SECRET_KEY:?set it in .env}
     ESC_SITE_URL: ${ESC_SITE_URL:?set it in .env}
@@ -41,13 +41,13 @@ services:
     <<: *service
     image: postgres:16-alpine
     environment:
-      POSTGRES_USER: escapism
+      POSTGRES_USER: ${POSTGRES_USER:-escapism}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set it in .env}
-      POSTGRES_DB: escapism
+      POSTGRES_DB: ${POSTGRES_DB:-escapism}
     volumes: ["db:/var/lib/postgresql/data"]
     networks: [data]
     healthcheck:
-      test: ["CMD", "pg_isready", "-U", "escapism", "-h", "127.0.0.1"]
+      test: ["CMD", "pg_isready", "-U", "${POSTGRES_USER:-escapism}", "-h", "127.0.0.1"]
       interval: 5s
       timeout: 5s
       retries: 20

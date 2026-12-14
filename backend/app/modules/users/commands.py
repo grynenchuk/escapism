@@ -2,6 +2,7 @@
 
 python -m app.modules.users.commands grant-super <email>
 python -m app.modules.users.commands seed-test-accounts     (local development only)
+python -m app.modules.users.commands seed-test-works        (local development only)
 """
 
 import argparse
@@ -38,17 +39,35 @@ async def seed_test_accounts() -> None:
         await database.close()
 
 
+async def seed_test_works() -> None:
+    from app.modules.publications import seed as works_seed
+
+    settings = get_settings()
+    database = Database(settings.database_url, pool_size=1)
+    try:
+        async with database.session() as session:
+            authors, works = await works_seed.seed(session, settings)
+            print(f"authors created: {authors}, works created: {works}")
+    except AppError as error:
+        raise SystemExit(error.message) from error
+    finally:
+        await database.close()
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(prog="python -m app.modules.users.commands")
     commands = parser.add_subparsers(dest="command", required=True)
     grant = commands.add_parser("grant-super", help="make an existing account a super administrator")
     grant.add_argument("email")
     commands.add_parser("seed-test-accounts", help="one account per role, on a local site only")
+    commands.add_parser("seed-test-works", help="public test authors and published works, local site only")
     arguments = parser.parse_args()
     if arguments.command == "grant-super":
         asyncio.run(grant_super(arguments.email))
     elif arguments.command == "seed-test-accounts":
         asyncio.run(seed_test_accounts())
+    elif arguments.command == "seed-test-works":
+        asyncio.run(seed_test_works())
 
 
 if __name__ == "__main__":

@@ -10,7 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import Forbidden, Invalid, NotFound
 from app.core.text import count_words, excerpt, slugify
-from app.modules.publications.models import Work, WorkFormat, WorkStatus, WorkVersion
+from app.modules.publications.models import Category, Chapter, Work, WorkFormat, WorkStatus, WorkVersion
 from app.modules.publications.publishing import require_may_publish
 from app.modules.publications.repository import PublicationRepository
 from app.modules.users.models import Profile, User
@@ -39,7 +39,7 @@ async def catalogue(
     )
 
 
-async def categories(session: AsyncSession):
+async def categories(session: AsyncSession) -> tuple[list[Category], dict[str, int]]:
     return await PublicationRepository(session).categories()
 
 
@@ -52,7 +52,7 @@ async def get_public(session: AsyncSession, slug: str) -> Work:
     return work
 
 
-async def get_chapter(session: AsyncSession, slug: str, position: int):
+async def get_chapter(session: AsyncSession, slug: str, position: int) -> Chapter:
     repository = PublicationRepository(session)
     work = await repository.by_slug(slug)
     if work is None:
@@ -67,7 +67,7 @@ async def get_chapter(session: AsyncSession, slug: str, position: int):
     return chapter
 
 
-async def home(session: AsyncSession):
+async def home(session: AsyncSession) -> tuple[list[Work], list[Category], dict[str, int]]:
     works, _ = await catalogue(session, limit=12)
     category_rows, category_counts = await categories(session)
     category_items = [category for category in category_rows if category.parent_id is None]
@@ -149,7 +149,15 @@ async def update_draft(
         )
     )
     if changed:
-        number = (await session.scalar(select(WorkVersion.number).where(WorkVersion.work_id == work.id).order_by(WorkVersion.number.desc()).limit(1)) or 0) + 1
+        number = (
+            await session.scalar(
+                select(WorkVersion.number)
+                .where(WorkVersion.work_id == work.id)
+                .order_by(WorkVersion.number.desc())
+                .limit(1)
+            )
+            or 0
+        ) + 1
         session.add(
             WorkVersion(
                 work_id=work.id,
@@ -191,4 +199,3 @@ async def delete_draft(session: AsyncSession, user: User, work_id: uuid.UUID) ->
 def normalize_text(value: str) -> str:
     """Keep user text as plain text; the React reader escapes it by rendering normal text nodes."""
     return re.sub(r"\r\n?", "\n", value).strip()
-

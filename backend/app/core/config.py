@@ -3,6 +3,7 @@
 from datetime import timedelta
 from enum import StrEnum
 from functools import lru_cache
+from pathlib import Path
 from typing import Annotated
 
 from pydantic import Field, field_validator
@@ -16,7 +17,11 @@ class Environment(StrEnum):
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_prefix="ESC_", extra="ignore")
+    model_config = SettingsConfigDict(
+        env_prefix="ESC_",
+        env_file=Path(__file__).resolve().parents[3] / ".env",
+        extra="ignore",
+    )
 
     environment: Environment = Environment.PRODUCTION
     database_url: str  # postgresql+psycopg://…

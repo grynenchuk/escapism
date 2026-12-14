@@ -29,9 +29,9 @@ export function SessionsSection() {
   return (
     <Section number="04" title="Де ти увійшов(-ла)">
       {sessions.isPending ? (
-        <p role="status" className="mt-4 text-quiet">
-          Завантажуємо…
-        </p>
+        <div className="mt-4">
+          <Skeleton variant="line" count={2} label="Завантажуємо пристрої…" />
+        </div>
       ) : sessions.isError ? (
         <div className="mt-4">
           <Notice tone="error" title={sessions.error.message} />

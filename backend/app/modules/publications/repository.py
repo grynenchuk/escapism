@@ -5,14 +5,15 @@ import uuid
 from collections.abc import Sequence
 
 from sqlalchemy import Select, and_, func, or_, select
-from sqlalchemy.orm import defer, selectinload, undefer
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import defer, selectinload, undefer
+from sqlalchemy.sql.elements import ColumnElement
 
 from app.modules.publications.models import Category, Chapter, Tag, Work, WorkStatus, WorkTag
 from app.modules.users.models import Profile, User, UserStatus
 
 
-def public_work_filter():
+def public_work_filter() -> ColumnElement[bool]:
     return and_(
         Work.status == WorkStatus.PUBLISHED,
         Profile.is_public.is_(True),
@@ -64,7 +65,11 @@ class PublicationRepository:
             if terms:
                 tsquery = func.to_tsquery("simple", " & ".join(terms))
                 query = query.where(
-                    or_(Work.search.op("@@")(tsquery), Work.title.ilike(f"%{q}%"), Work.author.has(Profile.alias.ilike(f"%{q}%")))
+                    or_(
+                        Work.search.op("@@")(tsquery),
+                        Work.title.ilike(f"%{q}%"),
+                        Work.author.has(Profile.alias.ilike(f"%{q}%")),
+                    )
                 )
             else:
                 query = query.where(Work.title.ilike(f"%{q}%"))
@@ -76,7 +81,9 @@ class PublicationRepository:
         if author_id:
             query = query.where(Work.author_id == author_id)
 
-        total = await self.session.scalar(select(func.count()).select_from(query.order_by(None).subquery())) or 0
+        total = (
+            await self.session.scalar(select(func.count()).select_from(query.order_by(None).subquery())) or 0
+        )
         if sort == "oldest":
             ordering = (Work.published_at.asc(), Work.id)
         else:
@@ -86,7 +93,8 @@ class PublicationRepository:
 
     async def by_slug(self, slug: str) -> Work | None:
         query = self.public_query().options(undefer(Work.body)).where(Work.slug == slug)
-        return (await self.session.scalars(query)).unique().one_or_none()
+        result = await self.session.scalars(query)
+        return result.unique().one_or_none()
 
     async def chapter(self, work_id: uuid.UUID, position: int) -> Chapter | None:
         statement = (
@@ -102,7 +110,8 @@ class PublicationRepository:
             )
             .options(selectinload(Chapter.work))
         )
-        return await self.session.scalar(statement)
+        result = await self.session.scalars(statement)
+        return result.one_or_none()
 
     async def categories(self) -> tuple[list[Category], dict[str, int]]:
         rows = await self.session.scalars(
@@ -115,47 +124,51 @@ class PublicationRepository:
             .where(public_work_filter())
             .group_by(Work.category_id)
         )
-        return list(rows), {category_id: count for category_id, count in await self.session.execute(counts) if category_id}
+        category_counts = {
+            category_id: count for category_id, count in await self.session.execute(counts) if category_id
+        }
+        return list(rows), category_counts
 
     async def author_by_slug(self, slug: str) -> Profile | None:
-        return await self.session.scalar(
+        result = await self.session.scalars(
             select(Profile)
             .join(User, User.id == Profile.user_id)
             .where(Profile.slug == slug, Profile.is_public.is_(True), User.status == UserStatus.ACTIVE)
         )
+        return result.one_or_none()
 
     async def public_authors(self, limit: int = 8) -> Sequence[Profile]:
         has_work = select(Work.author_id).where(public_work_filter()).distinct()
         result = await self.session.scalars(
             select(Profile)
             .join(User, User.id == Profile.user_id)
-            .where(Profile.user_id.in_(has_work), Profile.is_public.is_(True), User.status == UserStatus.ACTIVE)
+            .where(
+                Profile.user_id.in_(has_work), Profile.is_public.is_(True), User.status == UserStatus.ACTIVE
+            )
             .order_by(Profile.alias)
             .limit(limit)
         )
-        return result.all()
+        return list(result.all())
 
     async def managed_for(self, user_id: uuid.UUID) -> list[Work]:
         result = await self.session.scalars(
-            select(Work)
-            .where(Work.author_id == user_id)
-            .order_by(Work.updated_at.desc())
+            select(Work).where(Work.author_id == user_id).order_by(Work.updated_at.desc())
         )
-        return result.all()
+        return list(result.all())
 
     async def draft_for(self, work_id: uuid.UUID, author_id: uuid.UUID) -> Work | None:
-        return await self.session.scalar(
-            select(Work)
-            .where(Work.id == work_id, Work.author_id == author_id)
-            .with_for_update()
+        result = await self.session.scalars(
+            select(Work).where(Work.id == work_id, Work.author_id == author_id).with_for_update()
         )
+        return result.one_or_none()
 
     async def owned_draft(self, work_id: uuid.UUID, author_id: uuid.UUID) -> Work | None:
-        return await self.session.scalar(
+        result = await self.session.scalars(
             select(Work)
             .where(Work.id == work_id, Work.author_id == author_id)
             .options(selectinload(Work.chapters))
         )
+        return result.one_or_none()
 
     async def slug_taken(self, slug: str) -> bool:
         return await self.session.scalar(select(Work.id).where(Work.slug == slug)) is not None
@@ -170,5 +183,4 @@ class PublicationRepository:
         result = await self.session.scalars(
             select(Tag.name).join(WorkTag).where(WorkTag.work_id == work_id).order_by(Tag.name)
         )
-        return result.all()
-
+        return list(result.all())

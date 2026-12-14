@@ -10,6 +10,7 @@ import { api, unwrap } from '@/shared/api/client';
 import type { components } from '@/shared/api/schema';
 
 import './workspaces.css';
+import { Loader, Skeleton } from '@/shared/components/Loader';
 
 export function AuthorWorkspacePage() {
   const client = useQueryClient();
@@ -75,7 +76,9 @@ export function AuthorWorkspacePage() {
       </section>
       <section className="workspace-section">
         <h2>Мої чернетки</h2>
-        {drafts.isPending ? <p role="status">Завантажуємо чернетки…</p> : null}
+        {drafts.isPending ? (
+          <Skeleton variant="line" count={3} label="Завантажуємо чернетки…" />
+        ) : null}
         {drafts.isError ? <Notice tone="error" title={drafts.error.message} /> : null}
         {drafts.data?.length ? (
           <div className="workspace-list">
@@ -139,7 +142,7 @@ export function DraftEditorPage() {
   if (draft.isPending)
     return (
       <WorkspaceFrame>
-        <p role="status">Відкриваємо чернетку…</p>
+        <Loader full label="Відкриваємо чернетку…" />
       </WorkspaceFrame>
     );
   if (draft.isError)
@@ -324,7 +327,9 @@ export function ModeratorWorkspacePage() {
       </header>
       <section className="workspace-section">
         <h2>Нещодавні облікові записи</h2>
-        {users.isPending ? <p role="status">Завантажуємо список…</p> : null}
+        {users.isPending ? (
+          <Skeleton variant="line" count={4} label="Завантажуємо список…" />
+        ) : null}
         {users.isError ? <Notice tone="error" title={users.error.message} /> : null}
         {users.data ? (
           <div className="workspace-list">
@@ -362,7 +367,9 @@ export function AdministrationWorkspacePage() {
       </header>
       <section className="workspace-section">
         <h2>Останні записи аудиту</h2>
-        {audit.isPending ? <p role="status">Завантажуємо журнал…</p> : null}
+        {audit.isPending ? (
+          <Skeleton variant="line" count={4} label="Завантажуємо журнал…" />
+        ) : null}
         {audit.isError ? <Notice tone="error" title={audit.error.message} /> : null}
         {audit.data ? (
           <div className="workspace-list">
