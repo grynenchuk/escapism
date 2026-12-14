@@ -2,7 +2,7 @@ import type { components } from '@/shared/api/schema';
 import { Navigate, Outlet } from 'react-router';
 
 import { useMe } from '@/features/auth/session';
-import { Loader, Skeleton } from '@/shared/components/Loader';
+import { Loader } from '@/shared/components/Loader';
 
 type Permission = components['schemas']['Permission'];
 

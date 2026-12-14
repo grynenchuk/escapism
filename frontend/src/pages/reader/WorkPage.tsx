@@ -4,7 +4,7 @@ import { Link, useParams } from 'react-router';
 import { api, unwrap } from '@/shared/api/client';
 
 import './reader.css';
-import { Loader, Skeleton } from '@/shared/components/Loader';
+import { Loader } from '@/shared/components/Loader';
 
 export function WorkPage() {
   const { slug = '' } = useParams();
