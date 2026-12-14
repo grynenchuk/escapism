@@ -37,7 +37,7 @@ export function RegisterPage() {
           />
         }
       >
-        <GoogleLink href={googleSignInUrl('/reader')}>Зареєструватися через Google</GoogleLink>
+        <GoogleLink href={googleSignInUrl('/workspace')}>Зареєструватися через Google</GoogleLink>
 
         <Form
           label="Реєстрація"
@@ -48,7 +48,7 @@ export function RegisterPage() {
             const body = { alias, email, password, accept_terms: (accept === 'yes') as true };
             register.mutate(body, {
               onSuccess: () => {
-                void navigate('/reader');
+                void navigate('/workspace');
               },
             });
           }}

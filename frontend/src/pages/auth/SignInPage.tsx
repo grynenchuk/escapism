@@ -8,12 +8,14 @@ import { PageHeading } from '@/shared/components/PageHeading';
 import { SheetRow } from '@/shared/components/Sheet';
 import { TextField } from '@/shared/components/TextField';
 import { safePath } from '@/shared/lib/safePath';
+import { homeFor } from '@/features/workspaces/home';
 
 import { AuthSpread, GoogleLink, ReturnSheet } from './AuthSheets';
 
 export function SignInPage() {
   const [params] = useSearchParams();
-  const next = safePath(params.get('next'), '/reader');
+  const requestedNext = params.get('next');
+  const next = safePath(requestedNext, '/workspace');
   const googleError = GOOGLE_ERRORS[params.get('error') ?? ''];
   const signIn = useSignIn();
   const navigate = useNavigate();
@@ -40,8 +42,8 @@ export function SignInPage() {
             signIn.mutate(
               { email, password },
               {
-                onSuccess: () => {
-                  void navigate(next);
+                onSuccess: (person) => {
+                  void navigate(requestedNext ? next : homeFor(person));
                 },
               },
             );
