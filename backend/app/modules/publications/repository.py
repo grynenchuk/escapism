@@ -159,7 +159,9 @@ class PublicationRepository:
 
     async def draft_for(self, work_id: uuid.UUID, author_id: uuid.UUID) -> Work | None:
         result = await self.session.scalars(
-            select(Work).where(Work.id == work_id, Work.author_id == author_id).with_for_update()
+            select(Work)
+            .where(Work.id == work_id, Work.author_id == author_id)
+            .with_for_update(of=Work)
         )
         return result.one_or_none()
 
