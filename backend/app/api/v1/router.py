@@ -4,6 +4,7 @@ from app.api.dependencies import check_origin
 from app.api.errors import ErrorResponse
 from app.modules.audit.router import router as audit
 from app.modules.auth.router import router as auth
+from app.modules.publications.router import router as publications
 from app.modules.users.router import router as users
 
 # Every endpoint documents the shared error format, and every change must come from the site itself.
@@ -13,3 +14,4 @@ router = APIRouter(
 router.include_router(auth)
 router.include_router(users)
 router.include_router(audit)
+router.include_router(publications)

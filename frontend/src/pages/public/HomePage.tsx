@@ -2,7 +2,7 @@ import './home/home.css';
 
 import { ArrowDown, ArrowUpRight } from 'lucide-react';
 import { type CSSProperties, type PointerEvent, type ReactNode, useRef } from 'react';
-import { Link } from 'react-router';
+import { Link, Navigate } from 'react-router';
 
 import { useMe } from '@/features/auth/session';
 import { PenLine } from '@/shared/components/Ink';
@@ -11,7 +11,6 @@ import { SheetRow } from '@/shared/components/Sheet';
 import { LiveSheet } from './home/LiveSheet';
 import { useReveal } from '@/shared/motion';
 import { FindVignette, ReadVignette, WriteVignette } from './home/Vignettes';
-import { PersonalHome } from './home/PersonalHome';
 
 const LEGACY_SITE = 'https://escapism.top';
 
@@ -70,7 +69,7 @@ export function HomePage() {
   const person = useMe();
   const hero = useRef<HTMLElement>(null);
 
-  if (person.data) return <PersonalHome key={person.data.id} person={person.data} />;
+  if (person.data) return <Navigate to="/reader" replace />;
 
   // The notebook grid follows the pointer: a hand lamp over the page.
   const light = (event: PointerEvent<HTMLElement>) => {

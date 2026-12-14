@@ -1,0 +1,160 @@
+"""The catalogue and the text people come to read."""
+
+import uuid
+from datetime import datetime
+from enum import StrEnum
+
+from sqlalchemy import (
+    CheckConstraint,
+    Computed,
+    DateTime,
+    ForeignKey,
+    Index,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+    func,
+    text,
+)
+from sqlalchemy.dialects.postgresql import TSVECTOR
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from app.infrastructure.database import Base, one_of
+from app.modules.users.models import Profile
+
+
+class WorkFormat(StrEnum):
+    POST = "post"
+    ARTICLE = "article"
+    BOOK = "book"
+
+
+class WorkStatus(StrEnum):
+    DRAFT = "draft"
+    PUBLISHED = "published"
+
+
+class ChapterStatus(StrEnum):
+    DRAFT = "draft"
+    PUBLISHED = "published"
+
+
+class Category(Base):
+    __tablename__ = "categories"
+
+    id: Mapped[str] = mapped_column(String(90), primary_key=True)
+    parent_id: Mapped[str | None] = mapped_column(ForeignKey("categories.id", ondelete="RESTRICT"), index=True)
+    slug: Mapped[str] = mapped_column(String(90), unique=True)
+    label: Mapped[str] = mapped_column(String(100))
+    position: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    seo_title: Mapped[str] = mapped_column(String(180), default="", server_default="")
+    seo_description: Mapped[str] = mapped_column(String(320), default="", server_default="")
+
+    parent: Mapped["Category | None"] = relationship(remote_side="Category.id", back_populates="children")
+    children: Mapped[list["Category"]] = relationship(back_populates="parent", order_by="Category.position")
+
+
+class Tag(Base):
+    __tablename__ = "tags"
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    name: Mapped[str] = mapped_column(String(40), unique=True)
+
+
+class WorkTag(Base):
+    __tablename__ = "work_tags"
+
+    work_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("works.id", ondelete="CASCADE"), primary_key=True)
+    tag_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("tags.id", ondelete="CASCADE"), primary_key=True)
+    __table_args__ = (Index("ix_work_tags_tag_id", "tag_id"),)
+
+
+class Work(Base):
+    __tablename__ = "works"
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    author_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    category_id: Mapped[str | None] = mapped_column(ForeignKey("categories.id", ondelete="SET NULL"), index=True)
+    format: Mapped[str] = mapped_column(String(10), default=WorkFormat.POST, server_default="post")
+    status: Mapped[str] = mapped_column(String(12), default=WorkStatus.DRAFT, server_default="draft")
+    slug: Mapped[str] = mapped_column(String(110), unique=True)
+    title: Mapped[str] = mapped_column(String(180))
+    summary: Mapped[str] = mapped_column(String(800), default="", server_default="")
+    body: Mapped[str] = mapped_column(Text, default="", server_default="")
+    excerpt: Mapped[str] = mapped_column(String(240), default="", server_default="")
+    word_count: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    view_count: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+    published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    search: Mapped[str] = mapped_column(
+        TSVECTOR,
+        Computed(
+            "setweight(to_tsvector('simple', title), 'A') || "
+            "setweight(to_tsvector('simple', summary), 'B') || "
+            "setweight(to_tsvector('simple', left(body, 200000)), 'C')",
+            persisted=True,
+        ),
+        deferred=True,
+    )
+
+    author: Mapped[Profile] = relationship(
+        primaryjoin="foreign(Work.author_id) == Profile.user_id", viewonly=True, lazy="joined"
+    )
+    category: Mapped[Category | None] = relationship(lazy="joined")
+    tags: Mapped[list[Tag]] = relationship(secondary=WorkTag.__table__, order_by=Tag.name, lazy="selectin")
+    chapters: Mapped[list["Chapter"]] = relationship(
+        back_populates="work", order_by="Chapter.position", cascade="all, delete-orphan"
+    )
+    versions: Mapped[list["WorkVersion"]] = relationship(
+        back_populates="work", order_by="WorkVersion.number.desc()", cascade="all, delete-orphan"
+    )
+
+    __table_args__ = (
+        CheckConstraint(one_of("format", WorkFormat), name="format"),
+        CheckConstraint(one_of("status", WorkStatus), name="status"),
+        CheckConstraint("status <> 'published' or published_at is not null", name="published_has_date"),
+        Index("ix_works_public_feed", "status", text("published_at desc")),
+        Index("ix_works_search", "search", postgresql_using="gin"),
+    )
+
+
+class Chapter(Base):
+    __tablename__ = "chapters"
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    work_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("works.id", ondelete="CASCADE"), index=True)
+    position: Mapped[int] = mapped_column(Integer)
+    title: Mapped[str] = mapped_column(String(180), default="", server_default="")
+    body: Mapped[str] = mapped_column(Text, default="", server_default="")
+    word_count: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    status: Mapped[str] = mapped_column(String(10), default=ChapterStatus.DRAFT, server_default="draft")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+    work: Mapped[Work] = relationship(back_populates="chapters")
+    __table_args__ = (
+        UniqueConstraint("work_id", "position", deferrable=True, initially="DEFERRED"),
+        CheckConstraint(one_of("status", ChapterStatus), name="status"),
+    )
+
+
+class WorkVersion(Base):
+    __tablename__ = "work_versions"
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    work_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("works.id", ondelete="CASCADE"), index=True)
+    number: Mapped[int] = mapped_column(Integer)
+    editor_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    title: Mapped[str] = mapped_column(String(180))
+    summary: Mapped[str] = mapped_column(String(800), default="", server_default="")
+    body: Mapped[str] = mapped_column(Text, default="", server_default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+    work: Mapped[Work] = relationship(back_populates="versions")
+    __table_args__ = (UniqueConstraint("work_id", "number"),)

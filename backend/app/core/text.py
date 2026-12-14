@@ -38,3 +38,14 @@ def slugify(value: str, fallback: str, limit: int = 80) -> str:
     if len(slug) > limit:
         slug = slug[:limit].rsplit("-", 1)[0]
     return slug or fallback
+
+
+def count_words(value: str) -> int:
+    return len(re.findall(r"[\w'’ʼ-]*\w[\w'’ʼ-]*", value))
+
+
+def excerpt(value: str, limit: int = 220) -> str:
+    flat = re.sub(r"\s+", " ", value).strip()
+    if len(flat) <= limit:
+        return flat
+    return flat[:limit].rsplit(" ", 1)[0].rstrip(" ,.;:—-") + "…"
