@@ -1648,6 +1648,49 @@
           }
         }
       }
+    },
+    "/api/v1/manage/works/{work_id}/publish": {
+      "post": {
+        "tags": [
+          "publishing"
+        ],
+        "summary": "Publish Draft",
+        "operationId": "publish_draft_api_v1_manage_works__work_id__publish_post",
+        "parameters": [
+          {
+            "name": "work_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Work Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkDraft"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        }
+      }
     }
   },
   "components": {

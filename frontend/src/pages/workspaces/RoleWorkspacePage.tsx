@@ -295,11 +295,13 @@ function DraftEditor({ work, categories }: { work: WorkDraft; categories: Catego
         {publish.isError ? <Notice tone="error" title={publish.error.message} /> : null}
         {!person?.may_publish_directly ? (
           <p className="text-quiet">
-            Щоб опублікувати твір, його має переглянути редактор. Надсилання до редакційної черги буде наступним кроком.
+            Щоб опублікувати твір, його має переглянути редактор. Надсилання до редакційної черги
+            буде наступним кроком.
           </p>
         ) : !person.is_public ? (
           <p className="text-quiet">
-            <Link to="/account">Відкрий профіль</Link>, щоб читачі могли побачити опублікований текст.
+            <Link to="/account">Відкрий профіль</Link>, щоб читачі могли побачити опублікований
+            текст.
           </p>
         ) : null}
       </form>
