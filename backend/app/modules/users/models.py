@@ -88,6 +88,8 @@ class Profile(Base):
     user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
     slug: Mapped[str] = mapped_column(String(90), unique=True)
     alias: Mapped[str] = mapped_column(String(60))
+    # A few lines about the person, shown on their page.
+    bio: Mapped[str] = mapped_column(String(600), default="", server_default="")
     # A profile is private until its owner opens it. Works follow the profile's visibility.
     is_public: Mapped[bool] = mapped_column(default=False, server_default=text("false"))
     author_verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

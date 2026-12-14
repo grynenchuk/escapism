@@ -101,6 +101,7 @@ async def author(
         slug=profile.slug,
         followers=followers,
         following=following,
+        bio=profile.bio,
         following_count=following_count,
         post_count=post_count,
         mine=viewer is not None and viewer.id == profile.user_id,

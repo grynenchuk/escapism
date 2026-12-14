@@ -273,3 +273,30 @@
   background: var(--paper);
   border: 1px solid var(--rule);
 }
+
+.account-bio {
+  display: grid;
+  gap: 0.4rem;
+}
+.account-bio > span {
+  font-weight: 600;
+}
+.account-bio textarea {
+  width: 100%;
+  resize: vertical;
+  border: 1px solid var(--field);
+  border-radius: 0.5rem;
+  background: var(--paper);
+  padding: 0.65rem 0.8rem;
+  color: var(--ink);
+  font: inherit;
+  font-size: 1rem;
+  line-height: 1.5;
+}
+.account-bio textarea:focus {
+  outline: 2px solid var(--margin);
+  outline-offset: 1px;
+}
+.account-bio small {
+  color: var(--ink-quiet);
+}

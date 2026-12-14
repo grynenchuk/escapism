@@ -100,11 +100,11 @@ export function NotificationsPage() {
           <p>
             {onlyUnread
               ? 'Нових подій немає.'
-              : 'Коли хтось вподобає твій допис, відповість на нього чи стежитиме за тобою, ти побачиш це тут.'}
+              : 'Коли хтось вподобає твій коментар, відповість на нього чи стежитиме за тобою, ти побачиш це тут.'}
           </p>
           {onlyUnread ? null : (
-            <Link to="/reader?compose=1" className="sp-button is-quiet">
-              Написати допис
+            <Link to="/discussions" className="sp-button is-quiet">
+              До обговорень
             </Link>
           )}
         </div>

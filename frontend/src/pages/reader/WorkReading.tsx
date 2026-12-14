@@ -14,64 +14,27 @@ import {
   MessageCircle,
   Minus,
   Plus,
-  Reply,
   Send,
   Share2,
   Type,
   X,
 } from 'lucide-react';
-import { type CSSProperties, type SyntheticEvent, useEffect, useRef, useState } from 'react';
+import { type CSSProperties, useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router';
 
 import { useMe } from '@/features/auth/session';
 import { FollowButton } from '@/features/follows/FollowButton';
 import { Avatar, hue } from '@/features/shell/AppShell';
+import '@/features/social/social.css';
+import { WorkDiscussion } from '@/features/social/WorkDiscussion';
 import { api, unwrap } from '@/shared/api/client';
 import { ErrorState } from '@/shared/components/ErrorState';
 import { Loader } from '@/shared/components/Loader';
 
 /*
- * Reading a work. Likes, saves, reactions, follows and comments are not in the API yet: they are kept on
- * this device (marked so), with a few sample comments, so the page already reads as it will.
+ * Reading a work. Likes and saves are not in the API yet and are kept on this device. The discussion
+ * under the text is real: comments, replies and likes, and a reader can select lines to discuss them.
  */
-
-const REACTIONS = ['❤️', '🔥', '😢', '🤯', '👏'] as const;
-
-interface Comment {
-  id: string;
-  who: string;
-  text: string;
-  when: string;
-  likes: number;
-  replies?: Comment[];
-  mine?: boolean;
-}
-
-const SAMPLE: Comment[] = [
-  {
-    id: 's1',
-    who: 'Ірина Сад',
-    text: 'Перечитала двічі. Останній абзац просто лишився зі мною на весь вечір.',
-    when: '2 год тому',
-    likes: 12,
-    replies: [
-      {
-        id: 's1r',
-        who: 'Тарас Бук',
-        text: 'Так! Особливо ця пауза перед фіналом.',
-        when: '1 год тому',
-        likes: 3,
-      },
-    ],
-  },
-  {
-    id: 's2',
-    who: 'Остап Лист',
-    text: 'Дуже кінематографічно. Чекаю на продовження, якщо буде 🙂',
-    when: 'вчора',
-    likes: 5,
-  },
-];
 
 function usePersisted<T>(key: string, initial: T) {
   const [value, setValue] = useState<T>(() => {
@@ -163,6 +126,34 @@ export function WorkReading({ slug, back }: { slug: string; back: string }) {
   const [copied, setCopied] = useState(false);
   const guest = useMe().data === null;
   const [asking, setAsking] = useState<string | null>(null);
+  // Lines the reader selected in the text, offered for discussion with a small button above them.
+  const [fragment, setFragment] = useState<{ text: string; x: number; y: number } | null>(null);
+  const [quote, setQuote] = useState<string | null>(null);
+  useEffect(() => {
+    if (!fragment) return;
+    const clear = () => {
+      if (!window.getSelection()?.toString().trim()) setFragment(null);
+    };
+    document.addEventListener('selectionchange', clear);
+    window.addEventListener('scroll', clear, { passive: true });
+    return () => {
+      document.removeEventListener('selectionchange', clear);
+      window.removeEventListener('scroll', clear);
+    };
+  }, [fragment]);
+  const pick = () => {
+    window.setTimeout(() => {
+      const selection = window.getSelection();
+      const text = selection?.toString().trim() ?? '';
+      if (!selection || text.length < 3 || !selection.rangeCount) return;
+      const box = selection.getRangeAt(0).getBoundingClientRect();
+      setFragment({
+        text: text.slice(0, 500),
+        x: box.left + box.width / 2,
+        y: Math.max(box.top, 56),
+      });
+    }, 0);
+  };
   const gate: Gate = (why, run) => {
     if (guest) setAsking(why);
     else run();
@@ -323,13 +314,17 @@ export function WorkReading({ slug, back }: { slug: string; back: string }) {
         </nav>
       ) : null}
 
-      {work.body ? <article className="wk-prose">{work.body}</article> : null}
+      {work.body ? (
+        // Selecting lines offers to discuss them; the text itself stays plain to read.
+        // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions
+        <article className="wk-prose" onMouseUp={pick} onTouchEnd={pick} onKeyUp={pick}>
+          {work.body}
+        </article>
+      ) : null}
 
       <div className="wk-end" aria-hidden="true">
         <span>❦</span>
       </div>
-
-      <Reactions slug={work.slug} gate={gate} />
 
       <aside className="wk-author">
         <Avatar name={work.author.alias} size="lg" />
@@ -342,7 +337,38 @@ export function WorkReading({ slug, back }: { slug: string; back: string }) {
         <Follow slug={work.author.slug} gate={gate} />
       </aside>
 
-      <Discussion slug={work.slug} gate={gate} guest={guest} />
+      <WorkDiscussion
+        slug={work.slug}
+        guest={guest}
+        gate={() => {
+          setAsking('долучитися до обговорення');
+        }}
+        quote={quote}
+        onClearQuote={() => {
+          setQuote(null);
+        }}
+      />
+
+      {fragment ? (
+        <button
+          type="button"
+          className="sp-fragment-ask"
+          style={{ left: fragment.x, top: fragment.y }}
+          onMouseDown={(event) => {
+            event.preventDefault();
+          }}
+          onClick={() => {
+            gate('обговорити фрагмент', () => {
+              setQuote(fragment.text);
+              setFragment(null);
+              window.getSelection()?.removeAllRanges();
+              document.getElementById('discussion')?.scrollIntoView({ behavior: 'smooth' });
+            });
+          }}
+        >
+          <MessageCircle aria-hidden="true" size={15} /> Обговорити фрагмент
+        </button>
+      ) : null}
 
       <JoinDialog
         why={asking}
@@ -407,244 +433,5 @@ function Follow({ slug, gate, compact }: { slug: string; gate: Gate; compact?: b
             }
       }
     />
-  );
-}
-
-function Reactions({ slug, gate }: { slug: string; gate: Gate }) {
-  const [mine, setMine] = usePersisted<string | null>(`escapism.react.${slug}`, null);
-  const base = [hue(slug) % 9, 4, 2, 1, 6];
-  return (
-    <section className="wk-reactions" aria-label="Реакції">
-      <p>Як тобі текст?</p>
-      <div>
-        {REACTIONS.map((emoji, at) => (
-          <button
-            key={emoji}
-            type="button"
-            aria-pressed={mine === emoji}
-            className={mine === emoji ? 'is-on' : ''}
-            onClick={() => {
-              gate('відреагувати на текст', () => {
-                setMine(mine === emoji ? null : emoji);
-              });
-            }}
-          >
-            <span className="wk-emoji">{emoji}</span>
-            <small>{(base[at] ?? 0) + (mine === emoji ? 1 : 0)}</small>
-          </button>
-        ))}
-      </div>
-    </section>
-  );
-}
-
-function Discussion({ slug, gate, guest }: { slug: string; gate: Gate; guest: boolean }) {
-  const me = useMe().data;
-  const [mine, setMine] = usePersisted<Comment[]>(`escapism.comments.${slug}`, []);
-  const [text, setText] = useState('');
-  const [replyTo, setReplyTo] = useState<string | null>(null);
-  const [order, setOrder] = useState<'new' | 'top'>('top');
-  const alias = me?.alias ?? 'Ти';
-
-  const all = [...mine, ...SAMPLE];
-  // Your own comments stay on top, so a fresh one is never lost at the bottom.
-  const shown = order === 'top' ? [...mine, ...[...SAMPLE].sort((a, b) => b.likes - a.likes)] : all;
-  const total = all.reduce((sum, comment) => sum + 1 + (comment.replies?.length ?? 0), 0);
-
-  const submit = (event: SyntheticEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const body = text.trim();
-    if (!body) return;
-    const comment: Comment = {
-      id: crypto.randomUUID(),
-      who: alias,
-      text: body,
-      when: 'щойно',
-      likes: 0,
-      mine: true,
-    };
-    if (replyTo) {
-      const target = mine.find((item) => item.id === replyTo);
-      if (target) {
-        setMine(
-          mine.map((item) =>
-            item.id === replyTo ? { ...item, replies: [...(item.replies ?? []), comment] } : item,
-          ),
-        );
-      } else {
-        // A reply to a sample comment is kept as its own thread that quotes it.
-        const quoted = SAMPLE.find((item) => item.id === replyTo);
-        setMine([{ ...comment, text: `@${quoted?.who ?? ''} ${body}` }, ...mine]);
-      }
-    } else setMine([comment, ...mine]);
-    setText('');
-    setReplyTo(null);
-  };
-
-  return (
-    <section id="discussion" className="wk-talk" aria-labelledby="talk-title">
-      <header className="wk-talk-head">
-        <h2 id="talk-title">
-          Обговорення <span>{total}</span>
-        </h2>
-        <div className="wk-sort" role="tablist" aria-label="Порядок">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={order === 'top'}
-            onClick={() => {
-              setOrder('top');
-            }}
-          >
-            Найкращі
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={order === 'new'}
-            onClick={() => {
-              setOrder('new');
-            }}
-          >
-            Нові
-          </button>
-        </div>
-      </header>
-
-      {guest ? (
-        <button
-          type="button"
-          className="wk-compose wk-compose-guest"
-          onClick={() => {
-            gate('долучитися до обговорення', () => undefined);
-          }}
-        >
-          <MessageCircle aria-hidden="true" size={18} />
-          <span>Поділись враженням від тексту…</span>
-          <small>Потрібен профіль</small>
-        </button>
-      ) : (
-        <form className="wk-compose" onSubmit={submit}>
-          <Avatar name={alias} />
-          <div>
-            {replyTo ? (
-              <p className="wk-replying">
-                <Reply aria-hidden="true" size={13} /> Відповідь для{' '}
-                {all.find((item) => item.id === replyTo)?.who}
-                <button
-                  type="button"
-                  onClick={() => {
-                    setReplyTo(null);
-                  }}
-                >
-                  Скасувати
-                </button>
-              </p>
-            ) : null}
-            <label htmlFor="comment" className="sr-only">
-              Коментар
-            </label>
-            <textarea
-              id="comment"
-              value={text}
-              rows={text ? 3 : 1}
-              maxLength={2000}
-              placeholder="Поділись враженням від тексту…"
-              onChange={(event) => {
-                setText(event.target.value);
-              }}
-            />
-            <footer>
-              <small>Поки коментарі бачиш лише ти — збережено на цьому пристрої</small>
-              <button type="submit" className="feed-pill" disabled={!text.trim()}>
-                Надіслати
-              </button>
-            </footer>
-          </div>
-        </form>
-      )}
-
-      <ul className="wk-comments">
-        {shown.map((comment) => (
-          <CommentItem
-            key={comment.id}
-            comment={comment}
-            gate={gate}
-            onReply={() => {
-              gate('відповісти на коментар', () => {
-                setReplyTo(comment.id);
-                document.getElementById('comment')?.focus();
-              });
-            }}
-            onDelete={
-              comment.mine
-                ? () => {
-                    setMine(mine.filter((item) => item.id !== comment.id));
-                  }
-                : undefined
-            }
-          />
-        ))}
-      </ul>
-    </section>
-  );
-}
-
-function CommentItem({
-  comment,
-  gate,
-  onReply,
-  onDelete,
-}: {
-  comment: Comment;
-  gate: Gate;
-  onReply?: (() => void) | undefined;
-  onDelete?: (() => void) | undefined;
-}) {
-  const [liked, setLiked] = useState(false);
-  return (
-    <li className={`wk-comment ${comment.mine ? 'is-mine' : ''}`}>
-      <Avatar name={comment.who} size="sm" />
-      <div>
-        <p className="wk-comment-head">
-          <strong>{comment.who}</strong>
-          {comment.mine ? <span className="wk-you">ти</span> : null}
-          <small>{comment.when}</small>
-        </p>
-        <p className="wk-comment-text">{comment.text}</p>
-        <p className="wk-comment-actions">
-          <button
-            type="button"
-            aria-pressed={liked}
-            className={liked ? 'is-on' : ''}
-            onClick={() => {
-              gate('вподобати коментар', () => {
-                setLiked(!liked);
-              });
-            }}
-          >
-            <Heart aria-hidden="true" size={14} fill={liked ? 'currentColor' : 'none'} />{' '}
-            {comment.likes + (liked ? 1 : 0)}
-          </button>
-          {onReply ? (
-            <button type="button" onClick={onReply}>
-              <Reply aria-hidden="true" size={14} /> Відповісти
-            </button>
-          ) : null}
-          {onDelete ? (
-            <button type="button" onClick={onDelete}>
-              Видалити
-            </button>
-          ) : null}
-        </p>
-        {comment.replies?.length ? (
-          <ul className="wk-replies">
-            {comment.replies.map((reply) => (
-              <CommentItem key={reply.id} comment={reply} gate={gate} />
-            ))}
-          </ul>
-        ) : null}
-      </div>
-    </li>
   );
 }

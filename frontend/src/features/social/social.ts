@@ -22,17 +22,34 @@ export type Notification = components['schemas']['NotificationOut'];
 export type Conversation = components['schemas']['ConversationOut'];
 export type ChatMessage = components['schemas']['MessageOut'];
 
-export type FeedScope = 'all' | 'following';
-
 /* ---------------------------------------------------------------- feed and posts */
 
-export function useFeed(scope: FeedScope) {
+/** Comments on one work, best first or newest first. */
+export function useWorkDiscussion(slug: string, sort: 'top' | 'new') {
   return useInfiniteQuery({
-    queryKey: ['feed', scope],
+    queryKey: ['work-discussion', slug, sort],
     queryFn: ({ pageParam }) =>
       unwrap(
-        api.GET('/api/v1/feed', {
-          params: { query: { scope, limit: 20, ...(pageParam ? { before: pageParam } : {}) } },
+        api.GET('/api/v1/works/{slug}/discussion', {
+          params: {
+            path: { slug },
+            query: { sort, limit: 30, ...(pageParam ? { before: pageParam } : {}) },
+          },
+        }),
+      ),
+    initialPageParam: '',
+    getNextPageParam: (last) => last.next ?? undefined,
+  });
+}
+
+/** Every discussion that opens a thread, about a work or a literary topic. */
+export function useDiscussions() {
+  return useInfiniteQuery({
+    queryKey: ['discussions'],
+    queryFn: ({ pageParam }) =>
+      unwrap(
+        api.GET('/api/v1/discussions', {
+          params: { query: { limit: 20, ...(pageParam ? { before: pageParam } : {}) } },
         }),
       ),
     initialPageParam: '',
@@ -62,6 +79,7 @@ export function useThread(id: string) {
     queryKey: ['thread', id],
     queryFn: () =>
       unwrap(api.GET('/api/v1/posts/{post_id}', { params: { path: { post_id: id } } })),
+    enabled: Boolean(id),
   });
 }
 
@@ -72,7 +90,7 @@ function patchPost(
   change: (post: Post) => Post,
 ) {
   const apply = (post: Post) => (post.id === id ? change(post) : post);
-  for (const key of [['feed'], ['author-posts']]) {
+  for (const key of [['feed'], ['author-posts'], ['work-discussion'], ['discussions']]) {
     client.setQueriesData<InfiniteData<FeedPage>>({ queryKey: key }, (data) =>
       data
         ? {
@@ -121,13 +139,22 @@ export function useLike() {
 export function useCreatePost() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (body: { body: string; parent_id?: string; work_slug?: string }) =>
-      unwrap(api.POST('/api/v1/posts', { body })),
+    mutationFn: (body: {
+      body: string;
+      parent_id?: string;
+      work_slug?: string;
+      quote?: string;
+      topic?: string;
+    }) => unwrap(api.POST('/api/v1/posts', { body })),
     onSuccess: async (post) => {
       if (post.parent_id)
         patchPost(client, post.parent_id, (p) => ({ ...p, reply_count: p.reply_count + 1 }));
       await Promise.all([
         client.invalidateQueries({ queryKey: ['feed'] }),
+        client.invalidateQueries({ queryKey: ['discussions'] }),
+        post.work
+          ? client.invalidateQueries({ queryKey: ['work-discussion', post.work.slug] })
+          : null,
         client.invalidateQueries({ queryKey: ['author-posts', post.author.slug] }),
         client.invalidateQueries({ queryKey: ['author', post.author.slug] }),
         post.parent_id ? client.invalidateQueries({ queryKey: ['thread'] }) : null,
@@ -144,6 +171,8 @@ export function useDeletePost() {
     onSuccess: async () => {
       await Promise.all([
         client.invalidateQueries({ queryKey: ['feed'] }),
+        client.invalidateQueries({ queryKey: ['discussions'] }),
+        client.invalidateQueries({ queryKey: ['work-discussion'] }),
         client.invalidateQueries({ queryKey: ['author-posts'] }),
         client.invalidateQueries({ queryKey: ['thread'] }),
         client.invalidateQueries({ queryKey: ['author'] }),

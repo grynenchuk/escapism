@@ -58,7 +58,13 @@ const authRoutes: RouteObject[] = [
       },
       {
         path: 'reader',
-        lazy: async () => ({ Component: (await import('@/pages/social/FeedPage')).FeedPage }),
+        lazy: async () => ({ Component: (await import('@/pages/reader/ReaderPage')).ReaderPage }),
+      },
+      {
+        path: 'discussions',
+        lazy: async () => ({
+          Component: (await import('@/pages/social/DiscussionsPage')).DiscussionsPage,
+        }),
       },
       {
         path: 'posts/:id',

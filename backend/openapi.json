@@ -2200,6 +2200,153 @@
         }
       }
     },
+    "/api/v1/discussions": {
+      "get": {
+        "tags": [
+          "social"
+        ],
+        "summary": "Discussions",
+        "operationId": "discussions_api_v1_discussions_get",
+        "parameters": [
+          {
+            "name": "before",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Before"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 50,
+              "minimum": 1,
+              "default": 20,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedPage"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        }
+      }
+    },
+    "/api/v1/works/{slug}/discussion": {
+      "get": {
+        "tags": [
+          "social"
+        ],
+        "summary": "Work Discussion",
+        "operationId": "work_discussion_api_v1_works__slug__discussion_get",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "top",
+                "new"
+              ],
+              "type": "string",
+              "default": "top",
+              "title": "Sort"
+            }
+          },
+          {
+            "name": "before",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Before"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 50,
+              "minimum": 1,
+              "default": 30,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedPage"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        }
+      }
+    },
     "/api/v1/posts/{post_id}": {
       "get": {
         "tags": [
@@ -2925,6 +3072,10 @@
             "type": "boolean",
             "title": "Following"
           },
+          "bio": {
+            "type": "string",
+            "title": "Bio"
+          },
           "following_count": {
             "type": "integer",
             "title": "Following Count"
@@ -2955,6 +3106,7 @@
           "slug",
           "followers",
           "following",
+          "bio",
           "following_count",
           "post_count",
           "mine",
@@ -3367,6 +3519,10 @@
             "type": "boolean",
             "title": "Is Public"
           },
+          "bio": {
+            "type": "string",
+            "title": "Bio"
+          },
           "roles": {
             "items": {
               "$ref": "#/components/schemas/Role"
@@ -3396,6 +3552,7 @@
           "alias",
           "slug",
           "is_public",
+          "bio",
           "roles",
           "permissions",
           "may_publish_directly"
@@ -3502,6 +3659,28 @@
               }
             ],
             "title": "Snippet"
+          },
+          "work_slug": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Work Slug"
+          },
+          "work_title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Work Title"
           }
         },
         "additionalProperties": false,
@@ -3513,7 +3692,9 @@
           "created_at",
           "read",
           "post_id",
-          "snippet"
+          "snippet",
+          "work_slug",
+          "work_title"
         ],
         "title": "NotificationOut"
       },
@@ -3741,6 +3922,30 @@
               }
             ],
             "title": "Work Slug"
+          },
+          "quote": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quote"
+          },
+          "topic": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Topic"
           }
         },
         "additionalProperties": false,
@@ -3813,6 +4018,28 @@
               }
             ]
           },
+          "quote": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quote"
+          },
+          "topic": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Topic"
+          },
           "like_count": {
             "type": "integer",
             "title": "Like Count"
@@ -3841,6 +4068,8 @@
           "root_id",
           "reply_to",
           "work",
+          "quote",
+          "topic",
           "like_count",
           "reply_count",
           "liked",
@@ -3886,6 +4115,18 @@
               }
             ],
             "title": "Is Public"
+          },
+          "bio": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 600
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bio"
           }
         },
         "additionalProperties": false,

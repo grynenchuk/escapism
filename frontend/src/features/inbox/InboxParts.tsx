@@ -22,10 +22,10 @@ import {
  * popups themselves. On phones the top-bar buttons open the full pages instead of a squeezed popup.
  */
 
-export const KIND: Record<NoteGroup['kind'], { icon: LucideIcon; tone: string; verb: string }> = {
-  like: { icon: Heart, tone: 'hsl(350 65% 52%)', verb: 'вподобали твій допис' },
-  reply: { icon: MessageCircle, tone: 'hsl(215 60% 50%)', verb: 'відповів(-ла) на твій допис' },
-  follow: { icon: UserPlus, tone: 'hsl(150 45% 38%)', verb: 'тепер стежать за тобою' },
+export const KIND: Record<NoteGroup['kind'], { icon: LucideIcon; tone: string }> = {
+  like: { icon: Heart, tone: 'hsl(350 65% 52%)' },
+  reply: { icon: MessageCircle, tone: 'hsl(215 60% 50%)' },
+  follow: { icon: UserPlus, tone: 'hsl(150 45% 38%)' },
 };
 
 function names(group: NoteGroup): ReactNode {
@@ -44,8 +44,8 @@ function names(group: NoteGroup): ReactNode {
 
 function verbOf(group: NoteGroup): string {
   const single = new Set(group.notes.map((note) => note.actor.slug)).size === 1;
-  if (group.kind === 'reply') return 'відповідає на твій допис';
-  if (group.kind === 'like') return single ? 'вподобує твій допис' : 'вподобали твій допис';
+  if (group.kind === 'reply') return 'відповідає на твій коментар';
+  if (group.kind === 'like') return single ? 'вподобує твій коментар' : 'вподобали твій коментар';
   return single ? 'стежить за тобою' : 'стежать за тобою';
 }
 
@@ -63,6 +63,7 @@ export function NoteGroupRow({ group, onOpen }: { group: NoteGroup; onOpen?: () 
   const Icon = kind.icon;
   const faces = [...new Set(group.notes.map((note) => note.actor.alias))].slice(0, 2);
   const snippet = group.notes[0]?.snippet;
+  const workTitle = group.notes[0]?.work_title;
   return (
     <Link
       to={targetOf(group)}
@@ -84,6 +85,7 @@ export function NoteGroupRow({ group, onOpen }: { group: NoteGroup; onOpen?: () 
       <span className="sp-row-text">
         <span>
           {names(group)} {verbOf(group)}
+          {workTitle ? <> до «{workTitle}»</> : null}
         </span>
         {snippet ? <small>«{snippet}»</small> : null}
       </span>

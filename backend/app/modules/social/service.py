@@ -96,6 +96,8 @@ async def _hydrate(session: AsyncSession, posts: Sequence[Post], viewer: User | 
                 root_id=post.root_id,
                 reply_to=AuthorOut(alias=parent.alias, slug=parent.slug) if parent else None,
                 work=WorkCard.of(work) if work is not None else None,
+                quote=post.quote,
+                topic=post.topic,
                 like_count=int(likes.get(post.id, 0)),
                 reply_count=int(replies.get(post.id, 0)),
                 liked=post.id in liked,
@@ -129,6 +131,39 @@ async def feed(
         followed = select(Follow.author_id).where(Follow.follower_id == viewer.id)
         query = query.where(or_(Post.user_id.in_(followed), Post.user_id == viewer.id))
     return await _page(session, query, viewer, before, limit)
+
+
+async def discussions(
+    session: AsyncSession, viewer: User | None, before: datetime | None, limit: int
+) -> FeedPage:
+    """Every discussion that starts a thread: about a work or about a literary topic."""
+    query = _visible_posts(viewer).where(
+        Post.parent_id.is_(None), or_(Post.work_id.is_not(None), Post.topic.is_not(None))
+    )
+    return await _page(session, query, viewer, before, limit)
+
+
+async def work_discussion(
+    session: AsyncSession, slug: str, viewer: User | None, top: bool, before: datetime | None, limit: int
+) -> FeedPage:
+    """Comments on one work. "Top" orders by likes and has no further pages."""
+    work = await publications.public_work(session, slug)
+    if work is None:
+        raise NotFound("Опублікований твір не знайдено.")
+    query = _visible_posts(viewer).where(Post.work_id == work.id, Post.parent_id.is_(None))
+    if not top:
+        return await _page(session, query, viewer, before, limit)
+    likes = (
+        select(func.count())
+        .select_from(PostLike)
+        .where(PostLike.post_id == Post.id)
+        .correlate(Post)
+        .scalar_subquery()
+    )
+    rows = list(
+        (await session.scalars(query.order_by(likes.desc(), Post.created_at.desc()).limit(50))).unique()
+    )
+    return FeedPage(items=await _hydrate(session, rows, viewer), next=None)
 
 
 async def author_posts(
@@ -185,13 +220,24 @@ async def _notify(
 
 
 async def create(
-    session: AsyncSession, user: User, body: str, parent_id: uuid.UUID | None, work_slug: str | None
+    session: AsyncSession,
+    user: User,
+    body: str,
+    parent_id: uuid.UUID | None,
+    work_slug: str | None,
+    quote: str | None = None,
+    topic: str | None = None,
 ) -> PostOut:
     text = body.strip()
     if not text:
-        raise Invalid("Допис не може бути порожнім.", "empty")
+        raise Invalid("Коментар не може бути порожнім.", "empty")
+    topic = (topic or "").strip() or None
+    quote = (quote or "").strip() or None
     parent = await _visible(session, parent_id, user) if parent_id else None
-    work_id = None
+    # A conversation starts from literature: a work, or a named literary topic. Replies follow their thread.
+    if parent is None and not work_slug and not topic:
+        raise Invalid("Обговорення має стосуватися твору або літературної теми.", "no_subject")
+    work_id = parent.work_id if parent else None
     if work_slug:
         work = await publications.public_work(session, work_slug)
         if work is None:
@@ -203,6 +249,8 @@ async def create(
         parent_id=parent.id if parent else None,
         root_id=(parent.root_id or parent.id) if parent else None,
         work_id=work_id,
+        quote=quote,
+        topic=topic if parent is None else None,
         created_at=datetime.now(UTC),
     )
     session.add(post)
@@ -289,6 +337,8 @@ async def notifications(session: AsyncSession, user: User, limit: int) -> list[N
             read=row.read_at is not None,
             post_id=row.post_id,
             snippet=row.post.body[:140] if row.post is not None else None,
+            work_slug=row.post.work.slug if row.post is not None and row.post.work is not None else None,
+            work_title=row.post.work.title if row.post is not None and row.post.work is not None else None,
         )
         for row in rows
     ]

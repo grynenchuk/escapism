@@ -733,6 +733,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/discussions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Discussions */
+        get: operations["discussions_api_v1_discussions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/works/{slug}/discussion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Work Discussion */
+        get: operations["work_discussion_api_v1_works__slug__discussion_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/posts/{post_id}": {
         parameters: {
             query?: never;
@@ -954,6 +988,8 @@ export interface components {
             followers: number;
             /** Following */
             following: boolean;
+            /** Bio */
+            bio: string;
             /** Following Count */
             following_count: number;
             /** Post Count */
@@ -1124,6 +1160,8 @@ export interface components {
             slug: string;
             /** Is Public */
             is_public: boolean;
+            /** Bio */
+            bio: string;
             /** Roles */
             roles: components["schemas"]["Role"][];
             /** Permissions */
@@ -1178,6 +1216,10 @@ export interface components {
             post_id: string | null;
             /** Snippet */
             snippet: string | null;
+            /** Work Slug */
+            work_slug: string | null;
+            /** Work Title */
+            work_title: string | null;
         };
         /** OneTimeToken */
         OneTimeToken: {
@@ -1251,6 +1293,10 @@ export interface components {
             parent_id?: string | null;
             /** Work Slug */
             work_slug?: string | null;
+            /** Quote */
+            quote?: string | null;
+            /** Topic */
+            topic?: string | null;
         };
         /** PostOut */
         PostOut: {
@@ -1273,6 +1319,10 @@ export interface components {
             root_id: string | null;
             reply_to: components["schemas"]["AuthorOut"] | null;
             work: components["schemas"]["WorkCard"] | null;
+            /** Quote */
+            quote: string | null;
+            /** Topic */
+            topic: string | null;
             /** Like Count */
             like_count: number;
             /** Reply Count */
@@ -1290,6 +1340,8 @@ export interface components {
             slug?: string | null;
             /** Is Public */
             is_public?: boolean | null;
+            /** Bio */
+            bio?: string | null;
         };
         /** ReadNotifications */
         ReadNotifications: {
@@ -3023,6 +3075,73 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PostOut"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    discussions_api_v1_discussions_get: {
+        parameters: {
+            query?: {
+                before?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeedPage"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    work_discussion_api_v1_works__slug__discussion_get: {
+        parameters: {
+            query?: {
+                sort?: "top" | "new";
+                before?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeedPage"];
                 };
             };
             /** @description Default Response */

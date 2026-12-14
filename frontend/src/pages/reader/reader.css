@@ -1229,3 +1229,21 @@
 .people-empty {
   color: var(--ink-quiet);
 }
+
+/* People: on wide screens the list uses the room, in columns, instead of one narrow strip. */
+.reader-page.people-page {
+  width: min(100%, 80rem);
+  max-width: none;
+}
+@media (min-width: 64rem) {
+  .people-list {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));
+    column-gap: 2.5rem;
+  }
+  .people-list > :not(.people-row) {
+    grid-column: 1 / -1;
+  }
+  .people-search {
+    max-width: 36rem;
+  }
+}

@@ -24,6 +24,10 @@ class Post(Base):
     # A post may point to a published work, shown as an attachment.
     work_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("works.id", ondelete="SET NULL"))
     body: Mapped[str] = mapped_column(Text)
+    # The lines of the work this comment is about, copied when it was written.
+    quote: Mapped[str | None] = mapped_column(String(500))
+    # A discussion that is about a literary subject rather than one work.
+    topic: Mapped[str | None] = mapped_column(String(120))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
     author: Mapped[Profile] = relationship(
@@ -36,6 +40,7 @@ class Post(Base):
         Index("ix_posts_created", "created_at"),
         Index("ix_posts_user_created", "user_id", "created_at"),
         Index("ix_posts_parent_created", "parent_id", "created_at"),
+        Index("ix_posts_work_created", "work_id", "created_at"),
     )
 
 

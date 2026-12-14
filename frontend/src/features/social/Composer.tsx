@@ -21,6 +21,11 @@ export function Composer({
   placeholder,
   onDone,
   onClearWork,
+  workSlug,
+  quote,
+  onClearQuote,
+  withTopic = false,
+  submitLabel,
 }: {
   parentId?: string;
   replyTo?: string;
@@ -30,14 +35,27 @@ export function Composer({
   placeholder?: string | undefined;
   onDone?: () => void;
   onClearWork?: () => void;
+  /** The work this comment belongs to, sent without showing it (the page is the work). */
+  workSlug?: string | undefined;
+  /** Lines of the work the comment is about. */
+  quote?: string | null | undefined;
+  onClearQuote?: (() => void) | undefined;
+  /** Ask for a topic: a discussion of a literary subject rather than one work. */
+  withTopic?: boolean;
+  submitLabel?: string;
 }) {
   const me = useMe().data;
   const create = useCreatePost();
   const [text, setText] = useState('');
+  const [topic, setTopic] = useState('');
   const field = useRef<HTMLTextAreaElement>(null);
   const id = useId();
   const left = LIMIT - text.length;
-  const ready = text.trim().length > 0 && left >= 0 && !create.isPending;
+  const ready =
+    text.trim().length > 0 &&
+    left >= 0 &&
+    !create.isPending &&
+    (!withTopic || topic.trim().length > 0);
 
   const grow = () => {
     const el = field.current;
@@ -52,11 +70,15 @@ export function Composer({
       {
         body: text.trim(),
         ...(parentId ? { parent_id: parentId } : {}),
-        ...(work ? { work_slug: work.slug } : {}),
+        ...(work ? { work_slug: work.slug } : workSlug ? { work_slug: workSlug } : {}),
+        ...(quote ? { quote } : {}),
+        ...(withTopic ? { topic: topic.trim() } : {}),
       },
       {
         onSuccess: () => {
           setText('');
+          setTopic('');
+          onClearQuote?.();
           requestAnimationFrame(grow);
           onDone?.();
         },
@@ -83,8 +105,35 @@ export function Composer({
       <Avatar name={me.alias} />
       <div className="sp-composer-main">
         <span className="sp-composer-name">{me.alias}</span>
+        {withTopic ? (
+          <>
+            <label htmlFor={`${id}-topic`} className="sr-only">
+              Тема обговорення
+            </label>
+            <input
+              id={`${id}-topic`}
+              className="sp-composer-topic"
+              value={topic}
+              maxLength={120}
+              placeholder="Тема: наприклад, «Образ дороги в сучасній поезії»"
+              onChange={(event) => {
+                setTopic(event.target.value);
+              }}
+            />
+          </>
+        ) : null}
+        {quote ? (
+          <div className="sp-composer-quote">
+            <blockquote className="sp-quote">{quote}</blockquote>
+            {onClearQuote ? (
+              <button type="button" aria-label="Прибрати фрагмент" onClick={onClearQuote}>
+                <X aria-hidden="true" size={16} />
+              </button>
+            ) : null}
+          </div>
+        ) : null}
         <label htmlFor={id} className="sr-only">
-          {replyTo ? `Відповідь для ${replyTo}` : 'Новий допис'}
+          {replyTo ? `Відповідь для ${replyTo}` : 'Коментар'}
         </label>
         <textarea
           id={id}
@@ -94,7 +143,9 @@ export function Composer({
           // eslint-disable-next-line jsx-a11y/no-autofocus
           autoFocus={autoFocus}
           maxLength={LIMIT + 200}
-          placeholder={placeholder ?? (replyTo ? `Відповісти ${replyTo}…` : 'Що нового?')}
+          placeholder={
+            placeholder ?? (replyTo ? `Відповісти ${replyTo}…` : 'Твоє враження від тексту…')
+          }
           onChange={(event) => {
             setText(event.target.value);
             grow();
@@ -129,7 +180,9 @@ export function Composer({
             </span>
           ) : null}
           <button type="submit" className="sp-button" disabled={!ready}>
-            {create.isPending ? 'Публікуємо…' : replyTo ? 'Відповісти' : 'Опублікувати'}
+            {create.isPending
+              ? 'Надсилаємо…'
+              : (submitLabel ?? (replyTo ? 'Відповісти' : 'Надіслати'))}
           </button>
         </div>
       </div>
