@@ -40,21 +40,7 @@
   border-radius: var(--f-radius);
   background:
     radial-gradient(55% 90% at 95% 10%, var(--f-glow), transparent 70%),
-    repeating-linear-gradient(
-      180deg,
-      transparent 0 31px,
-      color-mix(in srgb, var(--ink) 6%, transparent) 31px 32px
-    ),
     linear-gradient(160deg, var(--f-card-2), var(--f-card));
-}
-/* A margin line, like an exercise book. */
-.studio-hero::before {
-  content: '';
-  position: absolute;
-  inset: 0 auto 0 2.2rem;
-  z-index: -1;
-  width: 1px;
-  background: color-mix(in srgb, var(--margin) 45%, transparent);
 }
 
 .studio-scribble {

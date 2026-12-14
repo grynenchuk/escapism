@@ -775,3 +775,109 @@
   flex-wrap: wrap;
   row-gap: 0.25rem;
 }
+
+/*
+ * Compact comments. Under a work and in lists the comments sit closer: smaller avatars, tighter rows,
+ * quieter actions. Tap targets stay at least 2.25rem high.
+ */
+.sp-post {
+  grid-template-columns: 2.1rem minmax(0, 1fr);
+  gap: 0.65rem;
+  padding-block: 0.7rem 0.15rem;
+}
+.sp-post .feed-avatar {
+  width: 2.1rem;
+  height: 2.1rem;
+  font-size: 0.72rem;
+}
+.sp-post-head {
+  font-size: 0.9rem;
+}
+.sp-post-body {
+  margin-top: 0.1rem;
+  font-size: 0.97rem;
+  line-height: 1.5;
+}
+.sp-post-actions {
+  gap: 0.1rem;
+  margin-inline-start: -0.55rem;
+  padding-top: 0.1rem;
+}
+.sp-action {
+  min-width: 2.25rem;
+  min-height: 2.25rem;
+  padding-inline: 0.5rem;
+  font-size: 0.82rem;
+}
+.sp-action svg {
+  width: 17px;
+  height: 17px;
+}
+.sp-quote {
+  margin-block: 0.35rem 0.2rem;
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+.sp-replies,
+.sp-replies-toggle {
+  margin-inline-start: 2.75rem;
+}
+.sp-replies .sp-post {
+  grid-template-columns: 1.7rem minmax(0, 1fr);
+  gap: 0.5rem;
+  padding-block: 0.5rem 0;
+}
+.sp-replies .feed-avatar {
+  width: 1.7rem;
+  height: 1.7rem;
+  font-size: 0.62rem;
+}
+.sp-replies-toggle {
+  min-height: 2.25rem;
+  font-size: 0.82rem;
+}
+
+/*
+ * Compact comment field: one rounded line until you start writing; the name and the send row appear
+ * only while it is in use, so an untouched field takes a single row.
+ */
+.sp-composer {
+  grid-template-columns: 2.1rem minmax(0, 1fr);
+  gap: 0.6rem;
+  align-items: start;
+  padding-block: 0.75rem;
+}
+.sp-composer .feed-avatar {
+  width: 2.1rem;
+  height: 2.1rem;
+  font-size: 0.72rem;
+}
+.sp-composer-main {
+  border: 1px solid var(--rule);
+  border-radius: 1.1rem;
+  background: var(--paper);
+  padding: 0.45rem 0.85rem;
+  transition: border-color var(--motion-fast);
+}
+.sp-composer-main:focus-within {
+  border-color: var(--ink-quiet);
+}
+.sp-composer textarea {
+  min-height: 1.5rem;
+  scrollbar-width: none;
+}
+.sp-composer-name,
+.sp-composer-bar {
+  display: none;
+}
+.sp-composer:focus-within .sp-composer-bar,
+.sp-composer:has(textarea:not(:placeholder-shown)) .sp-composer-bar,
+.sp-composer:has(.sp-composer-quote, .sp-composer-topic) .sp-composer-bar {
+  display: flex;
+  padding-top: 0.35rem;
+}
+.sp-composer .sp-button {
+  min-height: 2.25rem;
+  padding-inline: 1rem;
+  font-size: 0.88rem;
+}
