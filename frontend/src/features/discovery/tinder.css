@@ -407,6 +407,9 @@
 .tnd-stage {
   min-height: 24rem;
 }
+.tnd-stage[hidden] {
+  display: none;
+}
 .tnd-card {
   width: min(100%, 46rem);
   padding: clamp(1.4rem, 1rem + 2vw, 2.5rem);

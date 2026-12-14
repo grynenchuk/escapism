@@ -181,6 +181,16 @@ function load(): string[] {
 
 let snapshot = typeof localStorage === 'undefined' ? [] : load();
 
+if (typeof window !== 'undefined') {
+  window.addEventListener('storage', (event) => {
+    if (event.key !== KEY) return;
+    snapshot = load();
+    listeners.forEach((listener) => {
+      listener();
+    });
+  });
+}
+
 function write(next: string[]) {
   snapshot = next;
   localStorage.setItem(KEY, JSON.stringify(next));
