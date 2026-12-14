@@ -40,6 +40,8 @@ function ago(date: string): string {
 export function ReaderPage() {
   const person = useMe().data;
   const alias = person?.alias ?? 'читачу';
+  // Writing lives in /author, open only to people with work.create; others are not sent there.
+  const canWrite = Boolean(person?.permissions.includes('work.create'));
   const catalogue = useQuery({
     queryKey: ['catalogue', 'latest'],
     queryFn: () => unwrap(api.GET('/api/v1/works', { params: { query: { limit: 12 } } })),
@@ -52,12 +54,14 @@ export function ReaderPage() {
     <>
       {authors.length ? (
         <section className="feed-stories" aria-label="Автори, яких варто прочитати">
-          <Link to="/author" className="feed-story feed-story-new">
-            <span className="feed-story-ring">
-              <PenLine aria-hidden="true" size={22} />
-            </span>
-            <span>Твій допис</span>
-          </Link>
+          {canWrite ? (
+            <Link to="/author" className="feed-story feed-story-new">
+              <span className="feed-story-ring">
+                <PenLine aria-hidden="true" size={22} />
+              </span>
+              <span>Твій допис</span>
+            </Link>
+          ) : null}
           {authors.map((author) => (
             <Link key={author.slug} to={`/authors/${author.slug}`} className="feed-story">
               <span className="feed-story-ring">
@@ -142,9 +146,15 @@ export function ReaderPage() {
               Поділись думками зі світом.
             </p>
           </div>
-          <Link to="/author" className="feed-pill">
-            Написати <ArrowRight aria-hidden="true" size={16} />
-          </Link>
+          {canWrite ? (
+            <Link to="/author" className="feed-pill">
+              Написати <ArrowRight aria-hidden="true" size={16} />
+            </Link>
+          ) : (
+            <Link to="/read" className="feed-pill">
+              Читати авторів <ArrowRight aria-hidden="true" size={16} />
+            </Link>
+          )}
         </section>
 
         <section

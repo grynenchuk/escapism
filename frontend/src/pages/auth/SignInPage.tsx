@@ -15,13 +15,13 @@ import { AuthSpread, GoogleLink, ReturnSheet } from './AuthSheets';
 export function SignInPage() {
   const [params] = useSearchParams();
   const requestedNext = params.get('next');
-  const next = safePath(requestedNext, '/workspace');
+  const next = safePath(requestedNext, '/reader');
   const googleError = GOOGLE_ERRORS[params.get('error') ?? ''];
   const signIn = useSignIn();
   const navigate = useNavigate();
 
   return (
-    <SheetRow note="Вхід">
+    <SheetRow note="Твої закладки, підписки й чернетки чекають на тебе.">
       <PageHeading title="Увійти" />
       <p className="mt-4 max-w-prose text-quiet">
         Твої закладки, підписки й чернетки чекають на тебе.
@@ -42,8 +42,8 @@ export function SignInPage() {
             signIn.mutate(
               { email, password },
               {
-                onSuccess: (person) => {
-                  void navigate(requestedNext ? next : homeFor(person));
+                onSuccess: () => {
+                  void navigate(requestedNext ? next : homeFor());
                 },
               },
             );

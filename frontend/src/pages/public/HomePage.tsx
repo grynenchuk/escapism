@@ -70,7 +70,7 @@ export function HomePage() {
   const person = useMe();
   const hero = useRef<HTMLElement>(null);
 
-  if (person.data) return <Navigate to="/workspace" replace />;
+  if (person.data) return <Navigate to="/reader" replace />;
 
   // The notebook grid follows the pointer: a hand lamp over the page.
   const light = (event: PointerEvent<HTMLElement>) => {

@@ -9,12 +9,8 @@ const api: ProxyOptions = {
   target,
   changeOrigin: true,
   secure: false,
-  // The API accepts writes only from its own site, so requests are sent as if from it.
-  configure: (proxy) => {
-    proxy.on('proxyReq', (request) => {
-      if (request.getHeader('origin')) request.setHeader('origin', new URL(target).origin);
-    });
-  },
+  // Origin is passed through unchanged: the API accepts writes only from ESC_ALLOWED_ORIGINS
+  // (the browser's own origin, e.g. http://localhost:5173).
 };
 
 export default defineConfig({

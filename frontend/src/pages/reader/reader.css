@@ -1055,3 +1055,52 @@
     transform: none;
   }
 }
+
+/* Catalogue results: while the next list loads the current cards dim in place; the new cards then
+   settle in one after another, so a rubric or search changes only the list, not the page. */
+.catalogue-results {
+  transition: opacity 200ms ease;
+}
+.catalogue-results.is-updating {
+  opacity: 0.45;
+  pointer-events: none;
+}
+.catalogue-results:not(.is-updating) > * {
+  animation: catalogue-card-in 320ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+.catalogue-results > :nth-child(2) {
+  animation-delay: 30ms;
+}
+.catalogue-results > :nth-child(3) {
+  animation-delay: 60ms;
+}
+.catalogue-results > :nth-child(4) {
+  animation-delay: 90ms;
+}
+.catalogue-results > :nth-child(5) {
+  animation-delay: 120ms;
+}
+.catalogue-results > :nth-child(n + 6) {
+  animation-delay: 150ms;
+}
+@keyframes catalogue-card-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .catalogue-results > * {
+    animation: none !important;
+  }
+}
+
+/* Opening a text in the catalogue swaps only the results block: the cards give way to the text. */
+.catalogue-swap {
+  animation: catalogue-card-in 280ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .catalogue-swap {
+    animation: none;
+  }
+}

@@ -10,32 +10,34 @@ import { ErrorState } from '@/shared/components/ErrorState';
 
 export function WorkPage() {
   const { slug = '' } = useParams();
+  return (
+    <div className="reader-page reader-reading">
+      <WorkReading slug={slug} back="/read" />
+    </div>
+  );
+}
+
+/** The text of a work with its heading and contents; `back` is where "До каталогу" returns. */
+export function WorkReading({ slug, back }: { slug: string; back: string }) {
   const query = useQuery({
     queryKey: ['work', slug],
     queryFn: () => unwrap(api.GET('/api/v1/works/{slug}', { params: { path: { slug } } })),
   });
 
-  if (query.isPending)
-    return (
-      <div className="reader-page reader-reading">
-        <Loader full label="Відкриваємо твір…" />
-      </div>
-    );
+  if (query.isPending) return <Loader full label="Відкриваємо твір…" />;
   if (query.isError)
     return (
-      <div className="reader-page reader-reading">
-        <ErrorState
-          title="Твір не відкрився"
-          onRetry={() => void query.refetch()}
-          back={{ to: '/read', label: 'До каталогу' }}
-        />
-      </div>
+      <ErrorState
+        title="Твір не відкрився"
+        onRetry={() => void query.refetch()}
+        back={{ to: back, label: 'До каталогу' }}
+      />
     );
   const work = query.data;
 
   return (
-    <div className="reader-page reader-reading">
-      <Link className="reader-back" to="/read">
+    <>
+      <Link className="reader-back" to={back} preventScrollReset>
         ← До каталогу
       </Link>
       <header>
@@ -60,7 +62,7 @@ export function WorkPage() {
         </nav>
       ) : null}
       {work.body ? <article className="reader-prose">{work.body}</article> : null}
-    </div>
+    </>
   );
 }
 
