@@ -121,6 +121,23 @@ export function WorkReading({ slug, back }: { slug: string; back: string }) {
     queryFn: () => unwrap(api.GET('/api/v1/works/{slug}', { params: { path: { slug } } })),
   });
   const progress = useProgress();
+  // The bar hangs from the bottom edge of the sticky top bar: always in sight, never over the text.
+  const [barTop, setBarTop] = useState(0);
+  useEffect(() => {
+    const header = document.querySelector('.feed-top');
+    if (!header) return;
+    const measure = () => {
+      setBarTop(Math.max(0, header.getBoundingClientRect().bottom));
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(header);
+    window.addEventListener('scroll', measure, { passive: true });
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('scroll', measure);
+    };
+  }, []);
   const [size, setSize] = usePersisted('escapism.reading-size', 1.15);
   const [liked, setLiked] = usePersisted(`escapism.like.${slug}`, false);
   const [saved, setSaved] = usePersisted(`escapism.save.${slug}`, false);
@@ -200,11 +217,17 @@ export function WorkReading({ slug, back }: { slug: string; back: string }) {
       className="wk"
       style={{ '--h': hue(work.title), '--size': `${String(size)}rem` } as CSSProperties}
     >
-      <span
+      <div
         className="wk-progress"
-        style={{ transform: `scaleX(${String(progress)})` }}
-        aria-hidden="true"
-      />
+        style={{ top: barTop }}
+        role="progressbar"
+        aria-label="Прочитано"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={Math.round(progress * 100)}
+      >
+        <span style={{ transform: `scaleX(${String(progress)})` }} />
+      </div>
 
       <Link className="wk-back" to={back} preventScrollReset>
         <ArrowLeft aria-hidden="true" size={16} /> До каталогу

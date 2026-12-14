@@ -1,56 +1,453 @@
-.tnd {
-  position: relative;
-  display: grid;
-  gap: 1rem;
-  padding: 1.3rem;
-  overflow: hidden;
-  border: 1px solid var(--rule);
-  border-radius: var(--radius-lg);
-  background:
-    radial-gradient(
-      60% 50% at 50% 100%,
-      color-mix(in srgb, var(--margin) 14%, transparent),
-      transparent 70%
-    ),
-    linear-gradient(170deg, var(--raised), var(--paper));
+/*
+ * Literary Tinder. A book-like card at a reading width, calm motion, actions as labelled round buttons.
+ * Desktop: the deck in the middle, the shelf of liked texts beside it. Phone: one column, the deck
+ * fills the width and the shelf follows below.
+ */
+
+.discover {
+  width: min(100%, 72rem);
+  margin-inline: auto;
+  padding-bottom: calc(2rem + env(safe-area-inset-bottom));
+  overflow-x: clip;
 }
+.discover-back {
+  width: fit-content;
+}
+
+.tnd {
+  --tnd-card: min(100%, 34rem);
+}
+
+/* ---- Heading ---- */
 .tnd-head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 1rem;
+  margin: 1rem 0 1.5rem;
+  max-width: 40rem;
 }
 .tnd-kicker {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
+  margin: 0;
   color: var(--margin);
-  font-size: 0.78rem;
+  font-size: 0.72rem;
+  font-weight: 650;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.tnd-head h1 {
+  margin: 0.35rem 0 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.9rem, 1.3rem + 2vw, 2.8rem);
+  font-weight: 500;
+  line-height: 1.05;
+}
+.tnd-lead {
+  margin: 0.6rem 0 0;
+  color: var(--ink-quiet);
+  line-height: 1.5;
+}
+
+.tnd-layout {
+  display: grid;
+  gap: 2rem;
+}
+.tnd-main {
+  display: grid;
+  justify-items: center;
+  gap: 1.1rem;
+  min-width: 0;
+}
+
+/* ---- Deck ---- */
+.tnd-stage {
+  position: relative;
+  display: grid;
+  width: var(--tnd-card);
+  min-height: clamp(22rem, 58vh, 30rem);
+  /* Cards behind peek out below; keep room for them. */
+  padding-bottom: 1rem;
+}
+.tnd-card {
+  grid-area: 1 / 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border: 1px solid var(--rule);
+  border-radius: 1.1rem;
+  background: var(--raised, var(--paper));
+  padding: clamp(1.25rem, 4vw, 2rem);
+  box-shadow: 0 18px 40px -28px color-mix(in srgb, var(--ink) 55%, transparent);
+}
+.tnd-under {
+  transform: translateY(calc(var(--depth) * 0.55rem)) scale(calc(1 - var(--depth) * 0.04));
+  transform-origin: bottom center;
+  opacity: calc(1 - var(--depth) * 0.3);
+  box-shadow: none;
+  z-index: 0;
+}
+.tnd-top {
+  position: relative;
+  z-index: 1;
+  overflow: hidden;
+  cursor: grab;
+  touch-action: pan-y;
+  user-select: none;
+  transform: translate(var(--x, 0), var(--y, 0)) rotate(var(--r, 0deg));
+  transition:
+    transform 0.22s ease-out,
+    opacity 0.22s ease-out;
+}
+/* The author's colour as a quiet band on top of the card. */
+.tnd-top::before,
+.tnd-read::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 5px;
+  background: linear-gradient(90deg, hsl(var(--h) 45% 50%), hsl(calc(var(--h) + 40) 45% 55%));
+}
+.tnd-top.is-dragging {
+  cursor: grabbing;
+  transition: none;
+}
+.tnd-top.is-leaving {
+  opacity: 0;
+}
+
+.tnd-stamp {
+  position: absolute;
+  top: 1.25rem;
+  border: 2px solid currentColor;
+  border-radius: 0.5rem;
+  padding: 0.2rem 0.6rem;
+  font-size: 0.8rem;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
+  pointer-events: none;
 }
-.tnd-head h2 {
-  margin-top: 0.3rem;
+.tnd-stamp-like {
+  left: 1.25rem;
+  color: var(--margin);
+  opacity: var(--like, 0);
+}
+.tnd-stamp-skip {
+  right: 1.25rem;
+  color: var(--ink-quiet);
+  opacity: var(--skip, 0);
+}
+
+.tnd-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.9rem;
+  margin: 0;
+  color: var(--ink-quiet);
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.tnd-meta span:first-child {
+  color: hsl(var(--h) 45% 42%);
+}
+.tnd-card h2,
+.tnd-read h2 {
+  margin: 0.6rem 0 0;
   font-family: var(--font-display);
-  font-size: clamp(1.4rem, 1.1rem + 1.2vw, 2rem);
+  font-size: clamp(1.7rem, 1.2rem + 1.8vw, 2.3rem);
+  font-style: italic;
   font-weight: 500;
-  line-height: 1.1;
+  line-height: 1.08;
+  overflow-wrap: anywhere;
 }
-.tnd-lead {
+.tnd-text {
+  position: relative;
+  flex: 1;
+  margin: 1rem 0 0;
+  max-height: 14rem;
+  overflow: hidden;
+  font-family: var(--font-reading);
+  font-size: 1.05rem;
+  line-height: 1.7;
+  white-space: pre-line;
+  /* Fade the end of the excerpt: there is more to read. */
+  mask-image: linear-gradient(to bottom, #000 70%, transparent);
+}
+.tnd-card-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  margin-top: 1rem;
+  border-top: 1px solid var(--rule);
+  padding-top: 0.9rem;
+}
+.tnd-author {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  margin: 0;
+  font-weight: 600;
+}
+.tnd-author a {
+  color: var(--ink);
+}
+.tnd-tags {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  color: var(--ink-quiet);
+  font-size: 0.82rem;
+}
+
+.tnd-done {
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  text-align: center;
+  color: var(--ink-quiet);
+}
+.tnd-done svg {
+  color: var(--margin);
+}
+.tnd-done h2 {
+  color: var(--ink);
+}
+.tnd-done p {
+  max-width: 24rem;
+  margin: 0;
+}
+
+/* ---- Actions: round buttons with words under them ---- */
+.tnd-actions {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  gap: clamp(0.75rem, 4vw, 1.75rem);
+}
+.tnd-act {
+  display: grid;
+  justify-items: center;
+  gap: 0.35rem;
+  border: 0;
+  background: none;
+  padding: 0;
+  color: var(--ink-quiet);
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+.tnd-act svg {
+  box-sizing: content-box;
+  padding: 1rem;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  background: var(--paper);
+  color: var(--ink);
+  transition:
+    background var(--motion-fast),
+    border-color var(--motion-fast),
+    transform var(--motion-fast);
+}
+.tnd-act:hover svg {
+  border-color: var(--ink-quiet);
+}
+.tnd-act:active svg {
+  transform: scale(0.94);
+}
+.tnd-act:focus-visible {
+  outline: none;
+}
+.tnd-act:focus-visible svg {
+  outline: 2px solid var(--margin);
+  outline-offset: 2px;
+}
+.tnd-act.is-small svg {
+  padding: 0.7rem;
   margin-top: 0.3rem;
+}
+.tnd-act.is-small:disabled {
+  cursor: default;
+  opacity: 0.4;
+}
+.tnd-act.is-like svg {
+  border-color: var(--margin);
+  background: var(--margin);
+  color: var(--on-margin);
+}
+.tnd-act.is-like {
+  color: var(--margin);
+}
+.tnd-act.is-read[aria-pressed='true'] svg {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.tnd-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem 1rem;
+  margin: 0;
   color: var(--ink-quiet);
   font-size: 0.85rem;
+}
+.tnd-keys {
+  display: none;
+  gap: 0.25rem;
+}
+.tnd-keys kbd {
+  min-width: 1.5rem;
+  border: 1px solid var(--rule);
+  border-radius: 0.35rem;
+  padding: 0.05rem 0.35rem;
+  font: inherit;
+  font-size: 0.75rem;
+  text-align: center;
+}
+@media (pointer: fine) {
+  .tnd-keys {
+    display: inline-flex;
+  }
+}
+
+.tnd-pill {
+  display: inline-flex;
+  min-height: 2.5rem;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: 0.4rem;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  background: var(--paper);
+  padding-inline: 1rem;
+  color: var(--ink);
+  cursor: pointer;
+  font: inherit;
+  font-weight: 600;
+}
+
+/* ---- Reading the whole text in place ---- */
+.tnd-read {
+  position: relative;
+  width: min(100%, 40rem);
+  overflow: hidden;
+  border: 1px solid var(--rule);
+  border-radius: 1.1rem;
+  background: var(--raised, var(--paper));
+  padding: clamp(1.25rem, 4vw, 2.25rem);
+}
+.tnd-read-back {
+  display: inline-flex;
+  min-height: 2.5rem;
+  align-items: center;
+  gap: 0.35rem;
+  margin: 0 0 0.75rem -0.5rem;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  padding-inline: 0.5rem;
+  color: var(--ink-quiet);
+  cursor: pointer;
+  font: inherit;
+}
+.tnd-read-back:hover {
+  color: var(--ink);
+}
+.tnd-read .tnd-author {
+  margin-top: 0.75rem;
+}
+.tnd-read-prose {
+  margin-top: 1.25rem;
+  font-family: var(--font-reading);
+  font-size: 1.08rem;
+  line-height: 1.8;
+  white-space: pre-line;
+}
+.tnd-read-chapters {
+  margin: 1.25rem 0 0;
+  padding-left: 1.25rem;
+  line-height: 2;
+}
+.tnd-read-end {
+  margin: 1.5rem 0 0;
+  border-top: 1px solid var(--rule);
+  padding-top: 1rem;
+  color: var(--ink-quiet);
+}
+.tnd-read-end a {
+  color: var(--ink);
+  text-decoration-color: var(--margin);
+}
+
+/* ---- Shelf of liked texts ---- */
+.tnd-shelf {
+  min-width: 0;
+  border-top: 1px solid var(--rule);
+  padding-top: 1.25rem;
+}
+.tnd-shelf-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.tnd-shelf-head h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.4rem;
+  font-weight: 500;
+}
+.tnd-shelf-list {
+  display: grid;
+  gap: 0.15rem;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.tnd-shelf-list a {
+  display: grid;
+  gap: 0.1rem;
+  border-inline-start: 3px solid hsl(var(--h) 45% 55%);
+  border-radius: 0 0.5rem 0.5rem 0;
+  padding: 0.55rem 0.75rem;
+  color: var(--ink);
+  text-decoration: none;
+}
+.tnd-shelf-list a:hover,
+.tnd-shelf-list a:focus-visible {
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
+}
+.tnd-shelf-list strong {
+  overflow: hidden;
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-style: italic;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tnd-shelf-list small {
+  color: var(--ink-quiet);
+  font-size: 0.8rem;
+}
+.tnd-shelf-empty {
+  margin: 0.75rem 0 0;
+  color: var(--ink-quiet);
+  font-size: 0.92rem;
+  line-height: 1.5;
 }
 
 .tnd-ring {
   position: relative;
-  display: grid;
+  display: inline-grid;
+  width: 3.25rem;
+  height: 3.25rem;
   flex: none;
-  place-content: center;
-  width: 3.6rem;
-  height: 3.6rem;
-  text-align: center;
+  place-items: center;
+  align-content: center;
   line-height: 1;
 }
 .tnd-ring svg {
@@ -61,575 +458,43 @@
 .tnd-ring circle {
   fill: none;
   stroke: var(--rule);
-  stroke-width: 4;
+  stroke-width: 3;
 }
 .tnd-ring circle + circle {
   stroke: var(--margin);
   stroke-linecap: round;
-  transition: stroke-dashoffset 0.6s var(--motion-base);
+  transition: stroke-dashoffset var(--motion-base);
 }
 .tnd-ring strong {
-  font-family: var(--font-display);
-  font-size: 1.15rem;
+  font-size: 0.95rem;
 }
 .tnd-ring small {
   color: var(--ink-quiet);
   font-size: 0.6rem;
 }
 
-.tnd-stage {
-  position: relative;
-  display: grid;
-  min-height: 21rem;
-  perspective: 1000px;
-}
-.tnd-card {
-  --h: 30;
-  grid-area: 1 / 1;
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 0.7rem;
-  width: min(100%, 30rem);
-  justify-self: center;
-  padding: 1.4rem;
-  border: 1px solid var(--rule);
-  border-radius: 1.4rem;
-  background:
-    radial-gradient(90% 60% at 100% 0%, hsl(var(--h) 60% 55% / 0.18), transparent 70%), var(--paper);
-  box-shadow: 0 24px 50px -30px color-mix(in srgb, var(--ink) 70%, transparent);
-}
-.tnd-under {
-  transform: translateY(calc(var(--depth) * 12px)) scale(calc(1 - var(--depth) * 0.05));
-  opacity: calc(1 - var(--depth) * 0.3);
-  transition: transform 0.35s var(--motion-base);
-}
-.tnd-top {
-  z-index: 2;
-  cursor: grab;
-  touch-action: pan-y;
-  user-select: none;
-  transform: translate(var(--x), var(--y)) rotate(var(--r));
-  transition: transform 0.35s var(--motion-base);
-  animation: tnd-in 0.4s var(--motion-base);
-}
-.tnd-top:focus-visible {
-  outline: 3px solid var(--margin);
-  outline-offset: 4px;
-}
-.tnd-top.is-dragging {
-  cursor: grabbing;
-  transition: none;
-}
-.tnd-top.is-leaving {
-  transition: transform 0.32s ease-in;
-}
-.tnd-top::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  box-shadow:
-    inset 0 0 0 3px hsl(145 60% 42% / var(--like)),
-    inset 0 0 0 3px hsl(0 0% 50% / calc(var(--skip) * 0.6));
-  pointer-events: none;
-}
-
-.tnd-stamp {
-  position: absolute;
-  top: 1.4rem;
-  padding: 0.2rem 0.8rem;
-  border: 3px solid;
-  border-radius: 0.6rem;
-  font-family: var(--font-display);
-  font-size: 1.6rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  pointer-events: none;
-}
-.tnd-stamp-like {
-  left: 1.2rem;
-  color: hsl(145 60% 40%);
-  opacity: var(--like);
-  transform: rotate(-14deg) scale(calc(0.7 + var(--like) * 0.3));
-}
-.tnd-stamp-skip {
-  right: 1.2rem;
-  color: var(--ink-quiet);
-  opacity: var(--skip);
-  transform: rotate(14deg) scale(calc(0.7 + var(--skip) * 0.3));
-}
-
-.tnd-author {
-  display: flex;
-  align-items: center;
-  gap: 0.55rem;
-}
-.tnd-author > span {
-  display: grid;
-  line-height: 1.2;
-}
-.tnd-author small {
-  color: var(--ink-quiet);
-  font-size: 0.75rem;
-}
-.tnd-card h3 {
-  font-family: var(--font-display);
-  font-size: 1.6rem;
-  font-weight: 500;
-  line-height: 1.15;
-}
-.tnd-text {
-  display: -webkit-box;
-  overflow: hidden;
-  font-family: var(--font-reading);
-  font-size: 1.02rem;
-  line-height: 1.7;
-  white-space: pre-line;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 7;
-}
-.tnd-tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.35rem;
-  margin-top: auto;
-  color: hsl(var(--h) 45% 42%);
-  font-size: 0.78rem;
-}
-
-.tnd-actions {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 1.2rem;
-}
-.tnd-actions > * {
-  display: grid;
-  place-items: center;
-  border-radius: 999px;
-  background: var(--paper);
-  box-shadow: 0 10px 24px -12px color-mix(in srgb, var(--ink) 60%, transparent);
-  transition:
-    transform var(--motion-base),
-    box-shadow var(--motion-base);
-}
-.tnd-actions > *:hover {
-  transform: translateY(-3px) scale(1.06);
-}
-.tnd-actions > *:active {
-  transform: scale(0.9);
-}
-.tnd-skip,
-.tnd-like {
-  width: 3.8rem;
-  height: 3.8rem;
-}
-.tnd-skip {
-  border: 2px solid var(--rule);
-  color: var(--ink-quiet);
-}
-.tnd-like {
-  background: linear-gradient(140deg, var(--margin), hsl(350 75% 55%)) !important;
-  color: #fff;
-  box-shadow: 0 12px 26px -10px color-mix(in srgb, var(--margin) 70%, transparent) !important;
-}
-.tnd-open {
-  width: 2.9rem;
-  height: 2.9rem;
-  border: 1px solid var(--rule);
-  color: var(--ink) !important;
-}
-.tnd-foot {
-  color: var(--ink-quiet);
-  font-size: 0.8rem;
-  text-align: center;
-}
-.tnd-cheer {
-  color: var(--margin);
-}
-
-.tnd-done {
-  align-items: center;
-  text-align: center;
-  animation: tnd-in 0.4s var(--motion-base);
-}
-.tnd-done > svg {
-  color: var(--margin);
-  animation: tnd-beat 1.6s ease-in-out infinite;
-}
-.tnd-done p {
-  color: var(--ink-quiet);
-  font-size: 0.9rem;
-}
-.tnd-done ul {
-  display: grid;
-  gap: 0.3rem;
-}
-.tnd-done a:hover {
-  color: var(--margin);
-}
-.tnd-done small {
-  color: var(--ink-quiet);
-}
-
-.tnd-confetti {
-  position: absolute;
-  inset: 0;
-  z-index: 5;
-  pointer-events: none;
-}
-.tnd-confetti > span {
-  position: absolute;
-  top: 55%;
-  left: 50%;
-  color: hsl(calc(var(--i) * 40) 70% 55%);
-  font-size: 1.3rem;
-  animation: tnd-burst 1.8s cubic-bezier(0.2, 0.7, 0.3, 1) forwards;
-  --a: calc(var(--i) * 20deg);
-}
-@keyframes tnd-burst {
-  from {
-    transform: rotate(var(--a)) translateY(0) scale(0.4);
-    opacity: 1;
-  }
-  to {
-    transform: rotate(var(--a)) translateY(-11rem) scale(1.1) rotate(180deg);
-    opacity: 0;
-  }
-}
-@keyframes tnd-in {
-  from {
-    opacity: 0;
-    transform: translateY(16px) scale(0.95);
-  }
-}
-@keyframes tnd-beat {
-  50% {
-    transform: scale(1.15);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .tnd * {
-    animation: none !important;
-    transition: none !important;
-  }
-}
-
-/* Own page: centred, a comfortable width for swiping. */
-.discover {
-  display: grid;
-  gap: 0.75rem;
-  width: min(100%, 36rem);
-  margin-inline: auto;
-}
-.discover-back {
-  width: fit-content;
-}
-
-/* ---- Paper: the deck set like the public home — hairlines, 2px corners, no glow or shadow ---- */
-
-.tnd {
-  padding: 1.5rem 0 1rem;
-  border: 0;
-  border-block: 1px solid var(--rule);
-  border-radius: 0;
-  background: none;
-  overflow: visible;
-}
-.tnd-kicker {
-  font-weight: 500;
-  letter-spacing: 0.18em;
-}
-.tnd-head h2 {
-  font-size: clamp(1.75rem, 1.3rem + 1.6vw, 2.5rem);
-}
-.tnd-lead {
-  font-family: var(--font-reading);
-  font-style: italic;
-}
-.tnd-card {
-  border-radius: 2px;
-  border-color: var(--rule);
-  background: var(--paper);
-  box-shadow: none;
-}
-.tnd-top {
-  border-color: var(--field);
-}
-.tnd-top::after {
-  display: none;
-}
-.tnd-card h3 {
-  font-style: italic;
-}
-.tnd-text {
-  font-family: var(--font-reading);
-}
-.tnd-stamp {
-  border-radius: 2px;
-  font-family: var(--font-display);
-  font-style: italic;
-}
-.tnd-actions > * {
-  border-radius: 2px;
-  box-shadow: none;
-  border: 1px solid var(--field);
-  background: var(--paper);
-}
-.tnd-actions > *:hover {
-  border-color: var(--ink);
-  transform: none;
-}
-.tnd-like {
-  border-color: var(--margin) !important;
-  background: var(--margin) !important;
-  box-shadow: none !important;
-}
-.tnd-like:hover {
-  border-color: var(--ink) !important;
-  background: var(--ink) !important;
-  color: var(--paper) !important;
-}
-.tnd-foot {
-  font-variant-numeric: tabular-nums;
-}
-
-/* ---- Own page: the whole width, and nothing that flies off may make the page scroll ---- */
-
-.discover {
-  width: 100%;
-  overflow-x: clip;
-}
-.tnd {
-  overflow: clip;
-}
-.tnd-stage {
-  min-height: 24rem;
-}
-.tnd-stage[hidden] {
-  display: none;
-}
-.tnd-card {
-  width: min(100%, 46rem);
-  padding: clamp(1.4rem, 1rem + 2vw, 2.5rem);
-}
-.tnd-card h3 {
-  font-size: clamp(1.6rem, 1.2rem + 1.6vw, 2.6rem);
-}
-.tnd-text {
-  font-size: 1.05rem;
-  line-height: 1.7;
-}
+/* Desktop: deck and shelf side by side; the shelf stays in view. */
 @media (min-width: 64rem) {
-  .tnd-head {
-    align-items: flex-end;
+  .tnd-layout {
+    grid-template-columns: minmax(0, 1fr) 18rem;
+    gap: 3rem;
+    align-items: start;
+  }
+  .tnd-shelf {
+    position: sticky;
+    top: calc(var(--sp-sticky-top, 4.6rem) + 1rem);
+    max-height: calc(100dvh - 7rem);
+    overflow-y: auto;
+    border-top: 0;
+    border-inline-start: 1px solid var(--rule);
+    padding: 0 0 0 1.5rem;
   }
 }
 
-/* ---- Gentle verdicts: a handwritten word and a wash of colour instead of a rubber stamp ---- */
-
-.tnd-top {
-  transition:
-    transform 0.45s cubic-bezier(0.2, 0.7, 0.2, 1),
-    opacity 0.45s ease;
-}
-.tnd-top.is-leaving {
-  opacity: 0;
-  transition:
-    transform 0.32s cubic-bezier(0.4, 0, 1, 1),
-    opacity 0.32s ease-in;
-}
-/* The colour soaks in from the side the card is leaning to, like ink into paper. */
-.tnd-top::after {
-  display: block;
-  border-radius: 2px;
-  box-shadow: none;
-  background:
-    linear-gradient(
-      to left,
-      color-mix(in srgb, var(--margin) calc(var(--like) * 14%), transparent),
-      transparent 60%
-    ),
-    linear-gradient(
-      to right,
-      color-mix(in srgb, var(--ink-quiet) calc(var(--skip) * 12%), transparent),
-      transparent 60%
-    );
-}
-.tnd-stamp {
-  top: 1rem;
-  padding: 0 0 0.15rem;
-  border: 0;
-  border-radius: 0;
-  font-family: var(--font-display);
-  font-size: clamp(1.4rem, 1rem + 1.2vw, 2rem);
-  font-style: italic;
-  font-weight: 500;
-  text-transform: none;
-}
-/* The editor's pen draws a line under the word as the card leans further. */
-.tnd-stamp::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  bottom: 0;
-  width: 100%;
-  height: 1px;
-  background: currentColor;
-  transform: scaleX(var(--o, 0));
-  transform-origin: left;
-}
-.tnd-stamp-like {
-  --o: var(--like);
-  left: auto;
-  right: 1.5rem;
-  color: var(--margin);
-  transform: translateY(calc((1 - var(--like)) * 0.5rem));
-}
-.tnd-stamp-skip {
-  --o: var(--skip);
-  left: auto;
-  right: 1.5rem;
-  color: var(--ink-quiet);
-  transform: translateY(calc((1 - var(--skip)) * 0.5rem));
-}
-
-/* ---- Reading in place: the card opens into a full page of text ---- */
-
-.tnd-read {
-  display: grid;
-  gap: 0.9rem;
-  width: min(100%, 46rem);
-  justify-self: center;
-  margin-inline: auto;
-  padding: clamp(1.4rem, 1rem + 2vw, 2.5rem);
-  border: 1px solid var(--field);
-  border-radius: 2px;
-  background: var(--paper);
-  scroll-margin-top: 5rem;
-  animation: home-rise 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both;
-}
-.tnd-read h3 {
-  font-family: var(--font-display);
-  font-size: clamp(1.8rem, 1.3rem + 2vw, 3rem);
-  font-style: italic;
-  font-weight: 500;
-  line-height: 1.05;
-}
-.tnd-read-back {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  width: fit-content;
-  color: var(--ink-quiet);
-  font-size: 0.85rem;
-  transition: color 0.2s ease;
-}
-.tnd-read-back:hover {
-  color: var(--margin);
-}
-.tnd-read-prose {
-  font-family: var(--font-reading);
-  font-size: 1.08rem;
-  line-height: 1.85;
-  white-space: pre-line;
-  hyphens: auto;
-}
-.tnd-read-prose::first-letter {
-  float: left;
-  margin: 0.08em 0.12em 0 0;
-  color: var(--margin);
-  font-family: var(--font-display);
-  font-size: 3.4em;
-  line-height: 0.8;
-}
-.tnd-read-chapters {
-  display: grid;
-  gap: 0.4rem;
-  padding-left: 1.2rem;
-  font-family: var(--font-display);
-  font-size: 1.15rem;
-}
-.tnd-read-chapters a:hover,
-.tnd-read-end a {
-  color: var(--margin);
-}
-.tnd-read-end {
-  padding-top: 0.9rem;
-  border-top: 1px solid var(--rule);
-  color: var(--ink-quiet);
-  font-size: 0.88rem;
-}
-.tnd-open[aria-pressed='true'] {
-  border-color: var(--ink);
-  background: var(--ink);
-  color: var(--paper) !important;
-}
-
-@media (max-width: 40rem) {
-  .tnd {
-    gap: 0.75rem;
-    padding-block: 1rem 0.75rem;
-  }
-  .tnd-head {
-    align-items: center;
-    gap: 0.65rem;
-  }
-  .tnd-kicker {
-    font-size: 0.67rem;
-    letter-spacing: 0.12em;
-  }
-  .tnd-head h2 {
-    max-width: 16rem;
-    font-size: clamp(1.45rem, 7vw, 1.9rem);
-  }
-  .tnd-lead {
-    max-width: 23rem;
-    font-size: 0.82rem;
-    line-height: 1.45;
-  }
-  .tnd-ring {
-    width: 3.1rem;
-    height: 3.1rem;
-  }
-  .tnd-stage {
-    min-height: clamp(20rem, 48svh, 25rem);
-  }
-  .tnd-card {
-    gap: 0.55rem;
-    padding: 1rem;
-  }
-  .tnd-card h3 {
-    font-size: clamp(1.45rem, 7vw, 1.9rem);
-  }
-  .tnd-text {
-    font-size: 0.98rem;
-    line-height: 1.55;
-    -webkit-line-clamp: 5;
-  }
-  .tnd-stamp-like,
-  .tnd-stamp-skip {
-    right: 0.8rem;
-  }
-  .tnd-actions {
-    gap: 1.4rem;
-  }
-  .tnd-skip,
-  .tnd-like {
-    width: 3.35rem;
-    height: 3.35rem;
-  }
-  .tnd-open {
-    width: 2.8rem;
-    height: 2.8rem;
-  }
-  .tnd-read {
-    gap: 0.75rem;
-    padding: 1rem;
-  }
-  .tnd-read-prose {
-    font-size: 1rem;
-    line-height: 1.75;
+@media (prefers-reduced-motion: reduce) {
+  .tnd-top,
+  .tnd-act svg,
+  .tnd-ring circle + circle {
+    transition: none;
   }
 }

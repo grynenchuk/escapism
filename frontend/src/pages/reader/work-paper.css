@@ -166,3 +166,30 @@
   background: none;
   border: 1px solid var(--rule);
 }
+
+/*
+ * Very wide screens: three columns — actions, the text at a comfortable measure, and the discussion
+ * beside it, kept in view with its own scroll, so reading and commenting happen side by side.
+ */
+@media (min-width: 90rem) {
+  .wk {
+    max-width: 100rem;
+    grid-template-columns: 9rem minmax(0, 44rem) minmax(22rem, 1fr);
+    column-gap: clamp(2rem, 3vw, 3.5rem);
+  }
+  .wk > .wk-discussion {
+    grid-column: 3;
+    grid-row: 3 / span 12;
+    position: sticky;
+    top: 6rem;
+    align-self: start;
+    width: auto;
+    max-height: calc(100dvh - 7rem);
+    margin: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border-inline-start: 1px solid var(--rule);
+    padding: 0 0.25rem 1rem clamp(1rem, 2vw, 2rem);
+    scrollbar-width: thin;
+  }
+}
