@@ -746,6 +746,8 @@ export interface components {
             followers: number;
             /** Following */
             following: boolean;
+            /** Categories */
+            categories: components["schemas"]["CategoryOut"][];
             works: components["schemas"]["Page_WorkCard_"];
         };
         /** CategoryOut */
@@ -2150,6 +2152,9 @@ export interface operations {
     author_api_v1_authors__slug__get: {
         parameters: {
             query?: {
+                q?: string;
+                category_id?: string | null;
+                sort?: string;
                 limit?: number;
                 offset?: number;
             };

@@ -1,0 +1,235 @@
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { LayoutGrid, List, Search } from 'lucide-react';
+import type { CSSProperties } from 'react';
+import { useState } from 'react';
+import { Link, useSearchParams } from 'react-router';
+
+import { hue } from '@/features/shell/AppShell';
+import { api, unwrap } from '@/shared/api/client';
+import { ErrorState } from '@/shared/components/ErrorState';
+import { Skeleton } from '@/shared/components/Loader';
+import type { components } from '@/shared/api/schema';
+
+import { WorkCard } from '../WorkCard';
+
+type Category = components['schemas']['CategoryOut'];
+type Page = components['schemas']['AuthorPage']['works'];
+
+const PAGE_SIZE = 12;
+const FORMAT_LABEL = { post: 'Допис', article: 'Стаття', book: 'Книжка' } as const;
+const DATE = new Intl.DateTimeFormat('uk-UA', { day: 'numeric', month: 'long', year: 'numeric' });
+
+/**
+ * The works of one author. Search, rubric, sort and the view live in the URL, so a filtered view can be
+ * shared and survives a reload. The first page arrives with the author; the rest is fetched on demand.
+ */
+export function AuthorWorks({
+  slug,
+  categories,
+  initial,
+}: {
+  slug: string;
+  categories: Category[];
+  initial: Page;
+}) {
+  const [params, setParams] = useSearchParams();
+  const q = params.get('q') ?? '';
+  const rubric = params.get('rubric') ?? '';
+  const sort = params.get('sort') === 'oldest' ? 'oldest' : 'newest';
+  const view = params.get('view') === 'feed' ? 'feed' : 'tiles';
+  const [limit, setLimit] = useState(PAGE_SIZE);
+  const [term, setTerm] = useState(q);
+
+  const filtered = q !== '' || rubric !== '' || sort !== 'newest';
+  // The first request with no filters and the default page size is the one the author already sent.
+  const useInitial = !filtered && limit === PAGE_SIZE;
+  const works = useQuery({
+    queryKey: ['author-works', slug, { q, rubric, sort, limit }],
+    queryFn: () =>
+      unwrap(
+        api.GET('/api/v1/authors/{slug}', {
+          params: {
+            path: { slug },
+            query: {
+              limit,
+              ...(q ? { q } : {}),
+              ...(rubric ? { category_id: rubric } : {}),
+              sort,
+            },
+          },
+        }),
+      ).then((page) => page.works),
+    initialData: useInitial ? initial : undefined,
+    placeholderData: keepPreviousData,
+    enabled: !useInitial,
+  });
+
+  const page: Page | undefined = useInitial ? initial : works.data;
+  const update = (next: Record<string, string>) => {
+    const copy = new URLSearchParams(params);
+    for (const [key, value] of Object.entries(next)) {
+      if (value) copy.set(key, value);
+      else copy.delete(key);
+    }
+    setParams(copy, { replace: true, preventScrollReset: true });
+    setLimit(PAGE_SIZE);
+  };
+
+  if (initial.total === 0 && !filtered) {
+    return <p className="author-empty">Автор поки не має опублікованих творів.</p>;
+  }
+
+  return (
+    <section className="author-works" aria-labelledby="author-works-title">
+      <div className="author-works-head">
+        <h2 id="author-works-title">Твори</h2>
+        <div className="segmented" role="group" aria-label="Вигляд сторінки">
+          <button
+            type="button"
+            aria-pressed={view === 'tiles'}
+            onClick={() => {
+              update({ view: '' });
+            }}
+          >
+            <LayoutGrid aria-hidden="true" size={16} /> Плитка
+          </button>
+          <button
+            type="button"
+            aria-pressed={view === 'feed'}
+            onClick={() => {
+              update({ view: 'feed' });
+            }}
+          >
+            <List aria-hidden="true" size={16} /> Стрічка
+          </button>
+        </div>
+      </div>
+
+      <form
+        className="author-search"
+        role="search"
+        onSubmit={(event) => {
+          event.preventDefault();
+          update({ q: term.trim() });
+        }}
+      >
+        <label htmlFor="author-search-input" className="sr-only">
+          Пошук серед творів автора
+        </label>
+        <Search aria-hidden="true" size={16} />
+        <input
+          id="author-search-input"
+          type="search"
+          value={term}
+          placeholder="Пошук серед творів"
+          onChange={(event) => {
+            setTerm(event.target.value);
+          }}
+        />
+        <button type="submit">Знайти</button>
+      </form>
+
+      <div className="author-controls">
+        {categories.length > 0 ? (
+          <div className="author-rubrics" role="group" aria-label="Рубрики">
+            <button
+              type="button"
+              aria-pressed={!rubric}
+              onClick={() => {
+                update({ rubric: '' });
+              }}
+            >
+              Усі
+            </button>
+            {categories.map((category) => (
+              <button
+                key={category.id}
+                type="button"
+                aria-pressed={rubric === category.id}
+                onClick={() => {
+                  update({ rubric: category.id });
+                }}
+              >
+                {category.label} <span>{category.work_count}</span>
+              </button>
+            ))}
+          </div>
+        ) : null}
+        <label className="author-sort">
+          <span>Сортування</span>
+          <select
+            value={sort}
+            onChange={(event) => {
+              update({ sort: event.target.value === 'oldest' ? 'oldest' : '' });
+            }}
+          >
+            <option value="newest">Спочатку нові</option>
+            <option value="oldest">Спочатку старі</option>
+          </select>
+        </label>
+      </div>
+
+      {works.isError && !page ? (
+        <ErrorState compact title="Твори не завантажились" onRetry={() => void works.refetch()} />
+      ) : null}
+      {!page ? <Skeleton variant="card" count={3} label="Завантажуємо твори…" /> : null}
+
+      {page && page.items.length === 0 ? (
+        <div className="author-empty">
+          <p>Нічого не знайшли за цими умовами.</p>
+          <button
+            type="button"
+            onClick={() => {
+              setTerm('');
+              setParams(new URLSearchParams(view === 'feed' ? { view: 'feed' } : {}), {
+                replace: true,
+                preventScrollReset: true,
+              });
+            }}
+          >
+            Скинути фільтри
+          </button>
+        </div>
+      ) : null}
+
+      {page && page.items.length > 0 ? (
+        <div
+          className={view === 'tiles' ? 'author-tiles' : 'author-feed'}
+          aria-busy={works.isFetching}
+        >
+          {view === 'tiles'
+            ? page.items.map((work) => (
+                <Link
+                  key={work.id}
+                  to={`/works/${work.slug}`}
+                  className="author-tile"
+                  style={{ '--h': hue(work.slug) } as CSSProperties}
+                >
+                  <span className="author-tile-title">{work.title}</span>
+                  <small>
+                    {FORMAT_LABEL[work.format]} · {DATE.format(new Date(work.published_at))}
+                  </small>
+                </Link>
+              ))
+            : page.items.map((work) => <WorkCard key={work.id} work={work} showAuthor={false} />)}
+        </div>
+      ) : null}
+
+      {page && page.items.length < page.total ? (
+        <div className="author-more">
+          <button
+            type="button"
+            disabled={works.isFetching}
+            onClick={() => {
+              setLimit((current) => current + PAGE_SIZE);
+            }}
+          >
+            {works.isFetching
+              ? 'Завантажуємо…'
+              : `Показати ще (${String(page.total - page.items.length)})`}
+          </button>
+        </div>
+      ) : null}
+    </section>
+  );
+}

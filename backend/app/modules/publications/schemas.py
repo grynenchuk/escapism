@@ -155,4 +155,6 @@ class AuthorPage(In):
     followers: int
     # Whether the signed-in viewer follows this author; always false for visitors.
     following: bool
+    # Rubrics of the author's public works, for filtering the works on the page.
+    categories: list[CategoryOut]
     works: Page[WorkCard]

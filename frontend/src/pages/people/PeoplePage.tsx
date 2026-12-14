@@ -28,7 +28,7 @@ export function PeoplePage() {
         <p className="reader-kicker">ЛЮДИ</p>
         <h1>Люди</h1>
       </header>
-      <div className="author-views" role="tablist" aria-label="Люди">
+      <div className="segmented" role="tablist" aria-label="Люди">
         {TABS.map(([id, label]) => (
           <button
             key={id}
