@@ -289,7 +289,9 @@
   text-decoration: none;
 }
 
-.reader-chapter-list small { color: var(--ink-quiet); }
+.reader-chapter-list small {
+  color: var(--ink-quiet);
+}
 
 .reader-section-heading {
   display: flex;
@@ -495,7 +497,9 @@
     grid-template-columns: 1fr;
   }
 
-  .reader-work-grid { grid-template-columns: 1fr; }
+  .reader-work-grid {
+    grid-template-columns: 1fr;
+  }
 
   .reader-mobile-nav {
     position: fixed;
