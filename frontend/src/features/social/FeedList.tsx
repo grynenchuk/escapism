@@ -1,10 +1,13 @@
 import type { InfiniteData, UseInfiniteQueryResult } from '@tanstack/react-query';
 import { type ReactNode, useEffect, useRef } from 'react';
+import { useNavigate } from 'react-router';
+
+import { useMe } from '@/features/auth/session';
 
 import { ErrorState } from '@/shared/components/ErrorState';
 import { Skeleton } from '@/shared/components/Loader';
 
-import { PostItem } from './PostItem';
+import { ThreadItem } from './WorkDiscussion';
 import type { FeedPage } from './social';
 
 /** Loads the next page when the end of the list comes near, with a button as the fallback. */
@@ -36,6 +39,8 @@ export function FeedList({
   empty: ReactNode;
 }) {
   const posts = query.data?.pages.flatMap((page) => page.items) ?? [];
+  const guest = !useMe().data;
+  const navigate = useNavigate();
   const more = useAutoMore(query.hasNextPage && !query.isFetchingNextPage, () => {
     void query.fetchNextPage();
   });
@@ -52,7 +57,13 @@ export function FeedList({
   return (
     <>
       {posts.map((post) => (
-        <PostItem key={post.id} post={post} showSubject />
+        <ThreadItem
+          key={post.id}
+          post={post}
+          showSubject
+          guest={guest}
+          gate={() => void navigate('/sign-in')}
+        />
       ))}
       {query.hasNextPage ? (
         <div className="sp-more" ref={more}>
