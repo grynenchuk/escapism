@@ -215,7 +215,7 @@ export function NotificationsPopover() {
             </Link>
           </header>
           <div className="ib-pop-list">
-            {NOTES.slice(0, 6).map((note) => (
+            {NOTES.map((note) => (
               <NoteRow key={note.id} note={note} read={inbox.isNoteRead(note)} onOpen={close} />
             ))}
           </div>
