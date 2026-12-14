@@ -15,6 +15,17 @@ docker compose -f docker-compose.dev.yml up --build
 
 If a port is taken, set `WEB_PORT` or `API_PORT`. PostgreSQL and Redis are not published.
 
+## Production-like stack with HTTPS
+
+```sh
+python tools/stack.py up     # https://localhost:8443 behind nginx, built images
+python tools/stack.py seed   # one test account per role, see TEST_ACCOUNTS.md
+python tools/stack.py smoke  # checks it from outside
+```
+
+It is a separate Compose project from the one above, with its own database. All commands: `python tools/stack.py`.
+Details and what production still needs: [PROJECT_TECHNICAL_AUDIT_AND_REFACTORING.md](PROJECT_TECHNICAL_AUDIT_AND_REFACTORING.md).
+
 ## Checks
 
 ```sh
@@ -29,7 +40,7 @@ Backend tests recreate a separate database, `escapism_test`, and refuse to run a
 
 | Task | Command (after `docker compose -f docker-compose.dev.yml`) |
 | --- | --- |
-| Create a migration from changed models | `run --rm api alembic revision --autogenerate --rev-id 0002 -m "what changed"` |
+| Create a migration from changed models | `run --rm api alembic revision --autogenerate --rev-id 0004 -m "what changed"` |
 | Apply migrations | `run --rm migrate` |
 | After changing the API | `run --rm backend-tests python -m app.api.export_openapi`, then `run --rm frontend-tests npm run types` |
 | Change a Python dependency | Edit `backend/pyproject.toml`, `run --rm --user root backend-tests uv lock`, then `up --build` |

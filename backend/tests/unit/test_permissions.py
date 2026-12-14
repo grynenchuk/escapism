@@ -3,7 +3,8 @@
 import pytest
 
 from app.core.errors import Forbidden
-from app.modules.users.permissions import ROLE_PERMISSIONS, Permission, Role, permissions_for, rank, require
+from app.modules.users.models import Role
+from app.modules.users.permissions import ROLE_PERMISSIONS, Permission, permissions_for, rank, require
 
 EXPECTED = {
     Role.READER: set(),

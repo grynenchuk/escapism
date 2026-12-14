@@ -1,0 +1,146 @@
+# The production stack. nginx is the only way in; the database and Redis are reachable only inside Docker.
+# Settings come from .env (see .env.example). On a developer's computer add docker-compose.local.yml, or
+# simply run `python tools/stack.py up`.
+name: escapism
+
+x-logging: &logging
+  driver: json-file
+  options: { max-size: "10m", max-file: "5" }
+
+x-service: &service
+  restart: unless-stopped
+  logging: *logging
+  security_opt: ["no-new-privileges:true"]
+
+x-backend: &backend
+  <<: *service
+  # Built once, by `migrate`, which everything else waits for.
+  image: escapism-api
+  pull_policy: never
+  read_only: true
+  tmpfs: ["/tmp"]
+  cap_drop: ["ALL"]
+  environment: &environment
+    ESC_ENVIRONMENT: ${ESC_ENVIRONMENT:-production}
+    ESC_DATABASE_URL: postgresql+psycopg://escapism:${POSTGRES_PASSWORD:?set it in .env}@db:5432/escapism
+    ESC_REDIS_URL: redis://redis:6379/0
+    ESC_SECRET_KEY: ${ESC_SECRET_KEY:?set it in .env}
+    ESC_SITE_URL: ${ESC_SITE_URL:?set it in .env}
+    ESC_ALLOWED_ORIGINS: ${ESC_ALLOWED_ORIGINS:?set it in .env}
+    ESC_LOG_LEVEL: ${ESC_LOG_LEVEL:-INFO}
+    ESC_GOOGLE_CLIENT_ID: ${ESC_GOOGLE_CLIENT_ID:-}
+    ESC_GOOGLE_CLIENT_SECRET: ${ESC_GOOGLE_CLIENT_SECRET:-}
+    ESC_SMTP_HOST: ${ESC_SMTP_HOST:-}
+    ESC_SMTP_PORT: ${ESC_SMTP_PORT:-587}
+    ESC_SMTP_USER: ${ESC_SMTP_USER:-}
+    ESC_SMTP_PASSWORD: ${ESC_SMTP_PASSWORD:-}
+    ESC_MAIL_FROM: ${ESC_MAIL_FROM:-Escapism <hello@escapism.top>}
+
+services:
+  db:
+    <<: *service
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: escapism
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set it in .env}
+      POSTGRES_DB: escapism
+    volumes: ["db:/var/lib/postgresql/data"]
+    networks: [data]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "escapism", "-h", "127.0.0.1"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  redis:
+    <<: *service
+    image: redis:7-alpine
+    # Holds rate-limit counters and job announcements only; both may be lost safely.
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    networks: [data]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  migrate:
+    <<: *backend
+    build: { context: backend, target: production }
+    pull_policy: build
+    restart: "no"
+    command: ["alembic", "upgrade", "head"]
+    networks: [data]
+    depends_on: { db: { condition: service_healthy } }
+
+  api:
+    <<: *backend
+    environment:
+      <<: *environment
+      # The visitor's address comes from nginx, the only thing that can reach this port.
+      FORWARDED_ALLOW_IPS: "*"
+    command: ["uvicorn", "--factory", "app.main:create_app", "--host", "0.0.0.0", "--port", "8000", "--no-access-log", "--proxy-headers"]
+    networks: [data, web]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/health/ready', timeout=4)"]
+      interval: 10s
+      timeout: 5s
+      start_period: 20s
+      retries: 3
+
+  worker:
+    <<: *backend
+    command: ["celery", "-A", "app.workers.celery_app", "worker", "--concurrency", "2"]
+    # `outbound` for the mail server.
+    networks: [data, outbound]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD-SHELL", "celery -A app.workers.celery_app inspect ping -d celery@$$HOSTNAME --timeout 5"]
+      interval: 30s
+      timeout: 15s
+      start_period: 20s
+      retries: 3
+
+  # No healthcheck: beat answers nothing. A stopped process is restarted.
+  scheduler:
+    <<: *backend
+    command: ["celery", "-A", "app.workers.celery_app", "beat", "--schedule", "/tmp/beat"]
+    networks: [data]
+    depends_on: { redis: { condition: service_healthy } }
+
+  nginx:
+    <<: *service
+    build: { context: frontend, target: production }
+    image: escapism-nginx
+    read_only: true
+    # conf.d is written at start from the template.
+    tmpfs: ["/tmp", "/etc/nginx/conf.d:mode=1777"]
+    cap_drop: ["ALL"]
+    environment:
+      SERVER_NAME: ${SERVER_NAME:-localhost}
+      HTTPS_SUFFIX: ""
+      HSTS: ${HSTS:-max-age=31536000; includeSubDomains}
+    ports: ["${HTTP_PORT:-80}:8080", "${HTTPS_PORT:-443}:8443"]
+    # A directory holding fullchain.pem and privkey.pem from a trusted authority, readable by user 101.
+    volumes: ["${TLS_CERT_DIR:-./deploy/certs/production}:/etc/nginx/certs:ro"]
+    networks: [web]
+    depends_on: { api: { condition: service_healthy } }
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/nginx-health"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+networks:
+  web:
+  outbound:
+  data:
+    internal: true
+
+volumes:
+  db:

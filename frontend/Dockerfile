@@ -10,7 +10,14 @@ RUN npm ci --no-audit --no-fund && npm cache clean --force
 FROM base AS dev
 CMD ["npm", "run", "dev"]
 
-# The static files. Phase 9 adds the nginx image that serves them.
 FROM base AS build
 COPY --chown=node:node . .
 RUN npm run build
+
+# The only door into the system: serves the built site and passes /api to the backend. Runs as a normal user.
+FROM nginxinc/nginx-unprivileged:1.29-alpine AS production
+COPY nginx/default.conf.template /etc/nginx/templates/default.conf.template
+COPY nginx/security-headers.conf /etc/nginx/snippets/security-headers.conf
+COPY nginx/proxy.conf /etc/nginx/snippets/proxy.conf
+COPY --from=build /srv/dist /usr/share/nginx/html
+EXPOSE 8080 8443

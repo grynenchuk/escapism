@@ -1,0 +1,53 @@
+# Тестові облікові записи
+
+Лише для локального комп’ютера. Паролі публічні (вони в репозиторії), тому команда відмовляється працювати, якщо
+`ESC_ENVIRONMENT=production` або `ESC_SITE_URL` не є локальною адресою (`localhost`, `127.0.0.1`, `::1`, `*.localhost`,
+`*.test`). Джерело даних: `backend/app/modules/users/test_accounts.json`.
+
+| Роль | Username (адреса сторінки) | Email | Пароль |
+| --- | --- | --- | --- |
+| reader | `test-reader` | reader@example.com | `local-only-Reader-4hq9-zoshyt` |
+| author | `test-author` | author@example.com | `local-only-Author-7mz2-chernetka` |
+| moderator | `test-moderator` | moderator@example.com | `local-only-Moder-3xk8-poriadok` |
+| editor | `test-editor` | editor@example.com | `local-only-Editor-9dp5-korektura` |
+| administrator | `test-admin` | administrator@example.com | `local-only-Admin-2vn6-kliuchi` |
+| super_administrator | `test-superadmin` | superadmin@example.com | `local-only-Super-8tb4-pechatka` |
+
+Вхід виконується за email. Окремого поля username у системі немає: його роль виконує адреса сторінки (`slug`).
+Guest не має облікового запису: це будь-який відвідувач без входу.
+
+## Призначення та можливості
+
+| Роль | Навіщо | Що дозволяє API зараз | Дозволи, для яких ще немає endpoint |
+| --- | --- | --- | --- |
+| reader | звичайний читач | власний профіль, пароль, сеанси, видалення акаунта | — |
+| author | автор із відкритим профілем | те саме | `work.create` |
+| moderator | модерація | перегляд і пошук користувачів | `comment.moderate` |
+| editor | редакція | лише дії з власним акаунтом | `work.review/publish/feature/edit_any`, `taxonomy.manage` |
+| administrator | адміністрування | користувачі, ролі (крім адміністраторських), призупинення, журнал аудиту | `work.delete_any`, `media.manage`, `announce`, `analytics.view`, `jobs.manage` |
+| super_administrator | власник | усе вище, а також призначення адміністраторів | `settings.manage` |
+
+Тестовий автор **не** має права публікувати без перевірки (`may_publish_directly = false`), як і будь-який новий автор.
+
+## Створення
+
+Локальний стек (https://localhost:8443):
+
+```sh
+python tools/stack.py up
+python tools/stack.py seed
+```
+
+Стек розробки (http://localhost:5173):
+
+```sh
+docker compose -f docker-compose.dev.yml exec api python -m app.modules.users.commands seed-test-accounts
+```
+
+## Повторне створення
+
+Запустіть ту саму команду. Дублікати не з’являються; пароль, ролі, статус, адреса сторінки та видимість цих шести
+записів повертаються до описаних тут. Видалений тестовий акаунт буде створено знову.
+
+Після багатьох входів поспіль може спрацювати обмеження (10 спроб на акаунт, 30 з пристрою за 15 хвилин). Воно
+скидається з часом або командою `python tools/stack.py restart redis`.

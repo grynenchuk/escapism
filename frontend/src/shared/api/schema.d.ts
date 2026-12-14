@@ -528,7 +528,7 @@ export interface components {
             /** Roles */
             roles: components["schemas"]["Role"][];
             /** Permissions */
-            permissions: string[];
+            permissions: components["schemas"]["Permission"][];
             /** May Publish Directly */
             may_publish_directly: boolean;
         };
@@ -568,6 +568,11 @@ export interface components {
             /** Password */
             password: string;
         };
+        /**
+         * Permission
+         * @enum {string}
+         */
+        Permission: "work.create" | "work.review" | "work.publish" | "work.feature" | "work.edit_any" | "work.delete_any" | "comment.moderate" | "media.manage" | "taxonomy.manage" | "user.view" | "user.suspend" | "role.assign" | "role.assign_admin" | "settings.manage" | "announce" | "audit.view" | "analytics.view" | "jobs.manage";
         /** ProfileChange */
         ProfileChange: {
             /** Alias */
@@ -614,6 +619,7 @@ export interface components {
         };
         /**
          * Role
+         * @description What each role may do is decided in permissions.py.
          * @enum {string}
          */
         Role: "reader" | "author" | "moderator" | "editor" | "administrator" | "super_administrator";
@@ -649,6 +655,11 @@ export interface components {
             /** Reason */
             reason: string;
         };
+        /**
+         * UserStatus
+         * @enum {string}
+         */
+        UserStatus: "active" | "suspended" | "deactivated";
         /** UserSummary */
         UserSummary: {
             /**
@@ -662,8 +673,7 @@ export interface components {
             alias: string;
             /** Slug */
             slug: string;
-            /** Status */
-            status: string;
+            status: components["schemas"]["UserStatus"];
             /** Status Reason */
             status_reason: string | null;
             /** Roles */
@@ -1256,7 +1266,7 @@ export interface operations {
             query?: {
                 q?: string;
                 role?: components["schemas"]["Role"] | null;
-                status?: ("active" | "suspended" | "deactivated") | null;
+                status?: components["schemas"]["UserStatus"] | null;
                 sort?: "newest" | "oldest" | "active" | "alias";
                 limit?: number;
                 offset?: number;

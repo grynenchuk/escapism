@@ -8,16 +8,16 @@ import uuid
 from collections.abc import Sequence
 from datetime import UTC, datetime
 
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import Conflict, Forbidden, Invalid, NotFound
 from app.core.text import slugify
 from app.modules.audit import service as audit
-from app.modules.users.models import User, UserStatus
+from app.modules.users.models import LegalDocument, Role, User, UserStatus
 from app.modules.users.permissions import (
     ADMIN_ROLES,
     Permission,
-    Role,
     permissions_of,
     rank,
     rank_of,
@@ -28,9 +28,13 @@ from app.modules.users.repository import UserRepository
 
 # The version of the terms and privacy policy a new account accepts.
 LEGAL_VERSION = "2026-11-03"
-LEGAL_DOCUMENTS = ("terms", "privacy")
 # Same shape as legacy share links.
 SLUG = re.compile(r"[a-z0-9][a-z0-9_-]{2,39}")
+
+
+class EmailTaken(Conflict):
+    def __init__(self) -> None:
+        super().__init__("Ця адреса вже зареєстрована. Увійди або віднови пароль.", "email_taken")
 
 
 # Finding accounts
@@ -71,16 +75,21 @@ async def create(
     """A new reader with a private profile, who has accepted the current terms. The caller commits."""
     alias = alias.strip()[:60] or "Читач"
     repository = UserRepository(session)
-    user = await repository.create(
-        email=email.strip(),
-        alias=alias,
-        slug=await _unique_slug(repository, alias),
-        role=Role.READER,
-        password_hash=password_hash,
-        google_sub=google_sub,
-        email_verified_at=datetime.now(UTC) if verified else None,
-    )
-    await repository.add_consents(user.id, LEGAL_DOCUMENTS, LEGAL_VERSION)
+    slug = await _unique_slug(repository, alias)
+    try:
+        user = await repository.create(
+            email=email.strip(),
+            alias=alias,
+            slug=slug,
+            role=Role.READER,
+            password_hash=password_hash,
+            google_sub=google_sub,
+            email_verified_at=datetime.now(UTC) if verified else None,
+        )
+    except IntegrityError as error:
+        # Someone else took the address or the slug between the check and the insert.
+        raise _taken(error) from error
+    await repository.add_consents(user.id, LegalDocument, LEGAL_VERSION)
     return user
 
 
@@ -136,7 +145,10 @@ async def update_profile(
     if profile.is_public and Role.AUTHOR not in roles:
         # Legacy rule: whoever opens a public profile becomes an author.
         repository.set_roles(user, [*roles, Role.AUTHOR], None)
-    await session.commit()
+    try:
+        await session.commit()
+    except IntegrityError as error:
+        raise _taken(error) from error
     return user
 
 
@@ -245,6 +257,30 @@ async def grant_super(session: AsyncSession, email: str) -> User:
 # Helpers
 
 
+async def provision(session: AsyncSession, user: User, slug: str, roles: set[Role], *, public: bool) -> None:
+    """For the operator's commands: an active, confirmed account with exactly these roles."""
+    confirm_email(user)
+    if user.status != UserStatus.ACTIVE:
+        _set_status(user, UserStatus.ACTIVE, None)
+    user.profile.slug, user.profile.is_public = slug, public
+    current = set(roles_of(user))
+    if current != roles:
+        UserRepository(session).set_roles(user, roles, None)
+        details = {"from": sorted(current), "to": sorted(roles)}
+        audit.record(session, None, "user.roles", "user", user.id, user.profile.alias, **details)
+    await session.commit()
+
+
+def _taken(error: IntegrityError) -> Exception:
+    """The answer for a unique value that two requests claimed at once. Anything else stays a failure."""
+    constraint = getattr(getattr(error.orig, "diag", None), "constraint_name", None)
+    if constraint == "uq_users_email_lower":
+        return EmailTaken()
+    if constraint == "uq_profiles_slug":
+        return Conflict("Ця адреса вже зайнята. Спробуй ще раз.", "slug_taken")
+    return error
+
+
 async def _unique_slug(repository: UserRepository, alias: str) -> str:
     base = slugify(alias, "avtor", limit=80)
     slug, number = base, 2
@@ -270,5 +306,5 @@ def _set_status(user: User, status: UserStatus, reason: str | None) -> None:
 
 
 async def _assert_not_last_super(repository: UserRepository) -> None:
-    if await repository.count_with_role(Role.SUPER_ADMINISTRATOR) <= 1:
+    if await repository.count_with_role_locked(Role.SUPER_ADMINISTRATOR) <= 1:
         raise Conflict("Має лишитися щонайменше один головний адміністратор.", "last_super")

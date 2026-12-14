@@ -10,7 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload, selectinload
 from sqlalchemy.sql import ColumnElement, Select
 
-from app.modules.users.models import LegalConsent, Profile, User, UserRole
+from app.modules.users.models import LegalConsent, LegalDocument, Profile, Role, User, UserRole
 
 
 def _with_everything(query: Select[tuple[User]]) -> Select[tuple[User]]:
@@ -47,9 +47,10 @@ class UserRepository:
             query = query.where(Profile.user_id != except_user)
         return await self.session.scalar(query) is not None
 
-    async def count_with_role(self, role: str) -> int:
-        query = select(func.count()).select_from(UserRole).where(UserRole.role == role)
-        return await self.session.scalar(query) or 0
+    async def count_with_role_locked(self, role: Role) -> int:
+        """Locks the rows counted until the transaction ends, so two removals cannot both see "two left"."""
+        query = select(UserRole.user_id).where(UserRole.role == role).with_for_update()
+        return len((await self.session.scalars(query)).all())
 
     async def search(
         self, text: str, role: str | None, status: str | None, sort: str, limit: int, offset: int
@@ -100,7 +101,9 @@ class UserRepository:
         await self.session.flush()
         return user
 
-    async def add_consents(self, user_id: uuid.UUID, documents: Iterable[str], version: str) -> None:
+    async def add_consents(
+        self, user_id: uuid.UUID, documents: Iterable[LegalDocument], version: str
+    ) -> None:
         self.session.add_all(
             LegalConsent(user_id=user_id, document=document, version=version) for document in documents
         )

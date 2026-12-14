@@ -63,6 +63,12 @@ def _unb64(text: str) -> bytes:
     return base64.urlsafe_b64decode(text + "=" * (-len(text) % 4))
 
 
+def same_secret(expected: str, given: str) -> bool:
+    """Compared in constant time. As bytes, because `compare_digest` raises on non-ASCII text, and what
+    comes from a cookie or an address bar may contain anything."""
+    return hmac.compare_digest(expected.encode(), given.encode())
+
+
 def _sign(key: str, body: str) -> str:
     return _b64(hmac.new(key.encode(), body.encode(), hashlib.sha256).digest())
 
@@ -77,7 +83,7 @@ def sign_access(key: str, session_id: uuid.UUID, user_id: uuid.UUID, lifetime: t
 def read_access(key: str, token: str) -> AccessClaims | None:
     """None for anything forged, damaged or expired."""
     body, _, signature = token.partition(".")
-    if not body or not hmac.compare_digest(signature, _sign(key, body)):
+    if not body or not same_secret(_sign(key, body), signature):
         return None
     try:
         data = json.loads(_unb64(body))
@@ -97,7 +103,7 @@ def sign_value(key: str, value: str) -> str:
 
 def read_value(key: str, signed: str) -> str | None:
     body, _, signature = signed.partition(".")
-    if not body or not hmac.compare_digest(signature, _sign(key, body)):
+    if not body or not same_secret(_sign(key, body), signature):
         return None
     try:
         return _unb64(body).decode()

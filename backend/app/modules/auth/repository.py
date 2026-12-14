@@ -7,7 +7,7 @@ from datetime import datetime
 from sqlalchemy import delete, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.modules.auth.models import Session, UserToken
+from app.modules.auth.models import Session, SessionEndReason, TokenPurpose, UserToken
 
 
 class AuthRepository:
@@ -67,7 +67,7 @@ class AuthRepository:
     async def revoke(
         self,
         user_id: uuid.UUID,
-        reason: str,
+        reason: SessionEndReason,
         session_id: uuid.UUID | None = None,
         keep: uuid.UUID | None = None,
     ) -> int:
@@ -86,12 +86,14 @@ class AuthRepository:
 
     # One-time tokens
 
-    def add_token(self, user_id: uuid.UUID, token_hash: str, purpose: str, expires_at: datetime) -> None:
+    def add_token(
+        self, user_id: uuid.UUID, token_hash: str, purpose: TokenPurpose, expires_at: datetime
+    ) -> None:
         self.session.add(
             UserToken(token_hash=token_hash, user_id=user_id, purpose=purpose, expires_at=expires_at)
         )
 
-    async def take_token(self, token_hash: str, purpose: str) -> uuid.UUID | None:
+    async def take_token(self, token_hash: str, purpose: TokenPurpose) -> uuid.UUID | None:
         """Deletes the token and returns its user: a link works once, even if opened twice at once."""
         return await self.session.scalar(
             delete(UserToken)
@@ -103,7 +105,7 @@ class AuthRepository:
             .returning(UserToken.user_id)
         )
 
-    async def drop_tokens(self, user_id: uuid.UUID, purpose: str) -> None:
+    async def drop_tokens(self, user_id: uuid.UUID, purpose: TokenPurpose) -> None:
         await self.session.execute(
             delete(UserToken).where(UserToken.user_id == user_id, UserToken.purpose == purpose)
         )

@@ -3,8 +3,8 @@ import './auth.css';
 import { SkipForward } from 'lucide-react';
 import { type CSSProperties, type ReactNode, useState } from 'react';
 
-import { EXCERPTS } from '@/pages/public/home/excerpts';
-import { usePrefersReducedMotion } from '@/pages/public/home/motion';
+import { EXCERPTS } from '@/shared/content/excerpts';
+import { usePrefersReducedMotion } from '@/shared/motion';
 import { InkedText, letters, PenLine, schedule, timing } from '@/shared/components/Ink';
 
 const PASSWORD_LENGTH = 10;

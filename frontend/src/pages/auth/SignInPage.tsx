@@ -7,12 +7,13 @@ import { Notice } from '@/shared/components/Notice';
 import { PageHeading } from '@/shared/components/PageHeading';
 import { SheetRow } from '@/shared/components/Sheet';
 import { TextField } from '@/shared/components/TextField';
+import { safePath } from '@/shared/lib/safePath';
 
 import { AuthSpread, GoogleLink, ReturnSheet } from './AuthSheets';
 
 export function SignInPage() {
   const [params] = useSearchParams();
-  const next = params.get('next') ?? '/account';
+  const next = safePath(params.get('next'), '/account');
   const googleError = GOOGLE_ERRORS[params.get('error') ?? ''];
   const signIn = useSignIn();
   const navigate = useNavigate();
@@ -40,7 +41,7 @@ export function SignInPage() {
               { email, password },
               {
                 onSuccess: () => {
-                  void navigate(next.startsWith('/') && !next.startsWith('//') ? next : '/account');
+                  void navigate(next);
                 },
               },
             );

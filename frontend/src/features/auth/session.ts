@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, unwrap } from '@/shared/api/client';
 import { ApiError } from '@/shared/api/errors';
 import type { components } from '@/shared/api/schema';
+import { safePath } from '@/shared/lib/safePath';
 
 export type Me = components['schemas']['Me'];
 export type Role = components['schemas']['Role'];
@@ -26,7 +27,7 @@ export function useMe() {
 }
 
 /** Everything known about the previous person is dropped when someone signs in or out. */
-function useSignedIn() {
+export function useSessionChange() {
   const client = useQueryClient();
   return (me: Me | null) => {
     client.removeQueries({ predicate: (query) => query.queryKey[0] !== ME[0] });
@@ -36,7 +37,7 @@ function useSignedIn() {
 }
 
 export function useSignIn() {
-  const signedIn = useSignedIn();
+  const signedIn = useSessionChange();
   return useMutation({
     mutationFn: (body: { email: string; password: string }) =>
       unwrap(api.POST('/api/v1/auth/login', { body })),
@@ -45,7 +46,7 @@ export function useSignIn() {
 }
 
 export function useRegister() {
-  const signedIn = useSignedIn();
+  const signedIn = useSessionChange();
   return useMutation({
     mutationFn: (body: { email: string; password: string; alias: string; accept_terms: true }) =>
       unwrap(api.POST('/api/v1/auth/register', { body })),
@@ -54,7 +55,7 @@ export function useRegister() {
 }
 
 export function useSignOut() {
-  const signedIn = useSignedIn();
+  const signedIn = useSessionChange();
   return useMutation({
     mutationFn: () => unwrap(api.POST('/api/v1/auth/logout')),
     onSettled: () => {
@@ -65,8 +66,7 @@ export function useSignOut() {
 
 /** Where Google sends the person back to after signing in. Only paths on this site. */
 export function googleSignInUrl(next: string): string {
-  const safe = next.startsWith('/') && !next.startsWith('//') ? next : '/';
-  return `/api/v1/auth/google?${new URLSearchParams({ next: safe }).toString()}`;
+  return `/api/v1/auth/google?${new URLSearchParams({ next: safePath(next, '/') }).toString()}`;
 }
 
 /** Messages for `?error=` after Google sends the person back. */

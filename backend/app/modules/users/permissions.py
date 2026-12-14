@@ -9,7 +9,7 @@ from enum import StrEnum
 
 from app.core.errors import Forbidden
 from app.modules.publications.publishing import AuthorStanding, PublishingRight
-from app.modules.users.models import Profile, User
+from app.modules.users.models import Profile, Role, User
 
 
 class Permission(StrEnum):
@@ -31,15 +31,6 @@ class Permission(StrEnum):
     AUDIT_VIEW = "audit.view"
     ANALYTICS_VIEW = "analytics.view"
     JOBS_MANAGE = "jobs.manage"
-
-
-class Role(StrEnum):
-    READER = "reader"
-    AUTHOR = "author"
-    MODERATOR = "moderator"
-    EDITOR = "editor"
-    ADMINISTRATOR = "administrator"
-    SUPER_ADMINISTRATOR = "super_administrator"
 
 
 P = Permission

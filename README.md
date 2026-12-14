@@ -15,6 +15,9 @@
 
 `backend/` (FastAPI) і `frontend/` (React) — нова версія, яка ще не замінює чинний сайт. Запуск і перевірки описано в [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md), стан робіт — у [docs/IMPLEMENTATION_PROGRESS.md](docs/IMPLEMENTATION_PROGRESS.md).
 
+Запуск нової платформи з Nginx і локальним HTTPS: `python tools/stack.py up`, потім https://localhost:8443. Звіт про
+аудит і розгортання: [docs/PROJECT_TECHNICAL_AUDIT_AND_REFACTORING.md](docs/PROJECT_TECHNICAL_AUDIT_AND_REFACTORING.md).
+
 ## Локальний перегляд чинного сайту
 
 Запустіть статичний HTTP-сервер з кореня репозиторію, наприклад `python3 -m http.server 8000 --directory dist`, і відкрийте `http://localhost:8000`. Функції, що потребують бази даних, працюють із налаштованим проєктом Supabase; не запускайте зміни SQL на робочій базі без перегляду.

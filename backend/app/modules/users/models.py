@@ -7,13 +7,30 @@ from enum import StrEnum
 from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, String, Text, func, text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from app.infrastructure.database import Base
+from app.infrastructure.database import Base, one_of
+from app.modules.publications.publishing import PublishingRight
 
 
 class UserStatus(StrEnum):
     ACTIVE = "active"
     SUSPENDED = "suspended"  # by the administration; cannot sign in
     DEACTIVATED = "deactivated"  # by the owner; signing in again reactivates
+
+
+class Role(StrEnum):
+    """What each role may do is decided in permissions.py."""
+
+    READER = "reader"
+    AUTHOR = "author"
+    MODERATOR = "moderator"
+    EDITOR = "editor"
+    ADMINISTRATOR = "administrator"
+    SUPER_ADMINISTRATOR = "super_administrator"
+
+
+class LegalDocument(StrEnum):
+    TERMS = "terms"
+    PRIVACY = "privacy"
 
 
 class User(Base):
@@ -45,7 +62,7 @@ class User(Base):
 
     __table_args__ = (
         Index("uq_users_email_lower", text("lower(email)"), unique=True),
-        CheckConstraint("status in ('active', 'suspended', 'deactivated')", name="status"),
+        CheckConstraint(one_of("status", UserStatus), name="status"),
     )
 
 
@@ -59,7 +76,10 @@ class UserRole(Base):
     )
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
-    __table_args__ = (Index("ix_user_roles_role", "role"),)
+    __table_args__ = (
+        Index("ix_user_roles_role", "role"),
+        CheckConstraint(one_of("role", Role), name="role"),
+    )
 
 
 class Profile(Base):
@@ -89,7 +109,7 @@ class Profile(Base):
 
     __table_args__ = (
         CheckConstraint(
-            "publishing_right is null or publishing_right in ('existing_author', 'approved')",
+            f"publishing_right is null or {one_of('publishing_right', PublishingRight)}",
             name="publishing_right",
         ),
     )
@@ -102,3 +122,5 @@ class LegalConsent(Base):
     document: Mapped[str] = mapped_column(String(20), primary_key=True)  # terms, privacy
     version: Mapped[str] = mapped_column(String(20), primary_key=True)
     accepted_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+    __table_args__ = (CheckConstraint(one_of("document", LegalDocument), name="document"),)

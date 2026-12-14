@@ -7,7 +7,7 @@ from app.api import cookies
 from app.api.dependencies import SessionDep, UserDep
 from app.api.schemas import Page
 from app.modules.users import service
-from app.modules.users.permissions import Role
+from app.modules.users.models import Role, UserStatus
 from app.modules.users.schemas import (
     DeleteAccount,
     Me,
@@ -15,7 +15,6 @@ from app.modules.users.schemas import (
     RolesChange,
     Suspension,
     UserSort,
-    UserStatusFilter,
     UserSummary,
 )
 
@@ -53,7 +52,7 @@ async def users(
     session: SessionDep,
     q: Annotated[str, Query(max_length=100)] = "",
     role: Role | None = None,
-    status: UserStatusFilter | None = None,
+    status: UserStatus | None = None,
     sort: UserSort = "newest",
     limit: Annotated[int, Query(ge=1, le=100)] = 50,
     offset: Annotated[int, Query(ge=0)] = 0,

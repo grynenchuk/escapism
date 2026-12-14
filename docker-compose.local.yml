@@ -1,0 +1,33 @@
+# Added to docker-compose.yml on a developer's computer: a self-signed certificate, ports open to this
+# computer only, and test accounts allowed. Never use it on a server.
+#
+#   python tools/stack.py up
+x-local: &local
+  ESC_ENVIRONMENT: development
+  ESC_SITE_URL: https://localhost:${HTTPS_PORT:-8443}
+  ESC_ALLOWED_ORIGINS: https://localhost:${HTTPS_PORT:-8443},https://127.0.0.1:${HTTPS_PORT:-8443}
+
+services:
+  migrate: { environment: *local }
+  api: { environment: *local }
+  worker: { environment: *local }
+  scheduler: { environment: *local }
+
+  certs:
+    build: { context: deploy/certs }
+    image: escapism-certs
+    network_mode: none
+    environment: { FORCE: "${FORCE:-0}" }
+    volumes: ["certs:/certs"]
+
+  nginx:
+    environment:
+      HTTPS_SUFFIX: ":${HTTPS_PORT:-8443}"
+      HSTS: ""
+    ports: !override ["127.0.0.1:${HTTP_PORT:-8080}:8080", "127.0.0.1:${HTTPS_PORT:-8443}:8443"]
+    volumes: ["certs:/etc/nginx/certs:ro"]
+    depends_on:
+      certs: { condition: service_completed_successfully }
+
+volumes:
+  certs:

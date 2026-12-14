@@ -8,8 +8,8 @@ from pydantic import BaseModel, Field
 
 from app.api.schemas import In
 from app.modules.publications.publishing import may_publish
-from app.modules.users.models import User
-from app.modules.users.permissions import Role, permissions_of, roles_of, standing_of
+from app.modules.users.models import Role, User, UserStatus
+from app.modules.users.permissions import Permission, permissions_of, roles_of, standing_of
 
 # Responses
 
@@ -24,7 +24,7 @@ class Me(BaseModel):
     slug: str
     is_public: bool
     roles: list[Role]
-    permissions: list[str]
+    permissions: list[Permission]
     may_publish_directly: bool
 
     @classmethod
@@ -63,7 +63,7 @@ class UserSummary(BaseModel):
     email: str
     alias: str
     slug: str
-    status: str
+    status: UserStatus
     status_reason: str | None
     roles: list[Role]
     email_verified: bool
@@ -77,7 +77,7 @@ class UserSummary(BaseModel):
             email=user.email,
             alias=user.profile.alias,
             slug=user.profile.slug,
-            status=user.status,
+            status=UserStatus(user.status),
             status_reason=user.status_reason,
             roles=roles_of(user),
             email_verified=user.email_verified_at is not None,
@@ -95,4 +95,3 @@ class Suspension(In):
 
 
 UserSort = Literal["newest", "oldest", "active", "alias"]
-UserStatusFilter = Literal["active", "suspended", "deactivated"]

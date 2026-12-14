@@ -10,8 +10,7 @@ import pytest
 from sqlalchemy import select, update
 
 from app.modules.audit.models import AuditEntry
-from app.modules.users.models import User
-from app.modules.users.permissions import Role
+from app.modules.users.models import Role, User
 from tests.api.conftest import World
 
 API = "/api/v1"

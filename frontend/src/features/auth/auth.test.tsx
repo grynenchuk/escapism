@@ -190,3 +190,25 @@ describe('one-time links', () => {
     expect(await screen.findByText('У посиланні бракує частини.')).toBeVisible();
   });
 });
+
+describe('a session that ends while a page is open', () => {
+  it('sends the person to sign in instead of leaving a dead private page', async () => {
+    const other = {
+      id: 'b2',
+      user_agent: 'Firefox',
+      created_at: '2026-12-01T10:00:00Z',
+      last_seen_at: '2026-12-01T10:00:00Z',
+      current: false,
+    };
+    server({
+      'GET /api/v1/me': () => json(200, ME),
+      'GET /api/v1/me/sessions': () => json(200, [other]),
+      'DELETE /api/v1/me/sessions/b2': () => json(401, refused),
+      'POST /api/v1/auth/refresh': () => json(401, refused),
+    });
+    const router = open('/account');
+    await userEvent.click(await screen.findByRole('button', { name: 'Завершити' }));
+    expect(await screen.findByRole('heading', { name: 'Увійти' })).toBeVisible();
+    expect(router.state.location.pathname).toBe('/sign-in');
+  });
+});
