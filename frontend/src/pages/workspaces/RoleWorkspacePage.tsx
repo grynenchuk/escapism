@@ -1,11 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 
 import { WorkspaceFrame } from '@/features/workspaces/WorkspaceFrame';
+import { useMe } from '@/features/auth/session';
 import { Button } from '@/shared/components/Button';
 import { Notice } from '@/shared/components/Notice';
 import { api, unwrap } from '@/shared/api/client';
+import type { components } from '@/shared/api/schema';
 
 import './workspaces.css';
 
@@ -57,7 +59,9 @@ export function AuthorWorkspacePage() {
           <select
             id="draft-format"
             value={format}
-            onChange={(event) => setFormat(event.target.value as typeof format)}
+            onChange={(event) => {
+              setFormat(event.target.value as typeof format);
+            }}
           >
             <option value="post">Допись</option>
             <option value="article">Стаття</option>
@@ -123,8 +127,6 @@ export function EditorWorkspacePage() {
 
 export function DraftEditorPage() {
   const { work_id: workId = '' } = useParams();
-  const navigate = useNavigate();
-  const client = useQueryClient();
   const draft = useQuery({
     queryKey: ['my-work', workId],
     queryFn: () =>
@@ -134,43 +136,6 @@ export function DraftEditorPage() {
     queryKey: ['categories'],
     queryFn: () => unwrap(api.GET('/api/v1/categories')),
   });
-  const [title, setTitle] = useState('');
-  const [summary, setSummary] = useState('');
-  const [body, setBody] = useState('');
-  const [categoryId, setCategoryId] = useState('');
-
-  useEffect(() => {
-    if (!draft.data) return;
-    setTitle(draft.data.title);
-    setSummary(draft.data.summary);
-    setBody(draft.data.body);
-    setCategoryId(draft.data.category_id ?? '');
-  }, [draft.data]);
-
-  const save = useMutation({
-    mutationFn: () =>
-      unwrap(
-        api.PATCH('/api/v1/manage/works/{work_id}', {
-          params: { path: { work_id: workId } },
-          body: { title, summary, body, category_id: categoryId },
-        }),
-      ),
-    onSuccess: async (updated) => {
-      client.setQueryData(['my-work', workId], updated);
-      await client.invalidateQueries({ queryKey: ['my-works'] });
-    },
-  });
-  const remove = useMutation({
-    mutationFn: () =>
-      unwrap(
-        api.DELETE('/api/v1/manage/works/{work_id}', { params: { path: { work_id: workId } } }),
-      ),
-    onSuccess: async () => {
-      await client.invalidateQueries({ queryKey: ['my-works'] });
-      await navigate('/author');
-    },
-  });
-
   if (draft.isPending)
     return (
       <WorkspaceFrame>
@@ -186,10 +151,60 @@ export function DraftEditorPage() {
       </WorkspaceFrame>
     );
 
+  return <DraftEditor work={draft.data} categories={categories.data ?? []} />;
+}
+
+type WorkDraft = components['schemas']['WorkDraft'];
+type Category = components['schemas']['CategoryOut'];
+
+function DraftEditor({ work, categories }: { work: WorkDraft; categories: Category[] }) {
+  const person = useMe().data;
+  const client = useQueryClient();
+  const navigate = useNavigate();
+  const [title, setTitle] = useState(work.title);
+  const [summary, setSummary] = useState(work.summary);
+  const [body, setBody] = useState(work.body);
+  const [categoryId, setCategoryId] = useState(work.category_id ?? '');
+  const save = useMutation({
+    mutationFn: () =>
+      unwrap(
+        api.PATCH('/api/v1/manage/works/{work_id}', {
+          params: { path: { work_id: work.id } },
+          body: { title, summary, body, category_id: categoryId },
+        }),
+      ),
+    onSuccess: async (updated) => {
+      client.setQueryData(['my-work', work.id], updated);
+      await client.invalidateQueries({ queryKey: ['my-works'] });
+    },
+  });
+  const remove = useMutation({
+    mutationFn: () =>
+      unwrap(
+        api.DELETE('/api/v1/manage/works/{work_id}', { params: { path: { work_id: work.id } } }),
+      ),
+    onSuccess: async () => {
+      await client.invalidateQueries({ queryKey: ['my-works'] });
+      await navigate('/author');
+    },
+  });
+  const publish = useMutation({
+    mutationFn: () =>
+      unwrap(
+        api.POST('/api/v1/manage/works/{work_id}/publish', {
+          params: { path: { work_id: work.id } },
+        }),
+      ),
+    onSuccess: async (published) => {
+      await client.invalidateQueries({ queryKey: ['my-works'] });
+      await navigate(`/works/${published.slug}`);
+    },
+  });
+
   return (
     <WorkspaceFrame>
       <header className="workspace-heading">
-        <p className="reader-kicker">ЧЕРНЕТКА · {draft.data.format.toUpperCase()}</p>
+        <p className="reader-kicker">ЧЕРНЕТКА · {work.format.toUpperCase()}</p>
         <h1>Твій текст.</h1>
         <p>Пиши у своєму темпі. Зміни збережуться після натискання кнопки внизу сторінки.</p>
       </header>
@@ -206,7 +221,9 @@ export function DraftEditorPage() {
           value={title}
           maxLength={180}
           required
-          onChange={(event) => setTitle(event.target.value)}
+          onChange={(event) => {
+            setTitle(event.target.value);
+          }}
         />
         <label htmlFor="work-summary">Короткий опис</label>
         <textarea
@@ -214,16 +231,20 @@ export function DraftEditorPage() {
           value={summary}
           maxLength={800}
           rows={3}
-          onChange={(event) => setSummary(event.target.value)}
+          onChange={(event) => {
+            setSummary(event.target.value);
+          }}
         />
         <label htmlFor="work-category">Рубрика</label>
         <select
           id="work-category"
           value={categoryId}
-          onChange={(event) => setCategoryId(event.target.value)}
+          onChange={(event) => {
+            setCategoryId(event.target.value);
+          }}
         >
           <option value="">Без рубрики</option>
-          {categories.data?.map((category) => (
+          {categories.map((category) => (
             <option key={category.id} value={category.id}>
               {category.label}
             </option>
@@ -236,12 +257,26 @@ export function DraftEditorPage() {
           value={body}
           maxLength={200_000}
           rows={22}
-          onChange={(event) => setBody(event.target.value)}
+          onChange={(event) => {
+            setBody(event.target.value);
+          }}
         />
         <div className="draft-editor-actions">
           <Button type="submit" busy={save.isPending}>
             Зберегти чернетку
           </Button>
+          {person?.may_publish_directly && person.is_public ? (
+            <Button
+              type="button"
+              disabled={save.isPending}
+              busy={publish.isPending}
+              onClick={() => {
+                publish.mutate();
+              }}
+            >
+              Опублікувати твір
+            </Button>
+          ) : null}
           <Button
             type="button"
             look="quiet"
@@ -257,6 +292,16 @@ export function DraftEditorPage() {
         {save.isSuccess ? <Notice tone="success" title="Зміни збережено." /> : null}
         {save.isError ? <Notice tone="error" title={save.error.message} /> : null}
         {remove.isError ? <Notice tone="error" title={remove.error.message} /> : null}
+        {publish.isError ? <Notice tone="error" title={publish.error.message} /> : null}
+        {!person?.may_publish_directly ? (
+          <p className="text-quiet">
+            Щоб опублікувати твір, його має переглянути редактор. Надсилання до редакційної черги буде наступним кроком.
+          </p>
+        ) : !person.is_public ? (
+          <p className="text-quiet">
+            <Link to="/account">Відкрий профіль</Link>, щоб читачі могли побачити опублікований текст.
+          </p>
+        ) : null}
       </form>
     </WorkspaceFrame>
   );

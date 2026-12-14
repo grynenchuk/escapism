@@ -1519,6 +1519,49 @@
         }
       }
     },
+    "/api/v1/me/works/{work_id}": {
+      "get": {
+        "tags": [
+          "publishing"
+        ],
+        "summary": "Draft",
+        "operationId": "draft_api_v1_me_works__work_id__get",
+        "parameters": [
+          {
+            "name": "work_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Work Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkDraft"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        }
+      }
+    },
     "/api/v1/manage/works/{work_id}": {
       "patch": {
         "tags": [
@@ -2593,6 +2636,17 @@
             "type": "string",
             "title": "Body"
           },
+          "category_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category Id"
+          },
           "created_at": {
             "type": "string",
             "format": "date-time",
@@ -2614,6 +2668,7 @@
           "title",
           "summary",
           "body",
+          "category_id",
           "created_at",
           "updated_at"
         ],
