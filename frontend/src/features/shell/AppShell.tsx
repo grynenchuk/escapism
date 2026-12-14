@@ -12,6 +12,8 @@ import {
 import { Link, useLocation, useNavigate } from 'react-router';
 
 import { type Me, useMe, useSignOut } from '@/features/auth/session';
+import { useInbox } from '@/features/inbox/inbox';
+import { MessagesPopover, NotificationsPopover } from '@/features/inbox/InboxParts';
 import { ThemeSwitch } from '@/shared/theme/ThemeSwitch';
 
 import { isActive, type NavItem, navigationFor } from './navigation';
@@ -53,7 +55,9 @@ export function Avatar({ name, size = 'md' }: { name: string; size?: 'sm' | 'md'
 
 /** The one counter style for every menu. Hidden at zero. */
 function Badge({ item, me }: { item: NavItem; me: Me | null | undefined }) {
-  const count = me && item.count ? item.count(me) : undefined;
+  const inbox = useInbox();
+  const live = { messages: inbox.unreadChats, notifications: inbox.unreadNotes }[item.id];
+  const count = live ?? (me && item.count ? item.count(me) : undefined);
   if (!count) return null;
   return (
     <span className="shell-badge" aria-label={`${String(count)} нових`}>
@@ -209,6 +213,10 @@ export function AppShell({ children }: { children: ReactNode }) {
           <Link to="/read" className="shell-icon-button shell-search-link" aria-label="Пошук">
             <Search aria-hidden="true" size={20} />
           </Link>
+          <span className="shell-top-action">
+            <MessagesPopover />
+          </span>
+          <NotificationsPopover />
           <button
             type="button"
             className="feed-me shell-me"

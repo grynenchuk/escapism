@@ -1,0 +1,476 @@
+import './studio.css';
+
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  ArrowRight,
+  BookMarked,
+  Drama,
+  FileText,
+  Flame,
+  Map as MapIcon,
+  Newspaper,
+  NotebookPen,
+  PenLine,
+  Search,
+  Shuffle,
+  Sparkles,
+  Target,
+  Trophy,
+  WandSparkles,
+  type LucideIcon,
+} from 'lucide-react';
+import { type CSSProperties, useEffect, useMemo, useState } from 'react';
+import { Link, useNavigate } from 'react-router';
+
+import { useMe } from '@/features/auth/session';
+import { hue } from '@/features/shell/AppShell';
+import { api, unwrap } from '@/shared/api/client';
+import type { components } from '@/shared/api/schema';
+import { Skeleton } from '@/shared/components/Loader';
+import { Notice } from '@/shared/components/Notice';
+import { useReveal } from '@/shared/motion/useReveal';
+
+type Draft = components['schemas']['WorkDraft'];
+type Format = Draft['format'];
+
+const FORMATS: { id: Format; label: string; hint: string; icon: LucideIcon }[] = [
+  { id: 'post', label: 'Допис', hint: 'Вірш, мініатюра, думка', icon: PenLine },
+  { id: 'article', label: 'Стаття', hint: 'Есей, огляд, роздум', icon: Newspaper },
+  { id: 'book', label: 'Книжка', hint: 'Великий текст з розділами', icon: BookMarked },
+];
+
+const FORMAT_LABEL: Record<Format, string> = { post: 'Допис', article: 'Стаття', book: 'Книжка' };
+
+const PROMPTS = [
+  'Лист, який ніхто не мав прочитати',
+  'Місто, що прокидається без тебе',
+  'Останній трамвай до моря',
+  'Розмова з собою десятирічним',
+  'Річ, яку ти так і не повернув',
+  'Запах дому після довгої дороги',
+  'Ніч, коли вимкнули світло',
+  'Двері, які завжди були зачинені',
+  'Що бачить старий ліхтар',
+  'Слово, яке ти боїшся сказати',
+];
+
+const TOOLS: { icon: LucideIcon; title: string; text: string }[] = [
+  { icon: Drama, title: 'Персонажі', text: 'Картки героїв, зв’язки й характери' },
+  { icon: MapIcon, title: 'Сюжетна карта', text: 'План книжки гілками й вузлами' },
+  { icon: NotebookPen, title: 'Нотатник', text: 'Ідеї, цитати й уривки під рукою' },
+  { icon: Trophy, title: 'Досягнення', text: 'Нагороди за серії й перші кроки' },
+  { icon: Sparkles, title: 'Конкурси й дуелі', text: 'Змагайся текстами з іншими авторами' },
+  { icon: WandSparkles, title: 'Симулятор письменника', text: 'Гра про творче життя' },
+];
+
+const GOAL_KEY = 'escapism.daily-goal';
+const DAY = 86_400_000;
+
+function words(text: string): number {
+  return text.trim() ? text.trim().split(/\s+/).length : 0;
+}
+
+function dayKey(date: Date | string): string {
+  return new Date(date).toISOString().slice(0, 10);
+}
+
+function plural(n: number, one: string, few: string, many: string): string {
+  const tens = n % 100;
+  const last = n % 10;
+  if (tens > 10 && tens < 20) return many;
+  if (last === 1) return one;
+  if (last >= 2 && last <= 4) return few;
+  return many;
+}
+
+/** Counts up from zero when the number first appears. */
+function useCountUp(target: number, duration = 900): number {
+  const [value, setValue] = useState(0);
+  const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  useEffect(() => {
+    if (still) return;
+    let frame = 0;
+    const start = performance.now();
+    const step = (now: number) => {
+      const t = Math.min(1, (now - start) / duration);
+      setValue(Math.round(target * (1 - (1 - t) ** 3)));
+      if (t < 1) frame = requestAnimationFrame(step);
+    };
+    frame = requestAnimationFrame(step);
+    return () => {
+      cancelAnimationFrame(frame);
+    };
+  }, [target, duration, still]);
+  return still ? target : value;
+}
+
+export function AuthorStudio() {
+  const me = useMe().data;
+  const client = useQueryClient();
+  const navigate = useNavigate();
+  const [title, setTitle] = useState('');
+  const [format, setFormat] = useState<Format>('post');
+  const [prompt, setPrompt] = useState(() => PROMPTS[Math.floor(Math.random() * PROMPTS.length)]);
+  const [filter, setFilter] = useState<'all' | 'draft' | 'published'>('all');
+  const [query, setQuery] = useState('');
+  const drafts = useQuery({
+    queryKey: ['my-works'],
+    queryFn: () => unwrap(api.GET('/api/v1/me/works')),
+  });
+  const create = useMutation({
+    mutationFn: () => unwrap(api.POST('/api/v1/me/works', { body: { format, title } })),
+    onSuccess: async (draft) => {
+      setTitle('');
+      await client.invalidateQueries({ queryKey: ['my-works'] });
+      await navigate(`/author/works/${draft.id}`);
+    },
+  });
+
+  const [now] = useState(() => Date.now());
+  const all = useMemo(() => drafts.data ?? [], [drafts.data]);
+  const stats = useMemo(() => {
+    const today = dayKey(new Date(now));
+    const days = new Set(all.map((work) => dayKey(work.updated_at)));
+    all.forEach((work) => days.add(dayKey(work.created_at)));
+    let streak = 0;
+    // A day without writing yet does not break the streak until it is over.
+    for (let at = days.has(today) ? 0 : 1; days.has(dayKey(new Date(now - at * DAY))); at++)
+      streak++;
+    return {
+      drafts: all.filter((work) => work.status === 'draft').length,
+      published: all.filter((work) => work.status === 'published').length,
+      words: all.reduce((sum, work) => sum + words(work.body), 0),
+      today: all
+        .filter((work) => dayKey(work.updated_at) === today)
+        .reduce((sum, work) => sum + words(work.body), 0),
+      streak,
+      days,
+    };
+  }, [all, now]);
+
+  const shown = all
+    .filter((work) => filter === 'all' || work.status === filter)
+    .filter((work) => (work.title || '').toLowerCase().includes(query.trim().toLowerCase()))
+    .sort((a, b) => b.updated_at.localeCompare(a.updated_at));
+
+  const page = useReveal<HTMLDivElement>([shown.length]);
+  const alias = me?.alias ?? 'авторе';
+
+  return (
+    <div ref={page} className="studio">
+      <section className="studio-hero" aria-labelledby="studio-title">
+        <svg className="studio-scribble" viewBox="0 0 600 120" aria-hidden="true">
+          <path d="M10 80 C 60 20, 110 110, 160 60 S 260 20, 300 70 S 400 110, 450 50 S 560 40, 590 70" />
+        </svg>
+        <div className="studio-hero-copy">
+          <p className="studio-kicker">
+            <PenLine aria-hidden="true" size={15} /> Творча майстерня
+          </p>
+          <h1 id="studio-title">
+            {alias}, <span>що напишемо</span> сьогодні?
+          </h1>
+          <p className="studio-lead">
+            Чернетки, книжки й статті — в одному місці. Пиши у своєму темпі, повертайся, коли
+            заманеться.
+          </p>
+        </div>
+        <dl className="studio-stats">
+          <Stat
+            value={stats.drafts}
+            label={plural(stats.drafts, 'чернетка', 'чернетки', 'чернеток')}
+          />
+          <Stat
+            value={stats.published}
+            label={plural(stats.published, 'опублікований', 'опубліковані', 'опублікованих')}
+          />
+          <Stat value={stats.words} label={plural(stats.words, 'слово', 'слова', 'слів')} />
+          <Stat
+            value={stats.streak}
+            label={`${plural(stats.streak, 'день', 'дні', 'днів')} поспіль`}
+            flame
+          />
+        </dl>
+      </section>
+
+      <div className="studio-grid">
+        <section className="studio-panel studio-create" aria-labelledby="create-title" data-reveal>
+          <h2 id="create-title">Почати новий текст</h2>
+          <form
+            onSubmit={(event) => {
+              event.preventDefault();
+              create.mutate();
+            }}
+          >
+            <fieldset className="studio-formats">
+              <legend className="sr-only">Тип твору</legend>
+              {FORMATS.map(({ id, label, hint, icon: Icon }) => (
+                <label key={id} className={`studio-format ${format === id ? 'is-on' : ''}`}>
+                  <input
+                    type="radio"
+                    name="format"
+                    value={id}
+                    checked={format === id}
+                    onChange={() => {
+                      setFormat(id);
+                    }}
+                  />
+                  <Icon aria-hidden="true" size={24} />
+                  <strong>{label}</strong>
+                  <small>{hint}</small>
+                </label>
+              ))}
+            </fieldset>
+            <label htmlFor="draft-title" className="studio-label">
+              Назва твору
+            </label>
+            <div className="studio-title-row">
+              <input
+                id="draft-title"
+                value={title}
+                maxLength={180}
+                required
+                placeholder={prompt}
+                onChange={(event) => {
+                  setTitle(event.target.value);
+                }}
+              />
+              <button type="submit" className="feed-pill" disabled={create.isPending}>
+                {create.isPending ? 'Створюємо…' : 'Писати'}{' '}
+                <ArrowRight aria-hidden="true" size={16} />
+              </button>
+            </div>
+            {create.isError ? <Notice tone="error" title={create.error.message} /> : null}
+          </form>
+          <div className="studio-prompt">
+            <WandSparkles aria-hidden="true" size={18} />
+            <p>
+              <small>Ідея на сьогодні</small>
+              <span key={prompt}>{prompt}</span>
+            </p>
+            <button
+              type="button"
+              aria-label="Інша ідея"
+              onClick={() => {
+                let next = prompt;
+                while (next === prompt) next = PROMPTS[Math.floor(Math.random() * PROMPTS.length)];
+                setPrompt(next);
+              }}
+            >
+              <Shuffle aria-hidden="true" size={17} />
+            </button>
+            <button
+              type="button"
+              className="studio-prompt-use"
+              onClick={() => {
+                setTitle(prompt ?? '');
+              }}
+            >
+              Взяти
+            </button>
+          </div>
+        </section>
+
+        <GoalPanel today={stats.today} days={stats.days} now={now} />
+      </div>
+
+      <section className="studio-panel" aria-labelledby="works-title" data-reveal>
+        <header className="studio-works-head">
+          <h2 id="works-title">Мої тексти</h2>
+          <div className="studio-tabs" role="tablist" aria-label="Показати">
+            {(
+              [
+                ['all', 'Усі', all.length],
+                ['draft', 'Чернетки', stats.drafts],
+                ['published', 'Опубліковані', stats.published],
+              ] as const
+            ).map(([id, label, count]) => (
+              <button
+                key={id}
+                type="button"
+                role="tab"
+                aria-selected={filter === id}
+                className={filter === id ? 'is-on' : ''}
+                onClick={() => {
+                  setFilter(id);
+                }}
+              >
+                {label} <span>{count}</span>
+              </button>
+            ))}
+          </div>
+          <label className="studio-search">
+            <Search aria-hidden="true" size={16} />
+            <span className="sr-only">Пошук за назвою</span>
+            <input
+              type="search"
+              value={query}
+              placeholder="Знайти текст…"
+              onChange={(event) => {
+                setQuery(event.target.value);
+              }}
+            />
+          </label>
+        </header>
+
+        {drafts.isPending ? (
+          <Skeleton variant="line" count={3} label="Завантажуємо тексти…" />
+        ) : null}
+        {drafts.isError ? <Notice tone="error" title={drafts.error.message} /> : null}
+
+        {drafts.data && shown.length === 0 ? (
+          <div className="studio-empty">
+            <FileText aria-hidden="true" size={40} />
+            <p>
+              {all.length === 0
+                ? 'Тут з’явиться твій перший текст. Чиста сторінка — найкращий початок.'
+                : 'Нічого не знайшлося. Спробуй іншу назву чи фільтр.'}
+            </p>
+          </div>
+        ) : null}
+
+        <ul className="studio-works">
+          {shown.map((work, at) => (
+            <li key={work.id} data-reveal style={{ '--i': Math.min(at, 8) } as CSSProperties}>
+              <WorkTile work={work} />
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      {/* Not ready yet, so one quiet line rather than a wall of cards that look clickable. */}
+      <section className="studio-later" aria-labelledby="tools-title">
+        <h2 id="tools-title">Незабаром у майстерні</h2>
+        <ul>
+          {TOOLS.map(({ icon: Icon, title: name, text }) => (
+            <li key={name} title={text}>
+              <Icon aria-hidden="true" size={15} />
+              {name}
+            </li>
+          ))}
+        </ul>
+      </section>
+    </div>
+  );
+}
+
+function Stat({ value, label, flame }: { value: number; label: string; flame?: boolean }) {
+  const shown = useCountUp(value);
+  return (
+    <div className={`studio-stat ${flame && value > 0 ? 'is-hot' : ''}`}>
+      <dt className="sr-only">{label}</dt>
+      <dd>
+        {flame ? <Flame aria-hidden="true" size={20} /> : null}
+        <strong>{shown.toLocaleString('uk-UA')}</strong>
+        <span aria-hidden="true">{label}</span>
+      </dd>
+    </div>
+  );
+}
+
+/** The daily goal lives on this device until the API keeps writing sessions. */
+function GoalPanel({ today, days, now }: { today: number; days: Set<string>; now: number }) {
+  const [goal, setGoal] = useState(() => Number(localStorage.getItem(GOAL_KEY)) || 300);
+  const share = Math.min(1, today / goal);
+  const ring = 2 * Math.PI * 52;
+  const weeks = 12;
+  const start = now - (weeks * 7 - 1) * DAY;
+  return (
+    <section className="studio-panel studio-goal" aria-labelledby="goal-title" data-reveal>
+      <h2 id="goal-title">
+        <Target aria-hidden="true" size={18} /> Ціль на день
+      </h2>
+      <div className="studio-ring">
+        <svg viewBox="0 0 120 120" aria-hidden="true">
+          <circle cx="60" cy="60" r="52" className="studio-ring-track" />
+          <circle
+            cx="60"
+            cy="60"
+            r="52"
+            className="studio-ring-fill"
+            strokeDasharray={ring}
+            strokeDashoffset={ring * (1 - share)}
+          />
+        </svg>
+        <p>
+          <strong>{Math.round(share * 100)}%</strong>
+          <small>
+            {today} / {goal} слів
+          </small>
+        </p>
+      </div>
+      <label className="studio-goal-pick">
+        <span>Моя норма</span>
+        <select
+          value={goal}
+          onChange={(event) => {
+            const next = Number(event.target.value);
+            setGoal(next);
+            localStorage.setItem(GOAL_KEY, String(next));
+          }}
+        >
+          {[100, 300, 500, 1000, 2000].map((n) => (
+            <option key={n} value={n}>
+              {n} слів
+            </option>
+          ))}
+        </select>
+      </label>
+      <div className="studio-heat" aria-label="Дні, коли ти писав, за останні 12 тижнів">
+        {Array.from({ length: weeks * 7 }, (_, at) => {
+          const key = dayKey(new Date(start + at * DAY));
+          return (
+            <span
+              key={key}
+              title={key}
+              className={days.has(key) ? 'is-on' : ''}
+              style={{ '--i': at } as CSSProperties}
+            />
+          );
+        })}
+      </div>
+      <p className="studio-quiet">Рахуємо слова в текстах, які ти змінював сьогодні.</p>
+    </section>
+  );
+}
+
+function WorkTile({ work }: { work: Draft }) {
+  const count = words(work.body);
+  const minutes = Math.max(1, Math.round(count / 200));
+  const to = work.status === 'published' ? `/works/${work.slug}` : `/author/works/${work.id}`;
+  return (
+    <article className="studio-work">
+      <span
+        className="feed-cover studio-work-cover"
+        style={{ '--h': hue(work.title || work.id) } as CSSProperties}
+      >
+        <span>{work.title || 'Без назви'}</span>
+      </span>
+      <div className="studio-work-body">
+        <p className="studio-work-meta">
+          <span className={`studio-chip is-${work.status}`}>
+            {work.status === 'published' ? 'Опубліковано' : 'Чернетка'}
+          </span>
+          {FORMAT_LABEL[work.format]}
+        </p>
+        <h3>
+          <Link to={`/author/works/${work.id}`}>{work.title || 'Без назви'}</Link>
+        </h3>
+        {work.summary ? <p className="studio-work-summary">{work.summary}</p> : null}
+        <p className="studio-work-foot">
+          {count.toLocaleString('uk-UA')} {plural(count, 'слово', 'слова', 'слів')} · {minutes} хв ·
+          оновлено {new Date(work.updated_at).toLocaleDateString('uk-UA')}
+        </p>
+        <div className="studio-work-actions">
+          <Link to={`/author/works/${work.id}`} className="feed-ghost">
+            <PenLine aria-hidden="true" size={15} /> Писати
+          </Link>
+          {work.status === 'published' ? (
+            <Link to={to} className="studio-link">
+              Як бачать читачі <ArrowRight aria-hidden="true" size={14} />
+            </Link>
+          ) : null}
+        </div>
+      </div>
+    </article>
+  );
+}

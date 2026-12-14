@@ -142,6 +142,30 @@
   margin-inline-start: auto;
 }
 
+.shell-bell {
+  position: relative;
+}
+.shell-dot {
+  position: absolute;
+  top: 0.6rem;
+  right: 0.65rem;
+  width: 0.5rem;
+  height: 0.5rem;
+  border: 2px solid var(--paper);
+  border-radius: 999px;
+  background: var(--margin);
+  animation: shell-ping 2.4s ease-out infinite;
+}
+@keyframes shell-ping {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--margin) 55%, transparent);
+  }
+  70%,
+  100% {
+    box-shadow: 0 0 0 8px transparent;
+  }
+}
+
 /* System panel: bottom sheet on phones */
 
 .system-panel {
@@ -276,6 +300,9 @@
 @media (min-width: 40rem) {
   .shell-search-link {
     display: none;
+  }
+  .shell-search-link + .shell-top-action {
+    margin-inline-start: auto;
   }
 }
 

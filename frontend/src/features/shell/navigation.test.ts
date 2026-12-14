@@ -26,7 +26,12 @@ describe('navigation', () => {
     expect(reader.workspaces).toHaveLength(0);
     const admin = navigationFor(person(['work.create', 'settings.manage']));
     expect(admin.tabs.map((entry) => entry.id)).toEqual(['home', 'read', 'write', 'account']);
-    expect(admin.more.map((entry) => entry.id)).toEqual(['administration']);
+    expect(admin.more.map((entry) => entry.id)).toEqual([
+      'community',
+      'messages',
+      'notifications',
+      'administration',
+    ]);
   });
 
   it('keeps sign-in flows out of the app frame', () => {

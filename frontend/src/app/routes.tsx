@@ -60,6 +60,22 @@ const authRoutes: RouteObject[] = [
         path: 'reader',
         lazy: async () => ({ Component: (await import('@/pages/reader/ReaderPage')).ReaderPage }),
       },
+      {
+        path: 'community',
+        lazy: async () => ({
+          Component: (await import('@/pages/community/CommunityPage')).CommunityPage,
+        }),
+      },
+      {
+        path: 'messages',
+        lazy: async () => ({ Component: (await import('@/pages/inbox/InboxPages')).MessagesPage }),
+      },
+      {
+        path: 'notifications',
+        lazy: async () => ({
+          Component: (await import('@/pages/inbox/InboxPages')).NotificationsPage,
+        }),
+      },
       { path: 'workspace', element: <WorkspaceLanding /> },
       {
         element: <RequirePermission permission="work.create" />,
@@ -67,7 +83,7 @@ const authRoutes: RouteObject[] = [
           {
             path: 'author/works/:work_id',
             lazy: async () => ({
-              Component: (await import('@/pages/workspaces/RoleWorkspacePage')).DraftEditorPage,
+              Component: (await import('@/pages/author/DraftEditorPage')).DraftEditorPage,
             }),
           },
         ],
@@ -78,7 +94,7 @@ const authRoutes: RouteObject[] = [
           {
             path: 'author',
             lazy: async () => ({
-              Component: (await import('@/pages/workspaces/RoleWorkspacePage')).AuthorWorkspacePage,
+              Component: (await import('@/pages/author/AuthorStudio')).AuthorStudio,
             }),
           },
         ],

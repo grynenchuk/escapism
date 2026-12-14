@@ -5,6 +5,9 @@ import { api, unwrap } from '@/shared/api/client';
 
 import './reader.css';
 import { WorkCard } from './WorkCard';
+import { WorkReading } from './WorkReading';
+
+export { WorkReading };
 import { Loader } from '@/shared/components/Loader';
 import { ErrorState } from '@/shared/components/ErrorState';
 
@@ -14,55 +17,6 @@ export function WorkPage() {
     <div className="reader-page reader-reading">
       <WorkReading slug={slug} back="/read" />
     </div>
-  );
-}
-
-/** The text of a work with its heading and contents; `back` is where "До каталогу" returns. */
-export function WorkReading({ slug, back }: { slug: string; back: string }) {
-  const query = useQuery({
-    queryKey: ['work', slug],
-    queryFn: () => unwrap(api.GET('/api/v1/works/{slug}', { params: { path: { slug } } })),
-  });
-
-  if (query.isPending) return <Loader full label="Відкриваємо твір…" />;
-  if (query.isError)
-    return (
-      <ErrorState
-        title="Твір не відкрився"
-        onRetry={() => void query.refetch()}
-        back={{ to: back, label: 'До каталогу' }}
-      />
-    );
-  const work = query.data;
-
-  return (
-    <>
-      <Link className="reader-back" to={back} preventScrollReset>
-        ← До каталогу
-      </Link>
-      <header>
-        <p className="reader-kicker">
-          {work.category?.label ?? work.format} · {work.minutes} хв читання
-        </p>
-        <h1>{work.title}</h1>
-        <p className="reader-byline">
-          Автор: <Link to={`/authors/${work.author.slug}`}>{work.author.alias}</Link>
-        </p>
-        {work.summary ? <p className="reader-summary">{work.summary}</p> : null}
-      </header>
-      {work.chapters.length ? (
-        <nav className="reader-chapter-list" aria-label="Розділи твору">
-          <h2>Зміст</h2>
-          {work.chapters.map((chapter) => (
-            <Link key={chapter.id} to={`/works/${work.slug}/chapters/${String(chapter.position)}`}>
-              <span>{chapter.title || `Розділ ${String(chapter.position)}`}</span>
-              <small>{chapter.word_count} слів</small>
-            </Link>
-          ))}
-        </nav>
-      ) : null}
-      {work.body ? <article className="reader-prose">{work.body}</article> : null}
-    </>
   );
 }
 
