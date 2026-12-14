@@ -5,8 +5,21 @@ import { Composer } from './Composer';
 import { PostItem } from './PostItem';
 import { type Post, useThread, useWorkDiscussion } from './social';
 
-/** The replies under one comment, loaded when opened, with an answer field at the end. */
-function Replies({ post, guest, gate }: { post: Post; guest: boolean; gate: () => void }) {
+/**
+ * One comment with its thread folded under it, as in Threads: open the replies in place, answer in
+ * place. Used under a work and in the discussions list (there with the work it is about).
+ */
+export function ThreadItem({
+  post,
+  guest,
+  gate,
+  showSubject = false,
+}: {
+  post: Post;
+  guest: boolean;
+  gate: () => void;
+  showSubject?: boolean;
+}) {
   const [open, setOpen] = useState(false);
   const [answering, setAnswering] = useState(false);
   const thread = useThread(open ? post.id : '');
@@ -22,6 +35,7 @@ function Replies({ post, guest, gate }: { post: Post; guest: boolean; gate: () =
     <>
       <PostItem
         post={post}
+        showSubject={showSubject}
         threadDown={open && Boolean(thread.data?.replies.length)}
         onReply={reply}
       />
@@ -149,7 +163,7 @@ export function WorkDiscussion({
         </div>
       ) : null}
       {posts.map((post) => (
-        <Replies key={post.id} post={post} guest={guest} gate={gate} />
+        <ThreadItem key={post.id} post={post} guest={guest} gate={gate} />
       ))}
       {query.hasNextPage ? (
         <div className="sp-more">
