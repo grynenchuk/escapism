@@ -3,6 +3,8 @@ import { LayoutGrid, List } from 'lucide-react';
 import type { CSSProperties } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
 
+import { useMe } from '@/features/auth/session';
+import { FollowButton } from '@/features/follows/FollowButton';
 import { Avatar, hue } from '@/features/shell/AppShell';
 import { api, unwrap } from '@/shared/api/client';
 
@@ -86,6 +88,7 @@ const FORMAT_LABEL = { post: 'Допис', article: 'Стаття', book: 'Кн�
 /** The author's page: a profile header, then the works as tiles (default) or as a feed. */
 export function AuthorPage() {
   const { slug = '' } = useParams();
+  const me = useMe().data;
   const [params, setParams] = useSearchParams();
   const view = params.get('view') === 'feed' ? 'feed' : 'tiles';
   const query = useQuery({
@@ -125,7 +128,17 @@ export function AuthorPage() {
         <div>
           <p className="reader-kicker">АВТОР</p>
           <h1>{alias}</h1>
-          <p className="author-count">Творів: {works.total}</p>
+          <p className="author-count">
+            Творів: {works.total} · Підписників: {query.data.followers}
+          </p>
+          {me && me.slug !== slug ? (
+            <FollowButton slug={slug} following={query.data.following} />
+          ) : null}
+          {!me ? (
+            <Link className="author-follow-guest" to="/sign-in">
+              Увійди, щоб стежити за автором
+            </Link>
+          ) : null}
         </div>
       </header>
       {works.items.length === 0 ? (

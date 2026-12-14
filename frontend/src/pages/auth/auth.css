@@ -135,6 +135,13 @@
   padding: clamp(1.25rem, 0.5rem + 2.5vw, 3rem);
 }
 
+/* On a phone the margin column is dropped, so the card sits centred between equal sides. */
+@media (max-width: 63.99rem) {
+  .auth-row {
+    padding-inline-start: 1rem;
+  }
+}
+
 /* A phone keeps the title page short: the name as it is typed, and the password line. */
 @media (max-width: 63.99rem) {
   .auth-title .auth-stage-text,

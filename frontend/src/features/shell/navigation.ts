@@ -9,6 +9,7 @@ import {
   MessagesSquare,
   Shield,
   Sparkles,
+  UserPlus,
   UserRound,
   Users,
   UsersRound,
@@ -103,6 +104,13 @@ export const NAVIGATION: NavItem[] = [
     to: '/community',
     label: 'Спільнота',
     icon: Users,
+    group: 'primary',
+  },
+  {
+    id: 'people',
+    to: '/people',
+    label: 'Люди',
+    icon: UserPlus,
     group: 'primary',
   },
   {

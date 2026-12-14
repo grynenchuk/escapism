@@ -1217,3 +1217,63 @@
   display: grid;
   gap: 1rem;
 }
+
+/* Follow button, shared by the author page, the reading page and the people lists. */
+.follow-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.45rem 0.95rem;
+  border: 1px solid var(--margin);
+  border-radius: 999px;
+  background: var(--margin);
+  color: var(--on-margin);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+.follow-button.is-on {
+  border-color: var(--rule);
+  background: none;
+  color: var(--ink-quiet);
+}
+.follow-button.is-compact {
+  padding: 0.3rem 0.7rem;
+  font-size: 0.8rem;
+}
+.follow-button:disabled {
+  opacity: 0.6;
+}
+
+/* People: search, and the lists of who follows whom. */
+.people-search input {
+  width: 100%;
+  padding: 0.7rem 0.9rem;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 1rem;
+}
+.people-list {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+.people-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid var(--rule);
+}
+.people-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+.people-empty {
+  color: var(--ink-quiet);
+}

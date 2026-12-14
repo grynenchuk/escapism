@@ -22,7 +22,7 @@ export function RegisterPage() {
   const termsError = fieldError(register.error, 'accept_terms');
 
   return (
-    <SheetRow note="Новий аркуш">
+    <SheetRow className="auth-row" note="Новий аркуш">
       <PageHeading title="Реєстрація" />
       <p className="mt-4 max-w-prose text-quiet">
         Профіль спершу закритий. Відкрити його й почати публікуватися можна будь-коли в
