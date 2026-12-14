@@ -678,3 +678,10 @@
     animation: none;
   }
 }
+
+/* Phones have the tab bar and the reading bar: the "up" button would only cover the comments. */
+@media (max-width: 47.99rem) {
+  .wk-top {
+    display: none;
+  }
+}

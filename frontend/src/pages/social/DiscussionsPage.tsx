@@ -2,7 +2,7 @@ import '@/features/social/social.css';
 
 import { BookOpen, MessagesSquare, Plus } from 'lucide-react';
 import { useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 
 import { Composer } from '@/features/social/Composer';
 import { FeedList } from '@/features/social/FeedList';
@@ -14,7 +14,8 @@ import { useDiscussions } from '@/features/social/social';
  */
 export function DiscussionsPage() {
   const discussions = useDiscussions();
-  const [opening, setOpening] = useState(false);
+  const [params] = useSearchParams();
+  const [opening, setOpening] = useState(params.get('new') === '1');
 
   return (
     <div className="sp-column">

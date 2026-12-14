@@ -92,6 +92,8 @@ export const NAVIGATION: NavItem[] = [
     icon: Feather,
     group: 'primary',
     permission: 'work.create',
+    tab: 2.5,
+    accent: true,
   },
   {
     id: 'discover',
@@ -199,7 +201,12 @@ export function navigationFor(me: Me | null | undefined) {
     workspaces: items.filter((item) => item.group === 'workspace'),
     personal: items.filter((item) => item.group === 'personal'),
     /** The phone tab bar; the "Ще" button is added after these by the shell. */
-    tabs: items.filter((item) => item.tab !== undefined).sort(byTab),
+    // Five places fit a phone. "Писати" sits in the middle for authors; their profile is then the
+    // avatar in the top bar, so it gives up its tab.
+    tabs: items
+      .filter((item) => item.tab !== undefined)
+      .sort(byTab)
+      .slice(0, 5),
     /** What did not fit in the tab bar: shown in the "Ще" sheet. */
     more: items.filter((item) => item.tab === undefined),
     guest: NAVIGATION.filter((item) => item.public),

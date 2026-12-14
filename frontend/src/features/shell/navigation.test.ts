@@ -35,12 +35,11 @@ describe('navigation', () => {
     expect(admin.tabs.map((entry) => entry.id)).toEqual([
       'home',
       'read',
+      'write',
       'discussions',
       'notifications',
-      'profile',
     ]);
     expect(admin.more.map((entry) => entry.id)).toEqual([
-      'write',
       'discover',
       'community',
       'people',
