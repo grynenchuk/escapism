@@ -132,6 +132,7 @@ class WorkDraft(In):
     title: str
     summary: str
     body: str
+    category_id: str | None
     created_at: datetime
     updated_at: datetime
 

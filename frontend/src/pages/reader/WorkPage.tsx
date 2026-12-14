@@ -22,14 +22,14 @@ export function WorkPage() {
     return (
       <main className="reader-page reader-reading">
         <p role="alert">Не вдалося відкрити цей твір.</p>
-        <Link to="/reader">До каталогу</Link>
+        <Link to="/read">До каталогу</Link>
       </main>
     );
   const work = query.data;
 
   return (
     <main className="reader-page reader-reading">
-      <Link className="reader-back" to="/reader">
+      <Link className="reader-back" to="/read">
         ← До каталогу
       </Link>
       <header>
@@ -127,13 +127,13 @@ export function AuthorPage() {
     return (
       <main className="reader-page reader-reading">
         <p role="alert">Не вдалося знайти автора.</p>
-        <Link to="/reader">До каталогу</Link>
+        <Link to="/read">До каталогу</Link>
       </main>
     );
 
   return (
     <main className="reader-page reader-reading">
-      <Link className="reader-back" to="/reader">
+      <Link className="reader-back" to="/read">
         ← До каталогу
       </Link>
       <header>

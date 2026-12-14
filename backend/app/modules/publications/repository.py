@@ -5,7 +5,7 @@ import uuid
 from collections.abc import Sequence
 
 from sqlalchemy import Select, and_, func, or_, select
-from sqlalchemy.orm import selectinload
+from sqlalchemy.orm import defer, selectinload, undefer
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.publications.models import Category, Chapter, Tag, Work, WorkStatus, WorkTag
@@ -30,7 +30,18 @@ class PublicationRepository:
             .join(Profile, Profile.user_id == Work.author_id)
             .join(User, User.id == Work.author_id)
             .where(public_work_filter())
-            .options(selectinload(Work.tags), selectinload(Work.chapters))
+            .options(
+                defer(Work.body),
+                selectinload(Work.tags),
+                selectinload(Work.chapters).load_only(
+                    Chapter.id,
+                    Chapter.work_id,
+                    Chapter.position,
+                    Chapter.title,
+                    Chapter.word_count,
+                    Chapter.status,
+                ),
+            )
         )
 
     async def catalogue(
@@ -74,7 +85,7 @@ class PublicationRepository:
         return list(rows.unique()), total
 
     async def by_slug(self, slug: str) -> Work | None:
-        query = self.public_query().where(Work.slug == slug)
+        query = self.public_query().options(undefer(Work.body)).where(Work.slug == slug)
         return (await self.session.scalars(query)).unique().one_or_none()
 
     async def chapter(self, work_id: uuid.UUID, position: int) -> Chapter | None:
@@ -137,6 +148,13 @@ class PublicationRepository:
             select(Work)
             .where(Work.id == work_id, Work.author_id == author_id)
             .with_for_update()
+        )
+
+    async def owned_draft(self, work_id: uuid.UUID, author_id: uuid.UUID) -> Work | None:
+        return await self.session.scalar(
+            select(Work)
+            .where(Work.id == work_id, Work.author_id == author_id)
+            .options(selectinload(Work.chapters))
         )
 
     async def slug_taken(self, slug: str) -> bool:

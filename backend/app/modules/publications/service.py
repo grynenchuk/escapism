@@ -7,7 +7,7 @@ import uuid
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.errors import Forbidden, Invalid, NotFound
+from app.core.errors import Invalid, NotFound
 from app.core.text import count_words, excerpt, slugify
 from app.modules.publications.models import Work, WorkFormat, WorkStatus, WorkVersion
 from app.modules.publications.repository import PublicationRepository
@@ -86,8 +86,6 @@ def _new_slug(title: str) -> str:
 
 async def create_draft(session: AsyncSession, user: User, format: WorkFormat, title: str) -> Work:
     require(permissions_of(user), Permission.WORK_CREATE)
-    if not user.profile.is_public:
-        raise Forbidden("Спершу відкрий профіль для читачів у налаштуваннях.", "profile_required")
     work = Work(author_id=user.id, format=format.value, title=title.strip(), slug=_new_slug(title))
     session.add(work)
     await session.commit()
@@ -98,6 +96,14 @@ async def create_draft(session: AsyncSession, user: User, format: WorkFormat, ti
 async def drafts(session: AsyncSession, user: User) -> list[Work]:
     require(permissions_of(user), Permission.WORK_CREATE)
     return await PublicationRepository(session).managed_for(user.id)
+
+
+async def get_draft(session: AsyncSession, user: User, work_id: uuid.UUID) -> Work:
+    require(permissions_of(user), Permission.WORK_CREATE)
+    work = await PublicationRepository(session).owned_draft(work_id, user.id)
+    if work is None or work.status != WorkStatus.DRAFT:
+        raise NotFound("Чернетку не знайдено.")
+    return work
 
 
 async def update_draft(

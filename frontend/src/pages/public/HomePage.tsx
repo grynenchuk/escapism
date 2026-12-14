@@ -69,7 +69,7 @@ export function HomePage() {
   const person = useMe();
   const hero = useRef<HTMLElement>(null);
 
-  if (person.data) return <Navigate to="/reader" replace />;
+  if (person.data) return <Navigate to="/workspace" replace />;
 
   // The notebook grid follows the pointer: a hand lamp over the page.
   const light = (event: PointerEvent<HTMLElement>) => {
@@ -167,10 +167,10 @@ function HeroActions() {
         </Link>
       </div>
       <div className="mt-4 flex flex-wrap gap-x-6 gap-y-1 text-sm font-medium">
-        <a href="#live-sheet" className="home-cta home-cta-text">
+        <Link to="/read" className="home-cta home-cta-text">
           Почати читати
           <ArrowDown aria-hidden="true" className="size-4" />
-        </a>
+        </Link>
         <a href={LEGACY_SITE} className="home-cta home-cta-text">
           Чинний Escapism
           <ArrowUpRight aria-hidden="true" className="size-4" />

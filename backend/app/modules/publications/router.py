@@ -90,6 +90,11 @@ async def drafts(user: UserDep, session: SessionDep) -> list[WorkDraft]:
     return [WorkDraft.of(item) for item in await service.drafts(session, user)]
 
 
+@router.get("/me/works/{work_id}", tags=["publishing"])
+async def draft(work_id: uuid.UUID, user: UserDep, session: SessionDep) -> WorkDraft:
+    return WorkDraft.of(await service.get_draft(session, user, work_id))
+
+
 @router.post("/me/works", status_code=status.HTTP_201_CREATED, tags=["publishing"])
 async def create_draft(body: WorkCreate, user: UserDep, session: SessionDep) -> WorkDraft:
     return WorkDraft.of(await service.create_draft(session, user, body.format, body.title))

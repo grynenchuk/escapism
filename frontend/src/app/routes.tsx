@@ -1,6 +1,8 @@
 import type { RouteObject } from 'react-router';
 
 import { RequireAuth } from '@/features/auth/RequireAuth';
+import { RequirePermission } from '@/features/workspaces/RequirePermission';
+import { WorkspaceLanding } from '@/features/workspaces/WorkspaceLanding';
 import { HomePage } from '@/pages/public/HomePage';
 import { NotFoundPage } from '@/pages/public/NotFoundPage';
 
@@ -49,14 +51,72 @@ const authRoutes: RouteObject[] = [
     element: <RequireAuth />,
     children: [
       {
-        path: 'reader',
-        lazy: async () => ({ Component: (await import('@/pages/reader/ReaderPage')).ReaderPage }),
-      },
-      {
         path: 'account',
         lazy: async () => ({
           Component: (await import('@/pages/account/AccountPage')).AccountPage,
         }),
+      },
+      {
+        path: 'reader',
+        lazy: async () => ({ Component: (await import('@/pages/reader/ReaderPage')).ReaderPage }),
+      },
+      { path: 'workspace', element: <WorkspaceLanding /> },
+      {
+        element: <RequirePermission permission="work.create" />,
+        children: [
+          {
+            path: 'author/works/:work_id',
+            lazy: async () => ({
+              Component: (await import('@/pages/workspaces/RoleWorkspacePage')).DraftEditorPage,
+            }),
+          },
+        ],
+      },
+      {
+        element: <RequirePermission permission="work.create" />,
+        children: [
+          {
+            path: 'author',
+            lazy: async () => ({
+              Component: (await import('@/pages/workspaces/RoleWorkspacePage')).AuthorWorkspacePage,
+            }),
+          },
+        ],
+      },
+      {
+        element: <RequirePermission permission="work.review" />,
+        children: [
+          {
+            path: 'editor',
+            lazy: async () => ({
+              Component: (await import('@/pages/workspaces/RoleWorkspacePage')).EditorWorkspacePage,
+            }),
+          },
+        ],
+      },
+      {
+        element: <RequirePermission permission="user.view" />,
+        children: [
+          {
+            path: 'moderation',
+            lazy: async () => ({
+              Component: (await import('@/pages/workspaces/RoleWorkspacePage'))
+                .ModeratorWorkspacePage,
+            }),
+          },
+        ],
+      },
+      {
+        element: <RequirePermission permission="settings.manage" />,
+        children: [
+          {
+            path: 'administration',
+            lazy: async () => ({
+              Component: (await import('@/pages/workspaces/RoleWorkspacePage'))
+                .AdministrationWorkspacePage,
+            }),
+          },
+        ],
       },
     ],
   },
@@ -72,6 +132,12 @@ export const routes: RouteObject[] = [
         errorElement: <RouteError />,
         children: [
           { index: true, element: <HomePage /> },
+          {
+            path: 'read',
+            lazy: async () => ({
+              Component: (await import('@/pages/public/CataloguePage')).CataloguePage,
+            }),
+          },
           {
             path: 'works/:slug',
             lazy: async () => ({ Component: (await import('@/pages/reader/WorkPage')).WorkPage }),

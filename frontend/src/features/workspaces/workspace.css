@@ -1,0 +1,204 @@
+.workspace-layout {
+  display: grid;
+  width: min(100%, 82rem);
+  grid-template-columns: minmax(12rem, 15rem) minmax(0, 1fr);
+  gap: clamp(1.5rem, 4vw, 3.5rem);
+  margin-inline: auto;
+}
+
+.workspace-nav {
+  align-self: start;
+  border-inline-end: 1px solid var(--rule);
+  padding: 0.5rem 1rem 1rem 0;
+}
+
+.workspace-nav-title {
+  margin: 0 0 0.75rem 0.85rem;
+  color: var(--ink-quiet);
+  font-family: var(--font-sans);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+}
+
+.workspace-nav nav {
+  display: grid;
+  gap: 0.2rem;
+}
+
+.workspace-nav-link {
+  display: flex;
+  min-height: 2.8rem;
+  align-items: center;
+  gap: 0.75rem;
+  border-inline-start: 2px solid transparent;
+  padding: 0.6rem 0.8rem;
+  color: var(--ink-quiet);
+  text-decoration: none;
+  transition:
+    background-color 140ms ease,
+    color 140ms ease;
+}
+
+.workspace-nav-link:hover,
+.workspace-nav-link.is-active {
+  border-inline-start-color: var(--margin);
+  background: var(--raised);
+  color: var(--ink);
+}
+
+.workspace-nav-link.is-active svg {
+  color: var(--margin);
+}
+
+.workspace-profile-link {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  margin: 1rem 0 0 0.8rem;
+  color: var(--ink-quiet);
+  font-size: 0.82rem;
+  text-decoration-color: var(--margin);
+  text-underline-offset: 0.18em;
+}
+
+.workspace-content {
+  min-width: 0;
+}
+
+.workspace-heading {
+  margin: 0 0 1.5rem;
+  border-bottom: 1px solid var(--rule);
+  padding: 0.3rem 0 1.25rem;
+}
+
+.workspace-heading h1 {
+  margin: 0.35rem 0 0;
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 4vw, 3.5rem);
+  font-weight: 500;
+  line-height: 1.05;
+}
+
+.workspace-heading p:last-child {
+  max-width: 42rem;
+  margin: 0.75rem 0 0;
+  color: var(--ink-quiet);
+  line-height: 1.6;
+}
+
+.workspace-section {
+  padding-block: 1.5rem;
+}
+
+.workspace-section + .workspace-section {
+  border-top: 1px solid var(--rule);
+}
+
+.workspace-section h2 {
+  margin: 0 0 1rem;
+  font-family: var(--font-display);
+  font-size: 1.7rem;
+  font-weight: 500;
+}
+
+.workspace-list {
+  border-block: 1px solid var(--rule);
+}
+
+.workspace-list-item {
+  display: flex;
+  min-height: 4.5rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  border-bottom: 1px solid var(--rule);
+  padding: 0.85rem 0.25rem;
+  color: var(--ink);
+}
+
+.workspace-list-item:last-child {
+  border-bottom: 0;
+}
+
+.workspace-list-item a {
+  color: var(--ink);
+  text-decoration-color: var(--margin);
+  text-underline-offset: 0.18em;
+}
+
+.workspace-list-item small {
+  color: var(--ink-quiet);
+}
+
+.workspace-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-block: 1px solid var(--rule);
+}
+
+.workspace-metric {
+  min-height: 7rem;
+  border-inline-end: 1px solid var(--rule);
+  padding: 1rem;
+}
+
+.workspace-metric:first-child {
+  border-inline-start: 1px solid var(--rule);
+}
+
+.workspace-metric strong {
+  display: block;
+  color: var(--margin);
+  font-family: var(--font-display);
+  font-size: 2rem;
+  font-weight: 500;
+}
+
+.workspace-metric span {
+  color: var(--ink-quiet);
+  font-size: 0.85rem;
+}
+
+@media (max-width: 48rem) {
+  .workspace-layout {
+    grid-template-columns: 1fr;
+    gap: 1rem;
+  }
+  .workspace-nav {
+    border: 0;
+    border-bottom: 1px solid var(--rule);
+    padding: 0 0 0.75rem;
+  }
+  .workspace-nav-title {
+    margin-left: 0;
+  }
+  .workspace-nav nav {
+    display: flex;
+    overflow-x: auto;
+    gap: 0.35rem;
+  }
+  .workspace-nav-link {
+    flex: 0 0 auto;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    padding-inline: 0.65rem;
+  }
+  .workspace-nav-link:hover,
+  .workspace-nav-link.is-active {
+    border: 0;
+    border-bottom: 2px solid var(--margin);
+  }
+  .workspace-profile-link {
+    margin: 0.35rem 0 0;
+  }
+  .workspace-metrics {
+    grid-template-columns: 1fr;
+  }
+  .workspace-metric,
+  .workspace-metric:first-child {
+    min-height: 4.75rem;
+    border: 0;
+    border-bottom: 1px solid var(--rule);
+  }
+}
