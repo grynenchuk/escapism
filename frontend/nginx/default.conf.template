@@ -1,0 +1,99 @@
+# ${SERVER_NAME}, ${HTTPS_SUFFIX} and ${HSTS} are filled in from the environment when the container starts.
+
+# Docker's DNS, asked again every few seconds: a recreated API container has a new address.
+resolver 127.0.0.11 valid=10s ipv6=off;
+server_tokens off;
+
+# The path without its query string, which may hold addresses or one-time codes.
+log_format safe '$remote_addr "$request_method $uri" $status $body_bytes_sent ${request_time}s $request_id';
+
+map $host $hsts {
+    default "${HSTS}";
+}
+
+server {
+    listen 8080 default_server;
+    server_name _;
+    access_log /var/log/nginx/access.log safe;
+
+    location = /nginx-health {
+        access_log off;
+        default_type text/plain;
+        return 200 "ok\n";
+    }
+
+    # Where an ACME client such as certbot puts its proof for a trusted certificate.
+    location /.well-known/acme-challenge/ {
+        root /var/www/acme;
+    }
+
+    location / {
+        return 301 https://$host${HTTPS_SUFFIX}$request_uri;
+    }
+}
+
+server {
+    listen 8443 ssl default_server;
+    http2 on;
+    server_name ${SERVER_NAME};
+    access_log /var/log/nginx/access.log safe;
+
+    ssl_certificate     /etc/nginx/certs/fullchain.pem;
+    ssl_certificate_key /etc/nginx/certs/privkey.pem;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    ssl_session_cache shared:tls:5m;
+    ssl_session_timeout 1h;
+    ssl_session_tickets off;
+
+    client_max_body_size 1m;
+
+    gzip on;
+    gzip_vary on;
+    gzip_min_length 1024;
+    gzip_types text/css application/javascript application/json image/svg+xml;
+
+    include /etc/nginx/snippets/security-headers.conf;
+    set $csp "default-src 'self'; img-src 'self' data:; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
+    # The interactive API documentation loads from a CDN. It exists outside production only.
+    if ($uri = /api/v1/docs) {
+        set $csp "default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' https://cdn.jsdelivr.net; img-src 'self' data: https://fastapi.tiangolo.com; frame-ancestors 'none'";
+    }
+    add_header Content-Security-Policy $csp always;
+
+    root /usr/share/nginx/html;
+
+    location /api/ {
+        set $api http://api:8000;
+        proxy_pass $api;
+        include /etc/nginx/snippets/proxy.conf;
+        error_page 502 503 504 = @unavailable;
+    }
+
+    location /health/ {
+        set $api http://api:8000;
+        proxy_pass $api;
+        include /etc/nginx/snippets/proxy.conf;
+        error_page 502 504 = @unavailable;
+    }
+
+    # The API cannot be reached. Answered in the API's own error format, which the site knows how to show.
+    location @unavailable {
+        default_type application/json;
+        add_header Retry-After 5 always;
+        add_header Cache-Control no-store always;
+        include /etc/nginx/snippets/security-headers.conf;
+        return 503 '{"error":{"code":"unavailable","message":"Сервіс тимчасово недоступний. Спробуй трохи згодом.","fields":{},"request_id":"$request_id"}}';
+    }
+
+    # File names carry a hash of their content.
+    location /assets/ {
+        expires 1y;
+        try_files $uri =404;
+    }
+
+    # The application handles its own addresses; unknown ones get its "not found" page.
+    location / {
+        expires -1;
+        try_files $uri /index.html;
+    }
+}

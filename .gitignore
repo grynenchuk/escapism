@@ -19,3 +19,10 @@ __pycache__/
 .ruff_cache/
 .pytest_cache/
 .venv/
+
+# Certificates and keys never belong in Git.
+deploy/certs/production/
+*.crt
+
+# The public half of the local certificate, copied out for curl.
+deploy/certs/local.crt

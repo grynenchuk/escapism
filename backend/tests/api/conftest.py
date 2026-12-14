@@ -17,7 +17,8 @@ from app.infrastructure.database import Database
 from app.main import create_api
 from app.modules.auth.google import GoogleAccount, GoogleError
 from app.modules.jobs.service import JobRunner
-from app.modules.users.permissions import Role, roles_of
+from app.modules.users.models import Role
+from app.modules.users.permissions import roles_of
 from app.modules.users.repository import UserRepository
 from app.workers.handlers import HANDLERS
 

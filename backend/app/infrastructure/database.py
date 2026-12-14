@@ -5,6 +5,7 @@ A session belongs to one request or one job. Nothing is saved unless a service c
 
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from enum import StrEnum
 
 from sqlalchemy import MetaData, text
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker, create_async_engine
@@ -25,6 +26,11 @@ class Base(DeclarativeBase):
             "ck": "ck_%(table_name)s_%(constraint_name)s",
         },
     )
+
+
+def one_of(column: str, values: type[StrEnum]) -> str:
+    """The text of a CHECK constraint, so the database and the code name the same values."""
+    return f"{column} in ({', '.join(repr(value.value) for value in values)})"
 
 
 class Database:

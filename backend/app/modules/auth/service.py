@@ -23,23 +23,23 @@ from app.core.errors import AppError, Forbidden, Invalid, NotAuthenticated
 from app.infrastructure.email import Letter, send
 from app.modules.audit import service as audit
 from app.modules.auth.google import Google, GoogleAccount
-from app.modules.auth.models import Session
+from app.modules.auth.models import Session, SessionEndReason, TokenPurpose
 from app.modules.auth.repository import AuthRepository
 from app.modules.jobs.service import Dispatch, commit, enqueue
 from app.modules.users import service as users
 from app.modules.users.models import User
+from app.modules.users.service import EmailTaken
 
 GRACE = timedelta(seconds=30)
-VERIFY_EMAIL, RESET_PASSWORD = "verify_email", "reset_password"
-TOKEN_LIFETIME = {VERIFY_EMAIL: timedelta(days=3), RESET_PASSWORD: timedelta(hours=1)}
+TOKEN_LIFETIME = {
+    TokenPurpose.VERIFY_EMAIL: timedelta(days=3),
+    TokenPurpose.RESET_PASSWORD: timedelta(hours=1),
+}
+EMAIL_LINK_JOB = "email.link"
 
 
 class BadCredentials(AppError):
     status, code = 401, "bad_credentials"
-
-
-class EmailTaken(AppError):
-    status, code = 409, "email_taken"
 
 
 class SessionEnded(NotAuthenticated):
@@ -77,9 +77,9 @@ async def register(
     user_agent: str,
 ) -> tuple[User, Tokens]:
     if await users.by_email(session, email):
-        raise EmailTaken("Ця адреса вже зареєстрована. Увійди або віднови пароль.")
+        raise EmailTaken()
     user = await users.create(session, email, alias, password_hash=await security.hash_password(password))
-    await _send_link(session, user, VERIFY_EMAIL)
+    await _send_link(session, user, TokenPurpose.VERIFY_EMAIL)
     tokens = _start(session, settings, user, user_agent)
     await commit(session, dispatch)
     return user, tokens
@@ -137,7 +137,7 @@ async def refresh(session: AsyncSession, settings: Settings, token: str | None) 
         # Another tab refreshed a moment ago and the browser already holds the new refresh token.
         return Tokens(_access(settings, device), None)
     if device.revoked_at is None:
-        await repository.revoke(device.user_id, "reuse", session_id=device.id)
+        await repository.revoke(device.user_id, SessionEndReason.REUSE, session_id=device.id)
         await session.commit()
     raise SessionEnded("Сеанс завершено з міркувань безпеки. Увійди знову.")
 
@@ -149,9 +149,9 @@ async def sign_out(
     repository = AuthRepository(session)
     principal = await authenticate(session, settings, access) if access else None
     if principal is not None:
-        await repository.revoke(principal.user.id, "logout", session_id=principal.session_id)
+        await repository.revoke(principal.user.id, SessionEndReason.LOGOUT, session_id=principal.session_id)
     elif refresh and (device := await repository.by_refresh(security.hash_token(refresh))) is not None:
-        await repository.revoke(device.user_id, "logout", session_id=device.id)
+        await repository.revoke(device.user_id, SessionEndReason.LOGOUT, session_id=device.id)
     await session.commit()
 
 
@@ -187,7 +187,7 @@ async def google_finish(
         raise GoogleRefused("Вхід через Google не налаштовано.", "google_unavailable")
     saved = security.read_value(settings.secret_key, saved_state) if saved_state else None
     parts = saved.split("\n") if saved else []
-    if len(parts) != 3 or not code or not secrets.compare_digest(parts[0], state):
+    if len(parts) != 3 or not code or not security.same_secret(parts[0], state):
         raise GoogleRefused("Вхід через Google перервано.", "google")
     account = await google.account(code, parts[1], _callback_url(settings))
     tokens = await _login_google(session, settings, account, user_agent)
@@ -223,7 +223,7 @@ async def _login_google(
                 # Someone registered this address without proving they own it. The owner is here now, so the
                 # unproven password and its sessions are dropped.
                 users.set_password_hash(user, None)
-                await AuthRepository(session).revoke(user.id, "email_claimed")
+                await AuthRepository(session).revoke(user.id, SessionEndReason.EMAIL_CLAIMED)
             users.link_google(user, account.sub)
     tokens = _start(session, settings, user, user_agent)
     await session.commit()
@@ -238,7 +238,9 @@ async def sessions(session: AsyncSession, principal: Principal) -> Sequence[Sess
 
 
 async def end_session(session: AsyncSession, principal: Principal, session_id: uuid.UUID) -> None:
-    await AuthRepository(session).revoke(principal.user.id, "ended_by_owner", session_id=session_id)
+    await AuthRepository(session).revoke(
+        principal.user.id, SessionEndReason.ENDED_BY_OWNER, session_id=session_id
+    )
     await session.commit()
 
 
@@ -248,7 +250,9 @@ async def change_password(session: AsyncSession, principal: Principal, current: 
     if user.password_hash and not await security.verify_password(current, user.password_hash):
         raise Invalid("Поточний пароль неправильний.", "bad_password")
     users.set_password_hash(user, await security.hash_password(new))
-    await AuthRepository(session).revoke(user.id, "password_changed", keep=principal.session_id)
+    await AuthRepository(session).revoke(
+        user.id, SessionEndReason.PASSWORD_CHANGED, keep=principal.session_id
+    )
     audit.record(session, user, "user.password_change", "user", user.id, user.profile.alias)
     await session.commit()
 
@@ -258,7 +262,7 @@ async def change_password(session: AsyncSession, principal: Principal, current: 
 
 async def resend_verification(session: AsyncSession, dispatch: Dispatch, principal: Principal) -> None:
     if principal.user.email_verified_at is None:
-        await _send_link(session, principal.user, VERIFY_EMAIL)
+        await _send_link(session, principal.user, TokenPurpose.VERIFY_EMAIL)
         await commit(session, dispatch)
 
 
@@ -266,35 +270,35 @@ async def forgot_password(session: AsyncSession, dispatch: Dispatch, email: str)
     """Says nothing about whether the account exists."""
     user = await users.by_email(session, email)
     if user is not None and not users.is_suspended(user):
-        await _send_link(session, user, RESET_PASSWORD)
+        await _send_link(session, user, TokenPurpose.RESET_PASSWORD)
         await commit(session, dispatch)
 
 
 async def verify_email(session: AsyncSession, token: str) -> None:
-    user = await _redeem(session, token, VERIFY_EMAIL)
+    user = await _redeem(session, token, TokenPurpose.VERIFY_EMAIL)
     users.confirm_email(user)
     await session.commit()
 
 
 async def reset_password(session: AsyncSession, token: str, password: str) -> None:
     """Ends every session of the account, so the person signs in again with the new password."""
-    user = await _redeem(session, token, RESET_PASSWORD)
+    user = await _redeem(session, token, TokenPurpose.RESET_PASSWORD)
     users.set_password_hash(user, await security.hash_password(password))
     users.confirm_email(user)  # opening the letter proves the address
     repository = AuthRepository(session)
-    await repository.drop_tokens(user.id, RESET_PASSWORD)
-    await repository.revoke(user.id, "password_reset")
+    await repository.drop_tokens(user.id, TokenPurpose.RESET_PASSWORD)
+    await repository.revoke(user.id, SessionEndReason.PASSWORD_RESET)
     audit.record(session, user, "user.password_reset", "user", user.id, user.profile.alias)
     await session.commit()
 
 
 LETTERS = {
-    VERIFY_EMAIL: (
+    TokenPurpose.VERIFY_EMAIL: (
         "Підтверди свою адресу",
         "/verify-email",
         "Вітаємо в Escapism! Щоб підтвердити адресу, відкрий посилання (діє три дні):",
     ),
-    RESET_PASSWORD: (
+    TokenPurpose.RESET_PASSWORD: (
         "Новий пароль для Escapism",
         "/reset-password",
         "Щоб задати новий пароль, відкрий посилання (діє одну годину). "
@@ -303,14 +307,16 @@ LETTERS = {
 }
 
 
-async def send_link(session: AsyncSession, settings: Settings, user_id: uuid.UUID, purpose: str) -> str:
+async def send_link(
+    session: AsyncSession, settings: Settings, user_id: uuid.UUID, purpose: TokenPurpose
+) -> str:
     """The job handler. The token is saved in the job's own transaction, which commits after the letter
     leaves: if sending fails, no token remains; if saving fails after sending, the retry sends a
     working link."""
     user = await users.get(session, user_id)
     if user is None or users.is_suspended(user):
         return "account is gone or suspended"
-    if purpose == VERIFY_EMAIL and user.email_verified_at is not None:
+    if purpose == TokenPurpose.VERIFY_EMAIL and user.email_verified_at is not None:
         return "already verified"
     token = security.new_token()
     expires_at = datetime.now(UTC) + TOKEN_LIFETIME[purpose]
@@ -347,13 +353,13 @@ async def _may_continue(session: AsyncSession, device: Session) -> bool:
     return user is not None and users.is_active(user)
 
 
-async def _send_link(session: AsyncSession, user: User, purpose: str) -> None:
+async def _send_link(session: AsyncSession, user: User, purpose: TokenPurpose) -> None:
     """The worker creates the link, so the secret is never stored in the job."""
-    key = f"email.link:{purpose}:{user.id}:{uuid.uuid4().hex}"
-    await enqueue(session, "email.link", {"user": str(user.id), "purpose": purpose}, key)
+    key = f"{EMAIL_LINK_JOB}:{purpose}:{user.id}:{uuid.uuid4().hex}"
+    await enqueue(session, EMAIL_LINK_JOB, {"user": str(user.id), "purpose": purpose}, key)
 
 
-async def _redeem(session: AsyncSession, token: str, purpose: str) -> User:
+async def _redeem(session: AsyncSession, token: str, purpose: TokenPurpose) -> User:
     user_id = await AuthRepository(session).take_token(security.hash_token(token), purpose)
     user = await users.get(session, user_id) if user_id else None
     if user is None:

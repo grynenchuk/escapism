@@ -1,0 +1,8 @@
+[
+  {"key": "reader", "email": "reader@example.com", "slug": "test-reader", "alias": "Тестовий читач", "password": "local-only-Reader-4hq9-zoshyt", "roles": ["reader"], "public": false},
+  {"key": "author", "email": "author@example.com", "slug": "test-author", "alias": "Тестовий автор", "password": "local-only-Author-7mz2-chernetka", "roles": ["reader", "author"], "public": true},
+  {"key": "moderator", "email": "moderator@example.com", "slug": "test-moderator", "alias": "Тестовий модератор", "password": "local-only-Moder-3xk8-poriadok", "roles": ["reader", "moderator"], "public": false},
+  {"key": "editor", "email": "editor@example.com", "slug": "test-editor", "alias": "Тестовий редактор", "password": "local-only-Editor-9dp5-korektura", "roles": ["reader", "editor"], "public": false},
+  {"key": "administrator", "email": "administrator@example.com", "slug": "test-admin", "alias": "Тестовий адміністратор", "password": "local-only-Admin-2vn6-kliuchi", "roles": ["reader", "administrator"], "public": false},
+  {"key": "super_administrator", "email": "superadmin@example.com", "slug": "test-superadmin", "alias": "Тестовий головний адміністратор", "password": "local-only-Super-8tb4-pechatka", "roles": ["reader", "super_administrator"], "public": false}
+]

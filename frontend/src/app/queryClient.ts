@@ -1,5 +1,6 @@
-import { QueryClient } from '@tanstack/react-query';
+import { MutationCache, QueryCache, QueryClient } from '@tanstack/react-query';
 
+import { ME } from '@/features/auth/session';
 import { ApiError } from '@/shared/api/errors';
 
 /** Only failures that may pass on their own are repeated. A refusal would be refused again. */
@@ -9,7 +10,17 @@ export function shouldRetry(failures: number, error: Error): boolean {
 }
 
 export function createQueryClient(): QueryClient {
-  return new QueryClient({
+  // The session can end while a page is open: signed out elsewhere, suspended, or expired. Whichever request
+  // finds out, the person is treated as a visitor, and private pages send them to sign in.
+  const onError = (error: Error) => {
+    if (error instanceof ApiError && error.code === 'not_authenticated') {
+      client.setQueryData(ME, null);
+    }
+  };
+  const client: QueryClient = new QueryClient({
+    queryCache: new QueryCache({ onError }),
+    mutationCache: new MutationCache({ onError }),
     defaultOptions: { queries: { staleTime: 60_000, retry: shouldRetry } },
   });
+  return client;
 }

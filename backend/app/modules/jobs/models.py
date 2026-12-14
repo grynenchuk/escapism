@@ -7,7 +7,7 @@ from sqlalchemy import CheckConstraint, DateTime, Index, String, Text, func, tex
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.infrastructure.database import Base
+from app.infrastructure.database import Base, one_of
 
 
 class JobStatus(StrEnum):
@@ -37,7 +37,7 @@ class Job(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
     __table_args__ = (
-        CheckConstraint("status in ('pending', 'running', 'succeeded', 'dead')", name="status"),
+        CheckConstraint(one_of("status", JobStatus), name="status"),
         Index("ix_jobs_due", "run_after", postgresql_where=text("status in ('pending', 'running')")),
         Index("ix_jobs_status_created", "status", text("created_at desc")),
     )

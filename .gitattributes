@@ -1,0 +1,7 @@
+# The new platform is built and checked inside Linux containers that see the working copy, so these
+# files keep Unix line endings on every computer. The legacy site is left as it was.
+backend/** text=auto eol=lf
+frontend/** text=auto eol=lf
+deploy/** text=auto eol=lf
+tools/** text=auto eol=lf
+*.yml text eol=lf

@@ -1,0 +1,20 @@
+# A certificate for this computer only. Browsers ignore the common name and read the alternative names.
+[req]
+distinguished_name = name
+x509_extensions = local
+prompt = no
+
+[name]
+CN = localhost
+O = Escapism local development
+
+[local]
+basicConstraints = critical, CA:FALSE
+keyUsage = critical, digitalSignature, keyEncipherment
+extendedKeyUsage = serverAuth
+subjectAltName = @names
+
+[names]
+DNS.1 = localhost
+IP.1 = 127.0.0.1
+IP.2 = ::1

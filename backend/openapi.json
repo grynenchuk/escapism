@@ -755,12 +755,7 @@
             "schema": {
               "anyOf": [
                 {
-                  "enum": [
-                    "active",
-                    "suspended",
-                    "deactivated"
-                  ],
-                  "type": "string"
+                  "$ref": "#/components/schemas/UserStatus"
                 },
                 {
                   "type": "null"
@@ -1339,7 +1334,7 @@
           },
           "permissions": {
             "items": {
-              "type": "string"
+              "$ref": "#/components/schemas/Permission"
             },
             "type": "array",
             "title": "Permissions"
@@ -1468,6 +1463,30 @@
         ],
         "title": "PasswordReset"
       },
+      "Permission": {
+        "type": "string",
+        "enum": [
+          "work.create",
+          "work.review",
+          "work.publish",
+          "work.feature",
+          "work.edit_any",
+          "work.delete_any",
+          "comment.moderate",
+          "media.manage",
+          "taxonomy.manage",
+          "user.view",
+          "user.suspend",
+          "role.assign",
+          "role.assign_admin",
+          "settings.manage",
+          "announce",
+          "audit.view",
+          "analytics.view",
+          "jobs.manage"
+        ],
+        "title": "Permission"
+      },
       "ProfileChange": {
         "properties": {
           "alias": {
@@ -1592,7 +1611,8 @@
           "administrator",
           "super_administrator"
         ],
-        "title": "Role"
+        "title": "Role",
+        "description": "What each role may do is decided in permissions.py."
       },
       "RolesChange": {
         "properties": {
@@ -1665,6 +1685,15 @@
         ],
         "title": "Suspension"
       },
+      "UserStatus": {
+        "type": "string",
+        "enum": [
+          "active",
+          "suspended",
+          "deactivated"
+        ],
+        "title": "UserStatus"
+      },
       "UserSummary": {
         "properties": {
           "id": {
@@ -1685,8 +1714,7 @@
             "title": "Slug"
           },
           "status": {
-            "type": "string",
-            "title": "Status"
+            "$ref": "#/components/schemas/UserStatus"
           },
           "status_reason": {
             "anyOf": [

@@ -92,6 +92,12 @@ the whole stack in Docker, real SMTP, real Google sign-in, and the pages in a br
 - Expired sessions and one-time tokens are not cleaned up yet; that is a scheduled job for Phase 6.
 - The audit log's database grants (INSERT and SELECT only) belong to the production setup in Phase 9.
 
+## Audit and deployment, 2026-12-14
+
+Phase 2's checks have now run in Docker: backend 139 tests, frontend 56. nginx, HTTPS, a production Compose file and
+test accounts exist, ahead of Phase 9. What changed and what is still missing:
+[PROJECT_TECHNICAL_AUDIT_AND_REFACTORING.md](PROJECT_TECHNICAL_AUDIT_AND_REFACTORING.md).
+
 ## Draft code
 
 The earlier draft is in `backend/draft/`. It is not part of the application. Each phase ports what it needs, with

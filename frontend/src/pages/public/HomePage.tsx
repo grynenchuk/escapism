@@ -9,7 +9,7 @@ import { PenLine } from '@/shared/components/Ink';
 import { SheetRow } from '@/shared/components/Sheet';
 
 import { LiveSheet } from './home/LiveSheet';
-import { useReveal } from './home/motion';
+import { useReveal } from '@/shared/motion';
 import { FindVignette, ReadVignette, WriteVignette } from './home/Vignettes';
 
 const LEGACY_SITE = 'https://escapism.top';

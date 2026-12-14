@@ -1,14 +1,16 @@
 """Account commands for the server's operator.
 
 python -m app.modules.users.commands grant-super <email>
+python -m app.modules.users.commands seed-test-accounts     (local development only)
 """
 
 import argparse
 import asyncio
 
 from app.core.config import get_settings
+from app.core.errors import AppError
 from app.infrastructure.database import Database
-from app.modules.users import service
+from app.modules.users import seed, service
 from app.modules.users.permissions import roles_of
 
 
@@ -22,14 +24,31 @@ async def grant_super(email: str) -> None:
         await database.close()
 
 
+async def seed_test_accounts() -> None:
+    settings = get_settings()
+    database = Database(settings.database_url, pool_size=1)
+    try:
+        async with database.session() as session:
+            for account, new in await seed.seed(session, settings):
+                state = "created" if new else "already there"
+                print(f"{account.email}: {', '.join(sorted(account.roles))} ({state})")
+    except AppError as error:
+        raise SystemExit(error.message) from error
+    finally:
+        await database.close()
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(prog="python -m app.modules.users.commands")
     commands = parser.add_subparsers(dest="command", required=True)
     grant = commands.add_parser("grant-super", help="make an existing account a super administrator")
     grant.add_argument("email")
+    commands.add_parser("seed-test-accounts", help="one account per role, on a local site only")
     arguments = parser.parse_args()
     if arguments.command == "grant-super":
         asyncio.run(grant_super(arguments.email))
+    elif arguments.command == "seed-test-accounts":
+        asyncio.run(seed_test_accounts())
 
 
 if __name__ == "__main__":

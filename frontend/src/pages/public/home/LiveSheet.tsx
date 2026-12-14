@@ -4,10 +4,10 @@ import { type CSSProperties, Fragment, useEffect, useId, useRef, useState } from
 import { InkedText, PenLine, schedule, timing } from '@/shared/components/Ink';
 import { SheetRow } from '@/shared/components/Sheet';
 
-import { EXCERPTS, type Excerpt, type Mood, MOODS } from './excerpts';
-import { usePrefersReducedMotion, useReveal } from './motion';
+import { EXCERPTS, type Excerpt, type Mood, MOODS } from '@/shared/content/excerpts';
+import { usePrefersReducedMotion, useReveal } from '@/shared/motion';
 
-export { EXCERPTS, MOODS } from './excerpts';
+export { EXCERPTS, MOODS } from '@/shared/content/excerpts';
 
 const HOLD_MS = 6500;
 const LEAVE_MS = 700;

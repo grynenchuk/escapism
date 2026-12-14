@@ -1,7 +1,7 @@
 import { Check, Circle } from 'lucide-react';
 import type { CSSProperties } from 'react';
 
-import { usePrefersReducedMotion } from '@/pages/public/home/motion';
+import { usePrefersReducedMotion } from '@/shared/motion';
 import { InkedText, letters, PenLine } from '@/shared/components/Ink';
 
 interface CoverProps {
