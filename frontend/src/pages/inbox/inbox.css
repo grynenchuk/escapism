@@ -186,6 +186,8 @@
   flex-direction: column;
   gap: 0.55rem;
   padding: 1rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   background: radial-gradient(
       circle at 1px 1px,
       color-mix(in srgb, var(--ink) 8%, transparent) 1px,
@@ -405,6 +407,21 @@
   background: var(--f-card-2);
 }
 @media (max-width: 47.99rem) {
+  .inbox {
+    gap: 0.85rem;
+  }
+  .inbox-soon {
+    gap: 0.7rem;
+    padding: 1rem;
+  }
+  .inbox-soon-icon {
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: 0.75rem;
+  }
+  .inbox-chat {
+    min-height: min(66dvh, 38rem);
+  }
   .inbox-chat.has-chat .inbox-list {
     display: none;
   }
@@ -413,6 +430,43 @@
   }
   .inbox-back {
     display: grid;
+  }
+  .inbox-bubbles {
+    min-height: 13rem;
+    padding: 0.75rem;
+  }
+  .inbox-compose {
+    gap: 0.25rem;
+    padding: 0.55rem;
+  }
+  .inbox-compose input {
+    min-width: 0;
+  }
+  .inbox-notes-head {
+    align-items: flex-start;
+  }
+  .inbox-chips {
+    flex-wrap: nowrap;
+    max-width: 100%;
+    overflow-x: auto;
+    padding: 0.2rem 0.15rem 0.45rem;
+    scrollbar-width: none;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+  .inbox-chips::-webkit-scrollbar {
+    display: none;
+  }
+  .inbox-chips button {
+    flex: none;
+    min-height: 2.35rem;
+  }
+  .inbox-mini {
+    position: static;
+    display: inline-flex;
+    margin: 0 0.5rem 0.55rem 4.1rem;
+    opacity: 1;
+    transform: none;
   }
 }
 .inbox-day {

@@ -18,3 +18,4 @@ subjectAltName = @names
 DNS.1 = localhost
 IP.1 = 127.0.0.1
 IP.2 = ::1
+IP.3 = 192.168.0.199

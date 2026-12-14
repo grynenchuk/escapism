@@ -1,5 +1,6 @@
 import './feed.css';
 import './work.css';
+import './work-paper.css';
 
 import { useQuery } from '@tanstack/react-query';
 import {

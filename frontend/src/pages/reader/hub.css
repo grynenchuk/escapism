@@ -1,0 +1,250 @@
+/*
+ * "Чим зайнятись зараз", set like a strip of the public home: three columns between hairline rules, a
+ * numbered note above each, Alegreya headings, the margin red only for the action. No cards or glow.
+ */
+
+.hub {
+  display: grid;
+  border-block: 1px solid var(--rule);
+}
+@media (min-width: 48rem) {
+  .hub {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.hub-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  padding: 1.5rem 0;
+  color: var(--ink);
+}
+.hub-card + .hub-card {
+  border-top: 1px solid var(--rule);
+}
+@media (min-width: 48rem) {
+  .hub-card {
+    padding: 1.75rem;
+  }
+  .hub-card:first-child {
+    padding-left: 0;
+  }
+  .hub-card:last-child {
+    padding-right: 0;
+  }
+  .hub-card + .hub-card {
+    border-top: 0;
+    border-left: 1px solid var(--rule);
+  }
+}
+.hub-card h2 {
+  font-family: var(--font-display);
+  font-size: clamp(1.35rem, 1.1rem + 0.8vw, 1.7rem);
+  font-weight: 500;
+  line-height: 1.12;
+}
+.hub-kicker {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  color: var(--margin);
+  font-size: 0.7rem;
+  font-weight: 500;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+.hub-kicker > * {
+  white-space: nowrap;
+}
+.hub-kicker b {
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.hub-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  width: fit-content;
+  margin-top: auto;
+  color: var(--ink-quiet);
+  font-weight: 500;
+  transition: color 0.2s ease;
+}
+.hub-link svg {
+  transition: transform 0.25s ease;
+}
+.hub-link:hover,
+a.hub-card:hover .hub-link {
+  color: var(--margin);
+}
+.hub-link:hover svg,
+a.hub-card:hover .hub-link svg {
+  transform: translate(2px, 2px);
+}
+
+/* Tinder door: three loose pages on the desk; the top one slides aside on hover. */
+
+.hub-deck {
+  position: relative;
+  height: 8.5rem;
+  margin: 0.25rem 0 0.25rem;
+}
+.hub-deck-card {
+  position: absolute;
+  inset: 0 12% 0 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--rule);
+  border-radius: 2px;
+  background: var(--paper);
+  transform: rotate(calc(var(--i) * 2.5deg)) translate(calc(var(--i) * 6px), calc(var(--i) * 4px));
+  z-index: calc(3 - var(--i));
+  transition: transform 0.5s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.hub-deck-card:first-child {
+  border-color: var(--field);
+}
+.hub-deck-card b {
+  display: -webkit-box;
+  overflow: hidden;
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+  font-style: italic;
+  font-weight: 500;
+  line-height: 1.15;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.hub-deck-card small {
+  color: var(--ink-quiet);
+  font-size: 0.78rem;
+}
+a.hub-card:hover .hub-deck-card:first-child {
+  transform: rotate(-4deg) translateX(-10px);
+}
+.hub-deck-marks {
+  display: flex;
+  justify-content: space-between;
+  max-width: 88%;
+  color: var(--ink-quiet);
+  font-family: var(--font-display);
+  font-style: italic;
+}
+.hub-deck-marks span:last-child {
+  color: var(--margin);
+}
+
+/* Chat corner */
+
+.hub-online {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-left: auto;
+  color: var(--ink-quiet);
+  letter-spacing: 0.04em;
+  text-transform: none;
+}
+.hub-chat-list {
+  display: grid;
+  gap: 0.75rem;
+  list-style: none;
+}
+.hub-chat-list li {
+  animation: home-rise 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+.hub-chat-list b {
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-weight: 500;
+}
+.hub-chat-list time {
+  margin-left: 0.4rem;
+  color: var(--ink-quiet);
+  font-size: 0.7rem;
+}
+.hub-chat-list span {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--ink-quiet);
+  font-family: var(--font-reading);
+  font-size: 0.88rem;
+  line-height: 1.5;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.hub-chat-form {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.75rem;
+}
+.hub-chat-form input {
+  flex: 1;
+  min-width: 0;
+  padding: 0.45rem 0;
+  border: 0;
+  border-bottom: 1px solid var(--field);
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--font-reading);
+}
+.hub-chat-form input::placeholder {
+  color: var(--ink-quiet);
+  font-style: italic;
+}
+.hub-chat-form input:focus {
+  border-bottom-color: var(--margin);
+  outline: none;
+}
+.hub-chat-form button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 2px;
+  background: var(--margin);
+  color: var(--on-margin);
+  transition: background-color 0.2s ease;
+}
+.hub-chat-form button:hover:not(:disabled) {
+  background: var(--ink);
+  color: var(--paper);
+}
+.hub-chat-form button:disabled {
+  opacity: 0.4;
+}
+
+/* Line of the day */
+
+.hub-line blockquote {
+  position: relative;
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+  font-style: italic;
+  line-height: 1.5;
+  white-space: pre-line;
+}
+.hub-line blockquote::before {
+  content: '«';
+  position: absolute;
+  top: -2.4rem;
+  right: 0;
+  color: var(--margin);
+  font-size: 6rem;
+  line-height: 1;
+  opacity: 0.12;
+}
+.hub-line figcaption {
+  margin-top: auto;
+  color: var(--ink-quiet);
+  font-size: 0.82rem;
+}

@@ -315,3 +315,318 @@
     transition: none !important;
   }
 }
+
+/* Own page: centred, a comfortable width for swiping. */
+.discover {
+  display: grid;
+  gap: 0.75rem;
+  width: min(100%, 36rem);
+  margin-inline: auto;
+}
+.discover-back {
+  width: fit-content;
+}
+
+/* ---- Paper: the deck set like the public home — hairlines, 2px corners, no glow or shadow ---- */
+
+.tnd {
+  padding: 1.5rem 0 1rem;
+  border: 0;
+  border-block: 1px solid var(--rule);
+  border-radius: 0;
+  background: none;
+  overflow: visible;
+}
+.tnd-kicker {
+  font-weight: 500;
+  letter-spacing: 0.18em;
+}
+.tnd-head h2 {
+  font-size: clamp(1.75rem, 1.3rem + 1.6vw, 2.5rem);
+}
+.tnd-lead {
+  font-family: var(--font-reading);
+  font-style: italic;
+}
+.tnd-card {
+  border-radius: 2px;
+  border-color: var(--rule);
+  background: var(--paper);
+  box-shadow: none;
+}
+.tnd-top {
+  border-color: var(--field);
+}
+.tnd-top::after {
+  display: none;
+}
+.tnd-card h3 {
+  font-style: italic;
+}
+.tnd-text {
+  font-family: var(--font-reading);
+}
+.tnd-stamp {
+  border-radius: 2px;
+  font-family: var(--font-display);
+  font-style: italic;
+}
+.tnd-actions > * {
+  border-radius: 2px;
+  box-shadow: none;
+  border: 1px solid var(--field);
+  background: var(--paper);
+}
+.tnd-actions > *:hover {
+  border-color: var(--ink);
+  transform: none;
+}
+.tnd-like {
+  border-color: var(--margin) !important;
+  background: var(--margin) !important;
+  box-shadow: none !important;
+}
+.tnd-like:hover {
+  border-color: var(--ink) !important;
+  background: var(--ink) !important;
+  color: var(--paper) !important;
+}
+.tnd-foot {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- Own page: the whole width, and nothing that flies off may make the page scroll ---- */
+
+.discover {
+  width: 100%;
+  overflow-x: clip;
+}
+.tnd {
+  overflow: clip;
+}
+.tnd-stage {
+  min-height: 24rem;
+}
+.tnd-card {
+  width: min(100%, 46rem);
+  padding: clamp(1.4rem, 1rem + 2vw, 2.5rem);
+}
+.tnd-card h3 {
+  font-size: clamp(1.6rem, 1.2rem + 1.6vw, 2.6rem);
+}
+.tnd-text {
+  font-size: 1.05rem;
+  line-height: 1.7;
+}
+@media (min-width: 64rem) {
+  .tnd-head {
+    align-items: flex-end;
+  }
+}
+
+/* ---- Gentle verdicts: a handwritten word and a wash of colour instead of a rubber stamp ---- */
+
+.tnd-top {
+  transition:
+    transform 0.45s cubic-bezier(0.2, 0.7, 0.2, 1),
+    opacity 0.45s ease;
+}
+.tnd-top.is-leaving {
+  opacity: 0;
+  transition:
+    transform 0.32s cubic-bezier(0.4, 0, 1, 1),
+    opacity 0.32s ease-in;
+}
+/* The colour soaks in from the side the card is leaning to, like ink into paper. */
+.tnd-top::after {
+  display: block;
+  border-radius: 2px;
+  box-shadow: none;
+  background:
+    linear-gradient(
+      to left,
+      color-mix(in srgb, var(--margin) calc(var(--like) * 14%), transparent),
+      transparent 60%
+    ),
+    linear-gradient(
+      to right,
+      color-mix(in srgb, var(--ink-quiet) calc(var(--skip) * 12%), transparent),
+      transparent 60%
+    );
+}
+.tnd-stamp {
+  top: 1rem;
+  padding: 0 0 0.15rem;
+  border: 0;
+  border-radius: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.4rem, 1rem + 1.2vw, 2rem);
+  font-style: italic;
+  font-weight: 500;
+  text-transform: none;
+}
+/* The editor's pen draws a line under the word as the card leans further. */
+.tnd-stamp::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 1px;
+  background: currentColor;
+  transform: scaleX(var(--o, 0));
+  transform-origin: left;
+}
+.tnd-stamp-like {
+  --o: var(--like);
+  left: auto;
+  right: 1.5rem;
+  color: var(--margin);
+  transform: translateY(calc((1 - var(--like)) * 0.5rem));
+}
+.tnd-stamp-skip {
+  --o: var(--skip);
+  left: auto;
+  right: 1.5rem;
+  color: var(--ink-quiet);
+  transform: translateY(calc((1 - var(--skip)) * 0.5rem));
+}
+
+/* ---- Reading in place: the card opens into a full page of text ---- */
+
+.tnd-read {
+  display: grid;
+  gap: 0.9rem;
+  width: min(100%, 46rem);
+  justify-self: center;
+  margin-inline: auto;
+  padding: clamp(1.4rem, 1rem + 2vw, 2.5rem);
+  border: 1px solid var(--field);
+  border-radius: 2px;
+  background: var(--paper);
+  scroll-margin-top: 5rem;
+  animation: home-rise 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+.tnd-read h3 {
+  font-family: var(--font-display);
+  font-size: clamp(1.8rem, 1.3rem + 2vw, 3rem);
+  font-style: italic;
+  font-weight: 500;
+  line-height: 1.05;
+}
+.tnd-read-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  width: fit-content;
+  color: var(--ink-quiet);
+  font-size: 0.85rem;
+  transition: color 0.2s ease;
+}
+.tnd-read-back:hover {
+  color: var(--margin);
+}
+.tnd-read-prose {
+  font-family: var(--font-reading);
+  font-size: 1.08rem;
+  line-height: 1.85;
+  white-space: pre-line;
+  hyphens: auto;
+}
+.tnd-read-prose::first-letter {
+  float: left;
+  margin: 0.08em 0.12em 0 0;
+  color: var(--margin);
+  font-family: var(--font-display);
+  font-size: 3.4em;
+  line-height: 0.8;
+}
+.tnd-read-chapters {
+  display: grid;
+  gap: 0.4rem;
+  padding-left: 1.2rem;
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+}
+.tnd-read-chapters a:hover,
+.tnd-read-end a {
+  color: var(--margin);
+}
+.tnd-read-end {
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--rule);
+  color: var(--ink-quiet);
+  font-size: 0.88rem;
+}
+.tnd-open[aria-pressed='true'] {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--paper) !important;
+}
+
+@media (max-width: 40rem) {
+  .tnd {
+    gap: 0.75rem;
+    padding-block: 1rem 0.75rem;
+  }
+  .tnd-head {
+    align-items: center;
+    gap: 0.65rem;
+  }
+  .tnd-kicker {
+    font-size: 0.67rem;
+    letter-spacing: 0.12em;
+  }
+  .tnd-head h2 {
+    max-width: 16rem;
+    font-size: clamp(1.45rem, 7vw, 1.9rem);
+  }
+  .tnd-lead {
+    max-width: 23rem;
+    font-size: 0.82rem;
+    line-height: 1.45;
+  }
+  .tnd-ring {
+    width: 3.1rem;
+    height: 3.1rem;
+  }
+  .tnd-stage {
+    min-height: clamp(20rem, 48svh, 25rem);
+  }
+  .tnd-card {
+    gap: 0.55rem;
+    padding: 1rem;
+  }
+  .tnd-card h3 {
+    font-size: clamp(1.45rem, 7vw, 1.9rem);
+  }
+  .tnd-text {
+    font-size: 0.98rem;
+    line-height: 1.55;
+    -webkit-line-clamp: 5;
+  }
+  .tnd-stamp-like,
+  .tnd-stamp-skip {
+    right: 0.8rem;
+  }
+  .tnd-actions {
+    gap: 1.4rem;
+  }
+  .tnd-skip,
+  .tnd-like {
+    width: 3.35rem;
+    height: 3.35rem;
+  }
+  .tnd-open {
+    width: 2.8rem;
+    height: 2.8rem;
+  }
+  .tnd-read {
+    gap: 0.75rem;
+    padding: 1rem;
+  }
+  .tnd-read-prose {
+    font-size: 1rem;
+    line-height: 1.75;
+  }
+}

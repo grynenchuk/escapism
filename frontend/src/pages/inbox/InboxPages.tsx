@@ -12,7 +12,7 @@ import {
   Smile,
   UsersRound,
 } from 'lucide-react';
-import { type CSSProperties, useState } from 'react';
+import { type CSSProperties, useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 
 import {
@@ -37,6 +37,9 @@ export function MessagesPage() {
   const [query, setQuery] = useState('');
   const activeId = params.get('chat');
   const chat = CHATS.find((item) => item.id === activeId);
+  useEffect(() => {
+    if (chat) markRead(`chat:${chat.id}`);
+  }, [chat?.id]);
   const shown = CHATS.filter((item) =>
     item.name.toLowerCase().includes(query.trim().toLowerCase()),
   );
