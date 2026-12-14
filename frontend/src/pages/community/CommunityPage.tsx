@@ -1,27 +1,32 @@
 import './community.css';
 
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   CalendarDays,
   Check,
+  Clock3,
   Feather,
   Flame,
   MapPin,
   MessagesSquare,
   Plus,
+  Send,
   Sparkles,
   UsersRound,
+  X,
 } from 'lucide-react';
-import { type CSSProperties, useState } from 'react';
-import { Link } from 'react-router';
+import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from 'react';
+import { Link, useSearchParams } from 'react-router';
 
+import type { components } from '@/shared/api/schema';
 import { Avatar, hue } from '@/features/shell/AppShell';
 import { api, unwrap } from '@/shared/api/client';
+import { Skeleton } from '@/shared/components/Loader';
 import { useReveal } from '@/shared/motion/useReveal';
 
 /*
- * Communities, discussions and events are not in the new API yet. Authors come from the catalogue;
- * everything else is a sample, marked as such. Joining is remembered on this device only.
+ * Story shares are saved by the API for 24 hours. Clubs, discussions and events remain sample content;
+ * joining a club is remembered on this device only.
  */
 
 const CLUBS = [
@@ -96,8 +101,17 @@ const EVENTS = [
 ];
 
 const JOIN_KEY = 'escapism.joined-clubs';
+type Story = components['schemas']['StoryOut'];
+type Work = components['schemas']['WorkCard'];
 
 export function CommunityPage() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const queryClient = useQueryClient();
+  const [composerOpen, setComposerOpen] = useState(false);
+  const [selectedWork, setSelectedWork] = useState('');
+  const [workSearch, setWorkSearch] = useState('');
+  const [caption, setCaption] = useState('');
+  const [viewing, setViewing] = useState<Story | null>(null);
   const [joined, setJoined] = useState<string[]>(() => {
     try {
       return JSON.parse(localStorage.getItem(JOIN_KEY) ?? '[]') as string[];
@@ -108,6 +122,45 @@ export function CommunityPage() {
   const catalogue = useQuery({
     queryKey: ['catalogue', 'latest'],
     queryFn: () => unwrap(api.GET('/api/v1/works', { params: { query: { limit: 12 } } })),
+  });
+  const stories = useQuery({
+    queryKey: ['stories'],
+    queryFn: () => unwrap(api.GET('/api/v1/stories', { params: { query: { limit: 30 } } })),
+  });
+  const storyWorks = useQuery({
+    queryKey: ['catalogue', 'story-picker', workSearch],
+    queryFn: () =>
+      unwrap(api.GET('/api/v1/works', { params: { query: { q: workSearch, limit: 50 } } })),
+  });
+  const shareSlug = searchParams.get('share');
+  const selectedWorkQuery = useQuery({
+    queryKey: ['work', 'story-picker', selectedWork],
+    queryFn: () =>
+      unwrap(api.GET('/api/v1/works/{slug}', { params: { path: { slug: selectedWork } } })),
+    enabled: Boolean(selectedWork),
+  });
+  useEffect(() => {
+    if (!shareSlug) return;
+    setSelectedWork(shareSlug);
+    setComposerOpen(true);
+  }, [shareSlug]);
+  const createStory = useMutation({
+    mutationFn: (body: { work_slug: string; caption: string }) =>
+      unwrap(api.POST('/api/v1/stories', { body })),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['stories'] });
+      setComposerOpen(false);
+      setCaption('');
+      setSearchParams({}, { replace: true });
+    },
+  });
+  const deleteStory = useMutation({
+    mutationFn: (storyId: string) =>
+      unwrap(api.DELETE('/api/v1/stories/{story_id}', { params: { path: { story_id: storyId } } })),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['stories'] });
+      setViewing(null);
+    },
   });
   const authors = [
     ...new Map(
@@ -141,8 +194,107 @@ export function CommunityPage() {
         <p className="cm-lead">
           Клуби за інтересами, обговорення й літературні вечори. Знаходь своїх людей.
         </p>
-        <p className="cm-sample">Попередній перегляд · спільноти переносимо зі старого Escapism</p>
+        <p className="cm-sample">Попередній перегляд · клуби й обговорення ще переносяться</p>
       </section>
+
+      <section className="cm-stories" aria-labelledby="stories-title" data-reveal>
+        <header className="cm-head">
+          <div>
+            <h2 id="stories-title">Історії спільноти</h2>
+            <p>Поділися твором на 24 години</p>
+          </div>
+        </header>
+        <div className="cm-story-list">
+          <button
+            type="button"
+            className="cm-story-add"
+            onClick={() => {
+              setSelectedWork(shareSlug ?? '');
+              setComposerOpen(true);
+            }}
+          >
+            <span className="cm-story-ring is-add">
+              <Plus aria-hidden="true" size={22} />
+            </span>
+            <small>Твоя історія</small>
+          </button>
+          {stories.data?.map((story) => (
+            <button
+              key={story.id}
+              type="button"
+              className="cm-story-item"
+              onClick={() => {
+                setViewing(story);
+              }}
+              aria-label={`Історія автора ${story.author.alias}: ${story.work.title}`}
+            >
+              <span
+                className="cm-story-ring"
+                style={{ '--h': hue(story.author.alias) } as CSSProperties}
+              >
+                <Avatar name={story.author.alias} size="lg" />
+              </span>
+              <small>{story.author.alias}</small>
+            </button>
+          ))}
+          {stories.isError ? (
+            <span className="cm-story-error">Історії не завантажились.</span>
+          ) : null}
+          {stories.isPending ? (
+            <span className="cm-story-loading">Завантажуємо історії…</span>
+          ) : null}
+          {!stories.isPending && stories.data?.length === 0 ? (
+            <span className="cm-story-empty">Тут з’являться історії про улюблені твори.</span>
+          ) : null}
+        </div>
+      </section>
+
+      {composerOpen ? (
+        <StoryComposer
+          works={[
+            ...(storyWorks.data?.items ?? []),
+            ...(selectedWorkQuery.data &&
+            !storyWorks.data?.items.some((work) => work.slug === selectedWorkQuery.data.slug)
+              ? [selectedWorkQuery.data]
+              : []),
+          ]}
+          loading={storyWorks.isPending || (Boolean(selectedWork) && selectedWorkQuery.isPending)}
+          error={
+            createStory.error instanceof Error
+              ? createStory.error.message
+              : storyWorks.isError
+                ? 'Не вдалося завантажити твори. Спробуй ще раз.'
+                : null
+          }
+          pending={createStory.isPending}
+          workSlug={selectedWork}
+          workSearch={workSearch}
+          caption={caption}
+          onWorkChange={setSelectedWork}
+          onWorkSearch={setWorkSearch}
+          onCaptionChange={setCaption}
+          onClose={() => {
+            setComposerOpen(false);
+            setSearchParams({}, { replace: true });
+          }}
+          onSubmit={() => {
+            if (!selectedWork) return;
+            createStory.mutate({ work_slug: selectedWork, caption });
+          }}
+        />
+      ) : null}
+      {viewing ? (
+        <StoryViewer
+          story={viewing}
+          deleting={deleteStory.isPending}
+          onClose={() => {
+            setViewing(null);
+          }}
+          onDelete={() => {
+            deleteStory.mutate(viewing.id);
+          }}
+        />
+      ) : null}
 
       <section aria-labelledby="clubs-title" data-reveal>
         <header className="cm-head">
@@ -263,5 +415,164 @@ export function CommunityPage() {
         </section>
       ) : null}
     </div>
+  );
+}
+
+function StoryComposer({
+  works,
+  loading,
+  error,
+  pending,
+  workSlug,
+  workSearch,
+  caption,
+  onWorkChange,
+  onWorkSearch,
+  onCaptionChange,
+  onClose,
+  onSubmit,
+}: {
+  works: Work[] | undefined;
+  loading: boolean;
+  error: string | null;
+  pending: boolean;
+  workSlug: string;
+  workSearch: string;
+  caption: string;
+  onWorkChange: (slug: string) => void;
+  onWorkSearch: (query: string) => void;
+  onCaptionChange: (value: string) => void;
+  onClose: () => void;
+  onSubmit: () => void;
+}) {
+  return (
+    <Modal title="Поділитися твором" onClose={onClose}>
+      <form
+        className="cm-story-form"
+        onSubmit={(event) => {
+          event.preventDefault();
+          onSubmit();
+        }}
+      >
+        <label>
+          Знайти твір
+          <input
+            type="search"
+            value={workSearch}
+            placeholder="Назва або автор"
+            onChange={(event) => onWorkSearch(event.target.value)}
+          />
+        </label>
+        <label>
+          Твір
+          <select value={workSlug} onChange={(event) => onWorkChange(event.target.value)} required>
+            <option value="">Обери опублікований твір</option>
+            {works?.map((work) => (
+              <option key={work.id} value={work.slug}>
+                {work.title} · {work.author.alias}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Твій підпис <span>необов’язково</span>
+          <textarea
+            value={caption}
+            maxLength={240}
+            rows={3}
+            placeholder="Чому варто прочитати?"
+            onChange={(event) => onCaptionChange(event.target.value)}
+          />
+        </label>
+        <p className="cm-story-note">
+          <Clock3 aria-hidden="true" size={15} /> Історія буде видима у спільноті 24 години.
+        </p>
+        {!loading && works?.length === 0 ? (
+          <p className="cm-story-note">Опубліковані твори з’являться тут для поширення.</p>
+        ) : null}
+        {loading ? <Skeleton variant="line" count={2} label="Завантажуємо твори…" /> : null}
+        {error ? (
+          <p className="cm-story-error" role="alert">
+            {error}
+          </p>
+        ) : null}
+        <footer>
+          <button type="button" className="cm-story-cancel" onClick={onClose}>
+            Скасувати
+          </button>
+          <button
+            type="submit"
+            className="cm-story-publish"
+            disabled={pending || loading || !works?.length}
+          >
+            <Send aria-hidden="true" size={15} /> Поділитися
+          </button>
+        </footer>
+      </form>
+    </Modal>
+  );
+}
+
+function StoryViewer({
+  story,
+  deleting,
+  onClose,
+  onDelete,
+}: {
+  story: Story;
+  deleting: boolean;
+  onClose: () => void;
+  onDelete: () => void;
+}) {
+  return (
+    <Modal title={`Історія · ${story.author.alias}`} onClose={onClose}>
+      <div className="cm-story-view">
+        <p className="cm-story-view-author">
+          <Avatar name={story.author.alias} size="sm" />
+          <span>{story.author.alias}</span>
+          <small>24 години</small>
+        </p>
+        {story.caption ? <p className="cm-story-view-caption">{story.caption}</p> : null}
+        <Link to={`/works/${story.work.slug}`} className="cm-story-work" onClick={onClose}>
+          <span className="cm-story-work-kicker">{story.work.category?.label ?? 'Твір'}</span>
+          <strong>{story.work.title}</strong>
+          <small>
+            {story.work.author.alias} · {story.work.minutes} хв читання
+          </small>
+          <span>Відкрити твір →</span>
+        </Link>
+        {story.mine ? (
+          <button type="button" className="cm-story-delete" disabled={deleting} onClick={onDelete}>
+            Видалити історію
+          </button>
+        ) : null}
+      </div>
+    </Modal>
+  );
+}
+
+function Modal({
+  title,
+  children,
+  onClose,
+}: {
+  title: string;
+  children: ReactNode;
+  onClose: () => void;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    if (!ref.current?.open) ref.current?.showModal();
+  }, []);
+  return (
+    <dialog ref={ref} className="cm-dialog" aria-label={title} onClose={onClose}>
+      <header>
+        <h2>{title}</h2>
+        <button type="button" aria-label="Закрити" onClick={onClose}>
+          <X aria-hidden="true" size={18} />
+        </button>
+      </header>
+      {children}
+    </dialog>
   );
 }

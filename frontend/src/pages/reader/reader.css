@@ -1042,6 +1042,27 @@
   align-items: center;
   gap: 0.3rem;
 }
+.reader-work-share {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 0.25rem;
+  min-height: 2.25rem;
+  color: var(--ink-quiet);
+  font-size: 0.75rem;
+  transition: color var(--motion-fast);
+}
+.reader-work-share:hover {
+  color: var(--margin);
+}
+@media (max-width: 40rem) {
+  .reader-work-card > footer {
+    flex-wrap: wrap;
+    gap: 0.4rem 0.65rem;
+  }
+}
 .reader-work-cue {
   display: inline-flex;
   align-items: center;

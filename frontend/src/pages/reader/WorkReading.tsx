@@ -15,6 +15,7 @@ import {
   Minus,
   Plus,
   Reply,
+  Send,
   Share2,
   Type,
   UserPlus,
@@ -276,6 +277,10 @@ export function WorkReading({ slug, back }: { slug: string; back: string }) {
           )}
           <span>{copied ? 'Скопійовано' : 'Поділитися'}</span>
         </button>
+        <Link to={`/community?share=${encodeURIComponent(work.slug)}`}>
+          <Send aria-hidden="true" size={18} />
+          <span>В історію</span>
+        </Link>
         <span className="wk-size" aria-label="Розмір тексту">
           <button
             type="button"
