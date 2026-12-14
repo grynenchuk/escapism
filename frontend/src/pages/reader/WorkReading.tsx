@@ -18,13 +18,13 @@ import {
   Send,
   Share2,
   Type,
-  UserPlus,
   X,
 } from 'lucide-react';
 import { type CSSProperties, type SyntheticEvent, useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router';
 
 import { useMe } from '@/features/auth/session';
+import { FollowButton } from '@/features/follows/FollowButton';
 import { Avatar, hue } from '@/features/shell/AppShell';
 import { api, unwrap } from '@/shared/api/client';
 import { ErrorState } from '@/shared/components/ErrorState';
@@ -389,21 +389,24 @@ function AuthorLine({
 }
 
 function Follow({ slug, gate, compact }: { slug: string; gate: Gate; compact?: boolean }) {
-  const [on, setOn] = usePersisted(`escapism.follow.${slug}`, false);
+  const me = useMe().data;
+  const author = useQuery({
+    queryKey: ['author', slug],
+    queryFn: () => unwrap(api.GET('/api/v1/authors/{slug}', { params: { path: { slug } } })),
+  });
   return (
-    <button
-      type="button"
-      className={`wk-follow ${on ? 'is-on' : ''} ${compact ? 'is-compact' : ''}`}
-      aria-pressed={on}
-      onClick={() => {
-        gate('стежити за автором', () => {
-          setOn(!on);
-        });
-      }}
-    >
-      {on ? <Check aria-hidden="true" size={14} /> : <UserPlus aria-hidden="true" size={14} />}
-      {on ? 'Стежиш' : 'Стежити'}
-    </button>
+    <FollowButton
+      slug={slug}
+      following={author.data?.following ?? false}
+      compact={compact}
+      onGuest={
+        me
+          ? undefined
+          : () => {
+              gate('стежити за автором', () => undefined);
+            }
+      }
+    />
   );
 }
 

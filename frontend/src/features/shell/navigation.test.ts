@@ -30,6 +30,7 @@ describe('navigation', () => {
       'discover',
       'chat',
       'community',
+      'people',
       'messages',
       'notifications',
       'administration',
