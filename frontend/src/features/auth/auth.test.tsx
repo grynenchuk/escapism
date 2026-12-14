@@ -17,6 +17,7 @@ const ME = {
   alias: 'Леся',
   slug: 'lesia',
   is_public: false,
+  bio: '',
   roles: ['reader'],
   permissions: [],
   may_publish_directly: false,

@@ -14,6 +14,10 @@ class PostCreate(In):
     body: str = Field(min_length=1, max_length=1000)
     parent_id: uuid.UUID | None = None
     work_slug: str | None = Field(default=None, max_length=110)
+    # The lines of the work the comment is about.
+    quote: str | None = Field(default=None, max_length=500)
+    # For a discussion of a literary subject rather than one work.
+    topic: str | None = Field(default=None, max_length=120)
 
 
 class PostOut(In):
@@ -26,6 +30,8 @@ class PostOut(In):
     # Who the post answers, for the "replying to" line.
     reply_to: AuthorOut | None
     work: WorkCard | None
+    quote: str | None
+    topic: str | None
     like_count: int
     reply_count: int
     liked: bool
@@ -54,6 +60,9 @@ class NotificationOut(In):
     post_id: uuid.UUID | None
     # The start of the post concerned, for context.
     snippet: str | None
+    # The work the post discusses, so the notification can lead there.
+    work_slug: str | None
+    work_title: str | None
 
 
 class CountsOut(In):

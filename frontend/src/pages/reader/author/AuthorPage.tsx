@@ -1,17 +1,18 @@
 import '@/features/social/social.css';
 import '@/pages/reader/reader.css';
 import './author.css';
+import './profile.css';
 
 import { useQuery } from '@tanstack/react-query';
-import { Feather, Link2, MessageCircle, Settings } from 'lucide-react';
-import { useState } from 'react';
+import { Check, Link2, MessageCircle, Settings } from 'lucide-react';
+import { type CSSProperties, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 
 import { useMe } from '@/features/auth/session';
 import { FollowButton } from '@/features/follows/FollowButton';
-import { Avatar } from '@/features/shell/AppShell';
+import { hue, initials } from '@/features/shell/AppShell';
+import { FeedList } from '@/features/social/FeedList';
 import { useAuthorPosts, useOpenConversation } from '@/features/social/social';
-import { FeedList } from '@/pages/social/FeedPage';
 import { api, unwrap } from '@/shared/api/client';
 import { ApiError } from '@/shared/api/errors';
 import { ErrorState } from '@/shared/components/ErrorState';
@@ -19,7 +20,13 @@ import { Loader } from '@/shared/components/Loader';
 
 import { AuthorWorks } from './AuthorWorks';
 
-type Tab = 'posts' | 'replies' | 'works';
+type Tab = 'works' | 'discussions' | 'replies';
+
+const TABS: [Tab, string][] = [
+  ['works', 'Твори'],
+  ['discussions', 'Обговорення'],
+  ['replies', 'Відповіді'],
+];
 
 function plural(n: number, one: string, few: string, many: string): string {
   const mod10 = n % 10;
@@ -29,26 +36,19 @@ function plural(n: number, one: string, few: string, many: string): string {
   return many;
 }
 
-function Posts({ slug, replies, mine }: { slug: string; replies: boolean; mine: boolean }) {
+function Conversations({ slug, replies }: { slug: string; replies: boolean }) {
   const query = useAuthorPosts(slug, replies);
   return (
     <FeedList
       query={query}
       empty={
         <div className="sp-empty">
-          <Feather aria-hidden="true" size={36} />
+          <MessageCircle aria-hidden="true" size={36} />
           <p>
             {replies
-              ? 'Відповідей поки немає.'
-              : mine
-                ? 'Ти ще нічого не публікував(-ла). Перший допис — найважчий, далі легше.'
-                : 'Дописів поки немає.'}
+              ? 'Відповідей в обговореннях поки немає.'
+              : 'Коментарі до творів і відкриті теми з’являться тут.'}
           </p>
-          {mine && !replies ? (
-            <Link to="/reader?compose=1" className="sp-button is-quiet">
-              Написати допис
-            </Link>
-          ) : null}
         </div>
       }
     />
@@ -56,8 +56,9 @@ function Posts({ slug, replies, mine }: { slug: string; replies: boolean; mine: 
 }
 
 /**
- * A person's page: who they are and what they do here. The header carries the name, handle and the
- * numbers that matter; under it the posts, replies and works, one tab at a time.
+ * An author's page, laid out like the opening of a literary magazine profile: a quiet cover band, the
+ * person on the left (name, handle, a few lines about them, the numbers, the actions), and their work on
+ * the right. On narrow screens everything stacks into one column.
  */
 export function AuthorPage() {
   const { slug = '' } = useParams();
@@ -67,7 +68,7 @@ export function AuthorPage() {
   const openChat = useOpenConversation();
   const [copied, setCopied] = useState(false);
   const tabParam = params.get('tab');
-  const tab: Tab = tabParam === 'replies' || tabParam === 'works' ? tabParam : 'posts';
+  const tab: Tab = tabParam === 'discussions' || tabParam === 'replies' ? tabParam : 'works';
   const query = useQuery({
     queryKey: ['author', slug],
     queryFn: () => unwrap(api.GET('/api/v1/authors/{slug}', { params: { path: { slug } } })),
@@ -77,32 +78,32 @@ export function AuthorPage() {
 
   if (query.isPending)
     return (
-      <div className="sp-column">
-        <Loader full label="Завантажуємо профіль…" />
+      <div className="ap">
+        <Loader full label="Завантажуємо сторінку автора…" />
       </div>
     );
 
   if (query.isError) {
     const missing = query.error instanceof ApiError && query.error.status === 404;
     return (
-      <div className="sp-column">
+      <div className="ap ap-narrow">
         {missing && isOwnPage ? (
           <ErrorState
-            title="Твій профіль закритий"
-            text="Інші люди не бачать твоїх дописів і творів, доки профіль закритий. Відкрити його можна в налаштуваннях."
+            title="Твоя сторінка закрита"
+            text="Інші не бачать твоїх творів і коментарів, доки профіль закритий. Відкрити його можна в налаштуваннях."
             back={{ to: '/account', label: 'До налаштувань' }}
           />
         ) : missing ? (
           <ErrorState
-            title="Такої людини немає"
+            title="Такого автора немає"
             text="Можливо, посилання застаріло або профіль закритий."
-            back={{ to: '/people', label: 'Знайти людей' }}
+            back={{ to: '/read', label: 'До каталогу' }}
           />
         ) : (
           <ErrorState
-            title="Профіль не відкрився"
+            title="Сторінка автора не відкрилась"
             onRetry={() => void query.refetch()}
-            back={{ to: '/reader', label: 'До стрічки' }}
+            back={{ to: '/read', label: 'До каталогу' }}
           />
         )}
       </div>
@@ -112,12 +113,13 @@ export function AuthorPage() {
   const author = query.data;
   const setTab = (next: Tab) => {
     const copy = new URLSearchParams(params);
-    if (next === 'posts') copy.delete('tab');
+    if (next === 'works') copy.delete('tab');
     else copy.set('tab', next);
-    setParams(copy, { replace: true, preventScrollReset: true });
+    // A tab is a place: Back returns to the previous one.
+    setParams(copy, { preventScrollReset: true });
   };
   const share = async () => {
-    const url = window.location.origin + `/authors/${slug}`;
+    const url = `${window.location.origin}/authors/${slug}`;
     try {
       if (navigator.share && matchMedia('(pointer: coarse)').matches)
         await navigator.share({ url });
@@ -134,104 +136,116 @@ export function AuthorPage() {
   };
 
   const stats: [number, string][] = [
-    [author.post_count, plural(author.post_count, 'допис', 'дописи', 'дописів')],
-    [author.followers, plural(author.followers, 'підписник', 'підписники', 'підписників')],
-    [author.following_count, 'стежить'],
     [author.works.total, plural(author.works.total, 'твір', 'твори', 'творів')],
+    [author.followers, plural(author.followers, 'підписник', 'підписники', 'підписників')],
+    [author.following_count, 'підписок'],
+    [author.post_count, plural(author.post_count, 'обговорення', 'обговорення', 'обговорень')],
   ];
 
   return (
-    <div className="sp-column profile">
-      <title>{`${author.alias} (@${author.slug}) · Escapism`}</title>
-      <header className="profile-head">
-        <div className="profile-id">
+    <div className="ap" style={{ '--h': hue(author.alias) } as CSSProperties}>
+      <title>{`${author.alias} — автор Escapism`}</title>
+      <meta
+        name="description"
+        content={author.bio || `Твори та обговорення автора ${author.alias} на Escapism.`}
+      />
+
+      <div className="ap-cover" aria-hidden="true">
+        <span>{author.alias}</span>
+      </div>
+
+      <div className="ap-layout">
+        <aside className="ap-person" aria-label="Про автора">
+          <span className="ap-avatar" aria-hidden="true">
+            {initials(author.alias)}
+          </span>
+          <p className="ap-kicker">Автор</p>
           <h1>{author.alias}</h1>
-          <p>@{author.slug}</p>
-        </div>
-        <Avatar name={author.alias} size="lg" />
-      </header>
+          <p className="ap-handle">@{author.slug}</p>
 
-      <ul className="profile-stats">
-        {stats.map(([value, label]) => (
-          <li key={label}>
-            <strong>{value}</strong> {label}
-          </li>
-        ))}
-      </ul>
+          {author.bio ? (
+            <p className="ap-bio">{author.bio}</p>
+          ) : isOwnPage ? (
+            <p className="ap-bio is-empty">
+              <Link to="/account">Додай кілька рядків про себе</Link> — читачам цікаво, хто пише.
+            </p>
+          ) : null}
 
-      <div className="profile-actions">
-        {isOwnPage ? (
-          <Link to="/account" className="sp-button is-quiet">
-            <Settings aria-hidden="true" size={16} /> Редагувати профіль
-          </Link>
-        ) : me ? (
-          <>
-            <FollowButton slug={slug} following={author.following} />
+          <dl className="ap-stats">
+            {stats.map(([value, label]) => (
+              <div key={label}>
+                <dd>{value}</dd>
+                <dt>{label}</dt>
+              </div>
+            ))}
+          </dl>
+
+          <div className="ap-actions">
+            {isOwnPage ? (
+              <Link to="/account" className="sp-button is-quiet">
+                <Settings aria-hidden="true" size={16} /> Редагувати профіль
+              </Link>
+            ) : me ? (
+              <>
+                <FollowButton slug={slug} following={author.following} />
+                <button
+                  type="button"
+                  className="sp-button is-quiet"
+                  disabled={openChat.isPending}
+                  onClick={() => {
+                    openChat.mutate(slug, {
+                      onSuccess: (chat) => void navigate(`/messages/${chat.id}`),
+                    });
+                  }}
+                >
+                  <MessageCircle aria-hidden="true" size={16} /> Написати
+                </button>
+              </>
+            ) : (
+              <Link className="sp-button" to="/sign-in">
+                Увійди, щоб стежити
+              </Link>
+            )}
             <button
               type="button"
-              className="sp-button is-quiet"
-              disabled={openChat.isPending}
-              onClick={() => {
-                openChat.mutate(slug, {
-                  onSuccess: (chat) => void navigate(`/messages/${chat.id}`),
-                });
-              }}
+              className="sp-button is-quiet ap-share"
+              aria-label={copied ? 'Посилання скопійовано' : 'Поділитися сторінкою автора'}
+              onClick={() => void share()}
             >
-              <MessageCircle aria-hidden="true" size={16} /> Написати
+              {copied ? (
+                <Check aria-hidden="true" size={16} />
+              ) : (
+                <Link2 aria-hidden="true" size={16} />
+              )}
             </button>
-          </>
-        ) : (
-          <Link className="sp-button" to="/sign-in">
-            Увійди, щоб стежити
-          </Link>
-        )}
-        <button
-          type="button"
-          className="sp-button is-quiet profile-share"
-          aria-label="Поділитися профілем"
-          onClick={() => void share()}
-        >
-          <Link2 aria-hidden="true" size={16} />
-          {copied ? 'Скопійовано' : null}
-        </button>
-      </div>
+          </div>
+        </aside>
 
-      <div className="sp-tabs" role="tablist" aria-label="Що показувати">
-        {(
-          [
-            ['posts', 'Дописи'],
-            ['replies', 'Відповіді'],
-            ['works', 'Твори'],
-          ] as const
-        ).map(([id, label]) => (
-          <button
-            key={id}
-            type="button"
-            role="tab"
-            aria-selected={tab === id}
-            onClick={() => {
-              setTab(id);
-            }}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
+        <section className="ap-main" aria-label="Творчість">
+          <nav className="sp-tabs ap-tabs" aria-label="Розділи сторінки автора">
+            {TABS.map(([id, label]) => (
+              <button
+                key={id}
+                type="button"
+                aria-current={tab === id ? 'page' : undefined}
+                onClick={() => {
+                  setTab(id);
+                }}
+              >
+                {label}
+              </button>
+            ))}
+          </nav>
 
-      {tab === 'works' ? (
-        <div className="profile-works">
-          <AuthorWorks slug={slug} categories={author.categories} initial={author.works} />
-        </div>
-      ) : me ? (
-        <Posts key={tab} slug={slug} replies={tab === 'replies'} mine={isOwnPage} />
-      ) : (
-        <div className="sp-empty">
-          <p>Дописи видно тим, хто увійшов.</p>
-          <Link to="/sign-in" className="sp-button is-quiet">
-            Увійти
-          </Link>
-        </div>
-      )}
+          {tab === 'works' ? (
+            <AuthorWorks slug={slug} categories={author.categories} initial={author.works} />
+          ) : (
+            <div className="ap-feed">
+              <Conversations key={tab} slug={slug} replies={tab === 'replies'} />
+            </div>
+          )}
+        </section>
+      </div>
     </div>
   );
 }

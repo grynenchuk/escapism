@@ -8,7 +8,9 @@ API = "/api/v1"
 
 async def test_a_post_reply_and_like_reach_the_author_as_notifications(world: World) -> None:
     author = await publish_profile(world, "Марта Вітер", "marta@example.com")
-    post = (await world.client.post(f"{API}/posts", json={"body": "Перший рядок"})).json()
+    post = (
+        await world.client.post(f"{API}/posts", json={"body": "Перший рядок", "topic": "Поезія взимку"})
+    ).json()
     assert post["mine"] is True and post["like_count"] == 0
 
     async with world.other_client() as reader:
@@ -41,7 +43,7 @@ async def test_a_post_reply_and_like_reach_the_author_as_notifications(world: Wo
 
 async def test_only_the_author_deletes_a_post(world: World) -> None:
     await publish_profile(world, "Марта Вітер", "marta@example.com")
-    post = (await world.client.post(f"{API}/posts", json={"body": "Текст"})).json()
+    post = (await world.client.post(f"{API}/posts", json={"body": "Текст", "topic": "Верлібр"})).json()
     async with world.other_client() as reader:
         await world.register("lesia@example.com", alias="Леся", client=reader)
         assert (await reader.delete(f"{API}/posts/{post['id']}")).status_code == 403
@@ -71,3 +73,13 @@ async def test_a_conversation_is_private_and_counts_unread(world: World) -> None
         await world.register("ivan@example.com", alias="Іван", client=stranger)
         response = await stranger.get(f"{API}/conversations/{chat['id']}/messages")
         assert response.status_code == 404
+
+
+async def test_a_discussion_needs_a_work_or_a_topic(world: World) -> None:
+    await publish_profile(world, "Марта Вітер", "marta@example.com")
+    response = await world.client.post(f"{API}/posts", json={"body": "Просто думка"})
+    assert response.status_code == 422
+    topic = await world.client.post(f"{API}/posts", json={"body": "Що таке верлібр?", "topic": "Верлібр"})
+    assert topic.status_code == 201
+    listed = (await world.client.get(f"{API}/discussions")).json()
+    assert [item["topic"] for item in listed["items"]] == ["Верлібр"]

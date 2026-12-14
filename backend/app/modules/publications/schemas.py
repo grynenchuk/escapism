@@ -155,6 +155,7 @@ class AuthorPage(In):
     followers: int
     # Whether the signed-in viewer follows this author; always false for visitors.
     following: bool
+    bio: str
     # How many people the author follows, and how many posts (without replies) they have.
     following_count: int
     post_count: int

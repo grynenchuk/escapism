@@ -125,9 +125,16 @@ def link_google(user: User, sub: str) -> None:
 
 
 async def update_profile(
-    session: AsyncSession, user: User, alias: str | None, slug: str | None, is_public: bool | None
+    session: AsyncSession,
+    user: User,
+    alias: str | None,
+    slug: str | None,
+    is_public: bool | None,
+    bio: str | None = None,
 ) -> User:
     profile, repository = user.profile, UserRepository(session)
+    if bio is not None:
+        profile.bio = bio.strip()
     if alias is not None:
         if not alias.strip():
             raise Invalid("Псевдонім не може бути порожнім.", "bad_alias")

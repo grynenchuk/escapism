@@ -1,4 +1,4 @@
-import { BookOpen, Heart, Link2, MessageCircle, Trash2 } from 'lucide-react';
+import { BookOpen, Hash, Heart, Link2, MessageCircle, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 
@@ -14,6 +14,7 @@ export function PostItem({
   post,
   threadDown = false,
   focus = false,
+  showSubject = false,
   onReply,
 }: {
   post: Post;
@@ -21,8 +22,10 @@ export function PostItem({
   threadDown?: boolean;
   /** The post a thread page is about: larger text, full date. */
   focus?: boolean;
-  /** Reply in place (thread page); otherwise the reply button opens the thread. */
-  onReply?: () => void;
+  /** Names the work or topic the comment belongs to (lists outside the work page). */
+  showSubject?: boolean;
+  /** Reply in place; otherwise the reply button opens the thread. */
+  onReply?: (() => void) | undefined;
 }) {
   const like = useLike();
   const remove = useDeletePost();
@@ -79,11 +82,29 @@ export function PostItem({
           </Link>
         </header>
 
+        {showSubject && (post.work || post.topic) ? (
+          <p className="sp-post-subject">
+            {post.work ? (
+              <Link to={`/works/${post.work.slug}#discussion`}>
+                <BookOpen aria-hidden="true" size={14} />
+                <span>{post.work.title}</span>
+              </Link>
+            ) : (
+              <span>
+                <Hash aria-hidden="true" size={14} />
+                <span>{post.topic}</span>
+              </span>
+            )}
+          </p>
+        ) : null}
+
         {post.reply_to && !focus ? (
           <p className="sp-post-replying">
             у відповідь <Link to={`/authors/${post.reply_to.slug}`}>@{post.reply_to.slug}</Link>
           </p>
         ) : null}
+
+        {post.quote ? <blockquote className="sp-quote">{post.quote}</blockquote> : null}
 
         {focus ? (
           <p className="sp-post-body">{post.body}</p>
@@ -99,18 +120,6 @@ export function PostItem({
             {post.body}
           </p>
         )}
-
-        {post.work ? (
-          <Link to={`/works/${post.work.slug}`} className="sp-post-work">
-            <BookOpen aria-hidden="true" size={18} />
-            <span>
-              <strong>{post.work.title}</strong>
-              <small>
-                {post.work.author.alias} · {post.work.minutes} хв читання
-              </small>
-            </span>
-          </Link>
-        ) : null}
 
         <footer className="sp-post-actions">
           <button
@@ -153,13 +162,16 @@ export function PostItem({
             <button
               type="button"
               className="sp-action sp-delete"
-              aria-label="Видалити допис"
+              aria-label="Видалити коментар"
               disabled={remove.isPending}
               onClick={() => {
-                if (window.confirm('Видалити допис разом із відповідями на нього?')) {
+                if (window.confirm('Видалити коментар разом із відповідями на нього?')) {
                   remove.mutate(post.id, {
                     onSuccess: () => {
-                      if (focus) void navigate('/reader');
+                      if (focus)
+                        void navigate(
+                          post.work ? `/works/${post.work.slug}#discussion` : '/discussions',
+                        );
                     },
                   });
                 }

@@ -17,8 +17,8 @@ describe('navigation', () => {
     expect(isActive(item('write'), '/authors/lesia')).toBe(false);
     expect(isActive(item('read'), '/authors/lesia')).toBe(true);
     expect(isActive(item('read'), '/works/x/chapters/2')).toBe(true);
-    expect(isActive(item('home'), '/posts/1')).toBe(true);
-    expect(isActive(item('compose'), '/reader')).toBe(false);
+    expect(isActive(item('home'), '/reader/x')).toBe(false);
+    expect(isActive(item('discussions'), '/posts/1')).toBe(true);
   });
 
   it('shows each person only what they may open', () => {
@@ -26,7 +26,7 @@ describe('navigation', () => {
     expect(reader.tabs.map((entry) => entry.id)).toEqual([
       'home',
       'read',
-      'compose',
+      'discussions',
       'notifications',
       'profile',
     ]);
@@ -35,7 +35,7 @@ describe('navigation', () => {
     expect(admin.tabs.map((entry) => entry.id)).toEqual([
       'home',
       'read',
-      'compose',
+      'discussions',
       'notifications',
       'profile',
     ]);

@@ -41,7 +41,28 @@ async def feed(
 
 @router.post("/posts", status_code=status.HTTP_201_CREATED, tags=["social"])
 async def create_post(body: PostCreate, user: UserDep, session: SessionDep) -> PostOut:
-    return await service.create(session, user, body.body, body.parent_id, body.work_slug)
+    return await service.create(
+        session, user, body.body, body.parent_id, body.work_slug, body.quote, body.topic
+    )
+
+
+@router.get("/discussions", tags=["social"])
+async def discussions(
+    user: OptionalUserDep, session: SessionDep, before: datetime | None = None, limit: Limit = 20
+) -> FeedPage:
+    return await service.discussions(session, user, before, limit)
+
+
+@router.get("/works/{slug}/discussion", tags=["social"])
+async def work_discussion(
+    slug: str,
+    user: OptionalUserDep,
+    session: SessionDep,
+    sort: Literal["top", "new"] = "top",
+    before: datetime | None = None,
+    limit: Limit = 30,
+) -> FeedPage:
+    return await service.work_discussion(session, slug, user, sort == "top", before, limit)
 
 
 @router.get("/posts/{post_id}", tags=["social"])

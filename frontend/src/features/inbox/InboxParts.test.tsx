@@ -10,6 +10,8 @@ const note = (over: Partial<Notification>): Notification => ({
   read: false,
   post_id: 'p1',
   snippet: 'Текст',
+  work_slug: null,
+  work_title: null,
   ...over,
 });
 

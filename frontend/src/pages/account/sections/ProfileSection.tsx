@@ -15,7 +15,7 @@ export type Draft = Record<string, string> | null;
 export function ProfileSection({ me, onDraft }: { me: Me; onDraft: (draft: Draft) => void }) {
   const client = useQueryClient();
   const save = useMutation({
-    mutationFn: (body: { alias: string; slug: string; is_public: boolean }) =>
+    mutationFn: (body: { alias: string; slug: string; is_public: boolean; bio: string }) =>
       unwrap(api.PATCH('/api/v1/me', { body })),
     onSuccess: (updated) => {
       client.setQueryData(ME, updated);
@@ -34,6 +34,7 @@ export function ProfileSection({ me, onDraft }: { me: Me; onDraft: (draft: Draft
             alias: values['alias'] ?? '',
             slug: values['slug'] ?? '',
             is_public: values['is_public'] === 'yes',
+            bio: values['bio'] ?? '',
           });
         }}
       >
@@ -53,6 +54,17 @@ export function ProfileSection({ me, onDraft }: { me: Me; onDraft: (draft: Draft
           hint="Латинські літери, цифри, дефіси. Так виглядатиме посилання на тебе."
           error={fieldError(save.error, 'slug')}
         />
+        <label className="account-bio">
+          <span>Про себе</span>
+          <textarea
+            name="bio"
+            defaultValue={me.bio}
+            maxLength={600}
+            rows={4}
+            placeholder="Кілька рядків: що пишеш, що читаєш, що тебе цікавить у літературі."
+          />
+          <small>Показується на твоїй сторінці автора. До 600 символів.</small>
+        </label>
         <label className="flex items-start gap-3">
           <input
             name="is_public"

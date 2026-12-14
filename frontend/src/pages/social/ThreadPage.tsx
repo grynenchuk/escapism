@@ -20,7 +20,7 @@ export function ThreadPage() {
 
   const back = () => {
     if (window.history.length > 1) void navigate(-1);
-    else void navigate('/reader');
+    else void navigate('/discussions');
   };
 
   const focusReply = () => {
@@ -43,9 +43,9 @@ export function ThreadPage() {
       {thread.isError ? (
         thread.error instanceof ApiError && thread.error.status === 404 ? (
           <ErrorState
-            title="Допис не знайдено"
+            title="Коментар не знайдено"
             text="Можливо, його видалили."
-            back={{ to: '/reader', label: 'До стрічки' }}
+            back={{ to: '/discussions', label: 'До обговорень' }}
           />
         ) : (
           <ErrorState title="Обговорення не відкрилось" onRetry={() => void thread.refetch()} />
@@ -55,10 +55,15 @@ export function ThreadPage() {
       {thread.data ? (
         <>
           <title>{`${thread.data.post.author.alias}: ${thread.data.post.body.slice(0, 40)} · Escapism`}</title>
-          {thread.data.ancestors.map((post) => (
-            <PostItem key={post.id} post={post} threadDown />
+          {thread.data.ancestors.map((post, index) => (
+            <PostItem key={post.id} post={post} threadDown showSubject={index === 0} />
           ))}
-          <PostItem post={thread.data.post} focus onReply={focusReply} />
+          <PostItem
+            post={thread.data.post}
+            focus
+            showSubject={!thread.data.ancestors.length}
+            onReply={focusReply}
+          />
           <div ref={reply}>
             <Composer parentId={thread.data.post.id} replyTo={thread.data.post.author.alias} />
           </div>
@@ -76,7 +81,13 @@ export function ThreadPage() {
             </div>
           )}
           <p className="sp-section-label">
-            <Link to="/reader">← До стрічки</Link>
+            {thread.data.post.work ? (
+              <Link to={`/works/${thread.data.post.work.slug}#discussion`}>
+                ← До твору «{thread.data.post.work.title}»
+              </Link>
+            ) : (
+              <Link to="/discussions">← До обговорень</Link>
+            )}
           </p>
         </>
       ) : null}
