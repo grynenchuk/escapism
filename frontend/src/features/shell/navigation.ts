@@ -1,0 +1,159 @@
+import {
+  BookOpen,
+  Feather,
+  Home,
+  Library,
+  type LucideIcon,
+  Shield,
+  UserRound,
+  UsersRound,
+} from 'lucide-react';
+
+import type { Me } from '@/features/auth/session';
+import type { components } from '@/shared/api/schema';
+
+/*
+ * The one map of the product. Every menu (the desktop rail, the phone tab bar, the "Ще" sheet, the
+ * guest header) is built from this list, so a section is added, renamed or hidden in one place.
+ */
+
+type Permission = components['schemas']['Permission'];
+
+export type NavGroup =
+  /** Everyday sections: on the rail and in the phone tab bar. */
+  | 'primary'
+  /** Role workspaces: grouped on the rail, in the "Ще" sheet on phones. */
+  | 'workspace'
+  /** The person's own things: profile and settings. */
+  | 'personal';
+
+export interface NavItem {
+  id: string;
+  to: string;
+  label: string;
+  icon: LucideIcon;
+  group: NavGroup;
+  /** Shown only to people who have it. */
+  permission?: Permission;
+  /** Also active on these paths (whole segments), e.g. a work page belongs to "Читати". */
+  also?: string[];
+  /** Exact match only: "/reader" is not active on "/reader/anything". */
+  exact?: boolean;
+  /** Gets a place in the phone tab bar, in this order. */
+  tab?: number;
+  /** Raised, accented tab: the main creative action. */
+  accent?: boolean;
+  /** Visible to visitors in the public header. */
+  public?: boolean;
+  /** Number for the badge. No API reports unread items yet, so nothing sets it; the badge is ready. */
+  count?: (me: Me) => number | undefined;
+}
+
+export const NAVIGATION: NavItem[] = [
+  {
+    id: 'home',
+    to: '/reader',
+    label: 'Головна',
+    icon: Home,
+    group: 'primary',
+    exact: true,
+    tab: 1,
+  },
+  {
+    id: 'read',
+    to: '/read',
+    label: 'Читати',
+    icon: BookOpen,
+    group: 'primary',
+    also: ['/works', '/authors'],
+    tab: 2,
+    public: true,
+  },
+  {
+    id: 'write',
+    to: '/author',
+    label: 'Писати',
+    icon: Feather,
+    group: 'primary',
+    permission: 'work.create',
+    tab: 3,
+    accent: true,
+  },
+  {
+    id: 'editor',
+    to: '/editor',
+    label: 'Редакція',
+    icon: Library,
+    group: 'workspace',
+    permission: 'work.review',
+  },
+  {
+    id: 'moderation',
+    to: '/moderation',
+    label: 'Модерація',
+    icon: UsersRound,
+    group: 'workspace',
+    permission: 'user.view',
+  },
+  {
+    id: 'administration',
+    to: '/administration',
+    label: 'Адміністрування',
+    icon: Shield,
+    group: 'workspace',
+    permission: 'settings.manage',
+  },
+  {
+    id: 'account',
+    to: '/account',
+    label: 'Профіль',
+    icon: UserRound,
+    group: 'personal',
+    tab: 4,
+  },
+];
+
+/** A path belongs to a prefix only on a segment boundary: "/author" is not active on "/authors/x". */
+function under(pathname: string, prefix: string): boolean {
+  return pathname === prefix || pathname.startsWith(`${prefix}/`);
+}
+
+/** The single rule for "you are here", used by every menu. */
+export function isActive(item: NavItem, pathname: string): boolean {
+  if (item.exact) return pathname === item.to;
+  return [item.to, ...(item.also ?? [])].some((prefix) => under(pathname, prefix));
+}
+
+export function allowedFor(me: Me | null | undefined) {
+  return (item: NavItem) => !item.permission || Boolean(me?.permissions.includes(item.permission));
+}
+
+/** Everything a person may open, split the way the menus need it. */
+export function navigationFor(me: Me | null | undefined) {
+  const items = NAVIGATION.filter(allowedFor(me));
+  const byTab = (a: NavItem, b: NavItem) => (a.tab ?? 0) - (b.tab ?? 0);
+  return {
+    items,
+    primary: items.filter((item) => item.group === 'primary'),
+    workspaces: items.filter((item) => item.group === 'workspace'),
+    personal: items.filter((item) => item.group === 'personal'),
+    /** The phone tab bar; the "Ще" button is added after these by the shell. */
+    tabs: items.filter((item) => item.tab !== undefined).sort(byTab),
+    /** What did not fit in the tab bar: shown in the "Ще" sheet. */
+    more: items.filter((item) => item.tab === undefined),
+    guest: NAVIGATION.filter((item) => item.public),
+  };
+}
+
+/** Focused flows (signing in, one-time links) that keep the plain frame without app navigation. */
+const STANDALONE = [
+  '/sign-in',
+  '/register',
+  '/forgot-password',
+  '/reset-password',
+  '/verify-email',
+];
+
+export function isStandalone(pathname: string): boolean {
+  return STANDALONE.some((prefix) => under(pathname, prefix));
+}

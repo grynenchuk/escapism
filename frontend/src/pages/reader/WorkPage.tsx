@@ -4,7 +4,9 @@ import { Link, useParams } from 'react-router';
 import { api, unwrap } from '@/shared/api/client';
 
 import './reader.css';
+import { WorkCard } from './WorkCard';
 import { Loader } from '@/shared/components/Loader';
+import { ErrorState } from '@/shared/components/ErrorState';
 
 export function WorkPage() {
   const { slug = '' } = useParams();
@@ -15,21 +17,24 @@ export function WorkPage() {
 
   if (query.isPending)
     return (
-      <main className="reader-page reader-reading">
+      <div className="reader-page reader-reading">
         <Loader full label="Відкриваємо твір…" />
-      </main>
+      </div>
     );
   if (query.isError)
     return (
-      <main className="reader-page reader-reading">
-        <p role="alert">Не вдалося відкрити цей твір.</p>
-        <Link to="/read">До каталогу</Link>
-      </main>
+      <div className="reader-page reader-reading">
+        <ErrorState
+          title="Твір не відкрився"
+          onRetry={() => void query.refetch()}
+          back={{ to: '/read', label: 'До каталогу' }}
+        />
+      </div>
     );
   const work = query.data;
 
   return (
-    <main className="reader-page reader-reading">
+    <div className="reader-page reader-reading">
       <Link className="reader-back" to="/read">
         ← До каталогу
       </Link>
@@ -55,7 +60,7 @@ export function WorkPage() {
         </nav>
       ) : null}
       {work.body ? <article className="reader-prose">{work.body}</article> : null}
-    </main>
+    </div>
   );
 }
 
@@ -75,27 +80,33 @@ export function ChapterPage() {
 
   if (!Number.isInteger(chapterNumber) || chapterNumber <= 0)
     return (
-      <main className="reader-page reader-reading">
-        <p role="alert">Невідомий номер розділу.</p>
-        <Link to={`/works/${slug}`}>До твору</Link>
-      </main>
+      <div className="reader-page reader-reading">
+        <ErrorState
+          title="Такого розділу немає"
+          text="Перевір посилання або обери розділ у змісті твору."
+          back={{ to: `/works/${slug}`, label: 'До твору' }}
+        />
+      </div>
     );
   if (query.isPending)
     return (
-      <main className="reader-page reader-reading">
+      <div className="reader-page reader-reading">
         <Loader full label="Відкриваємо розділ…" />
-      </main>
+      </div>
     );
   if (query.isError)
     return (
-      <main className="reader-page reader-reading">
-        <p role="alert">Не вдалося відкрити цей розділ.</p>
-        <Link to={`/works/${slug}`}>До твору</Link>
-      </main>
+      <div className="reader-page reader-reading">
+        <ErrorState
+          title="Розділ не відкрився"
+          onRetry={() => void query.refetch()}
+          back={{ to: `/works/${slug}`, label: 'До твору' }}
+        />
+      </div>
     );
 
   return (
-    <main className="reader-page reader-reading">
+    <div className="reader-page reader-reading">
       <Link className="reader-back" to={`/works/${slug}`}>
         ← До змісту
       </Link>
@@ -107,7 +118,7 @@ export function ChapterPage() {
       <Link className="reader-back" to={`/works/${slug}`}>
         До змісту твору →
       </Link>
-    </main>
+    </div>
   );
 }
 
@@ -120,20 +131,23 @@ export function AuthorPage() {
 
   if (query.isPending)
     return (
-      <main className="reader-page reader-reading">
+      <div className="reader-page reader-reading">
         <Loader full label="Завантажуємо сторінку автора…" />
-      </main>
+      </div>
     );
   if (query.isError)
     return (
-      <main className="reader-page reader-reading">
-        <p role="alert">Не вдалося знайти автора.</p>
-        <Link to="/read">До каталогу</Link>
-      </main>
+      <div className="reader-page reader-reading">
+        <ErrorState
+          title="Сторінка автора не відкрилась"
+          onRetry={() => void query.refetch()}
+          back={{ to: '/read', label: 'До каталогу' }}
+        />
+      </div>
     );
 
   return (
-    <main className="reader-page reader-reading">
+    <div className="reader-page reader-reading">
       <Link className="reader-back" to="/read">
         ← До каталогу
       </Link>
@@ -143,16 +157,10 @@ export function AuthorPage() {
       </header>
       <div className="reader-work-grid">
         {query.data.works.items.map((work) => (
-          <article className="reader-work-card" key={work.id}>
-            <p className="reader-kicker">{work.category?.label ?? work.format}</p>
-            <h2>
-              <Link to={`/works/${work.slug}`}>{work.title}</Link>
-            </h2>
-            <p>{work.excerpt || work.summary}</p>
-          </article>
+          <WorkCard key={work.id} work={work} showAuthor={false} />
         ))}
       </div>
       {query.data.works.total === 0 ? <p>Автор поки не має опублікованих творів.</p> : null}
-    </main>
+    </div>
   );
 }

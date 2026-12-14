@@ -61,5 +61,5 @@ it('explains a crashed page instead of leaving it blank', () => {
     { path: '/', element: <Broken />, errorElement: <RouteError /> },
   ]);
   render(<RouterProvider router={router} />);
-  expect(screen.getByRole('button', { name: 'Оновити сторінку' })).toBeVisible();
+  expect(screen.getByRole('button', { name: 'Спробувати ще раз' })).toBeVisible();
 });

@@ -16,26 +16,12 @@
   --f-gold-soft: color-mix(in srgb, var(--margin) 12%, var(--paper));
   --f-on-gold: var(--on-margin);
   --f-glow: color-mix(in srgb, var(--margin) 14%, transparent);
-  --f-radius: 1.25rem;
+  --f-radius: var(--radius-md);
 
   position: relative;
   min-height: 100svh;
   background: var(--f-bg);
   color: var(--f-ink);
-}
-
-/* This page brings its own header and navigation: the site's paper frame steps aside. */
-.sheet:has(.feed) {
-  max-width: none;
-  padding: 0;
-}
-.sheet:has(.feed)::before,
-.sheet:has(.feed) > header,
-.sheet:has(.feed) > footer {
-  display: none;
-}
-.sheet:has(.feed) > main {
-  padding: 0;
 }
 
 .feed a {

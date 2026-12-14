@@ -755,36 +755,6 @@
   .reader-work-grid {
     grid-template-columns: 1fr;
   }
-
-  .reader-mobile-nav {
-    position: fixed;
-    z-index: 20;
-    inset: auto 0 0;
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    border-top: 1px solid var(--rule);
-    background: color-mix(in srgb, var(--paper) 94%, transparent);
-    padding: 0.45rem 0.5rem calc(0.45rem + env(safe-area-inset-bottom));
-    backdrop-filter: blur(12px);
-  }
-
-  .reader-mobile-nav a {
-    display: flex;
-    min-height: 3rem;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 0.2rem;
-    color: var(--ink);
-    font-size: 0.68rem;
-    text-decoration: none;
-  }
-
-  .reader-mobile-nav svg {
-    width: 1.15rem;
-    height: 1.15rem;
-    color: var(--margin);
-  }
 }
 
 @media (max-width: 24rem) {
@@ -890,5 +860,198 @@
   }
   .public-catalogue-mark {
     display: none;
+  }
+}
+
+/* Catalogue in the same language as the rest: rounded search, pill rubrics, one swipeable row on phones. */
+.public-catalogue-hero {
+  border-radius: 1.25rem;
+}
+.catalogue-search {
+  border-radius: 999px;
+  padding-inline-start: 1rem;
+}
+.catalogue-search button {
+  border-radius: 999px;
+}
+.public-catalogue-mark {
+  border-radius: 1.25rem;
+}
+.catalogue-taxonomy button {
+  border-radius: 999px;
+  padding-inline: 1rem;
+  font-weight: 500;
+  transition:
+    border-color 0.15s,
+    background 0.15s,
+    color 0.15s;
+}
+.catalogue-taxonomy button:hover {
+  border-color: var(--margin);
+  color: var(--ink);
+}
+.catalogue-taxonomy button[aria-pressed='true'] {
+  background: var(--margin);
+  color: var(--on-margin);
+}
+
+@media (max-width: 40rem) {
+  .catalogue-taxonomy {
+    flex-wrap: nowrap;
+    margin-inline: -1rem;
+    padding-inline: 1rem;
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+    mask-image: linear-gradient(
+      to right,
+      transparent,
+      #000 1rem,
+      #000 calc(100% - 2rem),
+      transparent
+    );
+  }
+  .catalogue-taxonomy::-webkit-scrollbar {
+    display: none;
+  }
+  .catalogue-taxonomy button {
+    flex: none;
+    scroll-snap-align: start;
+    white-space: nowrap;
+  }
+  .public-catalogue-hero {
+    min-height: 0;
+    padding: 1.5rem 1.15rem;
+  }
+}
+
+/*
+ * Reading comfort in lists. Cards stand apart instead of sharing hairlines, openings are set in the
+ * reading face at a measure the eye can follow, and the whole card is one target.
+ */
+.sheet .public-catalogue {
+  padding-inline-start: 1rem;
+}
+.reader-discover .reader-section-heading {
+  margin-bottom: 1.5rem;
+}
+
+.reader-work-grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+  gap: clamp(0.85rem, 1.6vw, 1.25rem);
+  border: 0;
+  background: none;
+}
+
+.reader-work-card {
+  position: relative;
+  min-height: 0;
+  gap: 0.15rem;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-md);
+  background: var(--paper);
+  padding: clamp(1.25rem, 2.2vw, 1.75rem);
+  transition:
+    border-color var(--motion-fast),
+    box-shadow var(--motion-fast),
+    transform var(--motion-fast);
+}
+.reader-work-card:hover,
+.reader-work-card:focus-within {
+  border-color: color-mix(in srgb, var(--margin) 45%, var(--rule));
+  box-shadow: 0 18px 40px -28px color-mix(in srgb, var(--ink) 45%, transparent);
+  transform: translateY(-2px);
+}
+
+.reader-work-card h2,
+.reader-work-card h3 {
+  margin: 0.6rem 0 0.35rem;
+  font-size: clamp(1.4rem, 1.2rem + 0.6vw, 1.7rem);
+  line-height: 1.15;
+  text-wrap: balance;
+}
+.reader-work-card .reader-work-link {
+  text-decoration: none;
+}
+/* The title's link covers the card, so any click on it opens the work. */
+.reader-work-link::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+.reader-work-link:focus-visible {
+  outline: none;
+}
+.reader-work-card:has(.reader-work-link:focus-visible) {
+  outline: 2px solid var(--margin);
+  outline-offset: 2px;
+}
+
+.reader-work-card > p.reader-work-opening {
+  max-width: 34rem;
+  margin: 0.35rem 0 1.25rem;
+  color: color-mix(in srgb, var(--ink) 82%, var(--paper));
+  font-family: var(--font-reading);
+  font-size: 1.02rem;
+  line-height: 1.7;
+  text-wrap: pretty;
+  hyphens: auto;
+  -webkit-line-clamp: 5;
+}
+
+.reader-work-card > footer {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 0.9rem;
+  margin-top: auto;
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--rule);
+  color: var(--ink-quiet);
+  font-size: 0.82rem;
+}
+.reader-work-author {
+  position: relative;
+  z-index: 1;
+  color: var(--ink) !important;
+  font-weight: 500;
+  text-decoration: none;
+}
+.reader-work-author:hover {
+  text-decoration: underline;
+  text-decoration-color: var(--margin);
+}
+.reader-work-time {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+.reader-work-cue {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin-inline-start: auto;
+  color: var(--margin);
+  font-weight: 600;
+  transition: gap var(--motion-fast);
+}
+.reader-work-card:hover .reader-work-cue {
+  gap: 0.5rem;
+}
+
+@media (min-width: 64rem) {
+  .sheet .public-catalogue {
+    padding-inline-start: 2.5rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .reader-work-card,
+  .reader-work-cue {
+    transition: none;
+  }
+  .reader-work-card:hover,
+  .reader-work-card:focus-within {
+    transform: none;
   }
 }

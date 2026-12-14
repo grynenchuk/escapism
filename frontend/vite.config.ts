@@ -3,8 +3,8 @@ import react from '@vitejs/plugin-react';
 import type { ProxyOptions } from 'vite';
 import { defineConfig } from 'vitest/config';
 
-// The local Docker stack (nginx with a self-signed certificate). Set API_URL for the dev stack on 8010.
-const target = process.env.API_URL ?? 'https://localhost:8443';
+// Forward browser API requests to the backend running locally; override with API_URL when needed.
+const target = process.env.API_URL ?? 'http://127.0.0.1:8010';
 const api: ProxyOptions = {
   target,
   changeOrigin: true,
