@@ -1,8 +1,8 @@
 import { BookOpen, Hash, Heart, Link2, MessageCircle, Trash2 } from 'lucide-react';
-import { useState } from 'react';
+import { type CSSProperties, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 
-import { Avatar } from '@/features/shell/AppShell';
+import { Avatar, hue } from '@/features/shell/AppShell';
 
 import { type Post, since, useDeletePost, useLike } from './social';
 
@@ -82,19 +82,38 @@ export function PostItem({
           </Link>
         </header>
 
-        {showSubject && (post.work || post.topic) ? (
-          <p className="sp-post-subject">
-            {post.work ? (
-              <Link to={`/works/${post.work.slug}#discussion`}>
-                <BookOpen aria-hidden="true" size={14} />
-                <span>{post.work.title}</span>
-              </Link>
+        {showSubject && post.work ? (
+          // What the comment is about: the work, and the very lines discussed (or how it opens).
+          <Link
+            to={`/works/${post.work.slug}#discussion`}
+            className="sp-work-ctx"
+            style={{ '--h': hue(post.work.title) } as CSSProperties}
+          >
+            <span className="sp-work-ctx-head">
+              <BookOpen aria-hidden="true" size={14} />
+              <strong>{post.work.title}</strong>
+              <small>· {post.work.author.alias}</small>
+            </span>
+            {post.quote ? (
+              <span className="sp-work-ctx-quote">{post.quote}</span>
             ) : (
-              <span>
-                <Hash aria-hidden="true" size={14} />
-                <span>{post.topic}</span>
-              </span>
+              <>
+                <span className="sp-work-ctx-label">Про твір загалом</span>
+                {post.work.excerpt ? (
+                  <span className="sp-work-ctx-quote is-excerpt">
+                    {post.work.excerpt.slice(0, 180)}
+                    {post.work.excerpt.length > 180 ? '…' : ''}
+                  </span>
+                ) : null}
+              </>
             )}
+          </Link>
+        ) : showSubject && post.topic ? (
+          <p className="sp-post-subject">
+            <span>
+              <Hash aria-hidden="true" size={14} />
+              <span>{post.topic}</span>
+            </span>
           </p>
         ) : null}
 
@@ -104,7 +123,9 @@ export function PostItem({
           </p>
         ) : null}
 
-        {post.quote ? <blockquote className="sp-quote">{post.quote}</blockquote> : null}
+        {post.quote && !(showSubject && post.work) ? (
+          <blockquote className="sp-quote">{post.quote}</blockquote>
+        ) : null}
 
         {focus ? (
           <p className="sp-post-body">{post.body}</p>
