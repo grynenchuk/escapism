@@ -16,6 +16,12 @@
     min-height: 21rem;
   }
 }
+@media (max-width: 55.99rem) and (max-height: 38rem) {
+  .chat {
+    min-height: 0;
+    height: calc(100dvh - 8.5rem);
+  }
+}
 @media (min-width: 56rem) {
   .chat {
     grid-template-columns: 14rem minmax(0, 1fr);

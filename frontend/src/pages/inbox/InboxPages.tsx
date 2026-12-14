@@ -37,9 +37,10 @@ export function MessagesPage() {
   const [query, setQuery] = useState('');
   const activeId = params.get('chat');
   const chat = CHATS.find((item) => item.id === activeId);
+  const selectedChatId = chat?.id;
   useEffect(() => {
-    if (chat) markRead(`chat:${chat.id}`);
-  }, [chat?.id]);
+    if (selectedChatId) markRead(`chat:${selectedChatId}`);
+  }, [selectedChatId]);
   const shown = CHATS.filter((item) =>
     item.name.toLowerCase().includes(query.trim().toLowerCase()),
   );
