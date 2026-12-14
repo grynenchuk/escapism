@@ -152,4 +152,7 @@ class HomeOut(In):
 class AuthorPage(In):
     alias: str
     slug: str
+    followers: int
+    # Whether the signed-in viewer follows this author; always false for visitors.
+    following: bool
     works: Page[WorkCard]

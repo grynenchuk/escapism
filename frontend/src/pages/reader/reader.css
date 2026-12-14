@@ -1140,3 +1140,80 @@
     animation: none;
   }
 }
+
+/* Author page: profile header, then tiles (default) or a feed. */
+.author-head {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+.author-head h1 {
+  margin: 0.1rem 0 0;
+}
+.author-count {
+  margin: 0.25rem 0 0;
+  color: var(--ink-quiet);
+  font-size: 0.85rem;
+}
+.author-views {
+  display: inline-flex;
+  gap: 0.25rem;
+  margin: 0.5rem 0 1rem;
+  padding: 0.25rem;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+}
+.author-views button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.4rem 0.9rem;
+  border-radius: 999px;
+  color: var(--ink-quiet);
+  font-size: 0.85rem;
+}
+.author-views button[aria-pressed='true'] {
+  background: var(--margin);
+  color: var(--on-margin);
+}
+/* Three square tiles per row, also on phones, like a photo grid. */
+.author-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 3px;
+}
+.author-tile {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 0.2rem;
+  aspect-ratio: 1 / 1;
+  overflow: hidden;
+  padding: 0.55rem;
+  border-radius: 0.25rem;
+  background: linear-gradient(160deg, hsl(var(--h) 60% 88%), hsl(var(--h) 45% 70%));
+  color: hsl(var(--h) 40% 16%);
+  text-decoration: none;
+}
+.author-tile span {
+  display: -webkit-box;
+  overflow: hidden;
+  font-family: var(--font-display);
+  font-size: clamp(0.8rem, 0.6rem + 0.8vw, 1rem);
+  line-height: 1.2;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+}
+.author-tile small {
+  font-size: 0.7rem;
+  opacity: 0.8;
+}
+.author-tile:hover,
+.author-tile:focus-visible {
+  filter: brightness(0.96);
+}
+.author-feed {
+  display: grid;
+  gap: 1rem;
+}

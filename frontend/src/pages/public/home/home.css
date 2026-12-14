@@ -1335,6 +1335,8 @@
   --mood-tint: var(--margin);
   position: relative;
   isolation: isolate;
+  /* The glow below reaches 10% past each side; on a phone that must not widen the page. */
+  overflow-x: clip;
   padding-block: clamp(2rem, 5vw, 4rem);
 }
 .mood::before {
