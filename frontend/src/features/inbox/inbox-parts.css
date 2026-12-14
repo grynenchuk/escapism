@@ -167,6 +167,8 @@
 .ib-note-text {
   display: grid;
   flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
   gap: 0.15rem;
   font-size: 0.88rem;
   line-height: 1.35;

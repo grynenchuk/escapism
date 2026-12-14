@@ -2,8 +2,15 @@
 
 .inbox {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1.25rem;
   max-width: 64rem;
+}
+/* Grid and flex children may shrink to the column; without this a long row widens the whole page on phones. */
+.inbox > *,
+.inbox-notes-layout > *,
+.inbox-soon > * {
+  min-width: 0;
 }
 
 .inbox-soon {
@@ -515,6 +522,7 @@
 
 .inbox-notes-layout {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1.25rem;
   align-items: start;
 }
