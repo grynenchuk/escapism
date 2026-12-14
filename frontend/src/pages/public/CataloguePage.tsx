@@ -3,11 +3,16 @@ import { BookOpen, Search } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router';
 
+import { useMe } from '@/features/auth/session';
 import { api, unwrap } from '@/shared/api/client';
 
 import '@/pages/reader/reader.css';
+import '@/pages/public/home/home.css';
+
+import { MoodPicker } from '@/pages/public/home/MoodPicker';
 
 export function CataloguePage() {
+  const guest = useMe().data === null;
   const [term, setTerm] = useState('');
   const [queryText, setQueryText] = useState('');
   const [categoryId, setCategoryId] = useState('');
@@ -66,6 +71,8 @@ export function CataloguePage() {
           <BookOpen />
         </div>
       </header>
+
+      {guest ? <MoodPicker /> : null}
 
       <section className="catalogue-taxonomy" aria-label="Рубрики творів">
         {categories.isPending ? (

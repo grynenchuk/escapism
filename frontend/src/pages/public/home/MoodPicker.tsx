@@ -174,22 +174,18 @@ export function MoodPicker() {
               </button>
             </div>
           </article>
+        ) : catalogue.isPending && mood ? (
+          <div className="mood-card mood-card-empty">
+            <Loader label="Шукаємо уривок під настрій…" />
+          </div>
         ) : (
-          {catalogue.isPending && mood ? (
-            <div className="mood-card mood-card-empty">
-              <Loader label="Шукаємо уривок під настрій…" />
-            </div>
-          ) : (
           <div className="mood-card mood-card-empty">
             <p>
-              {catalogue.isPending && mood
-                ? 'Шукаємо уривок…'
-                : mood && !works.length
-                  ? 'Твори скоро з’являться — зазирни трохи згодом.'
-                  : 'Твій уривок з’явиться тут.'}
+              {mood && !works.length
+                ? 'Твори скоро з’являться — зазирни трохи згодом.'
+                : 'Твій уривок з’явиться тут.'}
             </p>
           </div>
-          )}
         )}
       </div>
 
