@@ -3,6 +3,7 @@ import { BookOpen, Search } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router';
 
+import { Skeleton } from '@/shared/components/Loader';
 import { useMe } from '@/features/auth/session';
 import { api, unwrap } from '@/shared/api/client';
 

@@ -4,7 +4,7 @@ import { Notice } from '@/shared/components/Notice';
 import { SheetRow } from '@/shared/components/Sheet';
 
 import { useMe } from './session';
-import { Loader, Skeleton } from '@/shared/components/Loader';
+import { Loader } from '@/shared/components/Loader';
 
 /** Pages inside it are for signed-in people. Visitors are sent to sign in and brought back afterwards. */
 export function RequireAuth() {

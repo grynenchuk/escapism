@@ -24,6 +24,7 @@ import {
 import { type CSSProperties, useState } from 'react';
 import { Link, NavLink } from 'react-router';
 
+import { Skeleton } from '@/shared/components/Loader';
 import { useMe } from '@/features/auth/session';
 import { EchoExplorer } from '@/features/workspaces/EchoExplorer';
 import { api, unwrap } from '@/shared/api/client';
