@@ -1,3 +1,4 @@
+import './reader.css';
 import './feed.css';
 
 import { useQuery } from '@tanstack/react-query';
@@ -109,7 +110,7 @@ export function ReaderPage() {
               key={label}
               to={to}
               end
-              className={({ isActive }) => `feed-rail-link${isActive ? ' is-active' : ''}`}
+              className={({ isActive }) => `feed-rail-link${isActive ? 'is-active' : ''}`}
             >
               <Icon aria-hidden="true" size={19} />
               <span>{label}</span>
@@ -249,9 +250,7 @@ export function ReaderPage() {
                 <Avatar key={author.slug} name={author.alias} />
               ))}
               {authors.length > 4 ? (
-                <span className="feed-avatar feed-avatar-md feed-more">
-                  +{authors.length - 4}
-                </span>
+                <span className="feed-avatar feed-avatar-md feed-more">+{authors.length - 4}</span>
               ) : null}
             </div>
             <p className="feed-quiet">Обговорюй, знайомся, надихайся.</p>
@@ -266,7 +265,7 @@ export function ReaderPage() {
             to={to}
             end
             className={({ isActive }) =>
-              `feed-tab${'accent' in rest ? ' feed-tab-accent' : ''}${isActive ? ' is-active' : ''}`
+              `feed-tab${'accent' in rest ? 'feed-tab-accent' : ''}${isActive ? 'is-active' : ''}`
             }
           >
             <Icon aria-hidden="true" size={22} />
@@ -319,7 +318,7 @@ function Post({ work, big }: { work: Work; big: boolean }) {
   const [saved, setSaved] = useState(false);
   const text = work.excerpt || work.summary;
   return (
-    <article className={`feed-post${big ? ' feed-post-big' : ''}`}>
+    <article className={`feed-post${big ? 'feed-post-big' : ''}`}>
       <header className="feed-post-head">
         <Avatar name={work.author.alias} size="sm" />
         <div>
@@ -341,7 +340,9 @@ function Post({ work, big }: { work: Work; big: boolean }) {
         <button
           type="button"
           aria-pressed={liked}
-          onClick={() => setLiked(!liked)}
+          onClick={() => {
+            setLiked(!liked);
+          }}
           className={liked ? 'is-on' : ''}
         >
           <Heart aria-hidden="true" size={18} /> <span>Подобається</span>
@@ -352,7 +353,9 @@ function Post({ work, big }: { work: Work; big: boolean }) {
         <button
           type="button"
           aria-pressed={saved}
-          onClick={() => setSaved(!saved)}
+          onClick={() => {
+            setSaved(!saved);
+          }}
           className={saved ? 'is-on' : ''}
         >
           <Bookmark aria-hidden="true" size={18} /> <span>Зберегти</span>
@@ -362,7 +365,8 @@ function Post({ work, big }: { work: Work; big: boolean }) {
           aria-label="Поділитися"
           onClick={() => {
             const url = `${window.location.origin}/works/${work.slug}`;
-            if (navigator.share) void navigator.share({ title: work.title, url });
+            if (typeof navigator.share === 'function')
+              void navigator.share({ title: work.title, url });
             else void navigator.clipboard.writeText(url);
           }}
         >

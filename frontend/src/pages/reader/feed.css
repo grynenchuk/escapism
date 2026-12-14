@@ -1,0 +1,907 @@
+/*
+ * The personal home: a warm, lamp-lit reading room laid out like a social feed. Phones come first:
+ * one column, a row of authors to swipe, and a tab bar under the thumb. From 64rem a rail of sections
+ * appears on the left and the panels spread into a grid.
+ */
+
+.feed {
+  --f-bg: #f6efe6;
+  --f-card: #fffaf3;
+  --f-card-2: #f1e6d7;
+  --f-line: #e2d3bf;
+  --f-ink: #2a1f16;
+  --f-quiet: #6f5f4f;
+  --f-gold: #a8692f;
+  --f-gold-soft: #e9c9a3;
+  --f-on-gold: #2a1a0c;
+  --f-glow: rgb(214 150 82 / 0.28);
+  --f-radius: 1.25rem;
+
+  position: relative;
+  min-height: 100svh;
+  background: var(--f-bg);
+  color: var(--f-ink);
+}
+
+[data-theme='dark'] .feed {
+  --f-bg: #120e0b;
+  --f-card: #1c1612;
+  --f-card-2: #251d17;
+  --f-line: #352a21;
+  --f-ink: #f2e7d9;
+  --f-quiet: #b3a291;
+  --f-gold: #e2b88a;
+  --f-gold-soft: #3b2c1f;
+  --f-on-gold: #1f150c;
+  --f-glow: rgb(226 168 106 / 0.18);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .feed {
+    --f-bg: #120e0b;
+    --f-card: #1c1612;
+    --f-card-2: #251d17;
+    --f-line: #352a21;
+    --f-ink: #f2e7d9;
+    --f-quiet: #b3a291;
+    --f-gold: #e2b88a;
+    --f-gold-soft: #3b2c1f;
+    --f-on-gold: #1f150c;
+    --f-glow: rgb(226 168 106 / 0.18);
+  }
+}
+
+/* This page brings its own header and navigation: the site's paper frame steps aside. */
+.sheet:has(.feed) {
+  max-width: none;
+  padding: 0;
+}
+.sheet:has(.feed)::before,
+.sheet:has(.feed) > header,
+.sheet:has(.feed) > footer {
+  display: none;
+}
+.sheet:has(.feed) > main {
+  padding: 0;
+}
+
+.feed a {
+  color: inherit;
+  text-decoration: none;
+}
+
+/* Rail (wide screens only) */
+
+.feed-rail {
+  display: none;
+}
+
+.feed-brand {
+  font-family: var(--font-display);
+  font-size: 1.6rem;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+}
+.feed-brand span {
+  color: var(--f-gold);
+}
+
+.feed-rail-link {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  min-height: 2.9rem;
+  padding: 0.6rem 1rem;
+  border-radius: 0.9rem;
+  color: var(--f-quiet) !important;
+  font-size: 0.95rem;
+  transition:
+    background 0.15s,
+    color 0.15s;
+}
+.feed-rail-link:hover {
+  background: var(--f-card-2);
+  color: var(--f-ink) !important;
+}
+.feed-rail-link.is-active {
+  background: linear-gradient(90deg, var(--f-gold-soft), var(--f-card-2));
+  box-shadow: inset 3px 0 0 var(--f-gold);
+  color: var(--f-ink) !important;
+}
+
+/* Top bar */
+
+.feed-main {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  min-width: 0;
+  padding: 0 0.85rem calc(6rem + env(safe-area-inset-bottom));
+}
+
+.feed-top {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-inline: -0.85rem;
+  padding: 0.7rem 0.85rem;
+  background: color-mix(in srgb, var(--f-bg) 82%, transparent);
+  backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--f-line);
+}
+
+.feed-brand-compact {
+  font-size: 1.25rem;
+  margin-inline-end: auto;
+}
+
+.feed-search {
+  display: none;
+  align-items: center;
+  gap: 0.6rem;
+  flex: 1;
+  max-width: 32rem;
+  height: 2.75rem;
+  padding: 0 1rem;
+  border: 1px solid var(--f-line);
+  border-radius: 999px;
+  background: var(--f-card);
+  color: var(--f-quiet);
+}
+.feed-search:focus-within {
+  border-color: var(--f-gold);
+}
+.feed-search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: none;
+  color: var(--f-ink);
+  outline: none;
+}
+
+.feed-icon-button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 999px;
+  color: var(--f-ink);
+}
+.feed-icon-button:hover {
+  background: var(--f-card-2);
+}
+.feed-badge {
+  position: absolute;
+  top: 0.35rem;
+  right: 0.35rem;
+  display: grid;
+  place-items: center;
+  min-width: 1.1rem;
+  height: 1.1rem;
+  padding: 0 0.25rem;
+  border: 2px solid var(--f-bg);
+  border-radius: 999px;
+  background: #d9483b;
+  color: #fff;
+  font-size: 0.62rem;
+  font-weight: 700;
+}
+
+/* Avatars */
+
+.feed-avatar {
+  --h: 30;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  border-radius: 999px;
+  background: linear-gradient(135deg, hsl(var(--h) 55% 62%), hsl(calc(var(--h) + 20) 45% 32%));
+  color: #fff8ef;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+.feed-avatar-sm {
+  width: 2rem;
+  height: 2rem;
+  font-size: 0.7rem;
+}
+.feed-avatar-md {
+  width: 2.5rem;
+  height: 2.5rem;
+  font-size: 0.8rem;
+}
+.feed-avatar-lg {
+  width: 100%;
+  height: 100%;
+  font-size: 1.1rem;
+}
+
+/* Stories: the authors in the feed, one swipe away. */
+
+.feed-stories {
+  display: flex;
+  gap: 0.9rem;
+  margin-inline: -0.85rem;
+  padding: 0.25rem 0.85rem 0.25rem;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+.feed-stories::-webkit-scrollbar {
+  display: none;
+}
+
+.feed-story {
+  display: grid;
+  justify-items: center;
+  gap: 0.35rem;
+  flex: none;
+  width: 4.5rem;
+  scroll-snap-align: start;
+  font-size: 0.72rem;
+  color: var(--f-quiet) !important;
+  text-align: center;
+}
+.feed-story > span:last-child {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.feed-story-ring {
+  display: grid;
+  place-items: center;
+  width: 4rem;
+  height: 4rem;
+  padding: 3px;
+  border-radius: 999px;
+  background: conic-gradient(from 200deg, #f0c48e, #b4622e, #e2b88a, #f0c48e);
+  transition: transform 0.2s;
+}
+.feed-story:hover .feed-story-ring {
+  transform: scale(1.05);
+}
+.feed-story-ring > .feed-avatar {
+  border: 3px solid var(--f-bg);
+}
+.feed-story-new .feed-story-ring {
+  background: var(--f-card-2);
+  border: 1.5px dashed var(--f-gold);
+  color: var(--f-gold);
+}
+
+/* Hero */
+
+.feed-hero {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  gap: 1.25rem;
+  padding: 1.75rem 1.25rem 1.25rem;
+  border-radius: var(--f-radius);
+  overflow: hidden;
+  background:
+    radial-gradient(60% 80% at 85% 20%, var(--f-glow), transparent 70%),
+    radial-gradient(40% 60% at 10% 100%, rgb(120 70 30 / 0.18), transparent 70%),
+    linear-gradient(160deg, var(--f-card-2), var(--f-card));
+  border: 1px solid var(--f-line);
+}
+
+/* A window of warm light behind the words. */
+.feed-hero::before {
+  content: '';
+  position: absolute;
+  inset: -20% -10% auto auto;
+  z-index: -1;
+  width: 70%;
+  aspect-ratio: 1;
+  background:
+    repeating-linear-gradient(90deg, transparent 0 46%, rgb(0 0 0 / 0.05) 46% 50%),
+    repeating-linear-gradient(0deg, transparent 0 46%, rgb(0 0 0 / 0.05) 46% 50%),
+    radial-gradient(closest-side, var(--f-glow), transparent);
+  filter: blur(1px);
+  animation: feed-breathe 9s ease-in-out infinite alternate;
+}
+
+@keyframes feed-breathe {
+  to {
+    transform: translate(-4%, 6%) scale(1.06);
+    opacity: 0.75;
+  }
+}
+
+.feed-hello {
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  color: var(--f-quiet);
+}
+
+.feed-hero h1 {
+  margin-top: 0.4rem;
+  font-family: var(--font-display);
+  font-size: clamp(2.3rem, 1.4rem + 4.5vw, 4.6rem);
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -0.01em;
+}
+.feed-hero h1 em {
+  font-style: normal;
+  background: linear-gradient(90deg, var(--f-gold), #c98a52);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.feed-lead {
+  max-width: 30rem;
+  margin-top: 0.9rem;
+  color: var(--f-quiet);
+  font-size: 1.02rem;
+}
+
+.feed-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.25rem;
+  margin-top: 1.4rem;
+}
+
+.feed-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 2.9rem;
+  padding: 0 1.4rem;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #f0cfa8, #e0b080);
+  color: var(--f-on-gold) !important;
+  font-weight: 600;
+  box-shadow: 0 6px 20px -8px rgb(200 130 60 / 0.6);
+  transition:
+    transform 0.15s,
+    box-shadow 0.15s;
+}
+.feed-pill:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 10px 24px -8px rgb(200 130 60 / 0.7);
+}
+.feed-pill:active {
+  transform: scale(0.97);
+}
+
+.feed-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--f-gold) !important;
+  text-decoration: underline !important;
+  text-underline-offset: 4px;
+  font-size: 0.92rem;
+}
+
+.feed-ghost {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 2.5rem;
+  margin-top: 1rem;
+  padding: 0 1.1rem;
+  border: 1px solid var(--f-line);
+  border-radius: 999px;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+.feed-ghost:hover {
+  border-color: var(--f-gold);
+}
+
+/* Work of the day */
+
+.feed-day {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 5.5rem;
+  gap: 1rem;
+  padding: 1.1rem;
+  border: 1px solid var(--f-line);
+  border-radius: 1rem;
+  background: color-mix(in srgb, var(--f-card) 75%, transparent);
+  backdrop-filter: blur(10px);
+}
+.feed-day-label {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  color: var(--f-gold);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+.feed-day h2 {
+  margin-top: 0.6rem;
+  font-family: var(--font-display);
+  font-size: 1.3rem;
+  line-height: 1.2;
+}
+.feed-day-author {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.6rem;
+  color: var(--f-quiet);
+  font-size: 0.85rem;
+}
+
+/* A book cover drawn in CSS, its colour taken from the title. */
+.feed-cover {
+  --h: 30;
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  aspect-ratio: 2 / 3;
+  padding: 0.5rem;
+  border-radius: 0.25rem 0.6rem 0.6rem 0.25rem;
+  background:
+    linear-gradient(
+      90deg,
+      rgb(0 0 0 / 0.35) 0 6%,
+      transparent 6% 9%,
+      rgb(255 255 255 / 0.08) 9% 10%,
+      transparent 10%
+    ),
+    radial-gradient(80% 50% at 60% 30%, hsl(calc(var(--h) + 10) 70% 60% / 0.7), transparent),
+    linear-gradient(170deg, hsl(var(--h) 35% 28%), hsl(calc(var(--h) + 200) 25% 14%));
+  box-shadow:
+    0 14px 28px -10px rgb(0 0 0 / 0.55),
+    0 2px 4px rgb(0 0 0 / 0.3);
+  color: #fbeedd;
+  font-family: var(--font-display);
+  font-size: 0.68rem;
+  line-height: 1.15;
+  transform: rotate(3deg);
+}
+.feed-cover > span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+
+/* Panels */
+
+.feed-panel {
+  padding: 1.1rem;
+  border: 1px solid var(--f-line);
+  border-radius: var(--f-radius);
+  background: var(--f-card);
+}
+
+.feed-panel-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+.feed-panel-head h2 {
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  font-weight: 500;
+}
+.feed-more-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  flex: none;
+  color: var(--f-quiet) !important;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+.feed-more-link:hover {
+  color: var(--f-gold) !important;
+}
+
+.feed-quiet {
+  color: var(--f-quiet);
+  font-size: 0.9rem;
+}
+
+.feed-grid,
+.feed-tiles {
+  display: grid;
+  gap: 1rem;
+}
+
+/* Posts */
+
+.feed-posts {
+  display: grid;
+  gap: 0.85rem;
+}
+
+.feed-post {
+  border: 1px solid var(--f-line);
+  border-radius: 1rem;
+  background: var(--f-bg);
+  overflow: hidden;
+  transition:
+    border-color 0.2s,
+    transform 0.2s;
+}
+.feed-post:hover {
+  border-color: color-mix(in srgb, var(--f-gold) 50%, var(--f-line));
+}
+
+.feed-post-head {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.85rem 0.9rem 0;
+}
+.feed-post-head > div {
+  display: grid;
+  min-width: 0;
+}
+.feed-post-author {
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+.feed-post-meta {
+  color: var(--f-quiet);
+  font-size: 0.75rem;
+}
+.feed-tag {
+  margin-inline-start: auto;
+  padding: 0.25rem 0.7rem;
+  border-radius: 999px;
+  background: var(--f-gold-soft);
+  color: var(--f-gold);
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+.feed-post-body {
+  display: block;
+  padding: 0.7rem 0.9rem 0.4rem;
+}
+.feed-post-body h3 {
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+  font-weight: 500;
+  line-height: 1.25;
+}
+.feed-post-body p {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  margin-top: 0.35rem;
+  color: var(--f-quiet);
+  font-family: var(--font-reading);
+  font-size: 0.92rem;
+  line-height: 1.55;
+}
+.feed-post-time {
+  display: inline-block;
+  margin-top: 0.5rem;
+  color: var(--f-quiet);
+  font-size: 0.72rem;
+}
+
+/* The first post is the big recommended one, set on a warm "photo" of light. */
+.feed-post-big .feed-post-body {
+  margin: 0.75rem 0.9rem 0;
+  padding: 3.5rem 1rem 1rem;
+  border-radius: 0.8rem;
+  background:
+    linear-gradient(to top, rgb(18 12 8 / 0.88), rgb(18 12 8 / 0.2)),
+    radial-gradient(50% 70% at 75% 30%, rgb(240 190 130 / 0.55), transparent),
+    linear-gradient(135deg, #5a3a22, #1f150e);
+  color: #f6ead9;
+}
+.feed-post-big .feed-post-body h3 {
+  font-size: 1.55rem;
+}
+.feed-post-big .feed-post-body p,
+.feed-post-big .feed-post-time {
+  color: #dccbb6;
+}
+
+.feed-post-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.15rem;
+  padding: 0.35rem 0.45rem 0.45rem;
+}
+.feed-post-actions > * {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2.6rem;
+  padding: 0 0.6rem;
+  border-radius: 999px;
+  color: var(--f-quiet) !important;
+  font-size: 0.8rem;
+  transition:
+    background 0.15s,
+    color 0.15s;
+}
+.feed-post-actions > *:hover {
+  background: var(--f-card-2);
+  color: var(--f-ink) !important;
+}
+.feed-post-actions > *:last-child {
+  margin-inline-start: auto;
+}
+.feed-post-actions .is-on {
+  color: var(--f-gold) !important;
+}
+.feed-post-actions .is-on svg {
+  fill: currentColor;
+  animation: feed-pop 0.35s ease;
+}
+/* On phones the actions are icons only, like any feed. */
+.feed-post-actions span {
+  display: none;
+}
+
+@keyframes feed-pop {
+  50% {
+    transform: scale(1.35);
+  }
+}
+
+/* Literary echoes, restyled to sit in a warm panel. */
+.feed-echo .echo-section {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.feed-echo .echo-heading h2 {
+  font-family: var(--font-display);
+}
+
+/* Archive tiles */
+
+.feed-archive {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.6rem;
+}
+.feed-archive-tile {
+  display: grid;
+  justify-items: center;
+  gap: 0.35rem;
+  padding: 0.9rem 0.5rem;
+  border: 1px solid var(--f-line);
+  border-radius: 0.9rem;
+  background: var(--f-bg);
+  color: var(--f-gold);
+  text-align: center;
+}
+.feed-archive-tile span {
+  color: var(--f-ink);
+  font-size: 0.85rem;
+  line-height: 1.25;
+}
+.feed-archive-tile small {
+  color: var(--f-quiet);
+  font-size: 0.7rem;
+}
+
+.feed-studio {
+  background:
+    radial-gradient(70% 90% at 100% 100%, var(--f-glow), transparent),
+    linear-gradient(135deg, var(--f-card-2), var(--f-card));
+}
+.feed-studio-body {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 1.1rem;
+  color: var(--f-gold);
+}
+.feed-studio-body p {
+  color: var(--f-ink);
+  line-height: 1.45;
+}
+
+.feed-faces {
+  display: flex;
+  margin-bottom: 0.8rem;
+}
+.feed-faces > * {
+  margin-inline-start: -0.55rem;
+  border: 2px solid var(--f-card);
+}
+.feed-faces > *:first-child {
+  margin-inline-start: 0;
+}
+.feed-more {
+  background: var(--f-card-2);
+  color: var(--f-ink);
+}
+
+/* Loading */
+
+.feed-skeletons {
+  display: grid;
+  gap: 0.85rem;
+}
+.feed-skeletons span {
+  height: 7rem;
+  border-radius: 1rem;
+  background: linear-gradient(90deg, var(--f-card) 0%, var(--f-card-2) 50%, var(--f-card) 100%);
+  background-size: 200% 100%;
+  animation: feed-shimmer 1.3s linear infinite;
+}
+@keyframes feed-shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+/* Bottom tab bar (phones and tablets) */
+
+.feed-tabs {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 30;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  padding: 0.35rem 0.4rem calc(0.35rem + env(safe-area-inset-bottom));
+  background: color-mix(in srgb, var(--f-card) 88%, transparent);
+  backdrop-filter: blur(16px);
+  border-top: 1px solid var(--f-line);
+}
+.feed-tab {
+  display: grid;
+  justify-items: center;
+  gap: 0.15rem;
+  min-height: 3.1rem;
+  padding-top: 0.35rem;
+  color: var(--f-quiet) !important;
+  font-size: 0.66rem;
+  font-weight: 500;
+}
+.feed-tab.is-active {
+  color: var(--f-gold) !important;
+}
+.feed-tab-accent svg {
+  box-sizing: content-box;
+  margin-top: -1.15rem;
+  padding: 0.65rem;
+  border: 3px solid var(--f-bg);
+  border-radius: 999px;
+  background: linear-gradient(180deg, #f0cfa8, #d9a26c);
+  color: var(--f-on-gold);
+  box-shadow: 0 8px 18px -6px rgb(200 130 60 / 0.7);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .feed *,
+  .feed *::before {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* Larger phones and tablets */
+
+@media (min-width: 40rem) {
+  .feed-main {
+    padding-inline: 1.5rem;
+  }
+  .feed-top {
+    margin-inline: -1.5rem;
+    padding-inline: 1.5rem;
+  }
+  .feed-stories {
+    margin-inline: -1.5rem;
+    padding-inline: 1.5rem;
+  }
+  .feed-search {
+    display: flex;
+  }
+  .feed-brand-compact {
+    margin-inline-end: 0.5rem;
+  }
+  .feed-hero {
+    padding: 2.5rem 2rem 2rem;
+  }
+  .feed-post-actions span {
+    display: inline;
+  }
+  .feed-archive {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .feed-tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .feed-tiles > :first-child {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Desktop: rail on the left, panels in a grid, no tab bar. */
+
+@media (min-width: 64rem) {
+  .feed {
+    display: grid;
+    grid-template-columns: 15rem minmax(0, 1fr);
+  }
+
+  .feed-rail {
+    position: sticky;
+    top: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2.25rem;
+    height: 100svh;
+    padding: 1.6rem 1rem;
+    border-right: 1px solid var(--f-line);
+    background: linear-gradient(to bottom, var(--f-card), var(--f-bg));
+  }
+  .feed-rail .feed-brand {
+    padding-inline: 1rem;
+  }
+  .feed-rail nav {
+    display: grid;
+    gap: 0.3rem;
+  }
+
+  .feed-brand-compact,
+  .feed-tabs {
+    display: none;
+  }
+
+  .feed-main {
+    gap: 1.25rem;
+    padding: 0 2rem 3rem;
+  }
+  .feed-top {
+    justify-content: flex-end;
+    margin-inline: -2rem;
+    padding: 1rem 2rem;
+  }
+  .feed-search {
+    margin-inline-end: auto;
+  }
+  .feed-stories {
+    margin-inline: 0;
+    padding-inline: 0;
+  }
+
+  .feed-hero {
+    grid-template-columns: minmax(0, 1fr) 22rem;
+    align-items: center;
+    min-height: 24rem;
+    padding: 3rem;
+  }
+
+  .feed-grid {
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .feed-posts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .feed-post-big {
+    grid-column: 1 / -1;
+  }
+
+  .feed-tiles {
+    grid-template-columns: 1.3fr 1fr 1fr;
+  }
+  .feed-tiles > :first-child {
+    grid-column: auto;
+  }
+}
