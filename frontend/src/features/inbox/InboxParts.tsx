@@ -14,6 +14,7 @@ import {
   UsersRound,
 } from 'lucide-react';
 import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Link, useLocation } from 'react-router';
 
 import { Avatar } from '@/features/shell/AppShell';
@@ -132,6 +133,7 @@ function Popover({
 }) {
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
+  const sheet = useRef<HTMLDivElement>(null);
   const { pathname } = useLocation();
   // Leaving the page closes the popup; adjusted during render rather than in an effect.
   const [seenPath, setSeenPath] = useState(pathname);
@@ -142,7 +144,8 @@ function Popover({
   useEffect(() => {
     if (!open) return;
     const away = (event: MouseEvent) => {
-      if (!box.current?.contains(event.target as Node)) setOpen(false);
+      const target = event.target as Node;
+      if (!box.current?.contains(target) && !sheet.current?.contains(target)) setOpen(false);
     };
     const key = (event: KeyboardEvent) => {
       if (event.key === 'Escape') setOpen(false);
@@ -176,14 +179,18 @@ function Popover({
           </span>
         ) : null}
       </button>
-      {open ? (
-        <>
-          <button type="button" className="ib-scrim" aria-label="Закрити" onClick={close} />
-          <div className="ib-pop" role="dialog" aria-label={label}>
-            {children(close)}
-          </div>
-        </>
-      ) : null}
+      {/* Rendered in the body: the top bar's stacking context would put the sheet under the bottom tab bar. */}
+      {open
+        ? createPortal(
+            <>
+              <button type="button" className="ib-scrim" aria-label="Закрити" onClick={close} />
+              <div ref={sheet} className="ib-pop" role="dialog" aria-label={label}>
+                {children(close)}
+              </div>
+            </>,
+            document.body,
+          )
+        : null}
     </div>
   );
 }
