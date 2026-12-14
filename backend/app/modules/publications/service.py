@@ -3,16 +3,18 @@
 import re
 import secrets
 import uuid
+from datetime import UTC, datetime
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.errors import Invalid, NotFound
+from app.core.errors import Forbidden, Invalid, NotFound
 from app.core.text import count_words, excerpt, slugify
 from app.modules.publications.models import Work, WorkFormat, WorkStatus, WorkVersion
+from app.modules.publications.publishing import require_may_publish
 from app.modules.publications.repository import PublicationRepository
 from app.modules.users.models import Profile, User
-from app.modules.users.permissions import Permission, permissions_of, require
+from app.modules.users.permissions import Permission, permissions_of, require, standing_of
 
 
 async def catalogue(
@@ -103,6 +105,21 @@ async def get_draft(session: AsyncSession, user: User, work_id: uuid.UUID) -> Wo
     work = await PublicationRepository(session).owned_draft(work_id, user.id)
     if work is None or work.status != WorkStatus.DRAFT:
         raise NotFound("Чернетку не знайдено.")
+    return work
+
+
+async def publish_draft(session: AsyncSession, user: User, work_id: uuid.UUID) -> Work:
+    require(permissions_of(user), Permission.WORK_CREATE)
+    work = await PublicationRepository(session).draft_for(work_id, user.id)
+    if work is None or work.status != WorkStatus.DRAFT:
+        raise NotFound("Чернетку не знайдено.")
+    if not user.profile.is_public:
+        raise Forbidden("Спершу відкрий профіль для читачів у налаштуваннях.", "profile_required")
+    require_may_publish(standing_of(user.profile))
+    work.status = WorkStatus.PUBLISHED
+    work.published_at = datetime.now(UTC)
+    await session.commit()
+    await session.refresh(work)
     return work
 
 

@@ -21,7 +21,11 @@ export function CataloguePage() {
       unwrap(
         api.GET('/api/v1/works', {
           params: {
-            query: { limit: 30, q: queryText || undefined, category_id: categoryId || undefined },
+            query: {
+              limit: 30,
+              ...(queryText ? { q: queryText } : {}),
+              ...(categoryId ? { category_id: categoryId } : {}),
+            },
           },
         }),
       ),
@@ -51,7 +55,9 @@ export function CataloguePage() {
               id="catalogue-search"
               value={term}
               placeholder="Пошук творів та авторів"
-              onChange={(event) => setTerm(event.target.value)}
+              onChange={(event) => {
+                setTerm(event.target.value);
+              }}
             />
             <button type="submit">Знайти</button>
           </form>
@@ -63,7 +69,13 @@ export function CataloguePage() {
 
       <section className="catalogue-taxonomy" aria-label="Рубрики творів">
         {categories.isPending ? <p role="status">Завантажуємо рубрики…</p> : null}
-        <button type="button" aria-pressed={!categoryId} onClick={() => setCategoryId('')}>
+        <button
+          type="button"
+          aria-pressed={!categoryId}
+          onClick={() => {
+            setCategoryId('');
+          }}
+        >
           Усі рубрики
         </button>
         {categories.data?.map((category) => (
@@ -72,7 +84,9 @@ export function CataloguePage() {
             aria-pressed={category.id === categoryId}
             className="catalogue-taxonomy-item"
             key={category.id}
-            onClick={() => setCategoryId(category.id)}
+            onClick={() => {
+              setCategoryId(category.id);
+            }}
           >
             {category.label}
           </button>
@@ -89,7 +103,7 @@ export function CataloguePage() {
           </div>
           <p>
             {works.data
-              ? `${works.data.total} творів у каталозі`
+              ? `${String(works.data.total)} творів у каталозі`
               : 'Обери текст і читай без реєстрації.'}
           </p>
         </div>
@@ -97,7 +111,10 @@ export function CataloguePage() {
         {works.isError ? <p role="alert">Не вдалося завантажити каталог. Спробуй ще раз.</p> : null}
         {works.data?.items.length === 0 ? (
           <p className="reader-empty">
-            Поки немає опублікованих творів у новому каталозі. Спробуй пізніше.
+            Поки новий каталог наповнюється, твори доступні в чинному Escapism.{' '}
+            <a href="https://escapism.top/" target="_blank" rel="noreferrer">
+              Відкрити чинний каталог →
+            </a>
           </p>
         ) : null}
         {works.data?.items.length ? (
