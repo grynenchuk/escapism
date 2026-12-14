@@ -50,7 +50,6 @@ function Replies({ post, guest, gate }: { post: Post; guest: boolean; gate: () =
             <Composer
               parentId={post.id}
               replyTo={post.author.alias}
-              autoFocus
               onDone={() => {
                 setAnswering(false);
               }}

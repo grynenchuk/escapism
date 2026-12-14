@@ -121,8 +121,7 @@ export function AuthorPage() {
   const share = async () => {
     const url = `${window.location.origin}/authors/${slug}`;
     try {
-      if (navigator.share && matchMedia('(pointer: coarse)').matches)
-        await navigator.share({ url });
+      if (matchMedia('(pointer: coarse)').matches) await navigator.share({ url });
       else {
         await navigator.clipboard.writeText(url);
         setCopied(true);

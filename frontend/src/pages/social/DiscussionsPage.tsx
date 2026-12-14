@@ -43,7 +43,6 @@ export function DiscussionsPage() {
       {opening ? (
         <Composer
           withTopic
-          autoFocus
           submitLabel="Відкрити тему"
           placeholder="Про що хочеш поговорити? Сформулюй думку чи запитання."
           onDone={() => {
