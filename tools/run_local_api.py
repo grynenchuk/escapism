@@ -11,15 +11,26 @@ BACKEND = ROOT / "backend"
 
 
 def main() -> None:
-    if sys.platform == "win32":
-        asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
-    uvicorn.run(
+    sys.path.insert(0, str(BACKEND))
+    config = uvicorn.Config(
         "app.main:create_app",
-        app_dir=str(BACKEND),
         factory=True,
         host="127.0.0.1",
         port=8010,
+        loop="none",
     )
+    server = uvicorn.Server(config)
+
+    if sys.platform == "win32":
+        loop = asyncio.SelectorEventLoop()
+        asyncio.set_event_loop(loop)
+        try:
+            loop.run_until_complete(server.serve())
+        finally:
+            loop.close()
+        return
+
+    server.run()
 
 
 if __name__ == "__main__":
