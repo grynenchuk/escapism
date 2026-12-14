@@ -30,7 +30,7 @@ export function WorkspaceFrame({ children }: { children: ReactNode }) {
             <NavLink
               key={to}
               to={to}
-              className={({ isActive }) => `workspace-nav-link${isActive ? 'is-active' : ''}`}
+              className={({ isActive }) => `workspace-nav-link ${isActive ? 'is-active' : ''}`}
             >
               <Icon aria-hidden="true" size={18} />
               <span>{label}</span>

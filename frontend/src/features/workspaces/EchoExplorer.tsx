@@ -75,7 +75,7 @@ export function EchoExplorer({ works }: { works: Work[] }) {
               <button
                 type="button"
                 key={work.id}
-                className={`echo-node${work.id === focusId ? 'is-selected' : ''}`}
+                className={`echo-node ${work.id === focusId ? 'is-selected' : ''}`}
                 style={{ left: `${String(point.x)}%`, top: `${String(point.y)}%` }}
                 aria-pressed={work.id === focusId}
                 onClick={() => {

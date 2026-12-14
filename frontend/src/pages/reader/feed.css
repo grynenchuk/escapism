@@ -5,50 +5,23 @@
  */
 
 .feed {
-  --f-bg: #f6efe6;
-  --f-card: #fffaf3;
-  --f-card-2: #f1e6d7;
-  --f-line: #e2d3bf;
-  --f-ink: #2a1f16;
-  --f-quiet: #6f5f4f;
-  --f-gold: #a8692f;
-  --f-gold-soft: #e9c9a3;
-  --f-on-gold: #2a1a0c;
-  --f-glow: rgb(214 150 82 / 0.28);
+  /* Everything comes from the Escapism tokens, so light, dark and the margin red follow the site. */
+  --f-bg: var(--paper);
+  --f-card: var(--paper);
+  --f-card-2: var(--raised);
+  --f-line: var(--rule);
+  --f-ink: var(--ink);
+  --f-quiet: var(--ink-quiet);
+  --f-gold: var(--margin);
+  --f-gold-soft: color-mix(in srgb, var(--margin) 12%, var(--paper));
+  --f-on-gold: var(--on-margin);
+  --f-glow: color-mix(in srgb, var(--margin) 14%, transparent);
   --f-radius: 1.25rem;
 
   position: relative;
   min-height: 100svh;
   background: var(--f-bg);
   color: var(--f-ink);
-}
-
-[data-theme='dark'] .feed {
-  --f-bg: #120e0b;
-  --f-card: #1c1612;
-  --f-card-2: #251d17;
-  --f-line: #352a21;
-  --f-ink: #f2e7d9;
-  --f-quiet: #b3a291;
-  --f-gold: #e2b88a;
-  --f-gold-soft: #3b2c1f;
-  --f-on-gold: #1f150c;
-  --f-glow: rgb(226 168 106 / 0.18);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) .feed {
-    --f-bg: #120e0b;
-    --f-card: #1c1612;
-    --f-card-2: #251d17;
-    --f-line: #352a21;
-    --f-ink: #f2e7d9;
-    --f-quiet: #b3a291;
-    --f-gold: #e2b88a;
-    --f-gold-soft: #3b2c1f;
-    --f-on-gold: #1f150c;
-    --f-glow: rgb(226 168 106 / 0.18);
-  }
 }
 
 /* This page brings its own header and navigation: the site's paper frame steps aside. */
@@ -186,8 +159,8 @@
   padding: 0 0.25rem;
   border: 2px solid var(--f-bg);
   border-radius: 999px;
-  background: #d9483b;
-  color: #fff;
+  background: var(--margin);
+  color: var(--on-margin);
   font-size: 0.62rem;
   font-weight: 700;
 }
@@ -200,8 +173,8 @@
   place-items: center;
   flex: none;
   border-radius: 999px;
-  background: linear-gradient(135deg, hsl(var(--h) 55% 62%), hsl(calc(var(--h) + 20) 45% 32%));
-  color: #fff8ef;
+  background: linear-gradient(135deg, hsl(var(--h) 35% 55%), hsl(calc(var(--h) + 20) 40% 28%));
+  color: #fbfcfd;
   font-weight: 600;
   letter-spacing: 0.02em;
 }
@@ -261,7 +234,12 @@
   height: 4rem;
   padding: 3px;
   border-radius: 999px;
-  background: conic-gradient(from 200deg, #f0c48e, #b4622e, #e2b88a, #f0c48e);
+  background: conic-gradient(
+    from 200deg,
+    var(--margin),
+    color-mix(in srgb, var(--margin) 40%, var(--paper)),
+    var(--margin)
+  );
   transition: transform 0.2s;
 }
 .feed-story:hover .feed-story-ring {
@@ -288,7 +266,11 @@
   overflow: hidden;
   background:
     radial-gradient(60% 80% at 85% 20%, var(--f-glow), transparent 70%),
-    radial-gradient(40% 60% at 10% 100%, rgb(120 70 30 / 0.18), transparent 70%),
+    radial-gradient(
+      40% 60% at 10% 100%,
+      color-mix(in srgb, var(--ink) 8%, transparent),
+      transparent 70%
+    ),
     linear-gradient(160deg, var(--f-card-2), var(--f-card));
   border: 1px solid var(--f-line);
 }
@@ -332,7 +314,11 @@
 }
 .feed-hero h1 em {
   font-style: normal;
-  background: linear-gradient(90deg, var(--f-gold), #c98a52);
+  background: linear-gradient(
+    90deg,
+    var(--margin),
+    color-mix(in srgb, var(--margin) 60%, var(--ink))
+  );
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -361,17 +347,17 @@
   min-height: 2.9rem;
   padding: 0 1.4rem;
   border-radius: 999px;
-  background: linear-gradient(180deg, #f0cfa8, #e0b080);
+  background: var(--margin);
   color: var(--f-on-gold) !important;
   font-weight: 600;
-  box-shadow: 0 6px 20px -8px rgb(200 130 60 / 0.6);
+  box-shadow: 0 6px 20px -8px color-mix(in srgb, var(--margin) 45%, transparent);
   transition:
     transform 0.15s,
     box-shadow 0.15s;
 }
 .feed-pill:hover {
   transform: translateY(-1px);
-  box-shadow: 0 10px 24px -8px rgb(200 130 60 / 0.7);
+  box-shadow: 0 10px 24px -8px color-mix(in srgb, var(--margin) 45%, transparent);
 }
 .feed-pill:active {
   transform: scale(0.97);
@@ -600,17 +586,21 @@
   padding: 3.5rem 1rem 1rem;
   border-radius: 0.8rem;
   background:
-    linear-gradient(to top, rgb(18 12 8 / 0.88), rgb(18 12 8 / 0.2)),
-    radial-gradient(50% 70% at 75% 30%, rgb(240 190 130 / 0.55), transparent),
-    linear-gradient(135deg, #5a3a22, #1f150e);
-  color: #f6ead9;
+    linear-gradient(to top, rgb(18 23 34 / 0.9), rgb(18 23 34 / 0.2)),
+    radial-gradient(
+      50% 70% at 75% 30%,
+      color-mix(in srgb, var(--margin) 55%, transparent),
+      transparent
+    ),
+    linear-gradient(135deg, #2a3550, #121722);
+  color: #e3e8f1;
 }
 .feed-post-big .feed-post-body h3 {
   font-size: 1.55rem;
 }
 .feed-post-big .feed-post-body p,
 .feed-post-big .feed-post-time {
-  color: #dccbb6;
+  color: #a0abc0;
 }
 
 .feed-post-actions {
@@ -780,9 +770,9 @@
   padding: 0.65rem;
   border: 3px solid var(--f-bg);
   border-radius: 999px;
-  background: linear-gradient(180deg, #f0cfa8, #d9a26c);
+  background: var(--margin);
   color: var(--f-on-gold);
-  box-shadow: 0 8px 18px -6px rgb(200 130 60 / 0.7);
+  box-shadow: 0 8px 18px -6px color-mix(in srgb, var(--margin) 45%, transparent);
 }
 
 @media (prefers-reduced-motion: reduce) {
