@@ -498,3 +498,29 @@
     transition: none;
   }
 }
+
+/* Phones: the card and the buttons fit on one screen, so swiping never needs scrolling. */
+@media (max-width: 47.99rem) {
+  .tnd-head {
+    margin: 0.5rem 0 0.9rem;
+  }
+  .tnd-head h1 {
+    font-size: 1.6rem;
+  }
+  .tnd-lead {
+    display: none;
+  }
+  .tnd-stage {
+    min-height: 0;
+  }
+  .tnd-card h2 {
+    font-size: 1.5rem;
+  }
+  .tnd-text {
+    max-height: min(9.5rem, 26dvh);
+    font-size: 1rem;
+  }
+  .tnd-act svg {
+    padding: 0.8rem;
+  }
+}
