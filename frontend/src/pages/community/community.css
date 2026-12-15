@@ -135,13 +135,9 @@
     font-size: 0.7rem;
     line-height: 1.4;
   }
+  /* No room beside the text on a phone: faded circles over the lead read as a glitch, not a picture. */
   .cm-orbit {
-    top: auto;
-    right: 1.4rem;
-    bottom: 1.4rem;
-    opacity: 0.18;
-    transform: scale(0.78);
-    transform-origin: bottom right;
+    display: none;
   }
   .cm-clubs {
     grid-template-columns: minmax(0, 1fr);

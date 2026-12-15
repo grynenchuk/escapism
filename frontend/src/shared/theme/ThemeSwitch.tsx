@@ -18,7 +18,7 @@ export function ThemeSwitch() {
         <label
           key={value}
           title={label}
-          className="grid size-11 cursor-pointer place-items-center rounded-sm text-quiet hover:text-ink has-checked:bg-raised has-checked:text-ink has-focus-visible:outline-2 has-focus-visible:outline-margin"
+          className="grid size-11 cursor-pointer place-items-center rounded-sm text-quiet hover:text-ink has-checked:bg-raised has-checked:text-ink has-focus-visible:outline-2 has-focus-visible:outline-margin max-[26rem]:size-10"
         >
           <input
             type="radio"

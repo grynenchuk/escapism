@@ -5,6 +5,8 @@
 
 .chat {
   display: grid;
+  /* One column on phones that never grows past the screen: the channel strip scrolls inside it. */
+  grid-template-columns: minmax(0, 1fr);
   gap: 0;
   height: calc(100dvh - 10rem);
   min-height: 28rem;
