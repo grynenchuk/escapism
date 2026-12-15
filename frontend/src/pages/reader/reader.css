@@ -1165,6 +1165,26 @@
   background: var(--margin);
   color: var(--on-margin);
 }
+/* Every segment gets the same width, whatever its label: the control reads as one piece. */
+.segmented {
+  display: inline-grid;
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
+}
+.segmented button {
+  justify-content: center;
+  white-space: nowrap;
+}
+@media (max-width: 30rem) {
+  .segmented {
+    display: grid;
+    width: 100%;
+  }
+  .segmented button {
+    min-width: 0;
+    padding-inline: 0.5rem;
+  }
+}
 .segmented button:focus-visible {
   outline: 2px solid var(--margin);
   outline-offset: 2px;
@@ -1245,5 +1265,67 @@
   }
   .people-search {
     max-width: 36rem;
+  }
+}
+
+/*
+ * People, redesigned for any width: a compact header, the switch and the search on one line when
+ * there is room, and each person as a small card in a grid that fills the page.
+ */
+.reader-page.people-page {
+  padding-block: clamp(0.5rem, 2.5vw, 2rem) 2rem;
+}
+.people-page > header {
+  border-bottom: 0;
+  padding-block: 0 1.25rem;
+}
+.people-page > header h1 {
+  margin: 0;
+  font-size: clamp(2.1rem, 1.7rem + 1.6vw, 2.85rem);
+}
+.people-page > header .reader-kicker {
+  margin-bottom: 0.4rem;
+}
+.people-page .people-list {
+  gap: 0.6rem;
+  margin-top: 1rem;
+}
+.people-page .people-search {
+  display: block;
+  margin-bottom: 0.4rem;
+}
+.people-page .people-search input {
+  min-height: 2.75rem;
+  background: color-mix(in srgb, var(--raised) 55%, var(--paper));
+  padding-inline: 1.1rem;
+}
+.people-page .people-row {
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-md);
+  padding: 0.7rem 0.75rem 0.7rem 0.85rem;
+  transition: border-color var(--motion-fast);
+}
+.people-page .people-row:hover {
+  border-color: var(--ink-quiet);
+}
+.people-page .people-name {
+  display: grid;
+  color: var(--ink);
+  text-decoration: none;
+}
+.people-page .people-name span,
+.people-page .people-name small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.people-page .people-name small {
+  color: var(--ink-quiet);
+  font-size: 0.82rem;
+  font-weight: 400;
+}
+@media (min-width: 64rem) {
+  .people-page .people-list {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
+    column-gap: 0.85rem;
   }
 }

@@ -594,3 +594,29 @@
     animation: none;
   }
 }
+
+/*
+ * Large monitors: the deck grows a step (a wider, taller card and a roomier shelf) instead of a small
+ * card in a large empty page. The card keeps one fixed size, so the deck still never jumps.
+ */
+@media (min-width: 90rem) {
+  .tnd {
+    --tnd-card: min(100%, 44rem);
+  }
+  .tnd-head {
+    max-width: 52rem;
+  }
+  .tnd-layout {
+    grid-template-columns: minmax(0, 1fr) 22rem;
+    gap: 3.5rem;
+  }
+  .tnd-stage {
+    height: clamp(24rem, calc(100dvh - 20rem), 36rem);
+  }
+  .tnd-read {
+    width: min(100%, 48rem);
+  }
+  .tnd-text {
+    font-size: 1.12rem;
+  }
+}

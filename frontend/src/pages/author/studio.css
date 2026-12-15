@@ -270,6 +270,14 @@
   outline: 2px solid var(--margin);
   outline-offset: 2px;
 }
+/* Phones: the button takes the full row under the title field instead of hanging alone on the left. */
+@media (max-width: 40rem) {
+  .studio-title-row .feed-pill {
+    flex: 1 1 100%;
+    justify-content: center;
+    min-height: 2.9rem;
+  }
+}
 
 .studio-prompt {
   display: flex;

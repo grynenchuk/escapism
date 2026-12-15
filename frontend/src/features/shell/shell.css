@@ -183,13 +183,40 @@
   box-shadow: var(--shadow-panel);
   overflow: auto;
   overscroll-behavior: contain;
+  /* Slides in and out both ways: opening starts from @starting-style, closing waits for the transition to end. */
+  transform: translateX(0);
+  opacity: 1;
+  transition:
+    transform var(--motion-base),
+    opacity var(--motion-base),
+    display var(--motion-base) allow-discrete,
+    overlay var(--motion-base) allow-discrete;
 }
-.system-panel[open] {
-  animation: system-panel-rise var(--motion-base) both;
+.system-panel:not([open]) {
+  transform: translateX(100%);
+  opacity: 0;
+}
+@starting-style {
+  .system-panel[open] {
+    transform: translateX(100%);
+    opacity: 0;
+  }
 }
 .system-panel::backdrop {
   background: color-mix(in srgb, var(--ink) 35%, transparent);
   backdrop-filter: blur(2px);
+  transition:
+    background-color var(--motion-base),
+    display var(--motion-base) allow-discrete,
+    overlay var(--motion-base) allow-discrete;
+}
+.system-panel:not([open])::backdrop {
+  background-color: transparent;
+}
+@starting-style {
+  .system-panel[open]::backdrop {
+    background-color: transparent;
+  }
 }
 .system-panel-body {
   display: grid;
@@ -214,18 +241,6 @@
   font-family: var(--font-display);
   font-size: 1.25rem;
   font-weight: 500;
-}
-
-@keyframes system-panel-rise {
-  from {
-    transform: translateX(100%);
-  }
-}
-@keyframes system-panel-drop {
-  from {
-    opacity: 0;
-    transform: translateY(-0.5rem);
-  }
 }
 
 /* Menu contents */
@@ -322,8 +337,13 @@
     border: 1px solid var(--rule);
     border-radius: var(--radius-md);
   }
-  .system-panel[open] {
-    animation-name: system-panel-drop;
+  .system-panel:not([open]) {
+    transform: translateY(-0.5rem);
+  }
+  @starting-style {
+    .system-panel[open] {
+      transform: translateY(-0.5rem);
+    }
   }
   .system-panel::backdrop {
     background: transparent;
@@ -338,9 +358,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .system-panel[open],
+  .system-panel,
+  .system-panel::backdrop,
   .shell-tabs {
-    animation: none;
     transition: none;
   }
 }
