@@ -991,3 +991,15 @@
 .shell .sp-composer-topic:focus-visible {
   outline: 0;
 }
+
+/* The post a thread is about shows the full date; on a phone it takes its own line under the name. */
+.sp-post.is-focus .sp-post-head {
+  flex-wrap: wrap;
+  row-gap: 0.1rem;
+}
+@media (max-width: 30rem) {
+  .sp-post.is-focus .sp-post-time {
+    flex-basis: 100%;
+    margin-inline-start: 0;
+  }
+}

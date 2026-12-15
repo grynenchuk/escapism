@@ -13,18 +13,6 @@
   overflow-x: clip;
   padding-bottom: calc(2rem + env(safe-area-inset-bottom));
 }
-/*
- * Guests see the catalogue in the site sheet, which pads only the end side (its rows pad the start
- * themselves). Without this the page would touch the left edge of a phone.
- */
-.sheet .cat {
-  padding-inline-start: 1rem;
-}
-@media (min-width: 64rem) {
-  .sheet .cat {
-    padding-inline-start: 2.5rem;
-  }
-}
 /* ---- Masthead ---- */
 .cat-head {
   display: grid;

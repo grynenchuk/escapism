@@ -21,7 +21,7 @@ export function SignInPage() {
   const navigate = useNavigate();
 
   return (
-    <SheetRow className="auth-row" note="Твої закладки, підписки й чернетки чекають на тебе.">
+    <SheetRow className="auth-row" note="З поверненням">
       <PageHeading title="Увійти" />
       <p className="mt-4 max-w-prose text-quiet">
         Твої закладки, підписки й чернетки чекають на тебе.

@@ -1516,6 +1516,10 @@
   .mood {
     padding-inline: 0;
   }
+  /* On the home page the section sits in the sheet, which pads only the end side. */
+  .home .mood {
+    padding-inline-start: 1rem;
+  }
   .mood-card {
     padding: 2.75rem 1.15rem 1.15rem;
   }

@@ -35,6 +35,15 @@
   padding-inline-start: calc(var(--line) + var(--gap));
 }
 
+/*
+ * The sheet pads only its end side; its rows pad the start themselves. Pages that are not built from
+ * rows (the catalogue, a work, an author) get the same gutter on the start side, so on a phone they do
+ * not touch the left edge. Pages made of rows (home, sign-in, account) keep their own.
+ */
+.sheet > main:not(:has(.sheet-row)) {
+  padding-inline-start: 1rem;
+}
+
 .sheet-note {
   color: var(--ink-quiet);
   font-size: 0.875rem;
@@ -61,6 +70,10 @@
 
   .sheet-note {
     text-align: end;
+  }
+
+  .sheet > main:not(:has(.sheet-row)) {
+    padding-inline-start: 2.5rem;
   }
 
   .sheet-body {
