@@ -3,10 +3,10 @@ import './inbox.css';
 
 import { useQuery } from '@tanstack/react-query';
 import { ArrowLeft, Bell, CheckCheck, MessageCircle, Search, Send } from 'lucide-react';
-import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { type CSSProperties, Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 
-import { ConversationRow, NoteGroupRow } from '@/features/inbox/InboxParts';
+import { ConversationRow, KIND, NoteGroupRow } from '@/features/inbox/InboxParts';
 import { Avatar } from '@/features/shell/AppShell';
 import {
   type ChatMessage,
@@ -36,89 +36,140 @@ function bucket(group: NoteGroup): string {
   return 'Раніше';
 }
 
+const KIND_LABELS: Record<NoteGroup['kind'], string> = {
+  like: 'Вподобання',
+  reply: 'Відповіді',
+  follow: 'Нові читачі',
+};
+
 export function NotificationsPage() {
   const notes = useNotifications();
   const read = useReadNotifications();
   const [onlyUnread, setOnlyUnread] = useState(false);
-  const groups = groupNotifications(notes.data ?? []).filter((group) => !onlyUnread || !group.read);
-  const unread = (notes.data ?? []).some((note) => !note.read);
+  const [kind, setKind] = useState<NoteGroup['kind'] | null>(null);
+  const all = groupNotifications(notes.data ?? []);
+  const groups = all.filter(
+    (group) => (!onlyUnread || !group.read) && (!kind || group.kind === kind),
+  );
+  const unreadCount = (notes.data ?? []).filter((note) => !note.read).length;
 
   return (
-    <div className="sp-column">
+    <div className="nt-page">
       <title>Сповіщення · Escapism</title>
-      <div className="sp-head">
-        <h1 className="sp-page-title">Сповіщення</h1>
-        <button
-          type="button"
-          className="sp-button is-quiet"
-          disabled={!unread || read.isPending}
-          onClick={() => {
-            read.mutate(undefined);
-          }}
-        >
-          <CheckCheck aria-hidden="true" size={16} /> Прочитати всі
-        </button>
-      </div>
-      <div className="sp-tabs" role="tablist" aria-label="Які сповіщення показувати">
-        <button
-          type="button"
-          role="tab"
-          aria-selected={!onlyUnread}
-          onClick={() => {
-            setOnlyUnread(false);
-          }}
-        >
-          Усі
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={onlyUnread}
-          onClick={() => {
-            setOnlyUnread(true);
-          }}
-        >
-          Непрочитані
-        </button>
-      </div>
+      <div className="nt-layout">
+        <header className="nt-head">
+          <div>
+            <p className="nt-kicker">Події</p>
+            <h1 className="nt-title">Сповіщення</h1>
+            <p className="nt-lead">
+              {unreadCount
+                ? `${String(unreadCount)} ${unreadCount === 1 ? 'нова подія' : 'нових подій'}`
+                : 'Усе прочитано'}
+            </p>
+          </div>
+          <button
+            type="button"
+            className="sp-button is-quiet nt-read-all"
+            disabled={!unreadCount || read.isPending}
+            onClick={() => {
+              read.mutate(undefined);
+            }}
+          >
+            <CheckCheck aria-hidden="true" size={16} /> Прочитати всі
+          </button>
+        </header>
 
-      {notes.isPending ? (
-        <Skeleton variant="line" count={6} label="Завантажуємо сповіщення…" />
-      ) : null}
-      {notes.isError ? (
-        <ErrorState
-          compact
-          title="Сповіщення не завантажились"
-          onRetry={() => void notes.refetch()}
-        />
-      ) : null}
-      {notes.data && !groups.length ? (
-        <div className="sp-empty">
-          <Bell aria-hidden="true" size={40} />
-          <strong>{onlyUnread ? 'Усе прочитано' : 'Поки що тихо'}</strong>
-          <p>
-            {onlyUnread
-              ? 'Нових подій немає.'
-              : 'Коли хтось вподобає твій коментар, відповість на нього чи стежитиме за тобою, ти побачиш це тут.'}
-          </p>
-          {onlyUnread ? null : (
-            <Link to="/discussions" className="sp-button is-quiet">
-              До обговорень
-            </Link>
-          )}
-        </div>
-      ) : null}
-      {groups.map((group, index) => {
-        const label = bucket(group);
-        const previous = groups[index - 1];
-        const heading = previous && bucket(previous) === label ? null : label;
-        return (
-          <Fragment key={group.key}>
-            {heading ? <p className="sp-section-label">{heading}</p> : null}
-            <NoteGroupRow group={group} />
-          </Fragment>
-        );
-      })}
+        <section className="nt-panel" aria-label="Список сповіщень">
+          <div className="sp-tabs nt-tabs" role="tablist" aria-label="Які сповіщення показувати">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={!onlyUnread}
+              onClick={() => {
+                setOnlyUnread(false);
+              }}
+            >
+              Усі
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={onlyUnread}
+              onClick={() => {
+                setOnlyUnread(true);
+              }}
+            >
+              Непрочитані{unreadCount ? <span className="nt-tab-count">{unreadCount}</span> : null}
+            </button>
+          </div>
+
+          {notes.isPending ? (
+            <Skeleton variant="line" count={6} label="Завантажуємо сповіщення…" />
+          ) : null}
+          {notes.isError ? (
+            <ErrorState
+              compact
+              title="Сповіщення не завантажились"
+              onRetry={() => void notes.refetch()}
+            />
+          ) : null}
+          {notes.data && !groups.length ? (
+            <div className="sp-empty">
+              <Bell aria-hidden="true" size={40} />
+              <strong>{onlyUnread || kind ? 'Тут порожньо' : 'Поки що тихо'}</strong>
+              <p>
+                {onlyUnread || kind
+                  ? 'Під цей вибір подій немає.'
+                  : 'Коли хтось вподобає твій коментар, відповість на нього чи стежитиме за тобою, ти побачиш це тут.'}
+              </p>
+              {onlyUnread || kind ? null : (
+                <Link to="/discussions" className="sp-button is-quiet">
+                  До обговорень
+                </Link>
+              )}
+            </div>
+          ) : null}
+          {groups.map((group, index) => {
+            const label = bucket(group);
+            const previous = groups[index - 1];
+            const heading = previous && bucket(previous) === label ? null : label;
+            return (
+              <Fragment key={group.key}>
+                {heading ? <p className="sp-section-label">{heading}</p> : null}
+                <NoteGroupRow group={group} />
+              </Fragment>
+            );
+          })}
+        </section>
+
+        <aside className="nt-aside" aria-label="Огляд подій">
+          <h2 className="nt-aside-title">За типом</h2>
+          <div className="nt-kinds" role="group" aria-label="Показати тип подій">
+            {(Object.keys(KIND_LABELS) as NoteGroup['kind'][]).map((id) => {
+              const Icon = KIND[id].icon;
+              const count = all.filter((group) => group.kind === id).length;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  className="nt-kind"
+                  aria-pressed={kind === id}
+                  style={{ '--tone': KIND[id].tone } as CSSProperties}
+                  onClick={() => {
+                    setKind(kind === id ? null : id);
+                  }}
+                >
+                  <span className="nt-kind-icon">
+                    <Icon aria-hidden="true" size={16} />
+                  </span>
+                  <span className="nt-kind-label">{KIND_LABELS[id]}</span>
+                  <span className="nt-kind-count">{count}</span>
+                </button>
+              );
+            })}
+          </div>
+        </aside>
+      </div>
     </div>
   );
 }

@@ -281,3 +281,196 @@
     overflow: hidden;
   }
 }
+
+/*
+ * Notifications. Phone: header, the kinds as a row of chips, then the list. Wide: the header spans the
+ * page, the list sits in a framed panel and the kinds become an overview beside it.
+ */
+.nt-page {
+  container-type: inline-size;
+  padding-bottom: calc(1.5rem + env(safe-area-inset-bottom));
+}
+.nt-layout {
+  display: grid;
+  grid-template-areas:
+    'head'
+    'aside'
+    'panel';
+  grid-template-columns: minmax(0, 1fr);
+  width: min(100%, 40rem);
+  margin-inline: auto;
+}
+.nt-head {
+  grid-area: head;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem 1.5rem;
+  padding-block: clamp(0.5rem, 2.5vw, 1.75rem) 1rem;
+}
+.nt-kicker {
+  margin: 0 0 0.4rem;
+  color: var(--margin);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+.nt-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(2.1rem, 1.7rem + 1.6vw, 2.85rem);
+  font-weight: 500;
+  line-height: 1.02;
+}
+.nt-lead {
+  margin: 0.5rem 0 0;
+  color: var(--ink-quiet);
+}
+.nt-read-all {
+  min-height: 2.75rem;
+}
+.nt-panel {
+  grid-area: panel;
+  min-width: 0;
+}
+.nt-tabs button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+}
+.nt-tab-count {
+  min-width: 1.35rem;
+  border-radius: var(--radius-pill);
+  background: var(--margin);
+  padding-inline: 0.35rem;
+  color: var(--on-margin);
+  font-size: 0.72rem;
+  line-height: 1.35rem;
+}
+.nt-aside {
+  grid-area: aside;
+  min-width: 0;
+  padding-bottom: 0.75rem;
+}
+.nt-aside-title {
+  display: none;
+}
+.nt-kinds {
+  display: flex;
+  gap: 0.4rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.nt-kind {
+  display: inline-flex;
+  flex: 1 1 0;
+  min-width: max-content;
+  min-height: 2.5rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  padding-inline: 0.75rem;
+  color: var(--ink);
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  transition:
+    background-color var(--motion-fast),
+    border-color var(--motion-fast);
+}
+.nt-kind:hover {
+  border-color: var(--ink-quiet);
+}
+.nt-kind[aria-pressed='true'] {
+  border-color: var(--tone);
+  background: color-mix(in srgb, var(--tone) 12%, var(--paper));
+}
+.nt-kind-icon {
+  display: grid;
+  place-items: center;
+  color: var(--tone);
+}
+.nt-kind-count {
+  color: var(--ink-quiet);
+  font-variant-numeric: tabular-nums;
+}
+
+@container (max-width: 30rem) {
+  .nt-kind-label {
+    display: none;
+  }
+}
+
+@container (min-width: 60rem) {
+  .nt-layout {
+    grid-template-areas:
+      'head head'
+      'panel aside';
+    grid-template-columns: minmax(0, 1fr) 19rem;
+    column-gap: 2.5rem;
+    width: min(100%, var(--page-wide));
+  }
+  .nt-head {
+    padding-block: 2rem 1.75rem;
+  }
+  .nt-panel {
+    overflow: clip;
+    border: 1px solid var(--rule);
+    border-radius: var(--radius-lg);
+    padding: 0 1rem 0.5rem;
+  }
+  .nt-panel .sp-tabs {
+    margin-inline: -1rem;
+    background: color-mix(in srgb, var(--raised) 45%, var(--paper));
+  }
+  .nt-panel .sp-row {
+    border-radius: var(--radius-sm);
+    padding-inline: 0.75rem;
+  }
+  .nt-aside {
+    position: sticky;
+    top: calc(var(--sp-sticky-top, 0px) + 1.5rem);
+    align-self: start;
+    border: 1px solid var(--rule);
+    border-radius: var(--radius-lg);
+    padding: 1.1rem;
+  }
+  .nt-aside-title {
+    display: block;
+    margin: 0 0 0.75rem;
+    font-family: var(--font-display);
+    font-size: 1.2rem;
+    font-weight: 500;
+  }
+  .nt-kinds {
+    display: grid;
+    gap: 0.35rem;
+  }
+  .nt-kind {
+    justify-content: flex-start;
+    min-height: 2.75rem;
+    border-color: transparent;
+    border-radius: var(--radius-sm);
+    padding-inline: 0.6rem;
+  }
+  .nt-kind:hover {
+    border-color: transparent;
+    background: var(--raised);
+  }
+  .nt-kind-icon {
+    width: 2rem;
+    height: 2rem;
+    border-radius: var(--radius-pill);
+    background: color-mix(in srgb, var(--tone) 14%, var(--paper));
+  }
+  .nt-kind-count {
+    margin-inline-start: auto;
+  }
+}

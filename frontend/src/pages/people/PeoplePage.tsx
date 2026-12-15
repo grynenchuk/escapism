@@ -154,7 +154,8 @@ function PersonRow({
     <article className="people-row">
       <Avatar name={alias} />
       <Link to={`/authors/${slug}`} className="people-name">
-        {alias}
+        <span>{alias}</span>
+        <small>@{slug}</small>
       </Link>
       <FollowButton slug={slug} following={following} compact />
     </article>
