@@ -1,0 +1,285 @@
+/*
+ * The discussions page: an editorial header, a filter that stays in reach, the feed in a reading-width
+ * column and, when there is room, a quiet guide beside it. Built from the social layer's posts and
+ * buttons; only the page frame lives here.
+ */
+
+.dp-page {
+  container-type: inline-size;
+  padding-bottom: calc(1.5rem + env(safe-area-inset-bottom));
+}
+
+.dp-layout {
+  display: grid;
+  width: min(100%, 40rem);
+  margin-inline: auto;
+}
+
+.dp-main {
+  min-width: 0;
+}
+
+/* ---- Header ---- */
+.dp-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem 1.5rem;
+  padding-block: clamp(0.5rem, 2.5vw, 1.75rem) 1.25rem;
+}
+.dp-head-text {
+  flex: 1 1 18rem;
+  min-width: 0;
+}
+.dp-kicker {
+  margin: 0 0 0.4rem;
+  color: var(--margin);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  line-height: 1.4;
+  text-transform: uppercase;
+}
+.dp-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(2.1rem, 1.7rem + 1.6vw, 2.85rem);
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  line-height: 1.02;
+}
+.dp-lead {
+  max-width: 34rem;
+  margin: 0.65rem 0 0;
+  color: var(--ink-quiet);
+  font-size: 0.98rem;
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+.dp-lead a {
+  color: var(--ink);
+  text-decoration-color: var(--margin);
+  text-underline-offset: 3px;
+}
+.dp-new {
+  flex: none;
+  min-height: 2.75rem;
+  padding-inline: 1.25rem;
+  white-space: nowrap;
+  box-shadow: 0 6px 16px -10px color-mix(in srgb, var(--ink) 70%, transparent);
+}
+.dp-new[aria-expanded='true'] {
+  border-color: var(--rule);
+  background: transparent;
+  color: var(--ink);
+  box-shadow: none;
+}
+
+/* ---- New topic ---- */
+.dp-compose {
+  margin-bottom: 1.25rem;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--raised) 55%, var(--paper));
+  padding: 0.85rem 1rem 0.35rem;
+  scroll-margin-top: calc(var(--sp-sticky-top, 0px) + 1rem);
+  animation: dp-rise var(--motion-base);
+}
+.dp-compose-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+.dp-compose-head h2 {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+.dp-compose-head h2 svg {
+  color: var(--margin);
+}
+.dp-compose-note {
+  margin: 0.1rem 0 0;
+  color: var(--ink-quiet);
+  font-size: 0.88rem;
+  line-height: 1.45;
+}
+.dp-compose .sp-composer {
+  border-bottom: 0;
+}
+.dp-icon-button {
+  display: grid;
+  width: 2.5rem;
+  height: 2.5rem;
+  margin-inline-end: -0.5rem;
+  place-items: center;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: none;
+  color: var(--ink-quiet);
+  cursor: pointer;
+  transition:
+    background-color var(--motion-fast),
+    color var(--motion-fast);
+}
+.dp-icon-button:hover {
+  background: var(--raised);
+  color: var(--ink);
+}
+@keyframes dp-rise {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+/* ---- Filter ---- */
+.dp-filter {
+  position: sticky;
+  z-index: 4;
+  top: var(--sp-sticky-top, 0px);
+  display: flex;
+  gap: 0.4rem;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--rule);
+  background: color-mix(in srgb, var(--paper) 92%, transparent);
+  padding-block: 0.65rem;
+  scrollbar-width: none;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+.dp-filter button {
+  flex: none;
+  min-height: 2.25rem;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  padding-inline: 0.95rem;
+  color: var(--ink-quiet);
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 600;
+  transition:
+    background-color var(--motion-fast),
+    border-color var(--motion-fast),
+    color var(--motion-fast);
+}
+.dp-filter button:hover {
+  border-color: var(--ink-quiet);
+  color: var(--ink);
+}
+.dp-filter button[aria-pressed='true'] {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--paper);
+}
+@media (pointer: coarse) {
+  .dp-filter button {
+    min-height: 2.5rem;
+  }
+}
+
+/* ---- Guide beside the feed ---- */
+.dp-aside {
+  display: none;
+}
+.dp-card {
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-md);
+  background: var(--paper);
+  padding: 1.1rem 1.15rem 1.15rem;
+}
+.dp-card-title {
+  margin: 0 0 0.8rem;
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+  font-weight: 500;
+  line-height: 1.2;
+}
+.dp-card-text {
+  margin: 0;
+  color: var(--ink-quiet);
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+.dp-steps {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.dp-steps li {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  font-size: 0.9rem;
+  line-height: 1.35;
+}
+.dp-steps svg {
+  flex: none;
+  box-sizing: content-box;
+  border-radius: var(--radius-pill);
+  background: var(--raised);
+  padding: 0.45rem;
+  color: var(--margin);
+}
+.dp-card-action {
+  width: 100%;
+  margin-top: 1rem;
+}
+
+/* Wide: the feed keeps its reading width and the guide takes the side; the lead drops its hint. */
+@container (min-width: 60rem) {
+  .dp-layout {
+    width: min(100%, 62rem);
+    grid-template-columns: minmax(0, 40rem) 17rem;
+    justify-content: center;
+    gap: 3rem;
+  }
+  .dp-aside {
+    position: sticky;
+    top: calc(var(--sp-sticky-top, 0px) + 1.5rem);
+    display: grid;
+    align-content: start;
+    gap: 1rem;
+    margin-top: clamp(0.5rem, 2.5vw, 1.75rem);
+  }
+  .dp-lead-hint {
+    display: none;
+  }
+}
+
+/* Narrow phones: the action takes its own full row under the title. */
+@container (max-width: 26rem) {
+  .dp-head {
+    align-items: stretch;
+  }
+  .dp-new {
+    flex: 1 1 100%;
+  }
+  /* The panel has its own close button; a second "Скасувати" row would only push the field down. */
+  .dp-new[aria-expanded='true'] {
+    display: none;
+  }
+}
+
+/* Phones: the panel already names who writes, so the field gets the full width. */
+@container (max-width: 30rem) {
+  .dp-compose {
+    padding-inline: 0.85rem;
+  }
+  .dp-compose .sp-composer {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .dp-compose .sp-composer > .feed-avatar {
+    display: none;
+  }
+}
