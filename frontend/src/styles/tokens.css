@@ -60,3 +60,16 @@
   --motion-fast: 0.15s ease;
   --motion-base: 0.24s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
+
+/*
+ * How wide a page may grow. Lists, grids and feeds share one measure so that pages line up when you
+ * move between them, and on large monitors they take the room instead of floating in the middle.
+ */
+:root {
+  --page-wide: 72rem;
+}
+@media (min-width: 100rem) {
+  :root {
+    --page-wide: 90rem;
+  }
+}
