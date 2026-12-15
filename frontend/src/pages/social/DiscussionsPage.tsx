@@ -12,10 +12,10 @@ import { type Post, useDiscussions } from '@/features/social/social';
 
 type Kind = 'all' | 'works' | 'topics';
 
-const KINDS: { id: Kind; label: string }[] = [
-  { id: 'all', label: 'Усі' },
-  { id: 'works', label: 'Про твори' },
-  { id: 'topics', label: 'Теми' },
+const KINDS: { id: Kind; label: string; Icon: typeof Hash }[] = [
+  { id: 'all', label: 'Усі', Icon: MessagesSquare },
+  { id: 'works', label: 'Про твори', Icon: BookOpen },
+  { id: 'topics', label: 'Теми', Icon: Hash },
 ];
 
 const MATCH: Record<Kind, ((post: Post) => boolean) | undefined> = {
@@ -87,23 +87,23 @@ export function DiscussionsPage() {
     <div className="dp-page">
       <title>Обговорення · Escapism</title>
       <div className="dp-layout">
-        <div className="dp-main">
-          <header className="dp-head">
-            <div className="dp-head-text">
-              <p className="dp-kicker">Літературні розмови</p>
-              <h1 className="dp-title">Обговорення</h1>
-              <p className="dp-lead">
-                Розмови з-під творів і теми про літературу загалом.
-                <span className="dp-lead-hint">
-                  {' '}
-                  Щоб обговорити конкретний текст, відкрий його в <Link to="/read">каталозі</Link> і
-                  виділи рядки, які зачепили.
-                </span>
-              </p>
-            </div>
-            {newTopic}
-          </header>
+        <header className="dp-head">
+          <div className="dp-head-text">
+            <p className="dp-kicker">Літературні розмови</p>
+            <h1 className="dp-title">Обговорення</h1>
+            <p className="dp-lead">
+              Розмови з-під творів і теми про літературу загалом.
+              <span className="dp-lead-hint">
+                {' '}
+                Щоб обговорити конкретний текст, відкрий його в <Link to="/read">каталозі</Link> і
+                виділи рядки, які зачепили.
+              </span>
+            </p>
+          </div>
+          {newTopic}
+        </header>
 
+        <div className="dp-main">
           {opening ? (
             <section ref={composer} className="dp-compose" aria-labelledby="dp-compose-title">
               <header className="dp-compose-head">
@@ -135,70 +135,73 @@ export function DiscussionsPage() {
             </section>
           ) : null}
 
-          <div className="dp-filter" role="group" aria-label="Показати">
-            {KINDS.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                aria-pressed={kind === item.id}
-                onClick={() => {
-                  update((next) => {
-                    if (item.id === 'all') next.delete('kind');
-                    else next.set('kind', item.id);
-                  });
-                }}
-              >
-                {item.label}
-              </button>
-            ))}
-          </div>
+          <section className="dp-panel" aria-label="Розмови">
+            <div className="dp-filter" role="group" aria-label="Показати">
+              {KINDS.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  aria-pressed={kind === item.id}
+                  onClick={() => {
+                    update((next) => {
+                      if (item.id === 'all') next.delete('kind');
+                      else next.set('kind', item.id);
+                    });
+                  }}
+                >
+                  <item.Icon aria-hidden="true" size={16} />
+                  {item.label}
+                </button>
+              ))}
+            </div>
 
-          <div className="dp-feed">
-            <FeedList
-              query={discussions}
-              filter={MATCH[kind]}
-              empty={
-                kind === 'all' ? (
-                  <div className="sp-empty">
-                    <MessagesSquare aria-hidden="true" size={40} />
-                    <strong>Розмови ще попереду</strong>
-                    <p>
-                      Обери твір у каталозі й залиш перше враження — або відкрий тему про
-                      літературу.
-                    </p>
-                    <Link to="/read" className="sp-button is-quiet">
-                      <BookOpen aria-hidden="true" size={16} /> До каталогу
-                    </Link>
-                  </div>
-                ) : (
-                  <div className="sp-empty">
-                    <MessagesSquare aria-hidden="true" size={40} />
-                    <strong>{kind === 'works' ? 'Про твори ще мовчать' : 'Тем ще немає'}</strong>
-                    <p>
-                      {kind === 'works'
-                        ? 'Відкрий твір, виділи рядки, які зачепили, і почни розмову.'
-                        : 'Запропонуй першу тему — про жанр, явище чи книжку, що не відпускає.'}
-                    </p>
-                    {kind === 'works' ? (
+            <div className="dp-feed">
+              <FeedList
+                query={discussions}
+                filter={MATCH[kind]}
+                empty={
+                  kind === 'all' ? (
+                    <div className="sp-empty">
+                      <MessagesSquare aria-hidden="true" size={40} />
+                      <strong>Розмови ще попереду</strong>
+                      <p>
+                        Обери твір у каталозі й залиш перше враження — або відкрий тему про
+                        літературу.
+                      </p>
                       <Link to="/read" className="sp-button is-quiet">
                         <BookOpen aria-hidden="true" size={16} /> До каталогу
                       </Link>
-                    ) : me ? (
-                      <button
-                        type="button"
-                        className="sp-button is-quiet"
-                        onClick={() => {
-                          setOpening(true);
-                        }}
-                      >
-                        <Plus aria-hidden="true" size={16} /> Нова тема
-                      </button>
-                    ) : null}
-                  </div>
-                )
-              }
-            />
-          </div>
+                    </div>
+                  ) : (
+                    <div className="sp-empty">
+                      <MessagesSquare aria-hidden="true" size={40} />
+                      <strong>{kind === 'works' ? 'Про твори ще мовчать' : 'Тем ще немає'}</strong>
+                      <p>
+                        {kind === 'works'
+                          ? 'Відкрий твір, виділи рядки, які зачепили, і почни розмову.'
+                          : 'Запропонуй першу тему — про жанр, явище чи книжку, що не відпускає.'}
+                      </p>
+                      {kind === 'works' ? (
+                        <Link to="/read" className="sp-button is-quiet">
+                          <BookOpen aria-hidden="true" size={16} /> До каталогу
+                        </Link>
+                      ) : me ? (
+                        <button
+                          type="button"
+                          className="sp-button is-quiet"
+                          onClick={() => {
+                            setOpening(true);
+                          }}
+                        >
+                          <Plus aria-hidden="true" size={16} /> Нова тема
+                        </button>
+                      ) : null}
+                    </div>
+                  )
+                }
+              />
+            </div>
+          </section>
         </div>
 
         <aside className="dp-aside" aria-label="Як долучитися">

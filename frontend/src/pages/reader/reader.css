@@ -1232,7 +1232,7 @@
 
 /* People: on wide screens the list uses the room, in columns, instead of one narrow strip. */
 .reader-page.people-page {
-  width: min(100%, 80rem);
+  width: min(100%, var(--page-wide));
   max-width: none;
 }
 @media (min-width: 64rem) {
