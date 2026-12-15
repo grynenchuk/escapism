@@ -33,6 +33,9 @@ export function PostItem({
   const [copied, setCopied] = useState(false);
   const href = `/posts/${post.id}`;
   const author = `/authors/${post.author.slug}`;
+  // A topic opened with its own wording as the text: the headline already says it all.
+  const topicOnly =
+    showSubject && !post.work && Boolean(post.topic) && post.topic?.trim() === post.body.trim();
 
   const copy = async () => {
     const url = new URL(href, window.location.origin).toString();
@@ -109,12 +112,14 @@ export function PostItem({
             )}
           </Link>
         ) : showSubject && post.topic ? (
-          <p className="sp-post-subject">
-            <span>
-              <Hash aria-hidden="true" size={14} />
-              <span>{post.topic}</span>
+          // A topic reads as the headline of its thread and opens it.
+          <Link to={href} className="sp-topic">
+            <span className="sp-topic-label">
+              <Hash aria-hidden="true" size={12} />
+              Тема
             </span>
-          </p>
+            <strong className="sp-topic-title">{post.topic}</strong>
+          </Link>
         ) : null}
 
         {post.reply_to && !focus ? (
@@ -127,7 +132,7 @@ export function PostItem({
           <blockquote className="sp-quote">{post.quote}</blockquote>
         ) : null}
 
-        {focus ? (
+        {topicOnly ? null : focus ? (
           <p className="sp-post-body">{post.body}</p>
         ) : (
           // The text opens the thread for pointer users; the time link does it for the keyboard.

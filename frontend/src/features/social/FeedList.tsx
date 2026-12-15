@@ -8,7 +8,7 @@ import { ErrorState } from '@/shared/components/ErrorState';
 import { Skeleton } from '@/shared/components/Loader';
 
 import { ThreadItem } from './WorkDiscussion';
-import type { FeedPage } from './social';
+import type { FeedPage, Post } from './social';
 
 /** Loads the next page when the end of the list comes near, with a button as the fallback. */
 function useAutoMore(enabled: boolean, more: () => void) {
@@ -34,11 +34,15 @@ function useAutoMore(enabled: boolean, more: () => void) {
 export function FeedList({
   query,
   empty,
+  filter,
 }: {
   query: UseInfiniteQueryResult<InfiniteData<FeedPage>>;
   empty: ReactNode;
+  /** Shows only some of the loaded posts; further pages keep loading until some match. */
+  filter?: ((post: Post) => boolean) | undefined;
 }) {
-  const posts = query.data?.pages.flatMap((page) => page.items) ?? [];
+  const loaded = query.data?.pages.flatMap((page) => page.items) ?? [];
+  const posts = filter ? loaded.filter(filter) : loaded;
   const guest = !useMe().data;
   const navigate = useNavigate();
   const more = useAutoMore(query.hasNextPage && !query.isFetchingNextPage, () => {
@@ -53,7 +57,7 @@ export function FeedList({
         onRetry={() => void query.refetch()}
       />
     );
-  if (!posts.length) return <>{empty}</>;
+  if (!posts.length && !query.hasNextPage) return <>{empty}</>;
   return (
     <>
       {posts.map((post) => (
@@ -73,7 +77,11 @@ export function FeedList({
             disabled={query.isFetchingNextPage}
             onClick={() => void query.fetchNextPage()}
           >
-            {query.isFetchingNextPage ? 'Завантажуємо…' : 'Показати ще'}
+            {query.isFetchingNextPage
+              ? 'Завантажуємо…'
+              : posts.length
+                ? 'Показати ще'
+                : 'Шукати далі'}
           </button>
         </div>
       ) : null}
