@@ -75,17 +75,23 @@ function DraftEditor({ work, categories }: { work: WorkDraft; categories: Catego
     summary !== saved.summary ||
     body !== saved.body ||
     categoryId !== saved.categoryId;
+  const snapshot = { title, summary, body, categoryId };
 
   const save = useMutation({
-    mutationFn: () =>
+    mutationFn: (changes: typeof snapshot) =>
       unwrap(
         api.PATCH('/api/v1/manage/works/{work_id}', {
           params: { path: { work_id: work.id } },
-          body: { title, summary, body, category_id: categoryId },
+          body: {
+            title: changes.title,
+            summary: changes.summary,
+            body: changes.body,
+            category_id: changes.categoryId,
+          },
         }),
       ),
-    onSuccess: async (updated) => {
-      setSaved({ title, summary, body, categoryId });
+    onSuccess: async (updated, changes) => {
+      setSaved(changes);
       client.setQueryData(['my-work', work.id], updated);
       await client.invalidateQueries({ queryKey: ['my-works'] });
     },
@@ -113,12 +119,31 @@ function DraftEditor({ work, categories }: { work: WorkDraft; categories: Catego
     },
   });
 
-  // Ctrl/Cmd+S saves, Esc leaves focus mode.
+  // Drafts save as you write. Published work stays manual so edits are deliberate.
+  useEffect(() => {
+    if (work.status !== 'draft' || !dirty || save.isPending || save.isError) return;
+    const timer = window.setTimeout(() => {
+      save.mutate({ title, summary, body, categoryId });
+    }, 1_200);
+    return () => window.clearTimeout(timer);
+  }, [
+    body,
+    categoryId,
+    dirty,
+    save.isError,
+    save.isPending,
+    save.mutate,
+    summary,
+    title,
+    work.status,
+  ]);
+
+  // Ctrl/Cmd+S saves immediately, Esc leaves focus mode.
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') {
         event.preventDefault();
-        if (!save.isPending) save.mutate();
+        if (dirty && !save.isPending) save.mutate(snapshot);
       }
       if (event.key === 'Escape') setFocus(false);
     };
@@ -126,25 +151,27 @@ function DraftEditor({ work, categories }: { work: WorkDraft; categories: Catego
     return () => {
       window.removeEventListener('keydown', onKey);
     };
-  }, [save]);
+  }, [body, categoryId, dirty, save.isPending, save.mutate, summary, title]);
 
   const count = words(body);
   const minutes = Math.max(1, Math.round(count / 200));
   const canPublish = Boolean(person?.may_publish_directly && person.is_public);
   const status = save.isPending
     ? 'Зберігаємо…'
-    : dirty
-      ? 'Є незбережені зміни'
-      : save.isSuccess
-        ? 'Збережено'
-        : 'Усе збережено';
+    : save.isError
+      ? 'Не вдалося зберегти'
+      : dirty
+        ? 'Є незбережені зміни'
+        : save.isSuccess
+          ? `Збережено о ${new Date(save.data.updated_at).toLocaleTimeString('uk-UA', { hour: '2-digit', minute: '2-digit' })}`
+          : 'Усе збережено';
 
   return (
     <form
       className={`draft ${focus ? 'is-focus' : ''}`}
       onSubmit={(event) => {
         event.preventDefault();
-        save.mutate();
+        if (dirty && !save.isPending) save.mutate(snapshot);
       }}
     >
       <header className="draft-bar">
@@ -152,8 +179,11 @@ function DraftEditor({ work, categories }: { work: WorkDraft; categories: Catego
           <ArrowLeft aria-hidden="true" size={18} />
           <span>Майстерня</span>
         </Link>
-        <span className={`draft-state ${dirty ? 'is-dirty' : 'is-clean'}`} role="status">
-          {dirty || save.isPending ? (
+        <span
+          className={`draft-state ${dirty || save.isPending || save.isError ? 'is-dirty' : 'is-clean'}`}
+          role="status"
+        >
+          {dirty || save.isPending || save.isError ? (
             <span className="draft-dot" />
           ) : (
             <Check aria-hidden="true" size={15} />
@@ -177,7 +207,12 @@ function DraftEditor({ work, categories }: { work: WorkDraft; categories: Catego
             <Maximize2 aria-hidden="true" size={18} />
           )}
         </button>
-        <button type="submit" className="feed-pill draft-save" disabled={save.isPending || !dirty}>
+        <button
+          type="submit"
+          className="feed-pill draft-save"
+          aria-keyshortcuts="Control+S Meta+S"
+          disabled={save.isPending || !dirty}
+        >
           <Save aria-hidden="true" size={16} /> Зберегти
         </button>
       </header>
@@ -186,7 +221,9 @@ function DraftEditor({ work, categories }: { work: WorkDraft; categories: Catego
         <section className="draft-sheet" aria-label="Текст">
           <p className="draft-kicker">
             <span className="draft-chip">{FORMAT_LABEL[work.format]}</span>
-            {work.status === 'published' ? 'Опубліковано' : 'Чернетка'}
+            <span className={`draft-status-chip is-${work.status}`}>
+              {work.status === 'published' ? 'Опубліковано' : 'Чернетка'}
+            </span>
           </p>
           <label htmlFor="work-title" className="sr-only">
             Назва
@@ -200,6 +237,7 @@ function DraftEditor({ work, categories }: { work: WorkDraft; categories: Catego
             rows={1}
             placeholder="Назва твору"
             onChange={(event) => {
+              if (save.isError) save.reset();
               setTitle(event.target.value.replace(/\n/g, ' '));
             }}
           />
@@ -213,6 +251,7 @@ function DraftEditor({ work, categories }: { work: WorkDraft; categories: Catego
             maxLength={200_000}
             placeholder="Почни з першого речення. Решта прийде сама…"
             onChange={(event) => {
+              if (save.isError) save.reset();
               setBody(event.target.value);
             }}
           />
@@ -243,6 +282,7 @@ function DraftEditor({ work, categories }: { work: WorkDraft; categories: Catego
               rows={4}
               placeholder="Кілька речень, які покличуть читача"
               onChange={(event) => {
+                if (save.isError) save.reset();
                 setSummary(event.target.value);
               }}
             />
@@ -252,6 +292,7 @@ function DraftEditor({ work, categories }: { work: WorkDraft; categories: Catego
               id="work-category"
               value={categoryId}
               onChange={(event) => {
+                if (save.isError) save.reset();
                 setCategoryId(event.target.value);
               }}
             >
@@ -307,7 +348,8 @@ function DraftEditor({ work, categories }: { work: WorkDraft; categories: Catego
               <Trash2 aria-hidden="true" size={15} /> Видалити
             </button>
             <p className="draft-hint">
-              <kbd>Ctrl</kbd> + <kbd>S</kbd> — зберегти
+              {work.status === 'draft' ? 'Чернетка зберігається автоматично · ' : null}
+              <kbd>Ctrl</kbd> + <kbd>S</kbd> — зберегти зараз
             </p>
           </div>
 

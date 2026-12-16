@@ -139,6 +139,24 @@
   color: var(--f-gold);
   font-weight: 700;
 }
+.draft-status-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.12rem 0.6rem;
+  border: 1px solid var(--f-line);
+  border-radius: 999px;
+  background: var(--f-card);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+.draft-status-chip.is-draft {
+  color: var(--f-quiet);
+}
+.draft-status-chip.is-published {
+  border-color: color-mix(in srgb, var(--success) 35%, var(--f-line));
+  background: color-mix(in srgb, var(--success) 10%, var(--f-card));
+  color: var(--success);
+}
 .draft textarea {
   width: 100%;
   resize: none;
