@@ -5,6 +5,7 @@ import {
   ArrowRight,
   BookMarked,
   Drama,
+  Eye,
   FileText,
   Flame,
   Map as MapIcon,
