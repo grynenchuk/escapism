@@ -178,11 +178,8 @@ export function AuthorStudio() {
   const page = useReveal<HTMLDivElement>([shown.length]);
   const alias = me?.alias ?? 'авторе';
   const canPublish = Boolean(me?.may_publish_directly && me.is_public);
-  const publishHint = !me?.may_publish_directly
-    ? 'Публікація після перегляду редакцією.'
-    : !me.is_public
-      ? 'Відкрий профіль, щоб читачі бачили опубліковане.'
-      : undefined;
+  const publishHint =
+    me && !me.is_public ? 'Відкрий профіль, щоб читачі бачили опубліковане.' : undefined;
 
   return (
     <div ref={page} className="studio">
@@ -556,7 +553,8 @@ function WorkTile({
           <span>{FORMAT_LABEL[work.format]}</span>
         </p>
         <h3>
-          <Link to={`/author/works/${work.id}`}>{title}</Link>
+          {/* The editor opens only drafts; a published work opens as readers see it. */}
+          <Link to={isPublished ? `/works/${work.slug}` : `/author/works/${work.id}`}>{title}</Link>
         </h3>
         {work.summary ? <p className="studio-work-summary">{work.summary}</p> : null}
         <p className="studio-work-foot">

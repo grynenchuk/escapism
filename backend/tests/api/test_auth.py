@@ -328,7 +328,7 @@ async def test_opening_the_profile_makes_an_author(world: World) -> None:
     assert response.status_code == 200
     assert response.json()["roles"] == ["author", "reader"]
     assert response.json()["slug"] == "lesia"
-    assert response.json()["may_publish_directly"] is False  # a new author still goes through review
+    assert response.json()["may_publish_directly"] is True  # a new author publishes without review
 
 
 async def test_profile_address_is_checked(world: World) -> None:

@@ -281,8 +281,15 @@
   padding: 0.4rem 1rem;
   border: 1px solid var(--rule);
   border-radius: var(--radius-pill);
+  /* Solid, so a background behind the shop never shows through the tabs and filters. */
+  background: var(--raised);
+  color: var(--ink);
   cursor: pointer;
   font-weight: 500;
+  transition:
+    background-color var(--motion-fast),
+    color var(--motion-fast),
+    border-color var(--motion-fast);
 }
 .eco-chips button[aria-pressed='true'] {
   border-color: var(--margin);
@@ -647,7 +654,7 @@
   padding: 0.75rem;
   border: 1px solid var(--rule);
   border-radius: var(--radius-md);
-  background: color-mix(in srgb, var(--raised) 70%, transparent);
+  background: var(--raised);
 }
 .eco-found {
   margin: 0;

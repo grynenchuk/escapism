@@ -53,33 +53,19 @@
 }
 
 /*
- * A page settles into place when it opens, and whatever loads later fades in instead of popping.
- * :where() keeps these rules weightless, so anything with an animation of its own keeps it. No fill
- * after the end: a lingering transform would break sticky and fixed children.
+ * A new page only slides up a few pixels. It stays fully opaque: a see-through cross-fade on every
+ * switch between sections tires quickly. :where() keeps the rule weightless, so anything with an
+ * animation of its own keeps it. No fill after the end: a lingering transform would break sticky and
+ * fixed children.
  */
 @media (prefers-reduced-motion: no-preference) {
   :where(.shell-content > *) {
-    animation: shell-page-in 420ms cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
-  }
-  :where(.shell-content > * > *, .shell-content li, .shell-content article) {
-    animation: shell-fade-in 360ms ease-out backwards;
-  }
-  :where(.shell-content > * > :nth-child(2)) {
-    animation-delay: 60ms;
-  }
-  :where(.shell-content > * > :nth-child(n + 3)) {
-    animation-delay: 120ms;
+    animation: shell-page-in 160ms ease-out;
   }
 }
 @keyframes shell-page-in {
   from {
-    opacity: 0;
-    translate: 0 0.5rem;
-  }
-}
-@keyframes shell-fade-in {
-  from {
-    opacity: 0;
+    translate: 0 0.25rem;
   }
 }
 

@@ -106,7 +106,35 @@ export function variablesFor(look: Look, mode: Mode): Record<string, string> {
   return variables;
 }
 
+/** The backdrop last shown, so that only a real change of background fades. */
+let shownBackdrop = '';
+
+/**
+ * Puts the look on the page. When the background itself changes, the old page fades into the new
+ * one instead of jumping, so a chosen background settles in gently. Colours alone change at once.
+ */
 export function applyLook(look: Look): void {
+  const drawn = look.background
+    ? backdrop(look.background.value, look.background.preview_url)
+    : null;
+  const key = drawn ? `${drawn.image}|${drawn.overlay ?? ''}|${drawn.motion ?? ''}` : '';
+  const changed = key !== shownBackdrop;
+  shownBackdrop = key;
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (changed && !reduced && 'startViewTransition' in document) {
+    // Marks this fade, so that its slow timing does not apply to other transitions.
+    const root = document.documentElement;
+    root.dataset['lookFade'] = '';
+    const transition = document.startViewTransition(() => {
+      paintLook(look, drawn);
+    });
+    void transition.finished.finally(() => delete root.dataset['lookFade']);
+  } else {
+    paintLook(look, drawn);
+  }
+}
+
+function paintLook(look: Look, drawn: ReturnType<typeof backdrop>): void {
   const root = document.documentElement;
   const variables = variablesFor(look, chosenMode());
   for (const name of VARIABLES) {
@@ -119,9 +147,6 @@ export function applyLook(look: Look): void {
   if (mode) root.dataset['theme'] = mode;
   else delete root.dataset['theme'];
 
-  const drawn = look.background
-    ? backdrop(look.background.value, look.background.preview_url)
-    : null;
   if (drawn) {
     root.style.setProperty('--backdrop-image', drawn.image);
     root.style.setProperty('--backdrop-size', drawn.size);

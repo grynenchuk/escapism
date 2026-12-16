@@ -71,14 +71,25 @@
   }
 
   /* A background from the shop sits behind everything; the frames stop painting over it. */
+  /* A paper veil over the picture keeps its colour but takes the strongest lines away from the
+     text, so titles, cards and details stay as sharp as on plain paper. */
   html[data-backdrop] body::before {
     content: '';
     position: fixed;
     z-index: -1;
     inset: 0;
-    background-image: var(--backdrop-image);
-    background-position: center bottom;
-    background-size: var(--backdrop-size);
+    background-image:
+      linear-gradient(
+        color-mix(in srgb, var(--paper) 80%, transparent),
+        color-mix(in srgb, var(--paper) 80%, transparent)
+      ),
+      var(--backdrop-image);
+    background-position:
+      center,
+      center bottom;
+    background-size:
+      100% 100%,
+      var(--backdrop-size);
     pointer-events: none;
   }
   /* Petals, raindrops, bubbles or stars over a premium background. */
@@ -151,4 +162,24 @@
    background from the shop. */
 html[data-backdrop] :is(.feed, .sheet) {
   background: transparent;
+}
+
+/* Text stands on an almost solid sheet of paper; the picture stays around it. The shadow widens the
+   sheet past the text without moving anything. */
+html[data-backdrop] :is(.shell-content, .sheet > main) {
+  background: color-mix(in srgb, var(--paper) 94%, transparent);
+  box-shadow: 0 0 0 0.75rem color-mix(in srgb, var(--paper) 94%, transparent);
+}
+
+/* A chosen background settles in: the page cross-fades into it rather than jumping. */
+html[data-look-fade]::view-transition-old(root),
+html[data-look-fade]::view-transition-new(root) {
+  animation-duration: 0.9s;
+  animation-timing-function: cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation: none;
+  }
 }

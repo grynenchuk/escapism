@@ -1,4 +1,4 @@
-/* The wheel of fortune: a night stage, a golden rim with lights, and a prize that bursts out. */
+/* The wheel of fortune: a quiet panel in the site's colours, and a wheel in jewel tones and gold. */
 
 .whl-stage {
   position: relative;
@@ -8,35 +8,31 @@
   gap: 1.25rem;
   overflow: hidden;
   padding: clamp(1.25rem, 4vw, 2.5rem) 1rem;
+  border: 1px solid var(--rule);
   border-radius: var(--radius-md);
-  background:
-    radial-gradient(60% 50% at 50% 38%, rgb(247 37 133 / 0.28), transparent 70%),
-    radial-gradient(50% 40% at 15% 90%, rgb(76 201 240 / 0.22), transparent 70%),
-    radial-gradient(40% 40% at 90% 10%, rgb(245 197 66 / 0.2), transparent 70%),
-    linear-gradient(160deg, #150a2e, #241046 55%, #0d0820);
-  color: #fdf6e3;
-}
-.whl-stage::before {
-  content: '';
-  position: absolute;
-  z-index: -1;
-  inset: 0;
-  background:
-    radial-gradient(#ffffff 0.8px, transparent 1.4px) 0 0 / 34px 30px,
-    radial-gradient(#ffe7a8 0.8px, transparent 1.4px) 17px 15px / 52px 46px;
-  opacity: 0.35;
+  background: var(--raised);
+  color: var(--ink);
 }
 
 .whl-wrap {
   position: relative;
   width: min(100%, 26rem);
   aspect-ratio: 1;
+  user-select: none;
+}
+/* While the wheel can be spun by hand, a finger on it turns it instead of scrolling the page. */
+.whl-wrap.is-ready {
+  cursor: grab;
+  touch-action: none;
+}
+.whl-wrap.is-held {
+  cursor: grabbing;
 }
 .whl-wheel {
   width: 100%;
   height: 100%;
   overflow: visible;
-  filter: drop-shadow(0 18px 40px rgb(0 0 0 / 0.55)) drop-shadow(0 0 28px rgb(245 184 46 / 0.25));
+  filter: drop-shadow(0 12px 24px rgb(0 0 0 / 0.18));
 }
 .whl-disc {
   transform-origin: 200px 200px;
@@ -45,33 +41,31 @@
   transition-timing-function: cubic-bezier(0.12, 0.72, 0.08, 1);
 }
 .whl-label {
-  fill: #ffffff;
+  fill: #fff4d6;
   font-family: var(--font-display);
   font-size: 26px;
-  font-weight: 800;
+  font-weight: 700;
   paint-order: stroke;
-  stroke: rgb(0 0 0 / 0.35);
-  stroke-width: 3px;
+  stroke: rgb(0 0 0 / 0.25);
+  stroke-width: 2px;
 }
 .whl-label.is-jackpot {
-  fill: #4a2603;
+  fill: #3b2a0c;
   font-size: 19px;
   letter-spacing: 0.04em;
-  stroke: rgb(255 255 255 / 0.5);
+  stroke: none;
 }
 .whl-label.is-small {
-  fill: #5a2f05;
+  fill: #3b2a0c;
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 600;
   stroke: none;
 }
 .whl-bulb {
-  fill: #fff4c2;
-  filter: drop-shadow(0 0 4px #ffd36b);
+  fill: #fffbea;
 }
 .whl-bulb.is-odd {
-  fill: #ffb3d1;
-  filter: drop-shadow(0 0 4px #f72585);
+  fill: #ffdf8a;
 }
 
 .whl-pointer {
@@ -81,7 +75,7 @@
   left: 50%;
   width: 2.6rem;
   translate: -50% 0;
-  filter: drop-shadow(0 4px 6px rgb(0 0 0 / 0.5));
+  filter: drop-shadow(0 3px 4px rgb(0 0 0 / 0.25));
   transform-origin: 50% 30%;
 }
 
@@ -92,40 +86,36 @@
   text-align: center;
 }
 .whl-controls a {
-  color: #ffe08a;
+  color: var(--margin);
   text-decoration: underline;
 }
 .whl-button {
-  min-height: 3.5rem;
+  min-height: 3.25rem;
   padding-inline: 2rem;
   border: 0;
   border-radius: var(--radius-pill);
-  background: linear-gradient(180deg, #ffe58f, #f5b82e 45%, #d98a12);
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.7),
-    inset 0 -3px 0 rgb(0 0 0 / 0.18),
-    0 10px 30px -8px rgb(245 184 46 / 0.8);
-  color: #3a1d02;
-  font-size: 1.1rem;
-  font-weight: 800;
+  background: var(--margin);
+  color: var(--on-margin);
+  font-size: 1.05rem;
+  font-weight: 600;
   letter-spacing: 0.01em;
   transition:
     translate var(--motion-fast),
-    box-shadow var(--motion-fast),
     filter var(--motion-fast);
 }
 .whl-button:hover:not(:disabled) {
-  translate: 0 -2px;
+  translate: 0 -1px;
   filter: brightness(1.06);
-  background: linear-gradient(180deg, #fff0b3, #f7c548 45%, #e0951a);
-  color: #3a1d02;
 }
 .whl-button:active:not(:disabled) {
   translate: 0 1px;
 }
+.whl-button:disabled {
+  opacity: 0.55;
+}
 .whl-left {
   margin: 0;
-  color: rgb(253 246 227 / 0.75);
+  color: var(--ink-quiet);
   font-size: 0.9rem;
 }
 
@@ -144,44 +134,36 @@
   gap: 0.2rem;
   min-width: 11rem;
   padding: 1rem 1.4rem;
-  border: 2px solid transparent;
-  border-radius: 1.25rem;
-  background:
-    linear-gradient(160deg, #2a1550, #150a2e) padding-box,
-    linear-gradient(135deg, #fff1b8, #f5b82e, #f72585, #4cc9f0) border-box;
-  box-shadow:
-    0 20px 50px -10px rgb(0 0 0 / 0.7),
-    0 0 40px rgb(245 184 46 / 0.35);
+  border: 1px solid var(--rule);
+  border-radius: 1rem;
+  background: var(--paper);
+  box-shadow: 0 16px 36px -18px rgb(0 0 0 / 0.45);
   text-align: center;
 }
 .whl-prize-title {
-  background: linear-gradient(90deg, #ffe08a, #ff8fab, #8be9ff, #ffe08a);
-  background-clip: text;
-  color: transparent;
+  color: var(--margin);
   font-family: var(--font-display);
-  font-size: 1.6rem;
-  letter-spacing: 0.05em;
+  font-size: 1.4rem;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
 }
 .whl-prize-amount {
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-  color: #ffe08a;
+  color: var(--ink);
   font-family: var(--font-display);
-  font-size: 2.6rem;
-  font-weight: 800;
+  font-size: 2.4rem;
+  font-weight: 700;
   line-height: 1.05;
   font-variant-numeric: tabular-nums;
-  text-shadow: 0 0 18px rgb(245 184 46 / 0.6);
 }
 .whl-prize-amount.is-empty {
-  color: #d8cff0;
-  font-size: 2rem;
-  text-shadow: none;
+  color: var(--ink-quiet);
+  font-size: 1.8rem;
 }
 .whl-prize small {
-  color: rgb(253 246 227 / 0.8);
+  color: var(--ink-quiet);
 }
 .whl-confetti {
   position: absolute;
@@ -189,8 +171,8 @@
 }
 .whl-confetti i {
   position: absolute;
-  width: 8px;
-  height: 14px;
+  width: 7px;
+  height: 12px;
   border-radius: 2px;
   background: var(--c);
   opacity: 0;
@@ -210,23 +192,18 @@
     animation: whl-tick 0.12s ease-in-out infinite alternate;
   }
   .whl-prize-card {
-    animation: whl-pop 0.55s cubic-bezier(0.2, 1.6, 0.4, 1);
+    animation: whl-pop 0.45s var(--motion-base);
   }
   .whl-prize.is-jackpot .whl-prize-card {
-    animation:
-      whl-pop 0.55s cubic-bezier(0.2, 1.6, 0.4, 1),
-      whl-glow 1.4s ease-in-out 0.55s infinite alternate;
+    animation: whl-pop 0.45s var(--motion-base);
   }
   .whl-confetti i {
     animation: whl-burst 1.6s cubic-bezier(0.1, 0.8, 0.3, 1) var(--d) forwards;
   }
-  .whl-button:not(:disabled) {
-    animation: whl-invite 2.4s ease-in-out infinite;
-  }
 }
 @keyframes whl-blink {
   50% {
-    opacity: 0.25;
+    opacity: 0.35;
   }
 }
 @keyframes whl-tick {
@@ -240,14 +217,7 @@
 @keyframes whl-pop {
   from {
     opacity: 0;
-    scale: 0.3;
-  }
-}
-@keyframes whl-glow {
-  to {
-    box-shadow:
-      0 20px 50px -10px rgb(0 0 0 / 0.7),
-      0 0 70px rgb(247 37 133 / 0.6);
+    scale: 0.6;
   }
 }
 @keyframes whl-burst {
@@ -261,20 +231,5 @@
   100% {
     opacity: 0;
     transform: translate(var(--x), calc(var(--y) + 80px)) rotate(var(--r));
-  }
-}
-@keyframes whl-invite {
-  0%,
-  100% {
-    box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 0.7),
-      inset 0 -3px 0 rgb(0 0 0 / 0.18),
-      0 10px 30px -8px rgb(245 184 46 / 0.8);
-  }
-  50% {
-    box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 0.7),
-      inset 0 -3px 0 rgb(0 0 0 / 0.18),
-      0 10px 44px -4px rgb(245 184 46 / 1);
   }
 }
