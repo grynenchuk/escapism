@@ -1,6 +1,8 @@
 import '@/features/economy/economy.css';
+import './rewards.css';
 
 import { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router';
 
 import {
   plural,
@@ -25,20 +27,23 @@ const SPIN_MS = 1800;
 export function RewardsPage() {
   const query = useRewards();
   return (
-    <div className="eco-page">
+    <div className="rw-page">
       <title>Нагороди · Escapism</title>
-      <header className="eco-head">
+      <header className="rw-head">
         <div>
+          <p className="rw-kicker">Іскорки</p>
           <h1>Нагороди</h1>
-          <p>Іскорки за візити, удачу, досягнення та все, що ти робиш на Escapism.</p>
+          <p className="rw-lead">
+            Іскорки за візити, удачу, досягнення та все, що ти робиш на Escapism.
+          </p>
         </div>
-        <div className="eco-row">
+        <div className="rw-balance">
           {query.data ? (
-            <ButtonLink to="/wallet" look="secondary">
+            <Link to="/wallet">
               <Amount value={query.data.balance} />
-            </ButtonLink>
+            </Link>
           ) : null}
-          <ButtonLink to="/shop">До магазину</ButtonLink>
+          <Link to="/shop">Магазин</Link>
         </div>
       </header>
       {query.isPending ? <Loader label="Рахуємо Іскорки…" /> : null}
@@ -47,22 +52,20 @@ export function RewardsPage() {
       ) : null}
       {query.data ? (
         <>
-          <section className="eco-wheel-teaser">
-            <div>
+          <Daily rewards={query.data} />
+          <section className="rw-section">
+            <div className="rw-row">
               <h2>Колесо фортуни</h2>
-              <p>
-                Оберт за {sparks(query.data.wheel.cost)}: до 500 Іскорок і предмети, яких немає в
-                продажу.
-              </p>
+              <ButtonLink to="/wheel" look="secondary" className="rw-button">
+                Крутити колесо
+              </ButtonLink>
             </div>
-            <ButtonLink to="/wheel" className="whl-teaser-button">
-              Крутити колесо
-            </ButtonLink>
+            <p className="eco-quiet">
+              Оберт за {sparks(query.data.wheel.cost)}: до 500 Іскорок і предмети, яких немає в
+              продажу.
+            </p>
           </section>
-          <div className="eco-columns">
-            <Daily rewards={query.data} />
-            <Lottery rewards={query.data} />
-          </div>
+          <Lottery rewards={query.data} />
           <Achievements rewards={query.data} />
           <Rules rewards={query.data} />
         </>
@@ -78,13 +81,13 @@ function Daily({ rewards }: { rewards: Rewards }) {
   const done = streak === 0 ? 0 : ((streak - 1) % goal) + 1;
   const lit = available && done === goal ? 0 : done;
   return (
-    <section className="eco-panel eco-balance">
+    <section className="rw-section">
       <h2>Щоденний подарунок</h2>
       <p>
         Серія: {streak} {plural(streak, 'день', 'дні', 'днів')} поспіль. За кожен сьомий —{' '}
         {sparks(rewards.streak_amount)} зверху та особлива тема.
       </p>
-      <ol className="eco-streak" aria-label={`Пройдено ${String(lit)} з ${String(goal)} днів`}>
+      <ol className="rw-streak" aria-label={`Пройдено ${String(lit)} з ${String(goal)} днів`}>
         {Array.from({ length: goal }, (_, at) => (
           <li key={at} className={at < lit ? 'is-done' : ''}>
             {at + 1}
@@ -92,6 +95,7 @@ function Daily({ rewards }: { rewards: Rewards }) {
         ))}
       </ol>
       <Button
+        className="rw-button"
         busy={claim.isPending}
         disabled={!available}
         onClick={() => {
@@ -160,19 +164,18 @@ function Lottery({ rewards }: { rewards: Rewards }) {
 
   const shown = spinning ? prizes[face]?.amount : result?.amount;
   return (
-    <section className="eco-panel">
+    <section className="rw-section">
       <h2>Щаслива іскра</h2>
       <p>Безкоштовна лотерея: одна спроба на день, програшів немає.</p>
-      <div
-        className={`eco-reel ${spinning ? 'is-spinning' : ''} ${!spinning && result ? 'is-won' : ''}`}
-      >
+      <div className={`rw-reel ${spinning ? 'is-spinning' : ''} `}>
         {shown === undefined ? (
           <span className="eco-quiet">Удача чекає</span>
         ) : (
-          <Amount value={shown} size={28} />
+          <Amount value={shown} size={24} />
         )}
       </div>
       <Button
+        className="rw-button"
         busy={play.isPending || spinning}
         disabled={!available || Boolean(won)}
         onClick={spin}
@@ -206,38 +209,45 @@ function Lottery({ rewards }: { rewards: Rewards }) {
 function Achievements({ rewards }: { rewards: Rewards }) {
   const claim = useClaimAchievement();
   return (
-    <section className="eco-panel">
+    <section className="rw-section">
       <h2>Досягнення</h2>
       {claim.isError ? <Notice tone="error" title={claim.error.message} /> : null}
-      <ul className="eco-achievements">
+      <ul className="rw-achievements">
         {rewards.achievements.map((item) => {
           const ready = !item.claimed && item.progress >= item.goal;
           return (
-            <li key={item.code} className={item.claimed ? 'is-claimed' : ''}>
-              <div className="eco-row">
+            <li key={item.code}>
+              <div>
                 <strong>{item.title}</strong>
-                <Amount value={item.amount} />
+                <p className="eco-quiet">{item.hint}</p>
+                {item.claimed ? null : (
+                  <progress
+                    value={item.progress}
+                    max={item.goal}
+                    aria-label={`${item.title}: ${String(item.progress)} з ${String(item.goal)}`}
+                  />
+                )}
               </div>
-              <p className="eco-quiet">{item.hint}</p>
-              <progress
-                value={item.progress}
-                max={item.goal}
-                aria-label={`${item.title}: ${String(item.progress)} з ${String(item.goal)}`}
-              />
-              {item.claimed ? (
-                <p className="eco-quiet">✓ Отримано</p>
-              ) : (
-                <Button
-                  look={ready ? 'primary' : 'secondary'}
-                  disabled={!ready}
-                  busy={claim.isPending && claim.variables === item.code}
-                  onClick={() => {
-                    claim.mutate(item.code);
-                  }}
-                >
-                  {ready ? 'Забрати' : `${String(item.progress)} з ${String(item.goal)}`}
-                </Button>
-              )}
+              <div className="rw-side">
+                <Amount value={item.amount} />
+                {item.claimed ? (
+                  <span className="eco-quiet">✓ Отримано</span>
+                ) : ready ? (
+                  <Button
+                    className="rw-button"
+                    busy={claim.isPending && claim.variables === item.code}
+                    onClick={() => {
+                      claim.mutate(item.code);
+                    }}
+                  >
+                    Забрати
+                  </Button>
+                ) : (
+                  <span className="eco-quiet">
+                    {item.progress} з {item.goal}
+                  </span>
+                )}
+              </div>
             </li>
           );
         })}
@@ -248,7 +258,7 @@ function Achievements({ rewards }: { rewards: Rewards }) {
 
 function Rules({ rewards }: { rewards: Rewards }) {
   return (
-    <section className="eco-panel">
+    <section className="rw-section">
       <h2>Як ще заробити</h2>
       <ul className="eco-list">
         {rewards.rules.map((rule) => (
