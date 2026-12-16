@@ -47,6 +47,18 @@ export function RewardsPage() {
       ) : null}
       {query.data ? (
         <>
+          <section className="eco-wheel-teaser">
+            <div>
+              <h2>Колесо фортуни</h2>
+              <p>
+                Оберт за {sparks(query.data.wheel.cost)}: до 500 Іскорок і предмети, яких немає в
+                продажу.
+              </p>
+            </div>
+            <ButtonLink to="/wheel" className="whl-teaser-button">
+              Крутити колесо
+            </ButtonLink>
+          </section>
           <div className="eco-columns">
             <Daily rewards={query.data} />
             <Lottery rewards={query.data} />

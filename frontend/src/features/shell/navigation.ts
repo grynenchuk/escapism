@@ -2,6 +2,7 @@ import {
   Bell,
   BookOpen,
   Feather,
+  FerrisWheel,
   Gift,
   Hash,
   Home,
@@ -155,6 +156,13 @@ export const NAVIGATION: NavItem[] = [
     to: '/rewards',
     label: 'Нагороди',
     icon: Gift,
+    group: 'primary',
+  },
+  {
+    id: 'wheel',
+    to: '/wheel',
+    label: 'Колесо фортуни',
+    icon: FerrisWheel,
     group: 'primary',
   },
   {

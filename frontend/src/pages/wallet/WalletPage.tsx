@@ -22,6 +22,11 @@ export function describe(row: Transaction): string {
   if (row.reason === 'admin')
     return `${row.amount > 0 ? 'Нарахування' : 'Списання'} адміністрацією: ${row.note}`;
   if (row.reason === 'achievement') return `Досягнення «${row.note}»`;
+  if (row.reason === 'wheel') return 'Оберт колеса фортуни';
+  if (row.reason === 'wheel_prize') {
+    const item = row.note.split('|')[1];
+    return item ? `Колесо фортуни: джекпот і «${item}»` : 'Виграш на колесі фортуни';
+  }
   if (row.reason === 'lottery') {
     const item = row.note.split('|')[1];
     return item ? `Щаслива іскра і значок «${item}»` : 'Щаслива іскра';

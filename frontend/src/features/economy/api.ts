@@ -15,6 +15,8 @@ export type Item = components['schemas']['ItemOut'];
 export type Rewards = components['schemas']['RewardsOut'];
 export type Transaction = components['schemas']['TransactionOut'];
 export type Win = components['schemas']['WinOut'];
+export type Spin = components['schemas']['SpinOut'];
+export type Wheel = components['schemas']['WheelOut'];
 /** Category to item slug. */
 export type Appearance = Record<string, string>;
 
@@ -149,6 +151,17 @@ export function useClaimAchievement() {
 /** The result is shown by the page before balances are refreshed, so the draw is not given away. */
 export function useLottery() {
   return useMutation({ mutationFn: () => unwrap(api.POST('/api/v1/me/rewards/lottery')) });
+}
+
+/**
+ * One spin of the wheel of fortune. Like the lottery, the result is shown by the page before balances
+ * are refreshed, so the wheel is not given away while it turns.
+ */
+export function useSpin() {
+  return useMutation({
+    mutationFn: (requestId: string) =>
+      unwrap(api.POST('/api/v1/me/rewards/wheel', { body: { request_id: requestId } })),
+  });
 }
 
 export function plural(n: number, one: string, few: string, many: string): string {

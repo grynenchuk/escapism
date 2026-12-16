@@ -131,6 +131,15 @@ export function applyLook(look: Look): void {
     root.style.removeProperty('--backdrop-size');
     delete root.dataset['backdrop'];
   }
+  if (drawn?.overlay) {
+    root.style.setProperty('--backdrop-overlay', drawn.overlay);
+    root.style.setProperty('--backdrop-overlay-size', drawn.overlaySize ?? 'auto');
+  } else {
+    root.style.removeProperty('--backdrop-overlay');
+    root.style.removeProperty('--backdrop-overlay-size');
+  }
+  if (drawn?.motion) root.dataset['backdropMotion'] = drawn.motion;
+  else delete root.dataset['backdropMotion'];
 }
 
 /** What the next visit starts with, before anything is loaded. */

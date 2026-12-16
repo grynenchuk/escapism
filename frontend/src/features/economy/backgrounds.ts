@@ -1,6 +1,9 @@
 /*
- * Page backgrounds. All are drawn here, faintly, so that text on top stays as readable as on plain
- * paper. An item only names a pattern or a drawing and its colours.
+ * Page backgrounds. All are drawn here, so that text on top stays as readable as on plain paper. An
+ * item only names a pattern or a drawing, its colours, and whether it may move.
+ *
+ * A backdrop has a picture and, for some, a second layer of small things that move over it: petals,
+ * raindrops, bubbles or twinkling stars. Nothing moves when the system asks for reduced motion.
  */
 
 export interface BackgroundValue {
@@ -8,24 +11,49 @@ export interface BackgroundValue {
   colours?: string[];
   pattern?: string;
   art?: string;
+  motion?: boolean;
 }
+
+/** How the picture moves: it drifts slowly, or its particles fall, rise or twinkle. */
+export type Motion = 'drift' | 'fall' | 'rain' | 'rise' | 'twinkle';
 
 export interface Backdrop {
   image: string;
   size: string;
+  /** Small things over the picture, tiled. */
+  overlay?: string | undefined;
+  overlaySize?: string | undefined;
+  motion?: Motion | undefined;
 }
 
-const svg = (body: string) =>
+const encode = (body: string, box: string, fit: string) =>
   `url("data:image/svg+xml,${encodeURIComponent(
-    `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 600' preserveAspectRatio='xMidYMax slice'>${body}</svg>`,
+    `<svg xmlns='http://www.w3.org/2000/svg' viewBox='${box}' preserveAspectRatio='${fit}'>${body}</svg>`,
   )}")`;
 
-const stars = Array.from({ length: 70 }, (_, at) => {
-  // Fixed positions, spread by the golden angle, so the sky looks the same every time.
-  const x = (at * 137.508) % 800;
-  const y = (at * 89.77) % 600;
-  return `<circle cx='${x.toFixed(0)}' cy='${y.toFixed(0)}' r='${String(1 + (at % 3))}'/>`;
-}).join('');
+const svg = (body: string) => encode(body, '0 0 800 600', 'xMidYMax slice');
+const tile = (body: string, width: number, height: number) =>
+  encode(body, `0 0 ${String(width)} ${String(height)}`, 'none');
+
+/** Fixed positions, spread by the golden angle, so a sky looks the same every time. */
+function scatter(count: number, width: number, height: number, seed = 0) {
+  return Array.from({ length: count }, (_, at) => ({
+    x: ((at + seed) * 137.508) % width,
+    y: ((at + seed) * 89.77 + seed * 31) % height,
+    size: at % 3,
+  }));
+}
+
+const starDots = (count: number, colour: string, seed = 0, height = 600) =>
+  scatter(count, 800, height, seed)
+    .map(
+      ({ x, y, size }) =>
+        `<circle cx='${x.toFixed(0)}' cy='${y.toFixed(0)}' r='${(0.8 + size * 0.7).toFixed(1)}' fill='${colour}' opacity='${(0.35 + size * 0.2).toFixed(2)}'/>`,
+    )
+    .join('');
+
+const blur = (id: string, amount: number) =>
+  `<filter id='${id}' x='-50%' y='-50%' width='200%' height='200%'><feGaussianBlur stdDeviation='${String(amount)}'/></filter>`;
 
 const waves = [380, 420, 460, 500, 540]
   .map(
@@ -41,23 +69,190 @@ const rays = Array.from({ length: 11 }, (_, at) => {
   return `<path d='M${point(230)}L${point(420)}'/>`;
 }).join('');
 
+const firs = (
+  y: number,
+  height: number,
+  step: number,
+  colour: string,
+  opacity: number,
+  shift = 0,
+) =>
+  `<g fill='${colour}' opacity='${String(opacity)}'>${Array.from(
+    { length: Math.ceil(800 / step) + 2 },
+    (_, at) => {
+      const x = at * step - step + shift;
+      const h = height * (0.75 + ((at * 37) % 10) / 40);
+      return `<path d='M${String(x)} ${String(y)}l${String(step * 0.55)} -${h.toFixed(0)}l${String(step * 0.55)} ${h.toFixed(0)}z'/>`;
+    },
+  ).join('')}<rect x='0' y='${String(y)}' width='800' height='${String(600 - y)}'/></g>`;
+
+const windows = (() => {
+  const blocks: string[] = [];
+  const towers = [
+    [10, 380, 70],
+    [90, 300, 60],
+    [160, 420, 80],
+    [250, 250, 70],
+    [330, 360, 55],
+    [395, 210, 85],
+    [490, 330, 65],
+    [565, 280, 75],
+    [650, 400, 60],
+    [720, 320, 80],
+  ] as const;
+  for (const [x, top, width] of towers) {
+    blocks.push(
+      `<rect x='${String(x)}' y='${String(top)}' width='${String(width)}' height='${String(600 - top)}' fill='#1d2340' opacity='.55'/>`,
+    );
+    for (let row = top + 14; row < 590; row += 22)
+      for (let col = x + 8; col < x + width - 10; col += 16)
+        if ((row * 7 + col * 3) % 5 < 2)
+          blocks.push(
+            `<rect x='${String(col)}' y='${String(row)}' width='7' height='9' fill='#ffd37a' opacity='.7'/>`,
+          );
+  }
+  return blocks.join('');
+})();
+
 const ART: Record<string, string> = {
   waves: svg(`<g fill='none' stroke='#4f7fb8' stroke-width='2'>${waves}</g>`),
   dawn: svg(
-    `<circle cx='400' cy='600' r='190' fill='#f0a23c' opacity='.2'/><g stroke='#f0a23c' stroke-width='3' opacity='.18'>${rays}</g>`,
+    `<defs><radialGradient id='s'><stop offset='0' stop-color='#ffcf6e' stop-opacity='.55'/><stop offset='1' stop-color='#f0a23c' stop-opacity='0'/></radialGradient></defs><circle cx='400' cy='600' r='330' fill='url(#s)'/><circle cx='400' cy='600' r='170' fill='#f0a23c' opacity='.22'/><g stroke='#f0a23c' stroke-width='3' opacity='.2'>${rays}</g>`,
   ),
   peaks: svg(
     `<path fill='#5b7a99' opacity='.13' d='M0 600V430l140-150 110 110 130-190 150 210 100-90 170 160v120z'/><path fill='#5b7a99' opacity='.18' d='M0 600V500l190-120 150 120 170-140 180 130 110-50v160z'/>`,
   ),
   constellation: svg(
-    `<g fill='#8a7fd0' opacity='.35'>${stars}</g><path fill='none' stroke='#8a7fd0' opacity='.22' d='M80 120l90 60 120-30 40 100M520 90l70 80 110-10M460 420l60 70 100-30 70 60'/>`,
+    `${starDots(70, '#8a7fd0')}<path fill='none' stroke='#8a7fd0' opacity='.22' d='M80 120l90 60 120-30 40 100M520 90l70 80 110-10M460 420l60 70 100-30 70 60'/>`,
   ),
+  aurora: svg(
+    `<defs>${blur('b', 22)}<linearGradient id='a' x1='0' x2='1'><stop offset='0' stop-color='#2ee59d'/><stop offset='.5' stop-color='#25c2e8'/><stop offset='1' stop-color='#9b5cf6'/></linearGradient><linearGradient id='v' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#0b1f3a' stop-opacity='.45'/><stop offset='1' stop-color='#0b1f3a' stop-opacity='0'/></linearGradient></defs><rect width='800' height='600' fill='url(#v)'/>${starDots(50, '#7dd3fc', 3, 380)}<g filter='url(#b)' fill='url(#a)'><path opacity='.62' d='M-50 260C120 120 260 300 420 180S700 90 850 200V260C700 160 560 300 420 260S140 220-50 330Z'/><path opacity='.48' d='M-50 360C160 250 300 380 470 300S720 240 850 320V370C700 300 560 400 430 360S160 330-50 430Z'/></g>`,
+  ),
+  nebula: svg(
+    `<defs>${blur('b', 40)}</defs><g filter='url(#b)'><ellipse cx='260' cy='230' rx='230' ry='140' fill='#b5179e' opacity='.5'/><ellipse cx='540' cy='330' rx='260' ry='150' fill='#4361ee' opacity='.48'/><ellipse cx='430' cy='200' rx='150' ry='100' fill='#f72585' opacity='.4'/><ellipse cx='620' cy='170' rx='120' ry='90' fill='#4cc9f0' opacity='.38'/></g>${starDots(90, '#a78bfa', 7)}`,
+  ),
+  galaxy: svg(
+    `<defs>${blur('b', 26)}${blur('c', 8)}<radialGradient id='core'><stop offset='0' stop-color='#fff3c4' stop-opacity='.9'/><stop offset='.35' stop-color='#f5c542' stop-opacity='.45'/><stop offset='1' stop-color='#7209b7' stop-opacity='0'/></radialGradient></defs><g transform='rotate(-18 400 300)'><g filter='url(#b)' opacity='.8'><ellipse cx='400' cy='300' rx='360' ry='90' fill='#7209b7'/><ellipse cx='400' cy='300' rx='250' ry='60' fill='#4361ee'/></g><g filter='url(#c)' fill='none' stroke-width='16' opacity='.6'><path stroke='#f72585' d='M400 300c120-10 200 30 230 80'/><path stroke='#4cc9f0' d='M400 300c-120 10-200-30-230-80'/></g><ellipse cx='400' cy='300' rx='120' ry='70' fill='url(#core)'/></g>${starDots(120, '#a78bfa', 11)}`,
+  ),
+  sakura: svg(
+    `<defs>${blur('b', 30)}</defs><g filter='url(#b)'><circle cx='700' cy='80' r='160' fill='#ffb3c6' opacity='.5'/><circle cx='120' cy='560' r='140' fill='#ffc8dd' opacity='.3'/></g><path d='M820 20C720 60 650 40 560 110S420 160 360 150M640 70c-20 40-10 80 20 110M500 125c10 30 0 60-30 80' fill='none' stroke='#5c3b3b' stroke-width='6' stroke-linecap='round' opacity='.45'/>${scatter(
+      28,
+      380,
+      190,
+      5,
+    )
+      .map(
+        ({ x, y, size }) =>
+          `<circle cx='${(440 + x).toFixed(0)}' cy='${(20 + y).toFixed(0)}' r='${String(6 + size * 3)}' fill='${size === 2 ? '#ff8fab' : '#ffc2d1'}' opacity='.75'/>`,
+      )
+      .join('')}`,
+  ),
+  rain: svg(
+    `<defs><linearGradient id='v' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#3a506b' stop-opacity='.32'/><stop offset='1' stop-color='#1c2541' stop-opacity='.08'/></linearGradient>${blur('b', 30)}</defs><rect width='800' height='600' fill='url(#v)'/><g filter='url(#b)' opacity='.35'><circle cx='160' cy='520' r='60' fill='#ffd37a'/><circle cx='600' cy='540' r='50' fill='#ff9e7a'/><circle cx='380' cy='560' r='40' fill='#7ad1ff'/></g>`,
+  ),
+  city: svg(
+    `<defs><linearGradient id='v' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#3a0ca3' stop-opacity='.0'/><stop offset='1' stop-color='#3a0ca3' stop-opacity='.28'/></linearGradient>${blur('b', 18)}</defs><rect width='800' height='600' fill='url(#v)'/><circle cx='640' cy='110' r='46' fill='#fff1c1' opacity='.55'/><circle cx='640' cy='110' r='80' fill='#fff1c1' opacity='.18' filter='url(#b)'/>${starDots(30, '#ffffff', 2, 220)}${windows}`,
+  ),
+  forest: svg(
+    `<defs><linearGradient id='m' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#d8f3dc' stop-opacity='0'/><stop offset='1' stop-color='#d8f3dc' stop-opacity='.5'/></linearGradient></defs>${firs(470, 180, 70, '#52796f', 0.18, 20)}<rect y='380' width='800' height='220' fill='url(#m)'/>${firs(520, 160, 90, '#354f52', 0.28)}${firs(585, 130, 110, '#2f3e46', 0.38, 40)}`,
+  ),
+  ocean: svg(
+    `<defs><linearGradient id='v' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#48cae4' stop-opacity='.12'/><stop offset='1' stop-color='#03045e' stop-opacity='.42'/></linearGradient><linearGradient id='r' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#caf0f8' stop-opacity='.45'/><stop offset='1' stop-color='#caf0f8' stop-opacity='0'/></linearGradient></defs><rect width='800' height='600' fill='url(#v)'/><g fill='url(#r)'><path d='M300 0h40L250 600h-90z'/><path d='M420 0h30L470 600h-80z'/><path d='M540 0h50L700 600h-70z'/></g>`,
+  ),
+};
+
+/** Small things over a picture, as a tile that the page moves. */
+const PARTICLES: Record<string, { image: string; size: string; motion: Motion }> = {
+  petals: {
+    image: tile(
+      [
+        [30, 20, 20, '#ff8fab'],
+        [150, 90, -30, '#ffc2d1'],
+        [80, 170, 50, '#ffb3c6'],
+        [190, 210, 10, '#ff8fab'],
+      ]
+        .map(
+          ([x, y, turn, colour]) =>
+            `<ellipse cx='${String(x)}' cy='${String(y)}' rx='7' ry='4.5' fill='${String(colour)}' opacity='.7' transform='rotate(${String(turn)} ${String(x)} ${String(y)})'/>`,
+        )
+        .join(''),
+      240,
+      260,
+    ),
+    size: '240px 260px',
+    motion: 'fall',
+  },
+  rain: {
+    image: tile(
+      scatter(14, 160, 220, 4)
+        .map(
+          ({ x, y, size }) =>
+            `<path d='M${x.toFixed(0)} ${y.toFixed(0)}l-4 ${String(14 + size * 6)}' stroke='#9ad1ff' stroke-width='1.4' stroke-linecap='round' opacity='${(0.35 + size * 0.12).toFixed(2)}'/>`,
+        )
+        .join(''),
+      160,
+      220,
+    ),
+    size: '160px 220px',
+    motion: 'rain',
+  },
+  bubbles: {
+    image: tile(
+      scatter(7, 220, 300, 9)
+        .map(
+          ({ x, y, size }) =>
+            `<circle cx='${x.toFixed(0)}' cy='${y.toFixed(0)}' r='${String(2 + size * 2)}' fill='none' stroke='#caf0f8' stroke-width='1.2' opacity='.55'/>`,
+        )
+        .join(''),
+      220,
+      300,
+    ),
+    size: '220px 300px',
+    motion: 'rise',
+  },
+  stars: {
+    image: tile(
+      scatter(10, 260, 260, 13)
+        .map(
+          ({ x, y, size }) =>
+            `<path d='M${x.toFixed(0)} ${(y - 4 - size).toFixed(0)}l1.2 ${String(2.8 + size)} ${String(2.8 + size)} 1.2-${String(2.8 + size)} 1.2-1.2 ${String(2.8 + size)}-1.2-${String(2.8 + size)}-${String(2.8 + size)}-1.2 ${String(2.8 + size)}-1.2z' fill='#fff6d5' opacity='.8'/>`,
+        )
+        .join(''),
+      260,
+      260,
+    ),
+    size: '260px 260px',
+    motion: 'twinkle',
+  },
+};
+
+/** Which particles each moving drawing has; the others drift as a whole. */
+const ART_PARTICLES: Record<string, string> = {
+  sakura: 'petals',
+  rain: 'rain',
+  ocean: 'bubbles',
+  aurora: 'stars',
+  nebula: 'stars',
+  galaxy: 'stars',
 };
 
 const tint = (colour: string, share: number) =>
   `color-mix(in srgb, ${colour} ${String(share)}%, transparent)`;
 
+/** Soft lights of the item's colours, placed around the page. */
+function mesh(colours: string[]): string {
+  const spots = ['12% 18%', '88% 22%', '72% 88%', '18% 82%'];
+  return colours
+    .slice(0, 4)
+    .map(
+      (colour, at) =>
+        `radial-gradient(60% 55% at ${spots[at] ?? '50% 50%'}, ${tint(colour, 46)}, transparent 72%)`,
+    )
+    .join(', ');
+}
+
 export function backdrop(value: BackgroundValue, imageUrl: string | null): Backdrop | null {
+  const moving = Boolean(value.motion);
   if (value.kind === 'gradient' && value.colours?.length) {
     const [one = '', two = one, three] = value.colours;
     const layers = [
@@ -66,7 +261,10 @@ export function backdrop(value: BackgroundValue, imageUrl: string | null): Backd
     ];
     if (three)
       layers.push(`radial-gradient(60% 50% at 100% 0%, ${tint(three, 18)}, transparent 70%)`);
-    return { image: layers.join(', '), size: 'auto' };
+    return { image: layers.join(', '), size: 'auto', motion: moving ? 'drift' : undefined };
+  }
+  if (value.kind === 'mesh' && value.colours?.length) {
+    return { image: mesh(value.colours), size: 'auto', motion: moving ? 'drift' : undefined };
   }
   if (value.kind === 'texture') {
     const line = tint('var(--field)', 22);
@@ -85,12 +283,36 @@ export function backdrop(value: BackgroundValue, imageUrl: string | null): Backd
         image: `radial-gradient(${line} 0.6px, transparent 1px), radial-gradient(${faint} 0.6px, transparent 1px)`,
         size: '7px 7px, 11px 13px',
       },
+      diagonal: {
+        image: `repeating-linear-gradient(135deg, ${faint} 0 1px, transparent 1px 14px)`,
+        size: 'auto',
+      },
+      cross: {
+        image: `linear-gradient(45deg, transparent 46%, ${line} 46% 54%, transparent 54%), linear-gradient(-45deg, transparent 46%, ${line} 46% 54%, transparent 54%)`,
+        size: '18px 18px',
+      },
+      hex: {
+        image: `radial-gradient(circle at 50% 0, transparent 9px, ${faint} 9.5px 10.5px, transparent 11px), radial-gradient(circle at 0 100%, transparent 9px, ${faint} 9.5px 10.5px, transparent 11px), radial-gradient(circle at 100% 100%, transparent 9px, ${faint} 9.5px 10.5px, transparent 11px)`,
+        size: '20px 34px',
+      },
+      checks: {
+        image: `repeating-linear-gradient(0deg, ${faint} 0 6px, transparent 6px 30px), repeating-linear-gradient(90deg, ${faint} 0 6px, transparent 6px 30px)`,
+        size: 'auto',
+      },
     };
     return patterns[value.pattern ?? ''] ?? null;
   }
   if (value.kind === 'art') {
     const image = ART[value.art ?? ''];
-    return image ? { image, size: 'cover' } : null;
+    if (!image) return null;
+    const particles = moving ? PARTICLES[ART_PARTICLES[value.art ?? ''] ?? ''] : undefined;
+    return {
+      image,
+      size: 'cover',
+      overlay: particles?.image,
+      overlaySize: particles?.size,
+      motion: moving ? (particles?.motion ?? 'drift') : undefined,
+    };
   }
   if (value.kind === 'image' && imageUrl) {
     const veil = tint('var(--paper)', 86);

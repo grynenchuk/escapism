@@ -1,5 +1,6 @@
 """The shop, inventories and what people wear. Prices and ownership are decided here, never by the client."""
 
+import secrets
 import uuid
 from datetime import UTC, datetime
 
@@ -140,6 +141,22 @@ async def unlock(session: AsyncSession, user_id: uuid.UUID, rule: str) -> list[s
         for item in await repository.unlocked_by(rule)
         if on_sale(item, now) and await repository.give(user_id, item.id, ItemSource.REWARD, 0)
     ]
+
+
+async def unlock_one(session: AsyncSession, user_id: uuid.UUID, rule: str) -> str | None:
+    """Gives one item tied to this rule that the person does not have yet, chosen at random. The caller
+    commits. None when they already have them all."""
+    repository = ShopRepository(session)
+    now = datetime.now(UTC)
+    owned = await repository.owned_ids(user_id)
+    missing = [
+        item for item in await repository.unlocked_by(rule) if on_sale(item, now) and item.id not in owned
+    ]
+    if not missing:
+        return None
+    item = missing[secrets.randbelow(len(missing))]
+    await repository.give(user_id, item.id, ItemSource.REWARD, 0)
+    return item.name
 
 
 # Pictures

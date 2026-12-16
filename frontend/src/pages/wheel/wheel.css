@@ -1,0 +1,280 @@
+/* The wheel of fortune: a night stage, a golden rim with lights, and a prize that bursts out. */
+
+.whl-stage {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  justify-items: center;
+  gap: 1.25rem;
+  overflow: hidden;
+  padding: clamp(1.25rem, 4vw, 2.5rem) 1rem;
+  border-radius: var(--radius-md);
+  background:
+    radial-gradient(60% 50% at 50% 38%, rgb(247 37 133 / 0.28), transparent 70%),
+    radial-gradient(50% 40% at 15% 90%, rgb(76 201 240 / 0.22), transparent 70%),
+    radial-gradient(40% 40% at 90% 10%, rgb(245 197 66 / 0.2), transparent 70%),
+    linear-gradient(160deg, #150a2e, #241046 55%, #0d0820);
+  color: #fdf6e3;
+}
+.whl-stage::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background:
+    radial-gradient(#ffffff 0.8px, transparent 1.4px) 0 0 / 34px 30px,
+    radial-gradient(#ffe7a8 0.8px, transparent 1.4px) 17px 15px / 52px 46px;
+  opacity: 0.35;
+}
+
+.whl-wrap {
+  position: relative;
+  width: min(100%, 26rem);
+  aspect-ratio: 1;
+}
+.whl-wheel {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  filter: drop-shadow(0 18px 40px rgb(0 0 0 / 0.55)) drop-shadow(0 0 28px rgb(245 184 46 / 0.25));
+}
+.whl-disc {
+  transform-origin: 200px 200px;
+  transform-box: view-box;
+  transition-property: rotate;
+  transition-timing-function: cubic-bezier(0.12, 0.72, 0.08, 1);
+}
+.whl-label {
+  fill: #ffffff;
+  font-family: var(--font-display);
+  font-size: 26px;
+  font-weight: 800;
+  paint-order: stroke;
+  stroke: rgb(0 0 0 / 0.35);
+  stroke-width: 3px;
+}
+.whl-label.is-jackpot {
+  fill: #4a2603;
+  font-size: 19px;
+  letter-spacing: 0.04em;
+  stroke: rgb(255 255 255 / 0.5);
+}
+.whl-label.is-small {
+  fill: #5a2f05;
+  font-size: 13px;
+  font-weight: 700;
+  stroke: none;
+}
+.whl-bulb {
+  fill: #fff4c2;
+  filter: drop-shadow(0 0 4px #ffd36b);
+}
+.whl-bulb.is-odd {
+  fill: #ffb3d1;
+  filter: drop-shadow(0 0 4px #f72585);
+}
+
+.whl-pointer {
+  position: absolute;
+  z-index: 2;
+  top: -1.4rem;
+  left: 50%;
+  width: 2.6rem;
+  translate: -50% 0;
+  filter: drop-shadow(0 4px 6px rgb(0 0 0 / 0.5));
+  transform-origin: 50% 30%;
+}
+
+.whl-controls {
+  display: grid;
+  justify-items: center;
+  gap: 0.5rem;
+  text-align: center;
+}
+.whl-controls a {
+  color: #ffe08a;
+  text-decoration: underline;
+}
+.whl-button {
+  min-height: 3.5rem;
+  padding-inline: 2rem;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(180deg, #ffe58f, #f5b82e 45%, #d98a12);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.7),
+    inset 0 -3px 0 rgb(0 0 0 / 0.18),
+    0 10px 30px -8px rgb(245 184 46 / 0.8);
+  color: #3a1d02;
+  font-size: 1.1rem;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  transition:
+    translate var(--motion-fast),
+    box-shadow var(--motion-fast),
+    filter var(--motion-fast);
+}
+.whl-button:hover:not(:disabled) {
+  translate: 0 -2px;
+  filter: brightness(1.06);
+  background: linear-gradient(180deg, #fff0b3, #f7c548 45%, #e0951a);
+  color: #3a1d02;
+}
+.whl-button:active:not(:disabled) {
+  translate: 0 1px;
+}
+.whl-left {
+  margin: 0;
+  color: rgb(253 246 227 / 0.75);
+  font-size: 0.9rem;
+}
+
+/* The prize, over the wheel. */
+.whl-prize {
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+.whl-prize-card {
+  display: grid;
+  justify-items: center;
+  gap: 0.2rem;
+  min-width: 11rem;
+  padding: 1rem 1.4rem;
+  border: 2px solid transparent;
+  border-radius: 1.25rem;
+  background:
+    linear-gradient(160deg, #2a1550, #150a2e) padding-box,
+    linear-gradient(135deg, #fff1b8, #f5b82e, #f72585, #4cc9f0) border-box;
+  box-shadow:
+    0 20px 50px -10px rgb(0 0 0 / 0.7),
+    0 0 40px rgb(245 184 46 / 0.35);
+  text-align: center;
+}
+.whl-prize-title {
+  background: linear-gradient(90deg, #ffe08a, #ff8fab, #8be9ff, #ffe08a);
+  background-clip: text;
+  color: transparent;
+  font-family: var(--font-display);
+  font-size: 1.6rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+.whl-prize-amount {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: #ffe08a;
+  font-family: var(--font-display);
+  font-size: 2.6rem;
+  font-weight: 800;
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 0 18px rgb(245 184 46 / 0.6);
+}
+.whl-prize-amount.is-empty {
+  color: #d8cff0;
+  font-size: 2rem;
+  text-shadow: none;
+}
+.whl-prize small {
+  color: rgb(253 246 227 / 0.8);
+}
+.whl-confetti {
+  position: absolute;
+  inset: 50% auto auto 50%;
+}
+.whl-confetti i {
+  position: absolute;
+  width: 8px;
+  height: 14px;
+  border-radius: 2px;
+  background: var(--c);
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .whl-bulb {
+    animation: whl-blink 1.2s steps(1) infinite;
+  }
+  .whl-bulb.is-odd {
+    animation-delay: 0.6s;
+  }
+  .whl-wrap.is-spinning .whl-bulb {
+    animation-duration: 0.25s;
+  }
+  .whl-wrap.is-spinning .whl-pointer {
+    animation: whl-tick 0.12s ease-in-out infinite alternate;
+  }
+  .whl-prize-card {
+    animation: whl-pop 0.55s cubic-bezier(0.2, 1.6, 0.4, 1);
+  }
+  .whl-prize.is-jackpot .whl-prize-card {
+    animation:
+      whl-pop 0.55s cubic-bezier(0.2, 1.6, 0.4, 1),
+      whl-glow 1.4s ease-in-out 0.55s infinite alternate;
+  }
+  .whl-confetti i {
+    animation: whl-burst 1.6s cubic-bezier(0.1, 0.8, 0.3, 1) var(--d) forwards;
+  }
+  .whl-button:not(:disabled) {
+    animation: whl-invite 2.4s ease-in-out infinite;
+  }
+}
+@keyframes whl-blink {
+  50% {
+    opacity: 0.25;
+  }
+}
+@keyframes whl-tick {
+  from {
+    rotate: -8deg;
+  }
+  to {
+    rotate: 6deg;
+  }
+}
+@keyframes whl-pop {
+  from {
+    opacity: 0;
+    scale: 0.3;
+  }
+}
+@keyframes whl-glow {
+  to {
+    box-shadow:
+      0 20px 50px -10px rgb(0 0 0 / 0.7),
+      0 0 70px rgb(247 37 133 / 0.6);
+  }
+}
+@keyframes whl-burst {
+  0% {
+    opacity: 1;
+    transform: translate(0, 0) rotate(0);
+  }
+  80% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--x), calc(var(--y) + 80px)) rotate(var(--r));
+  }
+}
+@keyframes whl-invite {
+  0%,
+  100% {
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.7),
+      inset 0 -3px 0 rgb(0 0 0 / 0.18),
+      0 10px 30px -8px rgb(245 184 46 / 0.8);
+  }
+  50% {
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.7),
+      inset 0 -3px 0 rgb(0 0 0 / 0.18),
+      0 10px 44px -4px rgb(245 184 46 / 1);
+  }
+}

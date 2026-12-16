@@ -49,6 +49,16 @@ Icon = Literal[
     "zap",
     "eye",
     "clover",
+    "rocket",
+    "music",
+    "palette",
+    "wand",
+    "trophy",
+    "rainbow",
+    "mountain",
+    "infinity",
+    "diamond",
+    "origami",
 ]
 
 
@@ -126,14 +136,32 @@ class Font(_Design):
 
 
 class Background(_Design):
-    kind: Literal["plain", "gradient", "texture", "art", "image"]
-    colours: list[Colour] = Field(default_factory=list, max_length=3)
-    pattern: Literal["dots", "grid", "lines", "grain"] | None = None
-    art: Literal["dawn", "constellation", "waves", "peaks"] | None = None
+    # A mesh is several soft lights of the item's colours; it slowly drifts when `motion` is set.
+    kind: Literal["plain", "gradient", "mesh", "texture", "art", "image"]
+    colours: list[Colour] = Field(default_factory=list, max_length=4)
+    pattern: Literal["dots", "grid", "lines", "grain", "diagonal", "cross", "hex", "checks"] | None = None
+    art: (
+        Literal[
+            "dawn",
+            "constellation",
+            "waves",
+            "peaks",
+            "aurora",
+            "nebula",
+            "sakura",
+            "rain",
+            "city",
+            "forest",
+            "ocean",
+            "galaxy",
+        ]
+        | None
+    ) = None
+    motion: bool = False
 
     @model_validator(mode="after")
     def complete(self) -> "Background":
-        if self.kind == "gradient" and len(self.colours) < 2:
+        if self.kind in ("gradient", "mesh") and len(self.colours) < 2:
             raise ValueError("Градієнту потрібні щонайменше два кольори.")
         if self.kind == "texture" and self.pattern is None:
             raise ValueError("Обери візерунок текстури.")
@@ -144,13 +172,15 @@ class Background(_Design):
 
 class Badge(_Design):
     icon: Icon
-    shape: Literal["circle", "shield", "diamond", "seal"]
-    colours: list[Colour] = Field(min_length=1, max_length=2)
+    shape: Literal["circle", "shield", "diamond", "seal", "hexagon", "star", "heart", "squircle"]
+    colours: list[Colour] = Field(min_length=1, max_length=3)
     shine: bool = False
+    # How the surface is drawn: plain colour, frosted glass, polished metal or a shifting hologram.
+    finish: Literal["flat", "glass", "metal", "holo"] = "flat"
 
 
 class Frame(_Design):
-    style: Literal["ring", "double", "dashed", "gradient", "glow"]
+    style: Literal["ring", "double", "dashed", "gradient", "glow", "neon", "holo", "gold", "aura", "orbit"]
     colours: list[Colour] = Field(min_length=1, max_length=3)
 
 
@@ -159,12 +189,14 @@ class ProfileIcon(_Design):
 
 
 class Cover(_Design):
-    pattern: Literal["plain", "stripes", "stars", "waves", "arches"]
+    pattern: Literal[
+        "plain", "stripes", "stars", "waves", "arches", "aurora", "mesh", "petals", "grid", "rays"
+    ]
     colours: list[Colour] = Field(min_length=2, max_length=3)
 
 
 class Effect(_Design):
-    effect: Literal["sparkle", "pulse", "float"]
+    effect: Literal["sparkle", "pulse", "float", "halo", "orbit", "glint", "embers", "aurora"]
 
 
 DESIGNS: dict[Category, type[_Design]] = {

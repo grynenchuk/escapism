@@ -41,6 +41,13 @@ function useCounting(target: number | undefined): number | undefined {
   return shown;
 }
 
+/** Short enough for a phone's top bar: 12 480 becomes 12,5 тис. */
+export function compact(value: number): string {
+  if (value < 10_000) return value.toLocaleString('uk-UA');
+  const short = value >= 1_000_000 ? [value / 1_000_000, 'млн'] : [value / 1000, 'тис'];
+  return `${(short[0] as number).toLocaleString('uk-UA', { maximumFractionDigits: 1 })} ${String(short[1])}`;
+}
+
 /**
  * The balance in the top bar. When it changes, the number counts to the new value and the difference
  * floats away from it. A dot says that today's gift is still waiting.
@@ -64,11 +71,14 @@ export function BalanceChip() {
   return (
     <Link
       to={waiting ? '/rewards' : '/wallet'}
-      className="eco-chip"
+      className={`eco-chip ${waiting ? 'is-waiting' : ''}`}
       aria-label={`Баланс: ${sparks(balance)}${waiting ? '. Чекає щоденний подарунок' : ''}`}
     >
-      <Spark size={17} />
-      <span aria-hidden="true">{(shown ?? balance).toLocaleString('uk-UA')}</span>
+      <span className="eco-chip-sheen" aria-hidden="true" />
+      <Spark size={18} glow />
+      <span className="eco-chip-number" aria-hidden="true">
+        {compact(shown ?? balance)}
+      </span>
       {waiting ? <span className="eco-chip-dot" aria-hidden="true" /> : null}
       {change ? (
         <span
