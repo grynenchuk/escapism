@@ -35,13 +35,14 @@ Guest не має облікового запису: це будь-який ві
 
 ```sh
 python tools/stack.py up
-python tools/stack.py seed
+python tools/stack.py seed  # акаунти, автори та опубліковані тестові пости
 ```
 
 Стек розробки (http://localhost:5173):
 
 ```sh
 docker compose -f docker-compose.dev.yml exec api python -m app.modules.users.commands seed-test-accounts
+docker compose -f docker-compose.dev.yml exec api python -m app.modules.users.commands seed-test-works
 ```
 
 ## Повторне створення

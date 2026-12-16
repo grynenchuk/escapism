@@ -4,7 +4,7 @@
  */
 
 .account-cover {
-  --mood: #7c5cc4;
+  --mood: #8b8060;
   min-height: 0;
   gap: 1.75rem;
   border-radius: 8px;
@@ -12,8 +12,31 @@
   transition: --mood 1.2s ease;
 }
 
+.account-page {
+  --palette-rose: #e8c9c7;
+  --palette-blue: #c6d1df;
+  --palette-olive: #a29c7f;
+}
+
 .account-cover[data-open='true'] {
-  --mood: #1f9e8a;
+  --mood: #6f806d;
+}
+
+/* Soft rose, blue and olive from the shared stationery palette. */
+.account-page .account-cover {
+  border-color: color-mix(in srgb, var(--palette-olive) 40%, var(--rule));
+  background:
+    radial-gradient(ellipse at 12% 10%, color-mix(in srgb, var(--palette-blue) 25%, transparent), transparent 55%),
+    linear-gradient(125deg, color-mix(in srgb, var(--palette-rose) 32%, var(--paper)), var(--paper) 72%);
+}
+
+.account-page .account-card {
+  border-color: color-mix(in srgb, var(--palette-olive) 30%, var(--rule));
+  background: color-mix(in srgb, var(--palette-blue) 12%, var(--paper));
+}
+
+.account-page .account-number {
+  color: var(--palette-olive);
 }
 
 .account-cover-body {

@@ -19,7 +19,7 @@ If a port is taken, set `WEB_PORT` or `API_PORT`. PostgreSQL and Redis are not p
 
 ```sh
 python tools/stack.py up     # https://localhost:8443 behind nginx, built images
-python tools/stack.py seed   # one test account per role, see TEST_ACCOUNTS.md
+python tools/stack.py seed   # test accounts, sample authors, and published posts
 python tools/stack.py smoke  # checks it from outside
 ```
 

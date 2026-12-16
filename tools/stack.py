@@ -11,7 +11,7 @@
     status    what is running
     logs      follow the logs (add service names to narrow)
     migrate   apply database migrations
-    seed      create the test accounts (docs/TEST_ACCOUNTS.md)
+    seed      create test accounts and sample posts (docs/TEST_ACCOUNTS.md)
     health    ask nginx and the API whether they are ready
     cert      make or show the local certificate (FORCE=1 replaces it) and copy it to deploy/certs/local.crt
     smoke     check the running stack over HTTPS
@@ -91,7 +91,12 @@ def main() -> None:
         case "migrate":
             compose("run", "--rm", "--build", "migrate")
         case "seed":
-            compose("exec", "api", "python", "-m", "app.modules.users.commands", "seed-test-accounts")
+            # The local stack's normal site URL uses a LAN IP for other devices. Test-account
+            # passwords are public, so the seed guard requires a loopback URL for this command.
+            compose("exec", "-e", "ESC_SITE_URL=https://localhost", "api", "python", "-m",
+                    "app.modules.users.commands", "seed-test-accounts")
+            compose("exec", "-e", "ESC_SITE_URL=https://localhost", "api", "python", "-m",
+                    "app.modules.users.commands", "seed-test-works")
         case "health":
             compose("exec", "nginx", "wget", "-q", "-O", "-", "--no-check-certificate",
                     "https://127.0.0.1:8443/health/ready")
