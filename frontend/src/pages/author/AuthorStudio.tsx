@@ -178,6 +178,11 @@ export function AuthorStudio() {
   const page = useReveal<HTMLDivElement>([shown.length]);
   const alias = me?.alias ?? 'авторе';
   const canPublish = Boolean(me?.may_publish_directly && me.is_public);
+  const publishHint = !me?.may_publish_directly
+    ? 'Публікація після перегляду редакцією.'
+    : !me.is_public
+      ? 'Відкрий профіль, щоб читачі бачили опубліковане.'
+      : undefined;
 
   return (
     <div ref={page} className="studio">
@@ -365,6 +370,9 @@ export function AuthorStudio() {
             value={query}
             onChange={setQuery}
           />
+          <Link to="/author#new" className="feed-pill studio-create-btn">
+            <PenLine aria-hidden="true" size={16} /> Створити
+          </Link>
         </header>
 
         {drafts.isPending ? (
@@ -386,7 +394,7 @@ export function AuthorStudio() {
         <ul className="studio-works">
           {shown.map((work, at) => (
             <li key={work.id} data-reveal style={{ '--i': Math.min(at, 8) } as CSSProperties}>
-              <WorkTile work={work} canPublish={canPublish} />
+              <WorkTile work={work} canPublish={canPublish} publishHint={publishHint} />
             </li>
           ))}
         </ul>
@@ -488,7 +496,15 @@ function GoalPanel({ today, days, now }: { today: number; days: Set<string>; now
   );
 }
 
-function WorkTile({ work, canPublish }: { work: Draft; canPublish: boolean }) {
+function WorkTile({
+  work,
+  canPublish,
+  publishHint,
+}: {
+  work: Draft;
+  canPublish: boolean;
+  publishHint: string | undefined;
+}) {
   const client = useQueryClient();
   const count = words(work.body);
   const isPublished = work.status === 'published';
@@ -582,6 +598,8 @@ function WorkTile({ work, canPublish }: { work: Draft; canPublish: boolean }) {
                   <Send aria-hidden="true" size={15} />
                   {publish.isPending ? 'Публікуємо…' : 'Опублікувати'}
                 </button>
+              ) : publishHint ? (
+                <span className="studio-work-hint">{publishHint}</span>
               ) : null}
             </>
           )}
