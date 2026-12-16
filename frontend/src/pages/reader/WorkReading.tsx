@@ -266,7 +266,7 @@ export function WorkReading({ slug, back }: { slug: string; back: string }) {
         <button
           type="button"
           aria-pressed={liked}
-          className={liked ? 'is-on is-love' : ''}
+          className={`wk-like ${liked ? 'is-on is-love' : ''}`}
           onClick={() => {
             gate('вподобати твір', () => {
               setLiked(!liked);
