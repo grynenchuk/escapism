@@ -601,6 +601,16 @@
   outline: 2px solid var(--margin);
   outline-offset: 2px;
 }
+.studio-work-hint {
+  color: var(--f-quiet);
+  font-size: 0.8rem;
+}
+.studio-create-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  text-decoration: none;
+}
 .studio-work-error {
   margin-top: 0.5rem;
   color: var(--margin);
