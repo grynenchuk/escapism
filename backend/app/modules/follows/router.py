@@ -33,7 +33,7 @@ async def following(
     offset: Annotated[int, Query(ge=0)] = 0,
 ) -> Page[AuthorOut]:
     rows, total = await service.following(session, user, limit, offset)
-    return Page(items=[AuthorOut(alias=row.alias, slug=row.slug) for row in rows], total=total)
+    return Page(items=[AuthorOut.of(row) for row in rows], total=total)
 
 
 @router.get("/me/followers", tags=["social"])
@@ -44,7 +44,7 @@ async def followers(
     offset: Annotated[int, Query(ge=0)] = 0,
 ) -> Page[AuthorOut]:
     rows, total = await service.followers(session, user, limit, offset)
-    return Page(items=[AuthorOut(alias=row.alias, slug=row.slug) for row in rows], total=total)
+    return Page(items=[AuthorOut.of(row) for row in rows], total=total)
 
 
 @router.get("/people", tags=["social"])

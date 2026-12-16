@@ -2,6 +2,8 @@ import {
   Bell,
   BookOpen,
   Feather,
+  Gift,
+  Hash,
   Home,
   Library,
   type LucideIcon,
@@ -9,11 +11,14 @@ import {
   MessagesSquare,
   Settings,
   Shield,
+  Shirt,
   Sparkles,
+  Store,
   UserPlus,
   UserRound,
   Users,
   UsersRound,
+  Wallet,
 } from 'lucide-react';
 
 import type { Me } from '@/features/auth/session';
@@ -110,6 +115,13 @@ export const NAVIGATION: NavItem[] = [
     group: 'primary',
   },
   {
+    id: 'chat',
+    to: '/chat',
+    label: 'Загальний чат',
+    icon: Hash,
+    group: 'primary',
+  },
+  {
     id: 'people',
     to: '/people',
     label: 'Люди',
@@ -130,6 +142,20 @@ export const NAVIGATION: NavItem[] = [
     icon: Bell,
     group: 'primary',
     tab: 4,
+  },
+  {
+    id: 'shop',
+    to: '/shop',
+    label: 'Магазин',
+    icon: Store,
+    group: 'primary',
+  },
+  {
+    id: 'rewards',
+    to: '/rewards',
+    label: 'Нагороди',
+    icon: Gift,
+    group: 'primary',
   },
   {
     id: 'editor',
@@ -156,6 +182,14 @@ export const NAVIGATION: NavItem[] = [
     permission: 'settings.manage',
   },
   {
+    id: 'economy',
+    to: '/economy',
+    label: 'Економіка',
+    icon: Store,
+    group: 'workspace',
+    permission: 'economy.manage',
+  },
+  {
     id: 'profile',
     to: '/account',
     toFor: (me) => `/authors/${me.slug}`,
@@ -163,6 +197,20 @@ export const NAVIGATION: NavItem[] = [
     icon: UserRound,
     group: 'personal',
     tab: 5,
+  },
+  {
+    id: 'wallet',
+    to: '/wallet',
+    label: 'Гаманець',
+    icon: Wallet,
+    group: 'personal',
+  },
+  {
+    id: 'appearance',
+    to: '/appearance',
+    label: 'Оформлення',
+    icon: Shirt,
+    group: 'personal',
   },
   {
     id: 'account',

@@ -941,10 +941,414 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/wallet": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Overview */
+        get: operations["overview_api_v1_me_wallet_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/wallet/transactions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** History */
+        get: operations["history_api_v1_me_wallet_transactions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/rewards": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My Rewards */
+        get: operations["my_rewards_api_v1_me_rewards_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/rewards/daily": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Claim Daily */
+        post: operations["claim_daily_api_v1_me_rewards_daily_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/rewards/achievements/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Claim Achievement */
+        post: operations["claim_achievement_api_v1_me_rewards_achievements__code__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/rewards/lottery": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Play Lottery */
+        post: operations["play_lottery_api_v1_me_rewards_lottery_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/wallet/transactions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** All History */
+        get: operations["all_history_api_v1_admin_wallet_transactions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/wallet/{user_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Balance Of */
+        get: operations["balance_of_api_v1_admin_wallet__user_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/wallet/{user_id}/adjustments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Adjust */
+        post: operations["adjust_api_v1_admin_wallet__user_id__adjustments_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/shop/designs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Designs
+         * @description Public: visitors see the badges and frames people wear.
+         */
+        get: operations["designs_api_v1_shop_designs_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/shop/media/{media_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Media */
+        get: operations["media_api_v1_shop_media__media_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/shop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Catalogue */
+        get: operations["catalogue_api_v1_shop_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/shop/items/{item_id}/purchase": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Purchase */
+        post: operations["purchase_api_v1_shop_items__item_id__purchase_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/appearance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Wear */
+        put: operations["wear_api_v1_me_appearance_put"];
+        post?: never;
+        /**
+         * Reset
+         * @description Back to the standard look. Nothing owned is lost.
+         */
+        delete: operations["reset_api_v1_me_appearance_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/shop/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Items */
+        get: operations["items_api_v1_admin_shop_items_get"];
+        put?: never;
+        /** Create */
+        post: operations["create_api_v1_admin_shop_items_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/shop/items/{item_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update */
+        patch: operations["update_api_v1_admin_shop_items__item_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/admin/shop/items/{item_id}/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Preview
+         * @description The body is the picture itself: PNG, JPEG or WEBP up to 512 KB.
+         */
+        put: operations["preview_api_v1_admin_shop_items__item_id__preview_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/shop/items/{item_id}/grants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Grant */
+        post: operations["grant_api_v1_admin_shop_items__item_id__grants_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * Access
+         * @enum {string}
+         */
+        Access: "free" | "paid" | "exclusive";
+        /** AchievementOut */
+        AchievementOut: {
+            /** Code */
+            code: string;
+            /** Title */
+            title: string;
+            /** Hint */
+            hint: string;
+            /** Amount */
+            amount: number;
+            /** Goal */
+            goal: number;
+            /** Progress */
+            progress: number;
+            /** Claimed */
+            claimed: boolean;
+        };
+        /** Adjustment */
+        Adjustment: {
+            /** Amount */
+            amount: number;
+            /** Note */
+            note: string;
+            /**
+             * Request Id
+             * Format: uuid
+             */
+            request_id: string;
+        };
+        /** AdminItemOut */
+        AdminItemOut: {
+            /** Slug */
+            slug: string;
+            category: components["schemas"]["Category"];
+            /** Name */
+            name: string;
+            /** Value */
+            value: {
+                [key: string]: unknown;
+            };
+            /** Preview Url */
+            preview_url: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Description */
+            description: string;
+            access: components["schemas"]["Access"];
+            /** Price */
+            price: number;
+            rarity: components["schemas"]["Rarity"];
+            /** Unlock Rule */
+            unlock_rule: string | null;
+            /** Available Until */
+            available_until: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Position */
+            position: number;
+            /** Owned */
+            owned: boolean;
+            /** Equipped */
+            equipped: boolean;
+            /** Is Active */
+            is_active: boolean;
+            /** Available From */
+            available_from: string | null;
+            /** Owners */
+            owners: number;
+        };
+        /** AppearanceOut */
+        AppearanceOut: {
+            /** Appearance */
+            appearance: {
+                [key: string]: string;
+            };
+        };
         /** AuditEntryOut */
         AuditEntryOut: {
             /** Id */
@@ -977,6 +1381,10 @@ export interface components {
             alias: string;
             /** Slug */
             slug: string;
+            /** Appearance */
+            appearance: {
+                [key: string]: string;
+            };
         };
         /** AuthorPage */
         AuthorPage: {
@@ -984,6 +1392,10 @@ export interface components {
             alias: string;
             /** Slug */
             slug: string;
+            /** Appearance */
+            appearance: {
+                [key: string]: string;
+            };
             /** Followers */
             followers: number;
             /** Following */
@@ -1000,6 +1412,17 @@ export interface components {
             categories: components["schemas"]["CategoryOut"][];
             works: components["schemas"]["Page_WorkCard_"];
         };
+        /** BalanceOut */
+        BalanceOut: {
+            /** Balance */
+            balance: number;
+        };
+        /**
+         * Category
+         * @description One thing of each category can be worn at a time.
+         * @enum {string}
+         */
+        Category: "theme" | "accent" | "font" | "background" | "badge" | "frame" | "icon" | "cover" | "effect";
         /** CategoryOut */
         CategoryOut: {
             /** Id */
@@ -1089,6 +1512,20 @@ export interface components {
             /** Email */
             email: string;
         };
+        /** DesignOut */
+        DesignOut: {
+            /** Slug */
+            slug: string;
+            category: components["schemas"]["Category"];
+            /** Name */
+            name: string;
+            /** Value */
+            value: {
+                [key: string]: unknown;
+            };
+            /** Preview Url */
+            preview_url: string | null;
+        };
         /** EmailOnly */
         EmailOnly: {
             /**
@@ -1124,12 +1561,126 @@ export interface components {
             /** Next */
             next: string | null;
         };
+        /** Grant */
+        Grant: {
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+        };
         /** HomeOut */
         HomeOut: {
             /** Latest */
             latest: components["schemas"]["WorkCard"][];
             /** Categories */
             categories: components["schemas"]["CategoryOut"][];
+        };
+        /** ItemCreate */
+        ItemCreate: {
+            /** Slug */
+            slug: string;
+            category: components["schemas"]["Category"];
+            /** Name */
+            name: string;
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            access: components["schemas"]["Access"];
+            /**
+             * Price
+             * @default 0
+             */
+            price: number;
+            /** @default common */
+            rarity: components["schemas"]["Rarity"];
+            /** Value */
+            value: {
+                [key: string]: unknown;
+            };
+            /** Unlock Rule */
+            unlock_rule?: string | null;
+            /**
+             * Is Active
+             * @default true
+             */
+            is_active: boolean;
+            /** Available From */
+            available_from?: string | null;
+            /** Available Until */
+            available_until?: string | null;
+            /**
+             * Position
+             * @default 0
+             */
+            position: number;
+        };
+        /** ItemOut */
+        ItemOut: {
+            /** Slug */
+            slug: string;
+            category: components["schemas"]["Category"];
+            /** Name */
+            name: string;
+            /** Value */
+            value: {
+                [key: string]: unknown;
+            };
+            /** Preview Url */
+            preview_url: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Description */
+            description: string;
+            access: components["schemas"]["Access"];
+            /** Price */
+            price: number;
+            rarity: components["schemas"]["Rarity"];
+            /** Unlock Rule */
+            unlock_rule: string | null;
+            /** Available Until */
+            available_until: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Position */
+            position: number;
+            /** Owned */
+            owned: boolean;
+            /** Equipped */
+            equipped: boolean;
+        };
+        /** ItemUpdate */
+        ItemUpdate: {
+            /** Name */
+            name?: string | null;
+            /** Description */
+            description?: string | null;
+            access?: components["schemas"]["Access"] | null;
+            /** Price */
+            price?: number | null;
+            rarity?: components["schemas"]["Rarity"] | null;
+            /** Value */
+            value?: {
+                [key: string]: unknown;
+            } | null;
+            /** Unlock Rule */
+            unlock_rule?: string | null;
+            /** Is Active */
+            is_active?: boolean | null;
+            /** Available From */
+            available_from?: string | null;
+            /** Available Until */
+            available_until?: string | null;
+            /** Position */
+            position?: number | null;
         };
         /** Live */
         Live: {
@@ -1138,6 +1689,25 @@ export interface components {
              * @constant
              */
             status: "ok";
+        };
+        /** LotteryOut */
+        LotteryOut: {
+            /** Available */
+            available: boolean;
+            won: components["schemas"]["WinOut"] | null;
+            /** Prizes */
+            prizes: components["schemas"]["LotteryPrizeOut"][];
+        };
+        /** LotteryPrizeOut */
+        LotteryPrizeOut: {
+            /** Code */
+            code: string;
+            /** Amount */
+            amount: number;
+            /** Chance */
+            chance: number;
+            /** Item Name */
+            item_name: string | null;
         };
         /** Me */
         Me: {
@@ -1168,6 +1738,10 @@ export interface components {
             permissions: components["schemas"]["Permission"][];
             /** May Publish Directly */
             may_publish_directly: boolean;
+            /** Appearance */
+            appearance: {
+                [key: string]: string;
+            };
         };
         /** MessageCreate */
         MessageCreate: {
@@ -1240,6 +1814,13 @@ export interface components {
             /** Total */
             total: number;
         };
+        /** Page[TransactionOut] */
+        Page_TransactionOut_: {
+            /** Items */
+            items: components["schemas"]["TransactionOut"][];
+            /** Total */
+            total: number;
+        };
         /** Page[UserSummary] */
         Page_UserSummary_: {
             /** Items */
@@ -1253,6 +1834,11 @@ export interface components {
             items: components["schemas"]["WorkCard"][];
             /** Total */
             total: number;
+        };
+        /** PaidOut */
+        PaidOut: {
+            /** Paid */
+            paid: number;
         };
         /** PasswordChange */
         PasswordChange: {
@@ -1275,7 +1861,7 @@ export interface components {
          * Permission
          * @enum {string}
          */
-        Permission: "work.create" | "work.review" | "work.publish" | "work.feature" | "work.edit_any" | "work.delete_any" | "comment.moderate" | "media.manage" | "taxonomy.manage" | "user.view" | "user.suspend" | "role.assign" | "role.assign_admin" | "settings.manage" | "announce" | "audit.view" | "analytics.view" | "jobs.manage";
+        Permission: "work.create" | "work.review" | "work.publish" | "work.feature" | "work.edit_any" | "work.delete_any" | "comment.moderate" | "media.manage" | "taxonomy.manage" | "user.view" | "user.suspend" | "role.assign" | "role.assign_admin" | "settings.manage" | "announce" | "audit.view" | "analytics.view" | "jobs.manage" | "economy.manage";
         /** PersonOut */
         PersonOut: {
             /** Alias */
@@ -1284,6 +1870,10 @@ export interface components {
             slug: string;
             /** Following */
             following: boolean;
+            /** Appearance */
+            appearance: {
+                [key: string]: string;
+            };
         };
         /** PostCreate */
         PostCreate: {
@@ -1343,6 +1933,23 @@ export interface components {
             /** Bio */
             bio?: string | null;
         };
+        /** Purchase */
+        Purchase: {
+            /** Expected Price */
+            expected_price: number;
+        };
+        /** PurchaseOut */
+        PurchaseOut: {
+            /** Balance */
+            balance: number;
+            /** Charged */
+            charged: number;
+        };
+        /**
+         * Rarity
+         * @enum {string}
+         */
+        Rarity: "common" | "rare" | "legendary";
         /** ReadNotifications */
         ReadNotifications: {
             /** Ids */
@@ -1383,6 +1990,31 @@ export interface components {
              */
             accept_terms: true;
         };
+        /** RewardsOut */
+        RewardsOut: {
+            /** Balance */
+            balance: number;
+            /** Daily Available */
+            daily_available: boolean;
+            /** Daily Amount */
+            daily_amount: number;
+            /** Streak */
+            streak: number;
+            /** Streak Goal */
+            streak_goal: number;
+            /** Streak Amount */
+            streak_amount: number;
+            /** Rules */
+            rules: components["schemas"]["RuleOut"][];
+            /** Achievements */
+            achievements: components["schemas"]["AchievementOut"][];
+            lottery: components["schemas"]["LotteryOut"];
+            /**
+             * Next Reset
+             * Format: date-time
+             */
+            next_reset: string;
+        };
         /**
          * Role
          * @description What each role may do is decided in permissions.py.
@@ -1393,6 +2025,19 @@ export interface components {
         RolesChange: {
             /** Roles */
             roles: components["schemas"]["Role"][];
+        };
+        /** RuleOut */
+        RuleOut: {
+            /** Code */
+            code: string;
+            /** Title */
+            title: string;
+            /** Amount */
+            amount: number;
+            /** Daily Cap */
+            daily_cap: number | null;
+            /** Today */
+            today: number;
         };
         /** SessionOut */
         SessionOut: {
@@ -1415,6 +2060,13 @@ export interface components {
             last_seen_at: string;
             /** Current */
             current: boolean;
+        };
+        /** ShopOut */
+        ShopOut: {
+            /** Balance */
+            balance: number;
+            /** Items */
+            items: components["schemas"]["ItemOut"][];
         };
         /** StoryCreate */
         StoryCreate: {
@@ -1464,6 +2116,34 @@ export interface components {
             replies: components["schemas"]["PostOut"][];
         };
         /**
+         * TransactionKind
+         * @enum {string}
+         */
+        TransactionKind: "reward" | "purchase" | "admin_grant" | "admin_deduct";
+        /** TransactionOut */
+        TransactionOut: {
+            /** Id */
+            id: number;
+            /** Amount */
+            amount: number;
+            /** Balance After */
+            balance_after: number;
+            kind: components["schemas"]["TransactionKind"];
+            /** Reason */
+            reason: string;
+            /** Note */
+            note: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** User Alias */
+            user_alias: string | null;
+            /** User Slug */
+            user_slug: string | null;
+        };
+        /**
          * UserStatus
          * @enum {string}
          */
@@ -1495,6 +2175,33 @@ export interface components {
             created_at: string;
             /** Last Seen At */
             last_seen_at: string | null;
+        };
+        /** WalletOut */
+        WalletOut: {
+            /** Balance */
+            balance: number;
+            /** Earned */
+            earned: number;
+            /** Spent */
+            spent: number;
+            /** Daily Available */
+            daily_available: boolean;
+        };
+        /** Wear */
+        Wear: {
+            /** Slots */
+            slots: {
+                [key: string]: string | null;
+            };
+        };
+        /** WinOut */
+        WinOut: {
+            /** Code */
+            code: string;
+            /** Amount */
+            amount: number;
+            /** Item Name */
+            item_name: string | null;
         };
         /** WorkCard */
         WorkCard: {
@@ -3571,6 +4278,632 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    overview_api_v1_me_wallet_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WalletOut"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    history_api_v1_me_wallet_transactions_get: {
+        parameters: {
+            query?: {
+                kind?: components["schemas"]["TransactionKind"] | null;
+                direction?: ("in" | "out") | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_TransactionOut_"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    my_rewards_api_v1_me_rewards_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RewardsOut"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    claim_daily_api_v1_me_rewards_daily_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaidOut"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    claim_achievement_api_v1_me_rewards_achievements__code__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaidOut"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    play_lottery_api_v1_me_rewards_lottery_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WinOut"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    all_history_api_v1_admin_wallet_transactions_get: {
+        parameters: {
+            query?: {
+                user_id?: string | null;
+                kind?: components["schemas"]["TransactionKind"] | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_TransactionOut_"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    balance_of_api_v1_admin_wallet__user_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BalanceOut"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    adjust_api_v1_admin_wallet__user_id__adjustments_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Adjustment"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TransactionOut"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    designs_api_v1_shop_designs_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DesignOut"][];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    media_api_v1_shop_media__media_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                media_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    catalogue_api_v1_shop_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShopOut"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    purchase_api_v1_shop_items__item_id__purchase_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Purchase"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PurchaseOut"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    wear_api_v1_me_appearance_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Wear"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppearanceOut"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    reset_api_v1_me_appearance_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppearanceOut"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    items_api_v1_admin_shop_items_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminItemOut"][];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    create_api_v1_admin_shop_items_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ItemCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminItemOut"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    update_api_v1_admin_shop_items__item_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ItemUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminItemOut"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    preview_api_v1_admin_shop_items__item_id__preview_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminItemOut"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    grant_api_v1_admin_shop_items__item_id__grants_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Grant"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             204: {

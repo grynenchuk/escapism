@@ -1,12 +1,11 @@
 /*
- * Literary Tinder. A book-like card at a reading width, calm motion, actions as labelled round buttons.
- * Desktop: the deck in the middle, the shelf of liked texts beside it. Phone: one column, the deck
- * fills the width and the shelf follows below.
+ * Literary Tinder. A book-like card, calm motion, actions as labelled round buttons. Desktop: the whole
+ * deck and its buttons fit one screen across the page, with the queue and the shelf of liked texts
+ * beside it. Phone: one column, the deck fills the width and the rest follows below.
  */
 
 .discover {
-  width: min(100%, var(--page-wide));
-  margin-inline: auto;
+  width: 100%;
   padding-bottom: calc(2rem + env(safe-area-inset-bottom));
   overflow-x: clip;
 }
@@ -15,7 +14,9 @@
 }
 
 .tnd {
-  --tnd-card: min(100%, 34rem);
+  --tnd-card: 100%;
+  /* The measure of the text itself, however wide the card grows. */
+  --tnd-measure: 46rem;
 }
 
 /* ---- Heading ---- */
@@ -394,6 +395,10 @@
   justify-content: space-between;
   gap: 1rem;
 }
+.tnd-queue {
+  margin-bottom: 1.75rem;
+}
+.tnd-queue h2,
 .tnd-shelf-head h2 {
   margin: 0;
   font-family: var(--font-display);
@@ -407,7 +412,14 @@
   padding: 0;
   list-style: none;
 }
-.tnd-shelf-list a {
+.tnd-shelf-list a,
+.tnd-shelf-list button {
+  width: 100%;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  font: inherit;
+  text-align: start;
   display: grid;
   gap: 0.1rem;
   border-inline-start: 3px solid hsl(var(--h) 45% 55%);
@@ -417,7 +429,9 @@
   text-decoration: none;
 }
 .tnd-shelf-list a:hover,
-.tnd-shelf-list a:focus-visible {
+.tnd-shelf-list a:focus-visible,
+.tnd-shelf-list button:hover,
+.tnd-shelf-list button:focus-visible {
   background: color-mix(in srgb, var(--ink) 5%, transparent);
 }
 .tnd-shelf-list strong {
@@ -473,24 +487,6 @@
   font-size: 0.6rem;
 }
 
-/* Desktop: deck and shelf side by side; the shelf stays in view. */
-@media (min-width: 64rem) {
-  .tnd-layout {
-    grid-template-columns: minmax(0, 1fr) 18rem;
-    gap: 3rem;
-    align-items: start;
-  }
-  .tnd-shelf {
-    position: sticky;
-    top: calc(var(--sp-sticky-top, 4.6rem) + 1rem);
-    max-height: calc(100dvh - 7rem);
-    overflow-y: auto;
-    border-top: 0;
-    border-inline-start: 1px solid var(--rule);
-    padding: 0 0 0 1.5rem;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .tnd-top,
   .tnd-act svg,
@@ -499,47 +495,7 @@
   }
 }
 
-/* Phones: the card and the buttons fit on one screen, so swiping never needs scrolling. */
-@media (max-width: 47.99rem) {
-  .tnd-head {
-    margin: 0.5rem 0 0.9rem;
-  }
-  .tnd-head h1 {
-    font-size: 1.6rem;
-  }
-  .tnd-lead {
-    display: none;
-  }
-  .tnd-stage {
-    min-height: 0;
-  }
-  .tnd-card h2 {
-    font-size: 1.5rem;
-  }
-  .tnd-text {
-    max-height: min(9.5rem, 26dvh);
-    font-size: 1rem;
-  }
-  .tnd-act svg {
-    padding: 0.8rem;
-  }
-}
-
-/*
- * One fixed card size for every text: the deck never jumps. Long excerpts scroll inside the card
- * (vertical scrolling and horizontal swiping do not conflict: the card only takes sideways drags).
- */
-.tnd-stage {
-  height: clamp(22rem, calc(100dvh - 22rem), 30rem);
-  min-height: 0;
-}
-.tnd-card {
-  height: 100%;
-  min-height: 0;
-}
-.tnd-under {
-  height: 100%;
-}
+/* Long excerpts scroll inside the card: sideways drags belong to the card, up and down to the text. */
 .tnd-text {
   max-height: none;
   min-height: 0;
@@ -559,6 +515,61 @@
 .tnd-card-foot,
 .tnd-meta {
   flex: none;
+}
+
+/* The card is wide; its lines stay short enough to read, centred in it. */
+.tnd-card.tnd-top,
+.tnd-read {
+  padding-inline: max(clamp(1.25rem, 4vw, 2rem), calc((100% - var(--tnd-measure)) / 2));
+}
+
+/*
+ * One screen, no page scroll: the page is as tall as the room between the bars, and the card takes
+ * whatever the heading and the buttons leave. Only a very short window (a phone on its side) scrolls.
+ */
+.discover {
+  display: flex;
+  height: calc(100dvh - 10rem - env(safe-area-inset-bottom));
+  margin-bottom: -1.5rem;
+  min-height: 27rem;
+  flex-direction: column;
+  padding-bottom: 0;
+}
+.tnd,
+.tnd-layout {
+  min-height: 0;
+  flex: 1;
+}
+.tnd {
+  display: flex;
+  flex-direction: column;
+}
+.tnd-layout {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  gap: 2rem;
+}
+.tnd-main {
+  min-height: 0;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto auto;
+  gap: 0.75rem;
+}
+.tnd-stage {
+  width: 100%;
+  min-height: 0;
+  grid-template-rows: minmax(0, 1fr);
+}
+.tnd-card {
+  height: 100%;
+  min-height: 0;
+}
+.tnd-read {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
 }
 
 /* The next card rises from the deck instead of appearing at once. */
@@ -581,13 +592,6 @@
     transform: translateY(0.5rem);
   }
 }
-
-@media (max-width: 47.99rem) {
-  .tnd-stage {
-    height: clamp(18rem, calc(100dvh - 24rem), 30rem);
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .tnd-top,
   .tnd-read {
@@ -595,28 +599,124 @@
   }
 }
 
-/*
- * Large monitors: the deck grows a step (a wider, taller card and a roomier shelf) instead of a small
- * card in a large empty page. The card keeps one fixed size, so the deck still never jumps.
- */
-@media (min-width: 90rem) {
-  .tnd {
-    --tnd-card: min(100%, 44rem);
+.tnd-browse {
+  min-height: 2.25rem;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  background: none;
+  padding-inline: 0.9rem;
+  color: var(--ink);
+  cursor: pointer;
+  font: inherit;
+  font-weight: 600;
+}
+/* Phones and tablets: a short heading, and the shelf waits behind its button. */
+@media (max-width: 63.99rem) {
+  .discover-back,
+  .tnd-kicker,
+  .tnd-lead,
+  .tnd-shelf {
+    display: none;
   }
   .tnd-head {
-    max-width: 52rem;
+    margin: 0 0 0.6rem;
   }
-  .tnd-layout {
-    grid-template-columns: minmax(0, 1fr) 22rem;
-    gap: 3.5rem;
+  .tnd-head h1 {
+    margin: 0;
+    font-size: 1.35rem;
   }
-  .tnd-stage {
-    height: clamp(24rem, calc(100dvh - 20rem), 36rem);
-  }
+  .tnd-card.tnd-top,
   .tnd-read {
-    width: min(100%, 48rem);
+    padding-block: 1rem;
+  }
+  .tnd-card h2 {
+    margin-top: 0.4rem;
+    font-size: 1.4rem;
   }
   .tnd-text {
-    font-size: 1.12rem;
+    margin-top: 0.6rem;
+    font-size: 1rem;
+    line-height: 1.6;
+  }
+  .tnd-card-foot {
+    margin-top: 0.5rem;
+    padding-top: 0.6rem;
+  }
+  .tnd-tags {
+    display: none;
+  }
+  .tnd-act svg {
+    padding: 0.75rem;
+  }
+  .tnd-act.is-small svg {
+    padding: 0.6rem;
+  }
+}
+
+/* Desktop: deck and shelf side by side. */
+@media (min-width: 64rem) {
+  .discover {
+    height: calc(100dvh - 9.5rem);
+    margin-bottom: 0;
+  }
+  .discover-back,
+  .tnd-kicker,
+  .tnd-browse {
+    display: none;
+  }
+  .tnd-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.25rem 1.25rem;
+    max-width: none;
+    margin: 0 0 1rem;
+  }
+  .tnd-head h1 {
+    margin: 0;
+    font-size: 2rem;
+  }
+  .tnd-lead {
+    margin: 0;
+  }
+  .tnd-layout {
+    grid-template-columns: minmax(0, 1fr) 20rem;
+  }
+  .tnd-text {
+    font-size: 1.15rem;
+  }
+  .tnd-shelf {
+    min-height: 0;
+    overflow-y: auto;
+    border-top: 0;
+    border-inline-start: 1px solid var(--rule);
+    padding: 0 0 0 1.5rem;
+  }
+}
+
+/* Short laptop screens: the heading and buttons give their room to the card. */
+@media (min-width: 64rem) and (max-height: 48rem) {
+  .tnd-head {
+    margin-bottom: 0.5rem;
+  }
+  .tnd-head h1 {
+    font-size: 1.5rem;
+  }
+  .tnd-lead {
+    display: none;
+  }
+  .tnd-card.tnd-top,
+  .tnd-read {
+    padding-block: 1rem;
+  }
+  .tnd-card h2 {
+    margin-top: 0.4rem;
+    font-size: 1.6rem;
+  }
+  .tnd-act svg {
+    padding: 0.6rem;
+  }
+  .tnd-act.is-small svg {
+    padding: 0.5rem;
   }
 }

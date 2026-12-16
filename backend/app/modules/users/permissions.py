@@ -31,6 +31,7 @@ class Permission(StrEnum):
     AUDIT_VIEW = "audit.view"
     ANALYTICS_VIEW = "analytics.view"
     JOBS_MANAGE = "jobs.manage"
+    ECONOMY_MANAGE = "economy.manage"
 
 
 P = Permission
@@ -48,6 +49,7 @@ _ADMINISTRATOR = (
         P.AUDIT_VIEW,
         P.ANALYTICS_VIEW,
         P.JOBS_MANAGE,
+        P.ECONOMY_MANAGE,
     }
 )
 

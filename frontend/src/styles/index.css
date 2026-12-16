@@ -16,9 +16,10 @@
   --color-success: var(--success);
   --color-warning: var(--warning);
 
-  --font-display: 'Alegreya Variable', Georgia, serif; /* titles of works and pages */
-  --font-reading: 'Literata Variable', Georgia, serif; /* the works themselves */
-  --font-sans: 'Commissioner Variable', system-ui, sans-serif; /* the interface */
+  /* The faces are variables of their own, so the shop's fonts can replace them. */
+  --font-display: var(--face-display); /* titles of works and pages */
+  --font-reading: var(--face-reading); /* the works themselves */
+  --font-sans: var(--face-sans); /* the interface */
 
   --text-title: clamp(2.25rem, 1.5rem + 3.4vw, 4.25rem);
   --text-title--line-height: 1.02;
@@ -33,6 +34,23 @@
     background: var(--paper);
     color: var(--ink);
     font-family: var(--font-sans);
+    /* Short and long pages keep the same width: the scrollbar's place is always reserved. */
+    scrollbar-gutter: stable;
+  }
+
+  /* A background from the shop sits behind everything; the frames stop painting over it. */
+  html[data-backdrop] body::before {
+    content: '';
+    position: fixed;
+    z-index: -1;
+    inset: 0;
+    background-image: var(--backdrop-image);
+    background-position: center bottom;
+    background-size: var(--backdrop-size);
+    pointer-events: none;
+  }
+  html[data-backdrop] :is(.feed, .sheet) {
+    background: transparent;
   }
 
   h1,
@@ -49,6 +67,16 @@
   :focus-visible {
     outline: 2px solid var(--margin);
     outline-offset: 3px;
+  }
+
+  /* The leaving screen goes first and a little faster than the next one arrives. */
+  ::view-transition-old(root) {
+    animation-duration: 180ms;
+    animation-timing-function: ease-in;
+  }
+  ::view-transition-new(root) {
+    animation-duration: 260ms;
+    animation-timing-function: ease-out;
   }
 
   @media (prefers-reduced-motion: reduce) {

@@ -1,0 +1,157 @@
+import { QueryClientProvider } from '@tanstack/react-query';
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { createMemoryRouter, RouterProvider } from 'react-router';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import { createQueryClient } from '@/app/queryClient';
+import { routes } from '@/app/routes';
+
+import { overlay, stopTrying } from './preview';
+
+const ME = {
+  id: '6f1c',
+  email: 'lesia@example.com',
+  email_verified: true,
+  has_password: true,
+  has_google: false,
+  alias: 'Леся',
+  slug: 'lesia',
+  is_public: false,
+  bio: '',
+  roles: ['reader'],
+  permissions: [],
+  may_publish_directly: false,
+  appearance: {},
+};
+
+const BADGE = {
+  id: 'i1',
+  slug: 'badge-moon',
+  category: 'badge',
+  name: 'Місяць',
+  description: 'Нічний значок',
+  access: 'paid',
+  price: 350,
+  rarity: 'rare',
+  value: { icon: 'moon', shape: 'circle', colours: ['#335577'], shine: false },
+  preview_url: null,
+  unlock_rule: null,
+  available_until: null,
+  created_at: '2026-12-01T00:00:00Z',
+  position: 1,
+  owned: false,
+  equipped: false,
+};
+
+function json(status: number, body: unknown): Response {
+  return new Response(body === null ? null : JSON.stringify(body), {
+    status,
+    headers: { 'Content-Type': 'application/json' },
+  });
+}
+
+function server(answers: Record<string, () => Response>) {
+  const asked: Request[] = [];
+  vi.spyOn(globalThis, 'fetch').mockImplementation((input) => {
+    const request = input instanceof Request ? input : new Request(input);
+    asked.push(request.clone());
+    const key = `${request.method} ${new URL(request.url).pathname}`;
+    const answer = answers[key];
+    return Promise.resolve(
+      answer ? answer() : json(404, { error: { code: 'not_found', message: '' } }),
+    );
+  });
+  return asked;
+}
+
+function open(path: string) {
+  render(
+    <QueryClientProvider client={createQueryClient()}>
+      <RouterProvider router={createMemoryRouter(routes, { initialEntries: [path] })} />
+    </QueryClientProvider>,
+  );
+}
+
+const shop = (balance: number, over: Partial<typeof BADGE> = {}) => ({
+  'GET /api/v1/me': () => json(200, ME),
+  'GET /api/v1/shop': () => json(200, { balance, items: [{ ...BADGE, ...over }] }),
+  'GET /api/v1/shop/designs': () => json(200, [BADGE]),
+});
+
+afterEach(() => {
+  stopTrying();
+});
+
+describe('the shop', () => {
+  it('buys only after a confirmation, telling the server the price that was shown', async () => {
+    const asked = server({
+      ...shop(500),
+      'POST /api/v1/shop/items/i1/purchase': () => json(200, { balance: 150, charged: 350 }),
+    });
+    open('/shop');
+    await userEvent.click(await screen.findByRole('button', { name: 'Придбати' }));
+    expect(asked.some((r) => r.method === 'POST')).toBe(false);
+    const dialog = screen.getByRole('dialog');
+    await userEvent.click(within(dialog).getByRole('button', { name: /Придбати за 350/ }));
+    expect(await within(dialog).findByText('Предмет уже в твоїй колекції.')).toBeVisible();
+    const sent = asked.find((r) => r.url.endsWith('/purchase'));
+    expect(await sent?.json()).toEqual({ expected_price: 350 });
+  });
+
+  it('says how much is missing instead of offering to buy', async () => {
+    server(shop(100));
+    open('/shop');
+    await userEvent.click(await screen.findByRole('button', { name: 'Придбати' }));
+    const dialog = screen.getByRole('dialog');
+    expect(within(dialog).getByText(/заробити ще 250 Іскорок/)).toBeVisible();
+    expect(within(dialog).queryByRole('button', { name: /Придбати за/ })).toBeNull();
+  });
+
+  it('keeps a tried-on item unsaved until it is applied', async () => {
+    const asked = server({
+      ...shop(0, { owned: true }),
+      'PUT /api/v1/me/appearance': () => json(200, { appearance: { badge: 'badge-moon' } }),
+    });
+    open('/shop?tab=collection');
+    await userEvent.click(await screen.findByRole('button', { name: 'Приміряти' }));
+    expect(asked.some((r) => r.method === 'PUT')).toBe(false);
+    await userEvent.click(await screen.findByRole('button', { name: 'Застосувати' }));
+    const sent = asked.find((r) => r.method === 'PUT');
+    expect(await sent?.json()).toEqual({ slots: { badge: 'badge-moon' } });
+  });
+});
+
+describe('rewards', () => {
+  it('claims the daily gift', async () => {
+    const asked = server({
+      'GET /api/v1/me': () => json(200, ME),
+      'GET /api/v1/me/rewards': () =>
+        json(200, {
+          balance: 0,
+          daily_available: true,
+          daily_amount: 10,
+          streak: 0,
+          streak_goal: 7,
+          streak_amount: 40,
+          rules: [],
+          achievements: [],
+          lottery: { available: true, won: null, prizes: [] },
+          next_reset: '2026-12-17T00:00:00+02:00',
+        }),
+      'POST /api/v1/me/rewards/daily': () => json(200, { paid: 10 }),
+    });
+    open('/rewards');
+    await userEvent.click(await screen.findByRole('button', { name: /Забрати 10/ }));
+    expect(await screen.findByText(/Отримано 10/)).toBeVisible();
+    expect(asked.filter((r) => r.url.endsWith('/daily'))).toHaveLength(1);
+  });
+});
+
+describe('overlay', () => {
+  it('lays what is tried on over what is worn, and can take a slot off', () => {
+    expect(
+      overlay({ badge: 'a', frame: 'b' }, { badge: null, icon: { slug: 'c' } as never }),
+    ).toEqual({ frame: 'b', icon: 'c' });
+  });
+});

@@ -35,11 +35,16 @@ describe('navigation', () => {
     expect(admin.more.map((entry) => entry.id)).toEqual([
       'discover',
       'community',
+      'chat',
       'people',
       'messages',
       'notifications',
+      'shop',
+      'rewards',
       'administration',
       'profile',
+      'wallet',
+      'appearance',
       'account',
     ]);
   });

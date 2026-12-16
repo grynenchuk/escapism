@@ -9,7 +9,7 @@ const OPTIONS: { value: Theme; label: string; Icon: typeof Sun }[] = [
   { value: 'system', label: 'Як у системі', Icon: Monitor },
 ];
 
-export function ThemeSwitch() {
+export function ThemeSwitch({ onChoose }: { onChoose?: (() => void) | undefined }) {
   const [theme, setTheme] = useState(readTheme);
   return (
     <fieldset className="flex">
@@ -28,6 +28,7 @@ export function ThemeSwitch() {
             onChange={() => {
               applyTheme(value);
               setTheme(value);
+              onChoose?.();
             }}
           />
           <Icon aria-hidden="true" className="size-5" />

@@ -13,9 +13,15 @@ import {
 import { Link, useLocation, useNavigate } from 'react-router';
 
 import { type Me, useMe, useSignOut } from '@/features/auth/session';
+import { type Appearance, useDesigns } from '@/features/economy/api';
+import { BalanceChip } from '@/features/economy/BalanceChip';
+import { dress, UserBadge } from '@/features/economy/Cosmetics';
+import { ModeSwitch } from '@/features/economy/ModeSwitch';
+import { overlay, usePreview } from '@/features/economy/preview';
+import { PreviewBar } from '@/features/economy/PreviewBar';
 import { MessagesPopover, NotificationsPopover } from '@/features/inbox/InboxParts';
 import { useCounts } from '@/features/social/social';
-import { ThemeSwitch } from '@/shared/theme/ThemeSwitch';
+import { SearchField } from '@/shared/components/SearchField';
 
 import { isActive, type NavItem, navigationFor } from './navigation';
 import { SystemPanel } from './SystemPanel';
@@ -42,14 +48,47 @@ export function hue(seed: string): number {
   return 200 + (sum % 160);
 }
 
-export function Avatar({ name, size = 'md' }: { name: string; size?: 'sm' | 'md' | 'lg' }) {
+export function Avatar({
+  name,
+  size = 'md',
+  appearance,
+}: {
+  name: string;
+  size?: 'sm' | 'md' | 'lg';
+  /** What the person wears from the shop: their frame, emblem and effect. */
+  appearance?: Appearance | undefined;
+}) {
+  const className = `feed-avatar feed-avatar-${size}`;
+  const style = { '--h': hue(name) } as CSSProperties;
+  if (appearance?.['frame'] || appearance?.['icon'] || appearance?.['effect'])
+    return <DressedAvatar className={className} style={style} name={name} worn={appearance} />;
+  return (
+    <span aria-hidden="true" className={className} style={style}>
+      {initials(name)}
+    </span>
+  );
+}
+
+/** Apart from the plain avatar, so that only dressed ones need to know how items look. */
+function DressedAvatar({
+  name,
+  worn,
+  className,
+  style,
+}: {
+  name: string;
+  worn: Appearance;
+  className: string;
+  style: CSSProperties;
+}) {
+  const look = dress(useDesigns(), worn);
   return (
     <span
       aria-hidden="true"
-      className={`feed-avatar feed-avatar-${size}`}
-      style={{ '--h': hue(name) } as CSSProperties}
+      className={`${className} ${look.className}`}
+      style={{ ...style, ...look.style }}
     >
-      {initials(name)}
+      {look.Icon ? <look.Icon size="55%" /> : initials(name)}
     </span>
   );
 }
@@ -151,9 +190,12 @@ function PersonalMenu({ me }: { me: Me }) {
   return (
     <div className="shell-menu">
       <Link to={`/authors/${me.slug}`} className="shell-menu-person">
-        <Avatar name={me.alias} />
+        <Avatar name={me.alias} appearance={me.appearance} />
         <span>
-          <strong>{me.alias}</strong>
+          <strong>
+            {me.alias}
+            <UserBadge appearance={me.appearance} />
+          </strong>
           <small>@{me.slug} · мій профіль</small>
         </span>
       </Link>
@@ -177,7 +219,7 @@ function PersonalMenu({ me }: { me: Me }) {
 
       <nav aria-label="Особисте" className="shell-menu-group">
         {nav.personal
-          .filter((entry) => entry.id === 'account')
+          .filter((entry) => entry.id !== 'profile')
           .map((entry) => (
             <NavEntry
               key={entry.id}
@@ -200,7 +242,7 @@ function PersonalMenu({ me }: { me: Me }) {
 
       <div className="shell-menu-group">
         <p className="shell-group-title">Тема</p>
-        <ThemeSwitch />
+        <ModeSwitch />
       </div>
 
       <button
@@ -233,13 +275,18 @@ export function AppShell({ children }: { children: ReactNode }) {
   }, []);
   const nav = navigationFor(me);
   const alias = me?.alias ?? 'Гість';
+  const preview = usePreview();
+  // One's own avatar also shows what is being tried on.
+  const worn = overlay(me?.appearance ?? {}, preview);
 
+  const { pathname } = useLocation();
+  const [term, setTerm] = useState('');
   const search = (event: SyntheticEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const term = new FormData(event.currentTarget).get('q');
-    void navigate(
-      `/read${typeof term === 'string' && term ? `?q=${encodeURIComponent(term)}` : ''}`,
-    );
+    const q = term.trim();
+    (document.activeElement as HTMLElement | null)?.blur();
+    void navigate(q ? `/read?q=${encodeURIComponent(q)}` : '/read');
+    setTerm('');
   };
 
   return (
@@ -283,16 +330,26 @@ export function AppShell({ children }: { children: ReactNode }) {
           <Link to="/reader" className="feed-brand feed-brand-compact">
             ESCAPISM<span>.</span>
           </Link>
-          <form role="search" className="feed-search" onSubmit={search}>
-            <Search aria-hidden="true" size={18} />
-            <label className="sr-only" htmlFor="shell-search">
-              Пошук
-            </label>
-            <input id="shell-search" name="q" type="search" placeholder="Пошук творів і авторів…" />
-          </form>
-          <Link to="/read" className="shell-icon-button shell-search-link" aria-label="Пошук">
+          {/* The catalogue has its own, larger field: a second one above it would only confuse. */}
+          {pathname === '/read' ? null : (
+            <form role="search" className="feed-search" onSubmit={search}>
+              <SearchField
+                label="Пошук"
+                placeholder="Пошук творів і авторів…"
+                value={term}
+                onChange={setTerm}
+              />
+            </form>
+          )}
+          <Link
+            to="/read"
+            state={{ focusSearch: true }}
+            className="shell-icon-button shell-search-link"
+            aria-label="Пошук"
+          >
             <Search aria-hidden="true" size={20} />
           </Link>
+          {me ? <BalanceChip /> : null}
           <span className="shell-top-action">
             <MessagesPopover />
           </span>
@@ -309,7 +366,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               setMenuOpen(true);
             }}
           >
-            <Avatar name={alias} />
+            <Avatar name={alias} appearance={worn} />
           </button>
         </header>
 
@@ -358,6 +415,8 @@ export function AppShell({ children }: { children: ReactNode }) {
           </button>
         ) : null}
       </nav>
+
+      <PreviewBar />
 
       <SystemPanel open={createOpen} onClose={closeCreate} title="Що пишемо?">
         <CreateMenu onClose={closeCreate} />

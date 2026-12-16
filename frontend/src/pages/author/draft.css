@@ -74,8 +74,17 @@
   background: var(--f-card-2);
   color: var(--f-ink);
 }
-.draft-save {
+/* Compact, flat pill: it belongs to the quiet top bar, not to the page's main call to action. */
+/* Full pill, like the bar around it. The `.feed.shell` selector is needed: `.feed.shell .feed-pill` sets a 2px radius. */
+.feed.shell .draft-save {
   min-height: 2.5rem;
+  padding: 0 1rem;
+  font-size: 0.9rem;
+  border-radius: 999px;
+  box-shadow: none;
+}
+.draft-save:hover {
+  box-shadow: none;
 }
 .draft-save:disabled {
   opacity: 0.55;

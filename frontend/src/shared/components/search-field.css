@@ -1,0 +1,100 @@
+/* The one search field. Pages give it a place and a width; the look is decided here. */
+.search-field {
+  display: flex;
+  box-sizing: border-box;
+  align-items: center;
+  gap: 0.6rem;
+  width: 100%;
+  min-width: 0;
+  height: 3rem;
+  padding: 0 0.2rem 0 1.05rem;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--raised) 60%, var(--paper));
+  color: var(--ink-quiet);
+  transition:
+    border-color var(--motion-fast),
+    background-color var(--motion-fast),
+    box-shadow var(--motion-fast);
+}
+.search-field:hover {
+  border-color: color-mix(in srgb, var(--ink-quiet) 55%, var(--rule));
+}
+.search-field:focus-within {
+  border-color: var(--margin);
+  background: var(--paper);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--margin) 16%, transparent);
+}
+.search-field-icon {
+  flex: none;
+  transition: color var(--motion-fast);
+}
+.search-field:focus-within .search-field-icon {
+  color: var(--margin);
+}
+
+/* Doubled class: outweighs the page and frame rules for inputs, the whole field shows the focus. */
+.search-field .search-field-input,
+.search-field .search-field-input:focus,
+.search-field .search-field-input:focus-visible {
+  min-width: 0;
+  width: 100%;
+  min-height: 0;
+  height: 100%;
+  flex: 1;
+  margin: 0;
+  padding: 0 0.75rem 0 0;
+  border: 0;
+  border-radius: 0;
+  outline: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--ink);
+  font-family: var(--font-sans);
+  /* 16px stops iOS from zooming into the field. */
+  font-size: 1rem;
+  font-weight: 400;
+  text-overflow: ellipsis;
+  appearance: none;
+}
+.search-field .search-field-input::placeholder {
+  color: var(--ink-quiet);
+  opacity: 1;
+}
+.search-field-input::-webkit-search-cancel-button,
+.search-field-input::-webkit-search-decoration {
+  appearance: none;
+}
+
+.search-field .search-field-clear {
+  display: grid;
+  flex: none;
+  width: 2.6rem;
+  height: 2.6rem;
+  min-height: 0;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--ink-quiet);
+  cursor: pointer;
+}
+.search-field .search-field-clear:hover {
+  background: var(--raised);
+  color: var(--ink);
+}
+.search-field-hint {
+  flex: none;
+  margin-inline-end: 0.75rem;
+  padding: 0.05rem 0.5rem;
+  border: 1px solid var(--rule);
+  border-radius: 0.4rem;
+  font-family: var(--font-sans);
+  font-size: 0.75rem;
+}
+@media (hover: none) {
+  .search-field-hint {
+    display: none;
+  }
+}

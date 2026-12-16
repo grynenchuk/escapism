@@ -2,6 +2,7 @@ import { BookOpen, X } from 'lucide-react';
 import { useId, useRef, useState } from 'react';
 
 import { useMe } from '@/features/auth/session';
+import { UserBadge } from '@/features/economy/Cosmetics';
 import { Avatar } from '@/features/shell/AppShell';
 import { ApiError } from '@/shared/api/errors';
 
@@ -102,9 +103,12 @@ export function Composer({
         submit();
       }}
     >
-      <Avatar name={me.alias} />
+      <Avatar name={me.alias} appearance={me.appearance} />
       <div className="sp-composer-main">
-        <span className="sp-composer-name">{me.alias}</span>
+        <span className="sp-composer-name">
+          {me.alias}
+          <UserBadge appearance={me.appearance} />
+        </span>
         {withTopic ? (
           <>
             <label htmlFor={`${id}-topic`} className="sr-only">

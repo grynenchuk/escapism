@@ -1,6 +1,7 @@
 import { ArrowRight, Clock, Send } from 'lucide-react';
 import { Link } from 'react-router';
 
+import { UserBadge } from '@/features/economy/Cosmetics';
 import type { components } from '@/shared/api/schema';
 
 type Work = components['schemas']['WorkCard'];
@@ -33,6 +34,7 @@ export function WorkCard({
         {showAuthor ? (
           <Link to={`/authors/${work.author.slug}`} className="reader-work-author">
             {work.author.alias}
+            <UserBadge appearance={work.author.appearance} size={14} />
           </Link>
         ) : null}
         <span className="reader-work-time">

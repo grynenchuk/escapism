@@ -1,59 +1,69 @@
 /*
- * Author page, editorial layout. Desktop: a cover band across the page, the person in a sticky column on
- * the left (22rem), the works filling the rest up to 96rem. Tablet: the person above, works in two or
- * three columns. Phone: one column.
+ * Author page. One full-width card opens it: a cover in the author's own colour, then the portrait, the
+ * name and a few lines about them, the actions, and the numbers in a row. The work takes the whole
+ * width below. Phones stack the card into one column.
  */
 
 .ap {
-  --ap-gap: clamp(1rem, 3vw, 3rem);
-  width: min(100%, 96rem);
-  margin-inline: auto;
+  width: 100%;
   padding-bottom: calc(2rem + env(safe-area-inset-bottom));
 }
 .ap-narrow {
   width: min(100%, 40rem);
+  margin-inline: auto;
   padding-top: 2rem;
 }
 
-/* A quiet band in the author's own colour: a magazine opener without words over it. */
+/* A quiet band in the author's own colour, with their initials set large like a printer's mark. */
 .ap-cover {
   position: relative;
-  height: clamp(7rem, 16vw, 12rem);
+  height: clamp(7rem, 16vw, 13rem);
   overflow: hidden;
-  border-radius: 0 0 1rem 1rem;
+  border: 1px solid var(--rule);
+  border-bottom: 0;
+  border-radius: 1rem 1rem 0 0;
   background:
-    radial-gradient(120% 140% at 0% 0%, hsl(var(--h) 45% 55% / 0.28), transparent 60%),
-    linear-gradient(120deg, hsl(var(--h) 30% 50% / 0.18), hsl(calc(var(--h) + 40) 30% 40% / 0.08));
-  border-bottom: 1px solid var(--rule);
+    radial-gradient(90% 160% at 0% 0%, hsl(var(--h) 50% 55% / 0.42), transparent 62%),
+    radial-gradient(70% 140% at 85% 110%, hsl(calc(var(--h) + 40) 45% 50% / 0.3), transparent 65%),
+    linear-gradient(120deg, hsl(var(--h) 30% 50% / 0.2), hsl(calc(var(--h) + 40) 30% 40% / 0.08));
 }
-
-.ap-layout {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--ap-gap);
-  padding-inline: clamp(0rem, 2vw, 1.5rem);
+.ap-cover span {
+  position: absolute;
+  inset-inline-end: clamp(1rem, 4vw, 4rem);
+  bottom: -0.22em;
+  color: hsl(var(--h) 40% 45% / 0.18);
+  font-family: var(--font-display);
+  font-size: clamp(7rem, 17vw, 14rem);
+  font-style: italic;
+  line-height: 1;
 }
 
 /* ---- The person ---- */
 .ap-person {
   position: relative;
-  z-index: 1;
-  margin-top: calc(clamp(2.75rem, 6vw, 3.5rem) * -1);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
   min-width: 0;
+  padding: 0 clamp(1rem, 2.5vw, 2rem) 1.25rem;
+  border: 1px solid var(--rule);
+  border-top: 0;
+  border-radius: 0 0 1rem 1rem;
+  background: color-mix(in srgb, var(--raised) 45%, var(--paper));
 }
 .ap-avatar {
   display: grid;
-  width: clamp(5.5rem, 12vw, 7rem);
-  height: clamp(5.5rem, 12vw, 7rem);
+  width: clamp(6rem, 12vw, 9rem);
+  height: clamp(6rem, 12vw, 9rem);
   place-items: center;
   position: relative;
   z-index: 1;
-  border: 4px solid var(--paper);
+  margin-top: clamp(-4.5rem, -6vw, -3rem);
+  border: 5px solid var(--paper);
   border-radius: 999px;
-  box-shadow: 0 10px 24px -14px color-mix(in srgb, var(--ink) 60%, transparent);
+  box-shadow: 0 14px 30px -16px color-mix(in srgb, var(--ink) 65%, transparent);
   background: linear-gradient(135deg, hsl(var(--h) 35% 55%), hsl(calc(var(--h) + 20) 40% 28%));
   color: #fbfcfd;
-  font-size: clamp(1.6rem, 3.5vw, 2.1rem);
+  font-size: clamp(1.8rem, 3.5vw, 2.6rem);
   font-weight: 600;
   letter-spacing: 0.02em;
 }
@@ -80,7 +90,7 @@
   margin: 0.35rem 0 0;
   overflow-wrap: anywhere;
   font-family: var(--font-display);
-  font-size: clamp(2.1rem, 4.5vw, 2.9rem);
+  font-size: clamp(2.1rem, 4.5vw, 3.4rem);
   font-style: italic;
   font-weight: 400;
   letter-spacing: 0;
@@ -93,8 +103,8 @@
   letter-spacing: 0.04em;
 }
 .ap-bio {
-  max-width: 36rem;
-  margin: 1.1rem 0 0;
+  max-width: 46rem;
+  margin: 0.9rem 0 0;
   color: color-mix(in srgb, var(--ink) 85%, var(--paper));
   font-family: var(--font-reading);
   font-size: 1.02rem;
@@ -113,18 +123,16 @@
 
 .ap-stats {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  margin: 1.4rem 0 0;
-  border-block: 1px solid var(--rule);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem 1rem;
+  margin: 1.25rem 0 0;
+  padding-top: 1rem;
+  border-top: 1px solid var(--rule);
 }
 .ap-stats > div {
   display: flex;
-  flex-direction: column;
-  padding: 0.85rem 0.25rem;
-}
-.ap-stats > div + div {
-  border-inline-start: 1px solid var(--rule);
-  padding-inline-start: 0.85rem;
+  align-items: baseline;
+  gap: 0.45rem;
 }
 .ap-stats dd {
   order: -1;
@@ -136,8 +144,7 @@
 }
 .ap-stats dt {
   color: var(--ink-quiet);
-  font-size: 0.78rem;
-  line-height: 1.3;
+  font-size: 0.85rem;
 }
 
 .ap-actions {
@@ -162,6 +169,7 @@
 /* ---- The work ---- */
 .ap-main {
   min-width: 0;
+  margin-top: 1.25rem;
 }
 .ap-tabs {
   justify-content: flex-start;
@@ -175,74 +183,91 @@
 .ap-tabs [aria-current='page']::after {
   inset-inline: 0.75rem;
 }
-.ap-feed {
-  max-width: 44rem;
-}
-/* The works list was capped for a single narrow column; here it has the room of the main column. */
+/* The works list was capped for a single narrow column; here it has the whole page. */
 .ap .author-page,
 .ap .author-works {
   max-width: none;
+  margin-top: 0;
+}
+/* Each work reads as a small book: a spine along the binding edge. */
+.ap .author-tile {
+  position: relative;
+  border-radius: 0.2rem 0.6rem 0.6rem 0.2rem;
+}
+.ap .author-tile::before {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0.5rem;
+  width: 1px;
+  background: hsl(var(--h) 35% 35% / 0.3);
+  box-shadow: 1px 0 0 hsl(0 0% 100% / 0.35);
 }
 
-/* Tablet: the person sits beside nothing yet, but its parts spread out. */
+@media (min-width: 30rem) {
+  .ap-stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 2.25rem;
+  }
+}
+
+/* Room for one line: portrait, name, actions. */
 @media (min-width: 48rem) {
   .ap-person {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    column-gap: 1.5rem;
-    align-items: end;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    column-gap: 1.75rem;
+    align-content: start;
   }
   .ap-avatar {
-    grid-row: span 3;
+    grid-column: 1;
+    grid-row: 1 / span 4;
+    align-self: start;
   }
-  .ap-bio,
-  .ap-stats,
+  .ap-kicker,
+  .ap-person h1,
+  .ap-handle,
+  .ap-bio {
+    grid-column: 2;
+  }
   .ap-actions {
+    grid-column: 3;
+    grid-row: 1 / span 3;
+    align-self: start;
+    justify-content: flex-end;
+  }
+  .ap-actions > :not(.ap-share) {
+    flex: 0 0 auto;
+    min-width: 9rem;
+  }
+  .ap-stats {
     grid-column: 1 / -1;
   }
-  .ap-stats {
-    max-width: 36rem;
-  }
-  .ap-actions {
-    max-width: 36rem;
+  .ap .author-tiles {
+    grid-template-columns: repeat(auto-fill, minmax(12.5rem, 1fr));
+    gap: 1rem;
   }
 }
 
-/* Desktop: two columns, the person stays in view while the works scroll. */
+/* Desktop: search and rubrics share one line. */
 @media (min-width: 64rem) {
-  .ap-layout {
-    grid-template-columns: minmax(18rem, 22rem) minmax(0, 1fr);
+  .ap .author-works {
+    display: grid;
+    grid-template-columns: minmax(0, 26rem) minmax(0, 1fr);
+    align-items: center;
+    column-gap: 1.5rem;
   }
-  .ap-person {
-    position: sticky;
-    top: calc(var(--sp-sticky-top, 4.6rem) + 1rem);
-    align-self: start;
-    display: block;
+  .ap .author-works > * {
+    grid-column: 1 / -1;
   }
-  .ap-stats {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .ap .author-works > .author-search,
+  .ap .author-works > .author-controls {
+    margin-block: 1rem;
   }
-  .ap-stats > div:nth-child(3) {
-    border-inline-start: 0;
-    padding-inline-start: 0.25rem;
+  .ap .author-works > .author-search {
+    grid-column: 1;
   }
-  .ap-stats > div:nth-child(n + 3) {
-    border-top: 1px solid var(--rule);
-  }
-  .ap-main {
-    padding-top: 1.25rem;
-  }
-}
-
-@media (max-width: 30rem) {
-  .ap-stats {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .ap-stats > div:nth-child(3) {
-    border-inline-start: 0;
-    padding-inline-start: 0.25rem;
-  }
-  .ap-stats > div:nth-child(n + 3) {
-    border-top: 1px solid var(--rule);
+  .ap .author-works > .author-controls {
+    grid-column: 2;
   }
 }

@@ -28,7 +28,70 @@
   flex-direction: column;
   gap: 1rem;
   min-width: 0;
+  width: 100%;
+  max-width: var(--page-wide);
+  margin-inline: auto;
   outline: none;
+}
+
+/*
+ * One width for every signed-in page: the frame above sets it, and pages fill it instead of keeping
+ * caps of their own.
+ */
+.shell .shell-content :is(.reader-page, .sp-column, .wk, .ap:not(.ap-narrow), .workspace-content) {
+  width: 100%;
+  max-width: none;
+}
+
+/* The notebook margin has no room inside the frame, so its note would spill over the page. */
+.shell .sheet-row:has(.account-pages) {
+  display: block;
+  padding-inline-start: 0;
+}
+.shell .sheet-row:has(.account-pages) > .sheet-note {
+  display: none;
+}
+
+/*
+ * A page settles into place when it opens, and whatever loads later fades in instead of popping.
+ * :where() keeps these rules weightless, so anything with an animation of its own keeps it. No fill
+ * after the end: a lingering transform would break sticky and fixed children.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  :where(.shell-content > *) {
+    animation: shell-page-in 420ms cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+  }
+  :where(.shell-content > * > *, .shell-content li, .shell-content article) {
+    animation: shell-fade-in 360ms ease-out backwards;
+  }
+  :where(.shell-content > * > :nth-child(2)) {
+    animation-delay: 60ms;
+  }
+  :where(.shell-content > * > :nth-child(n + 3)) {
+    animation-delay: 120ms;
+  }
+}
+@keyframes shell-page-in {
+  from {
+    opacity: 0;
+    translate: 0 0.5rem;
+  }
+}
+@keyframes shell-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/*
+ * Every page starts right under the top bar: the frame keeps one small gap, and page mastheads do not
+ * add their own on top of it.
+ */
+.feed.shell .feed-main {
+  gap: 0.75rem;
+}
+.shell .shell-content :is(.cat-head, .dp-head, .nt-head, .sp-head, .reader-page) {
+  padding-top: 0.25rem;
 }
 
 /* Shared focus ring for every control in the frame. */
@@ -95,6 +158,24 @@
   display: grid;
   gap: 0.3rem;
 }
+/* A rail taller than the window scrolls by itself instead of making every page scroll. */
+@media (min-width: 64rem) {
+  .shell .feed-rail {
+    gap: clamp(0.75rem, 3svh, 2.25rem);
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
+  .shell .feed-rail > * {
+    flex: none;
+  }
+}
+@media (min-width: 64rem) and (max-height: 48rem) {
+  .shell .feed-rail-link {
+    min-height: 2.25rem;
+    padding-block: 0.3rem;
+  }
+}
+
 .shell-rail-foot {
   display: grid;
   gap: 0.3rem;
@@ -192,7 +273,8 @@
     display var(--motion-base) allow-discrete,
     overlay var(--motion-base) allow-discrete;
 }
-.system-panel:not([open]) {
+.system-panel:not([open]),
+.system-panel[data-closing] {
   transform: translateX(100%);
   opacity: 0;
 }
@@ -202,6 +284,9 @@
     opacity: 0;
   }
 }
+.system-panel[data-closing] {
+  pointer-events: none;
+}
 .system-panel::backdrop {
   background: color-mix(in srgb, var(--ink) 35%, transparent);
   backdrop-filter: blur(2px);
@@ -210,7 +295,8 @@
     display var(--motion-base) allow-discrete,
     overlay var(--motion-base) allow-discrete;
 }
-.system-panel:not([open])::backdrop {
+.system-panel:not([open])::backdrop,
+.system-panel[data-closing]::backdrop {
   background-color: transparent;
 }
 @starting-style {
@@ -337,7 +423,8 @@
     border: 1px solid var(--rule);
     border-radius: var(--radius-md);
   }
-  .system-panel:not([open]) {
+  .system-panel:not([open]),
+  .system-panel[data-closing] {
     transform: translateY(-0.5rem);
   }
   @starting-style {

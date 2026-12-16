@@ -6,9 +6,11 @@ from app.modules.audit.router import router as audit
 from app.modules.auth.router import router as auth
 from app.modules.follows.router import router as follows
 from app.modules.publications.router import router as publications
+from app.modules.shop.router import router as shop
 from app.modules.social.router import router as social
 from app.modules.stories.router import router as stories
 from app.modules.users.router import router as users
+from app.modules.wallet.router import router as wallet
 
 # Every endpoint documents the shared error format, and every change must come from the site itself.
 router = APIRouter(
@@ -21,3 +23,5 @@ router.include_router(publications)
 router.include_router(stories)
 router.include_router(follows)
 router.include_router(social)
+router.include_router(wallet)
+router.include_router(shop)

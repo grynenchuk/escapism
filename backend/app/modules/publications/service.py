@@ -127,6 +127,10 @@ async def publish_draft(session: AsyncSession, user: User, work_id: uuid.UUID) -
     require_may_publish(standing_of(user.profile))
     work.status = WorkStatus.PUBLISHED
     work.published_at = datetime.now(UTC)
+    # Imported here: the wallet counts works, so it imports this module's models.
+    from app.modules.wallet import rewards
+
+    await rewards.award(session, user.id, "publication", str(work.id))
     await session.commit()
     await session.refresh(work)
     return work

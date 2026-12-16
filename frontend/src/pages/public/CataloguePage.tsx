@@ -1,13 +1,15 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { ArrowRight, Clock, Search, Send, X } from 'lucide-react';
-import { type CSSProperties, useEffect, useRef, useState } from 'react';
-import { Link, useSearchParams } from 'react-router';
+import { ArrowRight, Clock, Send } from 'lucide-react';
+import { type CSSProperties, useCallback, useEffect, useRef, useState } from 'react';
+import { Link, useLocation, useSearchParams } from 'react-router';
 
+import { UserBadge } from '@/features/economy/Cosmetics';
 import { useMe } from '@/features/auth/session';
 import { api, unwrap } from '@/shared/api/client';
 import type { components } from '@/shared/api/schema';
 import { ErrorState } from '@/shared/components/ErrorState';
 import { Skeleton } from '@/shared/components/Loader';
+import { SearchField } from '@/shared/components/SearchField';
 
 import '@/pages/reader/reader.css';
 import '@/pages/public/home/home.css';
@@ -75,7 +77,10 @@ function CatalogueItem({
       </Link>
       <div>
         <p className="cat-byline">
-          <Link to={`/authors/${work.author.slug}`}>{author}</Link>
+          <Link to={`/authors/${work.author.slug}`}>
+            {author}
+            <UserBadge appearance={work.author.appearance} size={14} />
+          </Link>
           <span>
             <time dateTime={work.published_at}>{when(work.published_at)}</time>
           </span>
@@ -113,7 +118,7 @@ function CatalogueItem({
 export function CataloguePage() {
   const guest = useMe().data === null;
   // The shell's search bar lands here with ?q=, so the catalogue opens already filtered.
-  const [params] = useSearchParams();
+  const [params, setParams] = useSearchParams();
   const fromSearch = params.get('q') ?? '';
   // ?work= opens a text in place of the list: the search, rubrics and header stay where they are.
   const opened = params.get('work');
@@ -137,6 +142,21 @@ export function CataloguePage() {
   const [term, setTerm] = useState(fromSearch);
   const [queryText, setQueryText] = useState(fromSearch);
   const [seen, setSeen] = useState(fromSearch);
+  const syncQuery = useCallback(
+    (q: string) => {
+      setSeen(q);
+      setParams(
+        (current) => {
+          const next = new URLSearchParams(current);
+          if (q) next.set('q', q);
+          else next.delete('q');
+          return next;
+        },
+        { replace: true, preventScrollReset: true },
+      );
+    },
+    [setParams],
+  );
   if (seen !== fromSearch) {
     setSeen(fromSearch);
     setTerm(fromSearch);
@@ -148,11 +168,12 @@ export function CataloguePage() {
     if (next === queryText) return;
     const timer = window.setTimeout(() => {
       setQueryText(next);
+      syncQuery(next);
     }, 350);
     return () => {
       window.clearTimeout(timer);
     };
-  }, [term, queryText]);
+  }, [term, queryText, syncQuery]);
 
   // "/" jumps to the search field from anywhere on the page, as on most reading sites.
   useEffect(() => {
@@ -170,7 +191,22 @@ export function CataloguePage() {
     };
   }, []);
 
-  const [categoryId, setCategoryId] = useState('');
+  // The search button of the top bar brings people here to type, so the field takes the cursor.
+  const location = useLocation();
+  const { key } = location;
+  const state = location.state as { focusSearch?: boolean } | null;
+  useEffect(() => {
+    if (state?.focusSearch) input.current?.focus();
+  }, [key, state]);
+
+  // The rubric lives in the address, so "back" from a text finds the list filtered as it was left.
+  const categoryId = params.get('rubric') ?? '';
+  const setCategoryId = (id: string) => {
+    const next = new URLSearchParams(params);
+    if (id) next.set('rubric', id);
+    else next.delete('rubric');
+    setParams(next, { replace: true, preventScrollReset: true });
+  };
   const categories = useQuery({
     queryKey: ['categories'],
     queryFn: () => unwrap(api.GET('/api/v1/categories')),
@@ -200,7 +236,11 @@ export function CataloguePage() {
   const reset = () => {
     setTerm('');
     setQueryText('');
-    setCategoryId('');
+    setSeen('');
+    const next = new URLSearchParams(params);
+    next.delete('q');
+    next.delete('rubric');
+    setParams(next, { replace: true, preventScrollReset: true });
   };
 
   return (
@@ -219,41 +259,25 @@ export function CataloguePage() {
           onSubmit={(event) => {
             event.preventDefault();
             setQueryText(term.trim());
+            syncQuery(term.trim());
             input.current?.blur();
           }}
         >
-          <Search aria-hidden="true" size={19} />
-          <label className="sr-only" htmlFor="catalogue-search">
-            Пошук творів та авторів
-          </label>
-          <input
+          <SearchField
             ref={input}
-            id="catalogue-search"
-            type="search"
-            enterKeyHint="search"
-            autoComplete="off"
-            value={term}
+            label="Пошук творів та авторів"
             placeholder="Твір, автор або слово з тексту"
-            onChange={(event) => {
-              setTerm(event.target.value);
+            hint="/"
+            value={term}
+            onChange={(next) => {
+              setTerm(next);
+              // Emptying the field shows the whole catalogue at once, without the typing pause.
+              if (!next) {
+                setQueryText('');
+                syncQuery('');
+              }
             }}
           />
-          {term ? (
-            <button
-              type="button"
-              className="cat-search-clear"
-              aria-label="Очистити пошук"
-              onClick={() => {
-                setTerm('');
-                setQueryText('');
-                input.current?.focus();
-              }}
-            >
-              <X size={18} aria-hidden="true" />
-            </button>
-          ) : (
-            <kbd aria-hidden="true">/</kbd>
-          )}
         </form>
       </header>
 

@@ -1,6 +1,6 @@
 import './community.css';
 
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   CalendarDays,
   Check,
@@ -19,10 +19,13 @@ import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from 
 import { Link, useSearchParams } from 'react-router';
 
 import type { components } from '@/shared/api/schema';
+import { UserBadge } from '@/features/economy/Cosmetics';
 import { Avatar, hue } from '@/features/shell/AppShell';
 import { api, unwrap } from '@/shared/api/client';
 import { Skeleton } from '@/shared/components/Loader';
+import { SearchField } from '@/shared/components/SearchField';
 import { useReveal } from '@/shared/motion/useReveal';
+import { smooth } from '@/shared/lib/smooth';
 
 /*
  * Story shares are saved by the API for 24 hours. Clubs, discussions and events remain sample content;
@@ -128,9 +131,11 @@ export function CommunityPage() {
     queryFn: () => unwrap(api.GET('/api/v1/stories', { params: { query: { limit: 30 } } })),
   });
   const storyWorks = useQuery({
-    queryKey: ['catalogue', 'story-picker', workSearch],
+    queryKey: ['catalogue', 'story-picker', workSearch.trim()],
     queryFn: () =>
-      unwrap(api.GET('/api/v1/works', { params: { query: { q: workSearch, limit: 50 } } })),
+      unwrap(api.GET('/api/v1/works', { params: { query: { q: workSearch.trim(), limit: 50 } } })),
+    // The old list stays while the next one loads, so the dialog does not jump on each letter.
+    placeholderData: keepPreviousData,
   });
   const shareSlug = searchParams.get('share');
   const selectedWorkQuery = useQuery({
@@ -139,11 +144,13 @@ export function CommunityPage() {
       unwrap(api.GET('/api/v1/works/{slug}', { params: { path: { slug: selectedWork } } })),
     enabled: Boolean(selectedWork),
   });
-  useEffect(() => {
-    if (!shareSlug) return;
+  // ?share= opens the composer with that work picked (adjusted while rendering, not in an effect).
+  const [sharedSeen, setSharedSeen] = useState<string | null>(null);
+  if (shareSlug && shareSlug !== sharedSeen) {
+    setSharedSeen(shareSlug);
     setSelectedWork(shareSlug);
     setComposerOpen(true);
-  }, [shareSlug]);
+  }
   const createStory = useMutation({
     mutationFn: (body: { work_slug: string; caption: string }) =>
       unwrap(api.POST('/api/v1/stories', { body })),
@@ -232,9 +239,12 @@ export function CommunityPage() {
                 className="cm-story-ring"
                 style={{ '--h': hue(story.author.alias) } as CSSProperties}
               >
-                <Avatar name={story.author.alias} size="lg" />
+                <Avatar name={story.author.alias} size="lg" appearance={story.author.appearance} />
               </span>
-              <small>{story.author.alias}</small>
+              <small>
+                {story.author.alias}
+                <UserBadge appearance={story.author.appearance} size={14} />
+              </small>
             </button>
           ))}
           {stories.isError ? (
@@ -406,8 +416,11 @@ export function CommunityPage() {
             {authors.map((author, at) => (
               <li key={author.slug} style={{ '--i': at } as CSSProperties}>
                 <Link to={`/authors/${author.slug}`}>
-                  <Avatar name={author.alias} size="lg" />
-                  <span>{author.alias}</span>
+                  <Avatar name={author.alias} size="lg" appearance={author.appearance} />
+                  <span>
+                    {author.alias}
+                    <UserBadge appearance={author.appearance} size={14} />
+                  </span>
                 </Link>
               </li>
             ))}
@@ -454,18 +467,21 @@ function StoryComposer({
           onSubmit();
         }}
       >
-        <label>
-          Знайти твір
-          <input
-            type="search"
-            value={workSearch}
-            placeholder="Назва або автор"
-            onChange={(event) => onWorkSearch(event.target.value)}
-          />
-        </label>
+        <SearchField
+          label="Знайти твір"
+          placeholder="Назва або автор"
+          value={workSearch}
+          onChange={onWorkSearch}
+        />
         <label>
           Твір
-          <select value={workSlug} onChange={(event) => onWorkChange(event.target.value)} required>
+          <select
+            value={workSlug}
+            onChange={(event) => {
+              onWorkChange(event.target.value);
+            }}
+            required
+          >
             <option value="">Обери опублікований твір</option>
             {works?.map((work) => (
               <option key={work.id} value={work.slug}>
@@ -481,14 +497,20 @@ function StoryComposer({
             maxLength={240}
             rows={3}
             placeholder="Чому варто прочитати?"
-            onChange={(event) => onCaptionChange(event.target.value)}
+            onChange={(event) => {
+              onCaptionChange(event.target.value);
+            }}
           />
         </label>
         <p className="cm-story-note">
           <Clock3 aria-hidden="true" size={15} /> Історія буде видима у спільноті 24 години.
         </p>
         {!loading && works?.length === 0 ? (
-          <p className="cm-story-note">Опубліковані твори з’являться тут для поширення.</p>
+          <p className="cm-story-note">
+            {workSearch.trim()
+              ? 'Нічого не знайшли. Спробуй іншу назву або автора.'
+              : 'Опубліковані твори з’являться тут для поширення.'}
+          </p>
         ) : null}
         {loading ? <Skeleton variant="line" count={2} label="Завантажуємо твори…" /> : null}
         {error ? (
@@ -528,8 +550,11 @@ function StoryViewer({
     <Modal title={`Історія · ${story.author.alias}`} onClose={onClose}>
       <div className="cm-story-view">
         <p className="cm-story-view-author">
-          <Avatar name={story.author.alias} size="sm" />
-          <span>{story.author.alias}</span>
+          <Avatar name={story.author.alias} size="sm" appearance={story.author.appearance} />
+          <span>
+            {story.author.alias}
+            <UserBadge appearance={story.author.appearance} />
+          </span>
           <small>24 години</small>
         </p>
         {story.caption ? <p className="cm-story-view-caption">{story.caption}</p> : null}
@@ -564,11 +589,14 @@ function Modal({
   useEffect(() => {
     if (!ref.current?.open) ref.current?.showModal();
   }, []);
+  const close = () => {
+    smooth(onClose);
+  };
   return (
-    <dialog ref={ref} className="cm-dialog" aria-label={title} onClose={onClose}>
+    <dialog ref={ref} className="cm-dialog" aria-label={title} onClose={close}>
       <header>
         <h2>{title}</h2>
-        <button type="button" aria-label="Закрити" onClick={onClose}>
+        <button type="button" aria-label="Закрити" onClick={close}>
           <X aria-hidden="true" size={18} />
         </button>
       </header>

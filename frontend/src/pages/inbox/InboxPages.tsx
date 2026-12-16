@@ -1,10 +1,11 @@
+import { UserBadge } from '@/features/economy/Cosmetics';
 import '@/features/social/social.css';
 import './inbox.css';
 
 import { useQuery } from '@tanstack/react-query';
-import { ArrowLeft, Bell, CheckCheck, MessageCircle, Search, Send } from 'lucide-react';
+import { ArrowLeft, Bell, CheckCheck, MessageCircle, Send } from 'lucide-react';
 import { type CSSProperties, Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 
 import { ConversationRow, KIND, NoteGroupRow } from '@/features/inbox/InboxParts';
 import { Avatar } from '@/features/shell/AppShell';
@@ -25,7 +26,9 @@ import {
 } from '@/features/social/social';
 import { api, unwrap } from '@/shared/api/client';
 import { ErrorState } from '@/shared/components/ErrorState';
+import { SearchField } from '@/shared/components/SearchField';
 import { Skeleton } from '@/shared/components/Loader';
+import { useBack } from '@/shared/lib/useBack';
 
 /* ---------------------------------------------------------------- notifications */
 
@@ -45,8 +48,22 @@ const KIND_LABELS: Record<NoteGroup['kind'], string> = {
 export function NotificationsPage() {
   const notes = useNotifications();
   const read = useReadNotifications();
-  const [onlyUnread, setOnlyUnread] = useState(false);
-  const [kind, setKind] = useState<NoteGroup['kind'] | null>(null);
+  // Filters live in the address, so coming back from a post or a profile finds them as they were.
+  const [params, setParams] = useSearchParams();
+  const onlyUnread = params.get('unread') === '1';
+  const kind = (params.get('kind') as NoteGroup['kind'] | null) ?? null;
+  const setFilter = (key: string, value: string | null) => {
+    const next = new URLSearchParams(params);
+    if (value) next.set(key, value);
+    else next.delete(key);
+    setParams(next, { replace: true, preventScrollReset: true });
+  };
+  const setOnlyUnread = (value: boolean) => {
+    setFilter('unread', value ? '1' : null);
+  };
+  const setKind = (value: NoteGroup['kind'] | null) => {
+    setFilter('kind', value);
+  };
   const all = groupNotifications(notes.data ?? []);
   const groups = all.filter(
     (group) => (!onlyUnread || !group.read) && (!kind || group.kind === kind),
@@ -192,13 +209,15 @@ function ConversationList({ activeId }: { activeId: string }) {
   const open = useOpenConversation();
   const navigate = useNavigate();
   const [term, setTerm] = useState('');
-  const text = term.trim().toLowerCase();
+  const text = term.trim().replace(/^@/, '').toLowerCase();
   const people = useQuery({
     queryKey: ['people', text],
     queryFn: () => unwrap(api.GET('/api/v1/people', { params: { query: { q: text } } })),
     enabled: text.length >= 2,
   });
-  const shown = (chats.data ?? []).filter((chat) => chat.with.alias.toLowerCase().includes(text));
+  const shown = (chats.data ?? []).filter((chat) =>
+    `${chat.with.alias} ${chat.with.slug}`.toLowerCase().includes(text),
+  );
   const known = new Set(chats.data?.map((chat) => chat.with.slug));
   const strangers = (people.data ?? []).filter((person) => !known.has(person.slug)).slice(0, 6);
 
@@ -206,18 +225,12 @@ function ConversationList({ activeId }: { activeId: string }) {
     <aside className="msg-list" aria-label="Розмови">
       <div className="msg-list-head">
         <h1 className="sp-page-title">Повідомлення</h1>
-        <label className="msg-search">
-          <Search aria-hidden="true" size={17} />
-          <span className="sr-only">Пошук розмов і людей</span>
-          <input
-            type="search"
-            value={term}
-            placeholder="Пошук або нова розмова"
-            onChange={(event) => {
-              setTerm(event.target.value);
-            }}
-          />
-        </label>
+        <SearchField
+          label="Пошук розмов і людей"
+          placeholder="Пошук або нова розмова"
+          value={term}
+          onChange={setTerm}
+        />
       </div>
       <div className="msg-list-body">
         {chats.isPending ? (
@@ -250,10 +263,13 @@ function ConversationList({ activeId }: { activeId: string }) {
             }}
           >
             <span className="sp-row-face">
-              <Avatar name={person.alias} />
+              <Avatar name={person.alias} appearance={person.appearance} />
             </span>
             <span className="sp-row-text">
-              <strong>{person.alias}</strong>
+              <strong>
+                {person.alias}
+                <UserBadge appearance={person.appearance} />
+              </strong>
               <small>@{person.slug}</small>
             </span>
             <span className="sp-row-meta">
@@ -261,6 +277,9 @@ function ConversationList({ activeId }: { activeId: string }) {
             </span>
           </button>
         ))}
+        {text.length === 1 && chats.data && !shown.length ? (
+          <p className="sp-empty">Напиши щонайменше дві літери.</p>
+        ) : null}
         {chats.data && !chats.data.length && !text ? (
           <div className="sp-empty">
             <MessageCircle aria-hidden="true" size={40} />
@@ -296,6 +315,7 @@ function groupsOf(messages: ChatMessage[]) {
 }
 
 function ChatView({ id }: { id: string }) {
+  const backToList = useBack('/messages');
   const head = useConversation(id);
   const messages = useMessages(id);
   const chatGroups = groupsOf(messages.data ?? []);
@@ -334,14 +354,22 @@ function ChatView({ id }: { id: string }) {
   return (
     <section className="msg-chat" aria-label={other ? `Розмова з ${other.alias}` : 'Розмова'}>
       <header className="msg-chat-head">
-        <Link to="/messages" className="sp-action msg-back" aria-label="До розмов">
+        <Link
+          to="/messages"
+          onClick={backToList}
+          className="sp-action msg-back"
+          aria-label="До розмов"
+        >
           <ArrowLeft aria-hidden="true" size={20} />
         </Link>
         {other ? (
           <Link to={`/authors/${other.slug}`} className="msg-chat-who">
-            <Avatar name={other.alias} />
+            <Avatar name={other.alias} appearance={other.appearance} />
             <span>
-              <strong>{other.alias}</strong>
+              <strong>
+                {other.alias}
+                <UserBadge appearance={other.appearance} />
+              </strong>
               <small>@{other.slug}</small>
             </span>
           </Link>
@@ -363,8 +391,11 @@ function ChatView({ id }: { id: string }) {
         ) : null}
         {messages.data && !messages.data.length && other ? (
           <div className="sp-empty">
-            <Avatar name={other.alias} size="lg" />
-            <strong>{other.alias}</strong>
+            <Avatar name={other.alias} size="lg" appearance={other.appearance} />
+            <strong>
+              {other.alias}
+              <UserBadge appearance={other.appearance} />
+            </strong>
             <p>Це початок вашої розмови. Привітайся!</p>
           </div>
         ) : null}

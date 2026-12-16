@@ -62,78 +62,10 @@
 
 /* ---- Search ---- */
 .cat-search {
-  position: relative;
-  display: flex;
   max-width: 40rem;
-  align-items: center;
-  gap: 0.6rem;
-  border: 1px solid var(--rule);
-  border-radius: 999px;
-  background: var(--raised);
-  padding: 0.3rem 0.3rem 0.3rem 1.1rem;
-  transition:
-    border-color var(--motion-fast),
-    background-color var(--motion-fast),
-    box-shadow var(--motion-fast);
 }
-.cat-search:focus-within {
-  border-color: var(--margin);
-  background: var(--paper);
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--margin) 14%, transparent);
-}
-.cat-search > svg {
-  flex: none;
-  color: var(--ink-quiet);
-}
-.cat-search input {
-  min-width: 0;
-  min-height: 2.75rem;
-  flex: 1;
-  border: 0;
-  background: transparent;
-  color: var(--ink);
-  /* 16px stops iOS from zooming into the field. */
-  font-size: 1rem;
-  outline: 0;
-}
-.cat-search input::placeholder {
-  color: var(--ink-quiet);
-}
-.cat-search input::-webkit-search-cancel-button {
-  display: none;
-}
-.cat-search-clear,
-.cat-search kbd {
-  flex: none;
-}
-.cat-search-clear {
-  display: grid;
-  width: 2.75rem;
-  height: 2.75rem;
-  place-items: center;
-  border: 0;
-  border-radius: 999px;
-  background: transparent;
-  color: var(--ink-quiet);
-  cursor: pointer;
-}
-.cat-search-clear:hover {
-  background: var(--raised);
-  color: var(--ink);
-}
-.cat-search kbd {
-  margin-inline-end: 0.75rem;
-  border: 1px solid var(--rule);
-  border-radius: 0.35rem;
-  padding: 0.05rem 0.45rem;
-  color: var(--ink-quiet);
-  font-family: inherit;
-  font-size: 0.75rem;
-}
-@media (hover: none) {
-  .cat-search kbd {
-    display: none;
-  }
+.cat-search .search-field {
+  height: 3.35rem;
 }
 
 /* ---- Rubrics: sticky, one row, swipeable ---- */

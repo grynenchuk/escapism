@@ -22,6 +22,7 @@ import {
 import { type CSSProperties, useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router';
 
+import { UserBadge } from '@/features/economy/Cosmetics';
 import { useMe } from '@/features/auth/session';
 import { FollowButton } from '@/features/follows/FollowButton';
 import { Avatar, hue } from '@/features/shell/AppShell';
@@ -31,6 +32,7 @@ import { WorkDiscussion } from '@/features/social/WorkDiscussion';
 import { api, unwrap } from '@/shared/api/client';
 import { ErrorState } from '@/shared/components/ErrorState';
 import { Loader } from '@/shared/components/Loader';
+import { smooth } from '@/shared/lib/smooth';
 
 /*
  * Reading a work. Likes and saves are not in the API yet and are kept on this device. The discussion
@@ -248,7 +250,7 @@ export function WorkReading({ slug, back }: { slug: string; back: string }) {
             </span>
           </p>
           <h1>{work.title}</h1>
-          <AuthorLine alias={work.author.alias} slug={work.author.slug} date={date} gate={gate} />
+          <AuthorLine author={work.author} date={date} gate={gate} />
           {work.summary ? <p className="wk-summary">{work.summary}</p> : null}
           {work.tags.length ? (
             <ul className="wk-tags">
@@ -358,11 +360,14 @@ export function WorkReading({ slug, back }: { slug: string; back: string }) {
       </div>
 
       <aside className="wk-author">
-        <Avatar name={work.author.alias} size="lg" />
+        <Avatar name={work.author.alias} size="lg" appearance={work.author.appearance} />
         <div>
           <small>Автор твору</small>
           <Link to={`/authors/${work.author.slug}`}>
-            <strong>{work.author.alias}</strong>
+            <strong>
+              {work.author.alias}
+              <UserBadge appearance={work.author.appearance} />
+            </strong>
           </Link>
         </div>
         <Follow slug={work.author.slug} gate={gate} />
@@ -404,7 +409,9 @@ export function WorkReading({ slug, back }: { slug: string; back: string }) {
       <JoinDialog
         why={asking}
         onClose={() => {
-          setAsking(null);
+          smooth(() => {
+            setAsking(null);
+          });
         }}
       />
 
@@ -423,21 +430,23 @@ export function WorkReading({ slug, back }: { slug: string; back: string }) {
 }
 
 function AuthorLine({
-  alias,
-  slug,
+  author,
   date,
   gate,
 }: {
-  alias: string;
-  slug: string;
+  author: { alias: string; slug: string; appearance?: Record<string, string> };
   date: string;
   gate: Gate;
 }) {
+  const { alias, slug, appearance } = author;
   return (
     <p className="wk-byline">
-      <Avatar name={alias} size="sm" />
+      <Avatar name={alias} size="sm" appearance={appearance} />
       <span>
-        <Link to={`/authors/${slug}`}>{alias}</Link>
+        <Link to={`/authors/${slug}`}>
+          {alias}
+          <UserBadge appearance={appearance} />
+        </Link>
         <small>{date}</small>
       </span>
       <Follow slug={slug} gate={gate} compact />

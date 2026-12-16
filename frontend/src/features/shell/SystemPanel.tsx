@@ -2,6 +2,9 @@ import { X } from 'lucide-react';
 import { type ReactNode, useEffect, useRef } from 'react';
 import { useLocation } from 'react-router';
 
+// As long as --motion-base: the panel leaves the screen before the dialog is really closed.
+const CLOSE_MS = 240;
+
 interface SystemPanelProps {
   open: boolean;
   onClose: () => void;
@@ -22,14 +25,32 @@ export function SystemPanel({ open, onClose, title, children }: SystemPanelProps
     const dialog = ref.current;
     if (!dialog) return;
     // Older engines (and jsdom) may lack showModal; the open attribute still shows the panel.
-    if (open && !dialog.open) {
+    if (open) {
+      dialog.removeAttribute('data-closing');
+      if (dialog.open) return;
       if (typeof dialog.showModal === 'function') dialog.showModal();
       else dialog.setAttribute('open', '');
+      return;
     }
-    if (!open && dialog.open) {
+    if (!dialog.open) return;
+    const finish = () => {
+      dialog.removeAttribute('data-closing');
       if (typeof dialog.close === 'function') dialog.close();
       else dialog.removeAttribute('open');
+    };
+    // Not every browser can animate a dialog that is already closed, so it slides out while still open.
+    if (
+      typeof window.matchMedia !== 'function' ||
+      !window.matchMedia('(prefers-reduced-motion: no-preference)').matches
+    ) {
+      finish();
+      return;
     }
+    dialog.setAttribute('data-closing', '');
+    const timer = window.setTimeout(finish, CLOSE_MS);
+    return () => {
+      window.clearTimeout(timer);
+    };
   }, [open]);
 
   // A click on the backdrop lands on the dialog itself; Escape is handled by <dialog>.
@@ -53,7 +74,17 @@ export function SystemPanel({ open, onClose, title, children }: SystemPanelProps
   }, [pathname, onClose]);
 
   return (
-    <dialog ref={ref} className="system-panel" aria-label={title} onClose={onClose}>
+    <dialog
+      ref={ref}
+      className="system-panel"
+      aria-label={title}
+      onClose={onClose}
+      // Escape would close at once; going through onClose lets the panel slide out.
+      onCancel={(event) => {
+        event.preventDefault();
+        onClose();
+      }}
+    >
       <div className="system-panel-body">
         <span className="system-panel-grip" aria-hidden="true" />
         <header className="system-panel-head">

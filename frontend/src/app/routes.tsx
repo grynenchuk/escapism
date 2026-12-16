@@ -104,6 +104,37 @@ const authRoutes: RouteObject[] = [
           Component: (await import('@/pages/inbox/InboxPages')).NotificationsPage,
         }),
       },
+      {
+        path: 'shop',
+        lazy: async () => ({ Component: (await import('@/pages/shop/ShopPage')).ShopPage }),
+      },
+      {
+        path: 'wallet',
+        lazy: async () => ({ Component: (await import('@/pages/wallet/WalletPage')).WalletPage }),
+      },
+      {
+        path: 'rewards',
+        lazy: async () => ({
+          Component: (await import('@/pages/rewards/RewardsPage')).RewardsPage,
+        }),
+      },
+      {
+        path: 'appearance',
+        lazy: async () => ({
+          Component: (await import('@/pages/appearance/AppearancePage')).AppearancePage,
+        }),
+      },
+      {
+        element: <RequirePermission permission="economy.manage" />,
+        children: [
+          {
+            path: 'economy',
+            lazy: async () => ({
+              Component: (await import('@/pages/workspaces/EconomyPage')).EconomyPage,
+            }),
+          },
+        ],
+      },
       { path: 'workspace', element: <WorkspaceLanding /> },
       {
         element: <RequirePermission permission="work.create" />,

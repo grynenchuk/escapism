@@ -21,6 +21,7 @@ const ME = {
   roles: ['reader'],
   permissions: [],
   may_publish_directly: false,
+  appearance: {},
 };
 
 function json(status: number, body: unknown): Response {

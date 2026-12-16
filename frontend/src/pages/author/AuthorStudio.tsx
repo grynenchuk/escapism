@@ -11,7 +11,6 @@ import {
   Newspaper,
   NotebookPen,
   PenLine,
-  Search,
   Shuffle,
   Sparkles,
   Target,
@@ -19,7 +18,7 @@ import {
   WandSparkles,
   type LucideIcon,
 } from 'lucide-react';
-import { type CSSProperties, useEffect, useMemo, useState } from 'react';
+import { type CSSProperties, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 
 import { useMe } from '@/features/auth/session';
@@ -27,6 +26,7 @@ import { hue } from '@/features/shell/AppShell';
 import { api, unwrap } from '@/shared/api/client';
 import type { components } from '@/shared/api/schema';
 import { Skeleton } from '@/shared/components/Loader';
+import { SearchField } from '@/shared/components/SearchField';
 import { Notice } from '@/shared/components/Notice';
 import { useReveal } from '@/shared/motion/useReveal';
 
@@ -109,6 +109,8 @@ export function AuthorStudio() {
   const client = useQueryClient();
   const navigate = useNavigate();
   const [title, setTitle] = useState('');
+  const [promptTyping, setPromptTyping] = useState(false);
+  const typingRef = useRef<number | null>(null);
   const { hash } = useLocation();
   // "Новий твір" from the menu lands here: take the writer straight to the title field.
   useEffect(() => {
@@ -117,8 +119,16 @@ export function AuthorStudio() {
     field?.scrollIntoView({ block: 'center' });
     field?.focus({ preventScroll: true });
   }, [hash]);
+  useEffect(
+    () => () => {
+      if (typingRef.current !== null) window.clearInterval(typingRef.current);
+    },
+    [],
+  );
   const [format, setFormat] = useState<Format>('post');
-  const [prompt, setPrompt] = useState(() => PROMPTS[Math.floor(Math.random() * PROMPTS.length)]);
+  const [prompt, setPrompt] = useState<string>(
+    () => PROMPTS[Math.floor(Math.random() * PROMPTS.length)] ?? '',
+  );
   const [filter, setFilter] = useState<'all' | 'draft' | 'published'>('all');
   const [query, setQuery] = useState('');
   const drafts = useQuery({
@@ -238,44 +248,81 @@ export function AuthorStudio() {
                 maxLength={180}
                 required
                 placeholder={prompt}
+                className={promptTyping ? 'is-prompt-typing' : undefined}
                 onChange={(event) => {
+                  if (typingRef.current !== null) {
+                    window.clearInterval(typingRef.current);
+                    typingRef.current = null;
+                  }
+                  setPromptTyping(false);
                   setTitle(event.target.value);
                 }}
               />
-              <button type="submit" className="feed-pill" disabled={create.isPending}>
-                {create.isPending ? 'Створюємо…' : 'Писати'}{' '}
-                <ArrowRight aria-hidden="true" size={16} />
-              </button>
+              {promptTyping ? (
+                <span className="studio-title-typing" aria-hidden="true">
+                  {title.split(' ').map((word, index, words) => (
+                    <span
+                      key={`${String(index)}-${word}`}
+                      className={index === words.length - 1 ? 'is-entering' : undefined}
+                    >
+                      {word}
+                      {index < words.length - 1 ? ' ' : ''}
+                    </span>
+                  ))}
+                </span>
+              ) : null}
             </div>
             {create.isError ? <Notice tone="error" title={create.error.message} /> : null}
+            <div className="studio-prompt">
+              <WandSparkles aria-hidden="true" size={18} />
+              <p>
+                <small>Ідея на сьогодні</small>
+                <span key={prompt}>{prompt}</span>
+              </p>
+              <button
+                type="button"
+                aria-label="Інша ідея"
+                onClick={() => {
+                  let next = prompt;
+                  while (next === prompt)
+                    next = PROMPTS[Math.floor(Math.random() * PROMPTS.length)] ?? prompt;
+                  setPrompt(next);
+                }}
+              >
+                <Shuffle aria-hidden="true" size={17} />
+              </button>
+              <button
+                type="button"
+                className="studio-prompt-use"
+                onClick={() => {
+                  if (typingRef.current !== null) window.clearInterval(typingRef.current);
+                  const words = prompt.trim().split(/\s+/);
+                  let shown = 0;
+                  setTitle('');
+                  setPromptTyping(true);
+                  const revealNextWord = () => {
+                    shown += 1;
+                    setTitle(words.slice(0, shown).join(' '));
+                    if (shown >= words.length && typingRef.current !== null) {
+                      window.clearInterval(typingRef.current);
+                      typingRef.current = null;
+                      window.setTimeout(() => {
+                        setPromptTyping(false);
+                      }, 360);
+                    }
+                  };
+                  revealNextWord();
+                  if (words.length > 1) typingRef.current = window.setInterval(revealNextWord, 180);
+                }}
+              >
+                Взяти
+              </button>
+            </div>
+            <button type="submit" className="feed-pill studio-submit" disabled={create.isPending}>
+              {create.isPending ? 'Створюємо…' : 'Писати'}{' '}
+              <ArrowRight aria-hidden="true" size={16} />
+            </button>
           </form>
-          <div className="studio-prompt">
-            <WandSparkles aria-hidden="true" size={18} />
-            <p>
-              <small>Ідея на сьогодні</small>
-              <span key={prompt}>{prompt}</span>
-            </p>
-            <button
-              type="button"
-              aria-label="Інша ідея"
-              onClick={() => {
-                let next = prompt;
-                while (next === prompt) next = PROMPTS[Math.floor(Math.random() * PROMPTS.length)];
-                setPrompt(next);
-              }}
-            >
-              <Shuffle aria-hidden="true" size={17} />
-            </button>
-            <button
-              type="button"
-              className="studio-prompt-use"
-              onClick={() => {
-                setTitle(prompt ?? '');
-              }}
-            >
-              Взяти
-            </button>
-          </div>
         </section>
 
         <GoalPanel today={stats.today} days={stats.days} now={now} />
@@ -306,18 +353,13 @@ export function AuthorStudio() {
               </button>
             ))}
           </div>
-          <label className="studio-search">
-            <Search aria-hidden="true" size={16} />
-            <span className="sr-only">Пошук за назвою</span>
-            <input
-              type="search"
-              value={query}
-              placeholder="Знайти текст…"
-              onChange={(event) => {
-                setQuery(event.target.value);
-              }}
-            />
-          </label>
+          <SearchField
+            className="studio-search"
+            label="Пошук за назвою"
+            placeholder="Знайти текст…"
+            value={query}
+            onChange={setQuery}
+          />
         </header>
 
         {drafts.isPending ? (
