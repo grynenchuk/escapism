@@ -25,7 +25,10 @@ from app.modules.wallet.schemas import (
     LotteryPrizeOut,
     RewardsOut,
     RuleOut,
+    SpinOut,
     WalletOut,
+    WheelOut,
+    WheelSegmentOut,
     WinOut,
 )
 
@@ -121,6 +124,22 @@ PRIZES = (
     Prize("spark50", 50, 45),
     Prize("spark150", 150, 12),
     Prize("jackpot", 300, 3, item=True),
+)
+
+
+# The wheel of fortune costs Sparks per spin. Its segments are listed clockwise from the top, the
+# way they are drawn; the odds shown to players are these. On average it gives back about what it takes.
+WHEEL_COST = 30
+WHEEL_DAILY_LIMIT = 10
+WHEEL = (
+    Prize("wheel10", 10, 280),
+    Prize("wheel100", 100, 50),
+    Prize("wheel20", 20, 200),
+    Prize("wheel_jackpot", 500, 8, item=True),
+    Prize("wheel30", 30, 130),
+    Prize("wheel250", 250, 22),
+    Prize("wheel_none", 0, 220),
+    Prize("wheel50", 50, 90),
 )
 
 
@@ -229,6 +248,17 @@ async def overview(session: AsyncSession, user: User) -> RewardsOut:
                 for prize in PRIZES
             ],
         ),
+        wheel=WheelOut(
+            cost=WHEEL_COST,
+            daily_limit=WHEEL_DAILY_LIMIT,
+            spins_today=await repository.count_since(user.id, "wheel", since),
+            segments=[
+                WheelSegmentOut(
+                    code=prize.code, amount=prize.amount, chance=prize.weight / 10, item=prize.item
+                )
+                for prize in WHEEL
+            ],
+        ),
         next_reset=_midnight(day + timedelta(days=1)),
     )
 
@@ -293,3 +323,66 @@ async def play_lottery(session: AsyncSession, user: User) -> WinOut:
     await wallet.apply(session, user.id, prize.amount, TransactionKind.REWARD, "lottery", key, note)
     await session.commit()
     return _win(prize.amount, note)
+
+
+def wheel_segment(roll: int) -> int:
+    """The segment for a number from 0 to 999."""
+    for at, prize in enumerate(WHEEL):
+        roll -= prize.weight
+        if roll < 0:
+            return at
+    raise ValueError("the weights must add up to 1000")
+
+
+async def _spin_result(repository: WalletRepository, user: User, request_id: uuid.UUID) -> SpinOut:
+    """What an earlier spin with this request gave. Its prize row's note is the code, then the item."""
+    prize = await repository.by_key(user.id, f"wheel_prize:{request_id}")
+    code, _, item = (prize.note if prize else "wheel_none").partition("|")
+    segment = next((at for at, entry in enumerate(WHEEL) if entry.code == code), 0)
+    return SpinOut(
+        code=code,
+        segment=segment,
+        amount=prize.amount if prize else 0,
+        item_name=item or None,
+        balance=await repository.balance(user.id),
+    )
+
+
+async def spin_wheel(session: AsyncSession, user: User, request_id: uuid.UUID) -> SpinOut:
+    """Takes the price of a spin and pays what the wheel gives, in one transaction, decided here.
+
+    Sending the same request again returns the same result without charging again.
+    """
+    repository = WalletRepository(session)
+    await repository.lock(user.id)
+    key = f"wheel:{request_id}"
+    if await repository.by_key(user.id, key):
+        return await _spin_result(repository, user, request_id)
+    if await repository.count_since(user.id, "wheel", _midnight(today())) >= WHEEL_DAILY_LIMIT:
+        raise Conflict("На сьогодні оберти скінчилися. Колесо чекає на тебе завтра.", "wheel_limit")
+    await wallet.apply(
+        session, user.id, -WHEEL_COST, TransactionKind.PURCHASE, "wheel", key, "Колесо фортуни"
+    )
+    at = wheel_segment(secrets.randbelow(1000))
+    prize = WHEEL[at]
+    note = prize.code
+    if prize.item and (won := await shop.unlock_one(session, user.id, "wheel")):
+        note = f"{prize.code}|{won}"
+    if prize.amount:
+        await wallet.apply(
+            session,
+            user.id,
+            prize.amount,
+            TransactionKind.REWARD,
+            "wheel_prize",
+            f"wheel_prize:{request_id}",
+            note,
+        )
+    await session.commit()
+    return SpinOut(
+        code=prize.code,
+        segment=at,
+        amount=prize.amount,
+        item_name=note.partition("|")[2] or None,
+        balance=await repository.balance(user.id),
+    )

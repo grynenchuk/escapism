@@ -45,7 +45,9 @@ class Access(StrEnum):
 class Rarity(StrEnum):
     COMMON = "common"
     RARE = "rare"
+    EPIC = "epic"
     LEGENDARY = "legendary"
+    MYTHIC = "mythic"
 
 
 class ItemSource(StrEnum):

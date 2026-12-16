@@ -84,6 +84,36 @@ class LotteryOut(In):
     prizes: list[LotteryPrizeOut]
 
 
+class WheelSegmentOut(In):
+    code: str
+    amount: int
+    # In percent.
+    chance: float
+    # The segment also gives an item that is never sold.
+    item: bool
+
+
+class WheelOut(In):
+    cost: int
+    daily_limit: int
+    spins_today: int
+    segments: list[WheelSegmentOut]
+
+
+class SpinIn(In):
+    # Made by the client for each spin, so a repeated request is not charged twice.
+    request_id: uuid.UUID
+
+
+class SpinOut(In):
+    code: str
+    # Which segment the wheel stops on, counted from the top clockwise.
+    segment: int
+    amount: int
+    item_name: str | None
+    balance: int
+
+
 class RewardsOut(In):
     balance: int
     daily_available: bool
@@ -94,6 +124,7 @@ class RewardsOut(In):
     rules: list[RuleOut]
     achievements: list[AchievementOut]
     lottery: LotteryOut
+    wheel: WheelOut
     next_reset: datetime
 
 

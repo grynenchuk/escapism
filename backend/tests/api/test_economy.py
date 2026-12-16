@@ -197,6 +197,58 @@ async def test_the_lottery_is_drawn_once_a_day(world: World, monkeypatch: pytest
     assert state["lottery"]["available"] is False and state["lottery"]["won"] == first
 
 
+def test_the_wheel_odds_add_up_and_give_back_less_than_a_spin_costs_on_average() -> None:
+    assert sum(prize.weight for prize in rewards.WHEEL) == 1000
+    assert sum(prize.weight * prize.amount for prize in rewards.WHEEL) / 1000 <= rewards.WHEEL_COST
+    assert rewards.WHEEL[rewards.wheel_segment(0)].code == "wheel10"
+    assert rewards.WHEEL[rewards.wheel_segment(999)].code == "wheel50"
+
+
+async def test_a_spin_of_the_wheel_is_paid_once_and_its_jackpot_gives_an_item(
+    world: World, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    await world.register("lesia@example.com")
+    await world.client.post(f"{API}/me/rewards/daily")
+    start = await balance(world.client)
+    jackpot = next(at for at, prize in enumerate(rewards.WHEEL) if prize.code == "wheel_jackpot")
+    before = sum(prize.weight for prize in rewards.WHEEL[:jackpot])
+    monkeypatch.setattr("secrets.randbelow", lambda limit: before if limit == 1000 else 0)
+    body = {"request_id": str(uuid.uuid4())}
+    first = (await world.client.post(f"{API}/me/rewards/wheel", json=body)).json()
+    assert first["code"] == "wheel_jackpot" and first["segment"] == jackpot and first["amount"] == 500
+    assert first["item_name"] is not None
+    assert first["balance"] == start - rewards.WHEEL_COST + 500
+    # The same request again: the same result, nothing charged twice.
+    assert (await world.client.post(f"{API}/me/rewards/wheel", json=body)).json() == first
+    assert await balance(world.client) == first["balance"]
+
+    monkeypatch.setattr("secrets.randbelow", lambda _: 700)
+    nothing = (
+        await world.client.post(f"{API}/me/rewards/wheel", json={"request_id": str(uuid.uuid4())})
+    ).json()
+    assert nothing["code"] == "wheel_none" and nothing["amount"] == 0
+    assert nothing["balance"] == first["balance"] - rewards.WHEEL_COST
+    state = (await world.client.get(f"{API}/me/rewards")).json()
+    assert state["wheel"]["spins_today"] == 2 and state["wheel"]["cost"] == rewards.WHEEL_COST
+
+
+async def test_the_wheel_needs_sparks_and_stops_at_the_daily_limit(
+    world: World, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    user = await world.register("lesia@example.com")
+    await give(world, user["id"], -await balance(world.client))
+    spin = {"request_id": str(uuid.uuid4())}
+    poor = await world.client.post(f"{API}/me/rewards/wheel", json=spin)
+    assert poor.status_code == 409 and poor.json()["error"]["code"] == "insufficient_funds"
+    await give(world, user["id"], 10_000)
+    monkeypatch.setattr("secrets.randbelow", lambda _: 0)
+    for _ in range(rewards.WHEEL_DAILY_LIMIT):
+        response = await world.client.post(f"{API}/me/rewards/wheel", json={"request_id": str(uuid.uuid4())})
+        assert response.status_code == 200
+    limit = await world.client.post(f"{API}/me/rewards/wheel", json={"request_id": str(uuid.uuid4())})
+    assert limit.status_code == 409 and limit.json()["error"]["code"] == "wheel_limit"
+
+
 async def test_administration_of_sparks_and_items_is_guarded_and_audited(world: World) -> None:
     admin = await world.register("admin@example.com", alias="Адмін")
     async with world.other_client() as reader:

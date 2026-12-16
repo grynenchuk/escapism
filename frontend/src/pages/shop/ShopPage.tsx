@@ -1,6 +1,6 @@
 import '@/features/economy/economy.css';
 
-import { Gift, Shirt } from 'lucide-react';
+import { Gift, Hourglass, RotateCcw, Shirt, Sparkles, Wallet } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 
@@ -21,10 +21,30 @@ import { Button, ButtonLink } from '@/shared/components/Button';
 import { ErrorState } from '@/shared/components/ErrorState';
 import { Loader } from '@/shared/components/Loader';
 import { Notice } from '@/shared/components/Notice';
+import { SearchField } from '@/shared/components/SearchField';
 
-import { CATEGORIES, RARITY, TAGS } from './labels';
+import { CATEGORIES, RARITY, RARITY_ORDER, RARITY_PLURAL, TAGS } from './labels';
 
-type Sort = 'featured' | 'cheap' | 'dear' | 'new';
+type Sort = 'featured' | 'cheap' | 'dear' | 'new' | 'rare';
+type Rarity = Item['rarity'];
+
+const rank = (item: Item) => RARITY_ORDER.indexOf(item.rarity);
+
+/** Whether a background or an avatar effect moves. */
+function moves(item: Item): boolean {
+  const value = item.value as {
+    motion?: boolean;
+    effect?: string;
+    style?: string;
+    finish?: string;
+  };
+  return (
+    Boolean(value.motion) ||
+    item.category === 'effect' ||
+    ['holo', 'orbit', 'neon', 'aura'].includes(value.style ?? '') ||
+    value.finish === 'holo'
+  );
+}
 type Access = 'all' | Item['access'];
 type Owned = 'all' | 'mine' | 'missing';
 
@@ -33,6 +53,7 @@ const SORTS: Record<Sort, (a: Item, b: Item) => number> = {
   cheap: (a, b) => a.price - b.price || a.position - b.position,
   dear: (a, b) => b.price - a.price || a.position - b.position,
   new: (a, b) => b.created_at.localeCompare(a.created_at) || a.position - b.position,
+  rare: (a, b) => rank(b) - rank(a) || b.price - a.price || a.position - b.position,
 };
 
 /** The shop and, on its second tab, everything the person already has. */
@@ -43,6 +64,11 @@ export function ShopPage() {
   const [access, setAccess] = useState<Access>('all');
   const [owned, setOwned] = useState<Owned>('all');
   const [sort, setSort] = useState<Sort>('featured');
+  const [term, setTerm] = useState('');
+  const [rarities, setRarities] = useState<Rarity[]>([]);
+  const [affordable, setAffordable] = useState(false);
+  const [limited, setLimited] = useState(false);
+  const [moving, setMoving] = useState(false);
   const [buying, setBuying] = useState<Item | null>(null);
   const collection = params.get('tab') === 'collection';
   const category = params.get('category') as Category | null;
@@ -56,9 +82,41 @@ export function ShopPage() {
     setParams(next, { replace: true, preventScrollReset: true });
   };
 
-  const items = (shop.data?.items ?? [])
+  const balance = shop.data?.balance ?? 0;
+  const needle = term.trim().toLocaleLowerCase('uk-UA');
+  const filtered = Boolean(
+    needle ||
+    rarities.length ||
+    affordable ||
+    limited ||
+    moving ||
+    access !== 'all' ||
+    owned !== 'all',
+  );
+  const reset = () => {
+    setTerm('');
+    setRarities([]);
+    setAffordable(false);
+    setLimited(false);
+    setMoving(false);
+    setAccess('all');
+    setOwned('all');
+  };
+  const all = (shop.data?.items ?? []).filter((item) => (collection ? item.owned : true));
+  const counts = new Map<string, number>();
+  for (const item of all) counts.set(item.category, (counts.get(item.category) ?? 0) + 1);
+
+  const items = all
     .filter((item) => (only ? item.slug === only : true))
     .filter((item) => !category || item.category === category)
+    .filter(
+      (item) =>
+        !needle || `${item.name} ${item.description}`.toLocaleLowerCase('uk-UA').includes(needle),
+    )
+    .filter((item) => !rarities.length || rarities.includes(item.rarity))
+    .filter((item) => !affordable || item.owned || item.access !== 'paid' || item.price <= balance)
+    .filter((item) => !limited || Boolean(item.available_until))
+    .filter((item) => !moving || moves(item))
     .filter((item) => (collection ? item.owned : owned !== 'mine' || item.owned))
     .filter((item) => collection || owned !== 'missing' || !item.owned)
     .filter((item) => access === 'all' || item.access === access)
@@ -80,6 +138,9 @@ export function ShopPage() {
           ) : null}
           <ButtonLink to="/rewards" look="secondary">
             <Gift aria-hidden="true" size={17} /> Заробити
+          </ButtonLink>
+          <ButtonLink to="/wheel" look="secondary">
+            <Sparkles aria-hidden="true" size={17} /> Колесо фортуни
           </ButtonLink>
           <ButtonLink to="/appearance" look="secondary">
             <Shirt aria-hidden="true" size={17} /> Оформлення
@@ -116,7 +177,7 @@ export function ShopPage() {
             set('category', null);
           }}
         >
-          Усе
+          Усе <small>{all.length}</small>
         </button>
         {CATEGORIES.map(([id, label]) => (
           <button
@@ -127,9 +188,74 @@ export function ShopPage() {
               set('category', id);
             }}
           >
-            {label}
+            {label} <small>{counts.get(id) ?? 0}</small>
           </button>
         ))}
+      </div>
+
+      <div className="eco-toolbar">
+        <SearchField
+          label="Пошук у магазині"
+          placeholder="Назва чи опис предмета…"
+          value={term}
+          onChange={setTerm}
+        />
+        <div className="eco-chips eco-rarities" role="group" aria-label="Рідкість">
+          {RARITY_ORDER.map((rarity) => (
+            <button
+              key={rarity}
+              type="button"
+              className={`is-${rarity}`}
+              aria-pressed={rarities.includes(rarity)}
+              onClick={() => {
+                setRarities((current) =>
+                  current.includes(rarity)
+                    ? current.filter((one) => one !== rarity)
+                    : [...current, rarity],
+                );
+              }}
+            >
+              <span className="eco-gem" aria-hidden="true" />
+              {RARITY_PLURAL[rarity]}
+            </button>
+          ))}
+        </div>
+        <div className="eco-chips" role="group" aria-label="Швидкі фільтри">
+          {collection ? null : (
+            <button
+              type="button"
+              aria-pressed={affordable}
+              onClick={() => {
+                setAffordable((value) => !value);
+              }}
+            >
+              <Wallet aria-hidden="true" size={15} /> Можу дозволити
+            </button>
+          )}
+          <button
+            type="button"
+            aria-pressed={moving}
+            onClick={() => {
+              setMoving((value) => !value);
+            }}
+          >
+            <Sparkles aria-hidden="true" size={15} /> Анімовані
+          </button>
+          <button
+            type="button"
+            aria-pressed={limited}
+            onClick={() => {
+              setLimited((value) => !value);
+            }}
+          >
+            <Hourglass aria-hidden="true" size={15} /> Обмежений час
+          </button>
+          {filtered ? (
+            <button type="button" className="eco-chip-reset" onClick={reset}>
+              <RotateCcw aria-hidden="true" size={15} /> Скинути
+            </button>
+          ) : null}
+        </div>
       </div>
 
       <div className="eco-filters">
@@ -174,6 +300,7 @@ export function ShopPage() {
             <option value="cheap">Спершу дешевші</option>
             <option value="dear">Спершу дорожчі</option>
             <option value="new">Спершу нові</option>
+            <option value="rare">Спершу найрідкісніші</option>
           </select>
         </label>
       </div>
@@ -181,6 +308,11 @@ export function ShopPage() {
       {shop.isPending ? <Loader label="Відчиняємо крамницю…" /> : null}
       {shop.isError ? (
         <ErrorState title="Магазин не відкрився" onRetry={() => void shop.refetch()} />
+      ) : null}
+      {shop.data ? (
+        <p className="eco-quiet eco-found" role="status">
+          Знайдено: {items.length}
+        </p>
       ) : null}
       {shop.data && !items.length ? (
         <Notice title="Тут поки порожньо">Спробуй інший фільтр або категорію.</Notice>
@@ -227,11 +359,13 @@ function ItemCard({
   const tried = usePreview()[item.category];
   const trying = tried?.slug === item.slug;
   return (
-    <li className={`eco-card ${item.equipped ? 'is-worn' : ''}`}>
+    <li className={`eco-card is-${item.rarity} ${item.equipped ? 'is-worn' : ''}`}>
       <ItemPreview item={item} name={name} />
       <div className="eco-tags">
         <span className={`eco-tag is-${item.access}`}>{TAGS[item.access]}</span>
-        {item.rarity !== 'common' ? <span className="eco-tag">{RARITY[item.rarity]}</span> : null}
+        {item.rarity !== 'common' ? (
+          <span className={`eco-tag is-${item.rarity}`}>{RARITY[item.rarity]}</span>
+        ) : null}
       </div>
       <h3>{item.name}</h3>
       <p>{item.description}</p>

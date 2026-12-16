@@ -14,6 +14,8 @@ from app.modules.wallet.schemas import (
     BalanceOut,
     PaidOut,
     RewardsOut,
+    SpinIn,
+    SpinOut,
     TransactionOut,
     WalletOut,
     WinOut,
@@ -61,6 +63,11 @@ async def claim_achievement(code: str, user: UserDep, session: SessionDep) -> Pa
 @router.post("/me/rewards/lottery", tags=["economy"])
 async def play_lottery(user: UserDep, session: SessionDep) -> WinOut:
     return await rewards.play_lottery(session, user)
+
+
+@router.post("/me/rewards/wheel", tags=["economy"])
+async def spin_wheel(body: SpinIn, user: UserDep, session: SessionDep) -> SpinOut:
+    return await rewards.spin_wheel(session, user, body.request_id)
 
 
 @router.get("/admin/wallet/transactions", tags=["administration"])

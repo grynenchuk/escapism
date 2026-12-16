@@ -12,16 +12,25 @@ interface BadgeValue {
   shape: string;
   colours: string[];
   shine?: boolean;
+  finish?: string;
 }
 
 export function BadgeMark({ design, size = 16 }: { design: Design; size?: number }) {
   const value = design.value as unknown as BadgeValue;
   const Icon = ICONS[value.icon];
-  const [one = '#7b869c', two = one] = value.colours;
+  const [one = '#7b869c', two = one, three = two] = value.colours;
+  const finish = value.finish && value.finish !== 'flat' ? `is-${value.finish}` : '';
   return (
     <span
-      className={`cos-badge is-${value.shape} ${value.shine ? 'is-shiny' : ''}`}
-      style={{ '--one': one, '--two': two, '--size': `${String(size)}px` } as CSSProperties}
+      className={`cos-badge is-${value.shape} ${finish} ${value.shine ? 'is-shiny' : ''}`}
+      style={
+        {
+          '--one': one,
+          '--two': two,
+          '--three': three,
+          '--size': `${String(size)}px`,
+        } as CSSProperties
+      }
       // A decoration bought with Sparks, not a mark of a verified identity.
       role="img"
       aria-label={`Значок «${design.name}»`}
@@ -86,6 +95,11 @@ export function coverStyle(design: Design | undefined): CSSProperties | undefine
     stars: `radial-gradient(#ffffffcc 1px, transparent 1.8px) 0 0 / 46px 38px, radial-gradient(#ffffff88 1px, transparent 1.6px) 23px 19px / 62px 54px, ${base}`,
     waves: `radial-gradient(circle at 50% 120%, transparent 45%, ${three}66 46% 52%, transparent 53%) 0 0 / 70px 36px, ${base}`,
     arches: `radial-gradient(circle at 50% 100%, ${three}88 0 40%, transparent 41%) 0 0 / 56px 56px, ${base}`,
+    aurora: `radial-gradient(70% 90% at 20% 110%, ${two}aa, transparent 70%), radial-gradient(60% 80% at 80% 120%, ${three}aa, transparent 70%), radial-gradient(#ffffffaa 0.8px, transparent 1.4px) 0 0 / 40px 34px, linear-gradient(180deg, ${one}, ${one})`,
+    mesh: `radial-gradient(60% 80% at 15% 20%, ${one}, transparent 70%), radial-gradient(60% 80% at 85% 30%, ${two}, transparent 70%), radial-gradient(70% 90% at 50% 110%, ${three}, transparent 70%), ${base}`,
+    petals: `radial-gradient(ellipse 7px 4px, ${three}aa 60%, transparent 70%) 0 0 / 48px 40px, radial-gradient(ellipse 5px 3px, #ffffffcc 60%, transparent 70%) 24px 20px / 48px 40px, ${base}`,
+    grid: `linear-gradient(${three}44 1px, transparent 1px) 0 0 / 22px 22px, linear-gradient(90deg, ${three}44 1px, transparent 1px) 0 0 / 22px 22px, ${base}`,
+    rays: `repeating-conic-gradient(from 0deg at 50% 120%, ${three}55 0 6deg, transparent 6deg 14deg), radial-gradient(circle at 50% 120%, ${one}, ${two})`,
   };
   return { background: patterns[value.pattern] ?? base };
 }

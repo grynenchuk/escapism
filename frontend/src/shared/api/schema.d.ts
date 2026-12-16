@@ -1043,6 +1043,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/rewards/wheel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Spin Wheel */
+        post: operations["spin_wheel_api_v1_me_rewards_wheel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/wallet/transactions": {
         parameters: {
             query?: never;
@@ -1949,7 +1966,7 @@ export interface components {
          * Rarity
          * @enum {string}
          */
-        Rarity: "common" | "rare" | "legendary";
+        Rarity: "common" | "rare" | "epic" | "legendary" | "mythic";
         /** ReadNotifications */
         ReadNotifications: {
             /** Ids */
@@ -2009,6 +2026,7 @@ export interface components {
             /** Achievements */
             achievements: components["schemas"]["AchievementOut"][];
             lottery: components["schemas"]["LotteryOut"];
+            wheel: components["schemas"]["WheelOut"];
             /**
              * Next Reset
              * Format: date-time
@@ -2067,6 +2085,27 @@ export interface components {
             balance: number;
             /** Items */
             items: components["schemas"]["ItemOut"][];
+        };
+        /** SpinIn */
+        SpinIn: {
+            /**
+             * Request Id
+             * Format: uuid
+             */
+            request_id: string;
+        };
+        /** SpinOut */
+        SpinOut: {
+            /** Code */
+            code: string;
+            /** Segment */
+            segment: number;
+            /** Amount */
+            amount: number;
+            /** Item Name */
+            item_name: string | null;
+            /** Balance */
+            balance: number;
         };
         /** StoryCreate */
         StoryCreate: {
@@ -2193,6 +2232,28 @@ export interface components {
             slots: {
                 [key: string]: string | null;
             };
+        };
+        /** WheelOut */
+        WheelOut: {
+            /** Cost */
+            cost: number;
+            /** Daily Limit */
+            daily_limit: number;
+            /** Spins Today */
+            spins_today: number;
+            /** Segments */
+            segments: components["schemas"]["WheelSegmentOut"][];
+        };
+        /** WheelSegmentOut */
+        WheelSegmentOut: {
+            /** Code */
+            code: string;
+            /** Amount */
+            amount: number;
+            /** Chance */
+            chance: number;
+            /** Item */
+            item: boolean;
         };
         /** WinOut */
         WinOut: {
@@ -4465,6 +4526,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WinOut"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    spin_wheel_api_v1_me_rewards_wheel_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SpinIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SpinOut"];
                 };
             };
             /** @description Default Response */

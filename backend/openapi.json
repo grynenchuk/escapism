@@ -3227,6 +3227,47 @@
         }
       }
     },
+    "/api/v1/me/rewards/wheel": {
+      "post": {
+        "tags": [
+          "economy"
+        ],
+        "summary": "Spin Wheel",
+        "operationId": "spin_wheel_api_v1_me_rewards_wheel_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SpinIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpinOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/wallet/transactions": {
       "get": {
         "tags": [
@@ -5864,7 +5905,9 @@
         "enum": [
           "common",
           "rare",
-          "legendary"
+          "epic",
+          "legendary",
+          "mythic"
         ],
         "title": "Rarity"
       },
@@ -6004,6 +6047,9 @@
           "lottery": {
             "$ref": "#/components/schemas/LotteryOut"
           },
+          "wheel": {
+            "$ref": "#/components/schemas/WheelOut"
+          },
           "next_reset": {
             "type": "string",
             "format": "date-time",
@@ -6022,6 +6068,7 @@
           "rules",
           "achievements",
           "lottery",
+          "wheel",
           "next_reset"
         ],
         "title": "RewardsOut"
@@ -6156,6 +6203,62 @@
           "items"
         ],
         "title": "ShopOut"
+      },
+      "SpinIn": {
+        "properties": {
+          "request_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Request Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "request_id"
+        ],
+        "title": "SpinIn"
+      },
+      "SpinOut": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "segment": {
+            "type": "integer",
+            "title": "Segment"
+          },
+          "amount": {
+            "type": "integer",
+            "title": "Amount"
+          },
+          "item_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Item Name"
+          },
+          "balance": {
+            "type": "integer",
+            "title": "Balance"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "code",
+          "segment",
+          "amount",
+          "item_name",
+          "balance"
+        ],
+        "title": "SpinOut"
       },
       "StoryCreate": {
         "properties": {
@@ -6488,6 +6591,67 @@
           "slots"
         ],
         "title": "Wear"
+      },
+      "WheelOut": {
+        "properties": {
+          "cost": {
+            "type": "integer",
+            "title": "Cost"
+          },
+          "daily_limit": {
+            "type": "integer",
+            "title": "Daily Limit"
+          },
+          "spins_today": {
+            "type": "integer",
+            "title": "Spins Today"
+          },
+          "segments": {
+            "items": {
+              "$ref": "#/components/schemas/WheelSegmentOut"
+            },
+            "type": "array",
+            "title": "Segments"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "cost",
+          "daily_limit",
+          "spins_today",
+          "segments"
+        ],
+        "title": "WheelOut"
+      },
+      "WheelSegmentOut": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "amount": {
+            "type": "integer",
+            "title": "Amount"
+          },
+          "chance": {
+            "type": "number",
+            "title": "Chance"
+          },
+          "item": {
+            "type": "boolean",
+            "title": "Item"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "code",
+          "amount",
+          "chance",
+          "item"
+        ],
+        "title": "WheelSegmentOut"
       },
       "WinOut": {
         "properties": {

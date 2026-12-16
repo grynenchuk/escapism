@@ -1,6 +1,6 @@
 import './economy.css';
 
-import { useEffect } from 'react';
+import { type CSSProperties, useEffect } from 'react';
 
 import { Avatar } from '@/features/shell/AppShell';
 
@@ -29,14 +29,18 @@ export function ItemPreview({ item, name = 'Ти' }: { item: Design; name?: stri
       const drawn = backdrop(item.value, item.preview_url);
       return (
         <span
-          className="eco-preview"
+          className="eco-preview eco-preview-bg"
+          data-motion={drawn?.motion}
           style={
             drawn
-              ? {
+              ? ({
                   backgroundImage: drawn.image,
-                  backgroundSize: drawn.size,
+                  backgroundSize:
+                    drawn.motion === 'drift' && drawn.size === 'auto' ? '170% 170%' : drawn.size,
                   backgroundPosition: 'center bottom',
-                }
+                  '--overlay': drawn.overlay ?? 'none',
+                  '--overlay-size': drawn.overlaySize ?? 'auto',
+                } as CSSProperties)
               : undefined
           }
         >

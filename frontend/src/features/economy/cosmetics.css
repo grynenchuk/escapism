@@ -148,3 +148,300 @@
     scale: 0.6;
   }
 }
+
+/* Premium styles. One angle that turns, shared by holograms, orbits and auras. */
+
+@property --cos-turn {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+
+.cos-badge.is-hexagon {
+  clip-path: polygon(25% 3%, 75% 3%, 100% 50%, 75% 97%, 25% 97%, 0 50%);
+}
+.cos-badge.is-star {
+  clip-path: polygon(
+    50% 0,
+    62% 33%,
+    98% 36%,
+    70% 58%,
+    80% 95%,
+    50% 75%,
+    20% 95%,
+    30% 58%,
+    2% 36%,
+    38% 33%
+  );
+}
+.cos-badge.is-star svg {
+  scale: 0.72;
+  translate: 0 6%;
+}
+.cos-badge.is-heart {
+  clip-path: polygon(
+    50% 96%,
+    12% 60%,
+    2% 38%,
+    6% 18%,
+    20% 6%,
+    36% 6%,
+    50% 20%,
+    64% 6%,
+    80% 6%,
+    94% 18%,
+    98% 38%,
+    88% 60%
+  );
+}
+.cos-badge.is-heart svg {
+  scale: 0.8;
+  translate: 0 -4%;
+}
+.cos-badge.is-squircle {
+  border-radius: 32%;
+}
+
+/* Frosted glass: a highlight across the top and depth at the bottom. */
+.cos-badge.is-glass {
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 0.5), rgb(255 255 255 / 0) 52%),
+    linear-gradient(140deg, var(--one), var(--two));
+  box-shadow:
+    inset 0 1px 1px rgb(255 255 255 / 0.7),
+    inset 0 -3px 6px rgb(0 0 0 / 0.25);
+}
+/* Polished metal: bands of light, as if turned on a lathe. */
+.cos-badge.is-metal {
+  background: linear-gradient(
+    135deg,
+    var(--two) 0%,
+    var(--one) 28%,
+    #fff8dc 44%,
+    var(--one) 56%,
+    var(--two) 78%,
+    var(--one) 100%
+  );
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.35);
+}
+.cos-badge.is-metal svg {
+  color: color-mix(in srgb, var(--two) 70%, #000000);
+  filter: drop-shadow(0 1px 0 rgb(255 255 255 / 0.6));
+}
+/* A hologram: the colours turn round. */
+.cos-badge.is-holo {
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 0.35), transparent 55%),
+    conic-gradient(from var(--cos-turn), var(--one), var(--two), var(--three), var(--one));
+}
+
+/* Frames drawn on the border, so the avatar's own picture stays inside. */
+.cos-frame.is-neon {
+  outline-color: var(--frame-1);
+  box-shadow:
+    0 0 6px 1px var(--frame-1),
+    0 0 18px 3px color-mix(in srgb, var(--frame-2) 70%, transparent);
+}
+.cos-frame:is(.is-holo, .is-gold, .is-orbit) {
+  outline: 0;
+  border: 3px solid transparent;
+}
+.cos-frame.is-holo {
+  background:
+    linear-gradient(135deg, hsl(var(--h) 35% 55%), hsl(calc(var(--h) + 20) 40% 28%)) padding-box,
+    conic-gradient(
+        from var(--cos-turn),
+        var(--frame-1),
+        var(--frame-2),
+        var(--frame-3),
+        var(--frame-1)
+      )
+      border-box;
+  box-shadow: 0 0 12px color-mix(in srgb, var(--frame-2) 55%, transparent);
+}
+.cos-frame.is-gold {
+  background:
+    linear-gradient(135deg, hsl(var(--h) 35% 55%), hsl(calc(var(--h) + 20) 40% 28%)) padding-box,
+    linear-gradient(
+        135deg,
+        var(--frame-2),
+        var(--frame-1) 30%,
+        var(--frame-3) 48%,
+        var(--frame-1) 62%,
+        var(--frame-2)
+      )
+      border-box;
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--frame-2) 60%, transparent),
+    0 2px 10px color-mix(in srgb, var(--frame-1) 45%, transparent);
+}
+.cos-frame.is-aura {
+  outline: 0;
+  box-shadow:
+    0 0 0 2px color-mix(in srgb, var(--frame-1) 85%, transparent),
+    0 0 14px 4px color-mix(in srgb, var(--frame-1) 55%, transparent),
+    0 0 28px 8px color-mix(in srgb, var(--frame-2) 35%, transparent);
+}
+/* A thin ring with a comet of light running round it. */
+.cos-frame.is-orbit {
+  background:
+    linear-gradient(135deg, hsl(var(--h) 35% 55%), hsl(calc(var(--h) + 20) 40% 28%)) padding-box,
+    conic-gradient(
+        from var(--cos-turn),
+        color-mix(in srgb, var(--frame-2) 30%, transparent) 0 62%,
+        var(--frame-2) 82%,
+        var(--frame-1) 96%,
+        #ffffff 100%
+      )
+      border-box;
+  box-shadow: 0 0 10px color-mix(in srgb, var(--frame-1) 40%, transparent);
+}
+
+/* Effects. They may draw behind the avatar, so it keeps its own layer. */
+.cos-effect:is(.is-halo, .is-orbit, .is-glint, .is-embers, .is-aurora) {
+  isolation: isolate;
+}
+.cos-effect.is-halo::before,
+.cos-effect.is-aurora::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -22%;
+  border-radius: 50%;
+  pointer-events: none;
+}
+.cos-effect.is-halo::before {
+  background: radial-gradient(
+    closest-side,
+    rgb(255 214 102 / 0.75),
+    rgb(255 179 71 / 0.35) 60%,
+    transparent
+  );
+}
+.cos-effect.is-aurora::before {
+  background: conic-gradient(from var(--cos-turn), #2ee59d, #25c2e8, #9b5cf6, #f72585, #2ee59d);
+  filter: blur(7px);
+  opacity: 0.85;
+}
+.cos-effect.is-orbit::after {
+  content: '';
+  position: absolute;
+  inset: -6px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 50% 3px,
+    #ffffff 0 2px,
+    #f5c542 2.5px 3.5px,
+    transparent 4.5px
+  );
+  filter: drop-shadow(0 0 3px #f5c542);
+  pointer-events: none;
+}
+.cos-effect.is-glint::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(115deg, transparent 38%, rgb(255 255 255 / 0.7) 50%, transparent 62%)
+    no-repeat;
+  background-size: 260% 100%;
+  background-position: 120% 0;
+  pointer-events: none;
+}
+.cos-effect.is-embers::before,
+.cos-effect.is-embers::after {
+  content: '';
+  position: absolute;
+  inset: -30% -15% 40%;
+  background:
+    radial-gradient(circle, #ffb347 0 1.5px, transparent 2.5px) 20% 80% / 40% 40% no-repeat,
+    radial-gradient(circle, #ff6b35 0 1.5px, transparent 2.5px) 75% 60% / 40% 40% no-repeat,
+    radial-gradient(circle, #ffd166 0 1px, transparent 2px) 50% 95% / 40% 40% no-repeat;
+  pointer-events: none;
+}
+.cos-effect.is-embers::after {
+  scale: -1 1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .cos-badge.is-holo,
+  .cos-frame:is(.is-holo, .is-orbit),
+  .cos-effect.is-aurora::before {
+    animation: cos-turn 4s linear infinite;
+  }
+  .cos-frame.is-orbit {
+    animation-duration: 2.6s;
+  }
+  .cos-frame.is-neon {
+    animation: cos-neon 3s ease-in-out infinite;
+  }
+  .cos-frame.is-aura {
+    animation: cos-breathe 3.4s ease-in-out infinite;
+  }
+  .cos-effect.is-halo::before {
+    animation: cos-breathe 3s ease-in-out infinite;
+  }
+  .cos-effect.is-orbit::after {
+    animation: cos-spin 3.6s linear infinite;
+  }
+  .cos-effect.is-glint::after {
+    animation: cos-glint 3.8s ease-in-out infinite;
+  }
+  .cos-effect.is-embers::before {
+    animation: cos-rise 2.6s ease-out infinite;
+  }
+  .cos-effect.is-embers::after {
+    animation: cos-rise 2.6s ease-out 1.3s infinite;
+  }
+}
+@keyframes cos-turn {
+  to {
+    --cos-turn: 360deg;
+  }
+}
+@keyframes cos-spin {
+  to {
+    rotate: 360deg;
+  }
+}
+@keyframes cos-neon {
+  0%,
+  100% {
+    filter: none;
+  }
+  45% {
+    filter: brightness(1.25) saturate(1.3);
+  }
+  48% {
+    filter: brightness(0.9);
+  }
+  51% {
+    filter: brightness(1.25) saturate(1.3);
+  }
+}
+@keyframes cos-breathe {
+  50% {
+    opacity: 0.6;
+    scale: 0.94;
+  }
+}
+@keyframes cos-glint {
+  0%,
+  45% {
+    background-position: 120% 0;
+  }
+  80%,
+  100% {
+    background-position: -20% 0;
+  }
+}
+@keyframes cos-rise {
+  from {
+    opacity: 1;
+    translate: 0 30%;
+  }
+  to {
+    opacity: 0;
+    translate: 0 -40%;
+  }
+}
