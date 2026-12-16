@@ -100,10 +100,12 @@
   box-shadow: none;
 }
 .wk-bar > *,
-.wk-reactions button,
 .wk-sort,
 .wk-sort button {
   border-radius: 2px !important;
+}
+.wk-bar > .wk-like {
+  border-radius: 999px !important;
 }
 .wk-author,
 .wk-compose {

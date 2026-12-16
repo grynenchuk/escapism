@@ -198,6 +198,10 @@
 .wk-bar .is-on {
   color: var(--margin) !important;
 }
+.wk-bar .wk-like.is-on {
+  background: color-mix(in srgb, #e8c9c7 45%, var(--paper));
+  color: #a3324a !important;
+}
 .wk-bar .is-on svg {
   animation: wk-pop 0.45s var(--motion-base);
 }
