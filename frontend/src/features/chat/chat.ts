@@ -12,7 +12,6 @@ export type ChannelId = 'general' | 'reading' | 'writing' | 'offtop';
 export interface Channel {
   id: ChannelId;
   name: string;
-  emoji: string;
   about: string;
 }
 
@@ -20,15 +19,15 @@ export const CHANNELS: [Channel, ...Channel[]] = [
   {
     id: 'general',
     name: 'Загальний',
-    emoji: '☕',
     about: 'Вітаємось і говоримо про все літературне',
   },
-  { id: 'reading', name: 'Що читаю', emoji: '📖', about: 'Враження, поради, списки на вечір' },
-  { id: 'writing', name: 'Пишу', emoji: '✒️', about: 'Чернетки, блоки, майстерня й підтримка' },
-  { id: 'offtop', name: 'Офтоп', emoji: '🌙', about: 'Котики, кава й усе інше' },
+  { id: 'reading', name: 'Що читаю', about: 'Враження, поради, списки на вечір' },
+  { id: 'writing', name: 'Пишу', about: 'Чернетки, блоки, майстерня й підтримка' },
+  { id: 'offtop', name: 'Офтоп', about: 'Котики, кава й усе інше' },
 ];
 
-export const REACTIONS = ['❤️', '🔥', '😂', '✨', '📚'] as const;
+export const REACTIONS = ['like', 'fire', 'laugh', 'bravo', 'book'] as const;
+export type Reaction = (typeof REACTIONS)[number];
 
 export interface Message {
   id: string;
@@ -50,15 +49,15 @@ const SAMPLE: Message[] = [
     id: 's1',
     channel: 'general',
     who: 'Ірина Сад',
-    text: 'Доброго ранку, книголюби ☕ Як настрій?',
+    text: 'Доброго ранку, книголюби Як настрій?',
     at: now - 190 * MIN,
-    reactions: { '❤️': ['Тарас Бук', 'Марта Вітер'] },
+    reactions: { like: ['Тарас Бук', 'Марта Вітер'] },
   },
   {
     id: 's2',
     channel: 'general',
     who: 'Тарас Бук',
-    text: 'Сонний, але з книжкою в руках — тож гарний 😄',
+    text: 'Сонний, але з книжкою в руках — тож гарний',
     at: now - 185 * MIN,
   },
   {
@@ -67,7 +66,7 @@ const SAMPLE: Message[] = [
     who: 'Марта Вітер',
     text: 'Хтось уже бачив нову добірку в каталозі? Там є дуже атмосферна мала проза.',
     at: now - 64 * MIN,
-    reactions: { '✨': ['Остап Лист'] },
+    reactions: { bravo: ['Остап Лист'] },
   },
   {
     id: 's4',
@@ -81,9 +80,9 @@ const SAMPLE: Message[] = [
     id: 's5',
     channel: 'general',
     who: 'Соломія Ліс',
-    text: 'Нагадую: у четвер о 19:00 онлайн-читання в Клубі верлібру 🌿',
+    text: 'Нагадую: у четвер о 19:00 онлайн-читання в Клубі верлібру',
     at: now - 21 * MIN,
-    reactions: { '🔥': ['Ірина Сад', 'Тарас Бук', 'Марта Вітер'] },
+    reactions: { fire: ['Ірина Сад', 'Тарас Бук', 'Марта Вітер'] },
   },
   {
     id: 'r1',
@@ -103,9 +102,9 @@ const SAMPLE: Message[] = [
     id: 'r3',
     channel: 'reading',
     who: 'Тарас Бук',
-    text: 'Свайпни в «Відкриттях» — я так собі три оповідання знайшов 😉',
+    text: 'Свайпни в «Відкриттях» — я так собі три оповідання знайшов',
     at: now - 35 * MIN,
-    reactions: { '📚': ['Ірина Сад'] },
+    reactions: { book: ['Ірина Сад'] },
   },
   {
     id: 'w1',
@@ -120,7 +119,7 @@ const SAMPLE: Message[] = [
     who: 'Соломія Ліс',
     text: 'Пишу сцену з кінця. Або міняю місце — кав’ярня рятує.',
     at: now - 140 * MIN,
-    reactions: { '❤️': ['Остап Лист'] },
+    reactions: { like: ['Остап Лист'] },
   },
   {
     id: 'o1',
@@ -128,7 +127,7 @@ const SAMPLE: Message[] = [
     who: 'Тарас Бук',
     text: 'Мій кіт сьогодні спав на рукописі. Вважаю це рецензією.',
     at: now - 90 * MIN,
-    reactions: { '😂': ['Марта Вітер', 'Ірина Сад', 'Остап Лист'] },
+    reactions: { laugh: ['Марта Вітер', 'Ірина Сад', 'Остап Лист'] },
   },
 ];
 

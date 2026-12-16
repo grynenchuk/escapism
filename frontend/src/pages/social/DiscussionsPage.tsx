@@ -158,6 +158,7 @@ export function DiscussionsPage() {
             <div className="dp-feed">
               <FeedList
                 query={discussions}
+                threads
                 filter={MATCH[kind]}
                 empty={
                   kind === 'all' ? (

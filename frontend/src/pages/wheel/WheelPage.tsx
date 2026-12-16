@@ -1,7 +1,7 @@
 import '@/features/economy/economy.css';
 import './wheel.css';
 
-import { Sparkles } from 'lucide-react';
+import { FerrisWheel } from 'lucide-react';
 import { type CSSProperties, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 
@@ -285,7 +285,7 @@ function Fortune({ wheel, balance }: { wheel: Wheel; balance: number }) {
             disabled={left === 0 || short > 0}
             onClick={go}
           >
-            <Sparkles aria-hidden="true" size={20} />
+            <FerrisWheel aria-hidden="true" size={20} />
             {left === 0 ? 'Оберти на сьогодні скінчились' : `Крутити за ${sparks(cost)}`}
           </Button>
           <p className="whl-left">

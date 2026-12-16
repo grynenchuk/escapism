@@ -17,6 +17,7 @@ export function PostItem({
   focus = false,
   showSubject = false,
   onReply,
+  openOnTap = false,
 }: {
   post: Post;
   /** Draws the line from this avatar down to the next post. */
@@ -27,6 +28,8 @@ export function PostItem({
   showSubject?: boolean;
   /** Reply in place; otherwise the reply button opens the thread. */
   onReply?: (() => void) | undefined;
+  /** As in Threads: a tap anywhere on the post opens its thread. */
+  openOnTap?: boolean;
 }) {
   const like = useLike();
   const remove = useDeletePost();
@@ -56,8 +59,19 @@ export function PostItem({
   };
 
   return (
+    // Pointer shortcut only: the keyboard opens the thread with the time or reply link inside.
+    // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions
     <article
-      className={`sp-post ${threadDown ? 'has-thread' : ''} ${focus ? 'is-focus' : ''}`}
+      className={`sp-post ${threadDown ? 'has-thread' : ''} ${focus ? 'is-focus' : ''} ${openOnTap ? 'is-openable' : ''}`}
+      onClick={
+        openOnTap
+          ? (event) => {
+              // Links and buttons inside keep doing their own thing; selecting text is not a tap.
+              const own = (event.target as Element).closest('a, button, input, textarea');
+              if (!own && !window.getSelection()?.toString()) void navigate(href);
+            }
+          : undefined
+      }
       aria-labelledby={`post-${post.id}-by`}
     >
       <div className="sp-post-side">
@@ -141,12 +155,17 @@ export function PostItem({
           <p className="sp-post-body">{post.body}</p>
         ) : (
           // The text opens the thread for pointer users; the time link does it for the keyboard.
-          // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions
+          // eslint-disable-next-line jsx-a11y/click-events-have-key-events
           <p
             className="sp-post-body is-link"
-            onClick={() => {
-              if (!window.getSelection()?.toString()) void navigate(href);
-            }}
+            onClick={
+              // With `openOnTap` the whole post already does this.
+              openOnTap
+                ? undefined
+                : () => {
+                    if (!window.getSelection()?.toString()) void navigate(href);
+                  }
+            }
           >
             {post.body}
           </p>

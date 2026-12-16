@@ -11,7 +11,7 @@ import {
   MessagesSquare,
   Plus,
   Send,
-  Sparkles,
+  Library,
   UsersRound,
   X,
 } from 'lucide-react';
@@ -409,7 +409,7 @@ export function CommunityPage() {
               <Feather aria-hidden="true" size={18} /> Автори Escapism
             </h2>
             <Link to="/read" className="cm-ghost">
-              <Sparkles aria-hidden="true" size={15} /> Усі твори
+              <Library aria-hidden="true" size={15} /> Усі твори
             </Link>
           </header>
           <ul className="cm-authors">

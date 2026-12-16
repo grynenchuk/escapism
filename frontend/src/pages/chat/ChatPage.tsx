@@ -1,6 +1,18 @@
 import './chat.css';
 
-import { CornerUpLeft, Send, SmilePlus, Trash2, X } from 'lucide-react';
+import {
+  BookOpen,
+  CornerUpLeft,
+  Flame,
+  Heart,
+  Laugh,
+  type LucideIcon,
+  Send,
+  SmilePlus,
+  ThumbsUp,
+  Trash2,
+  X,
+} from 'lucide-react';
 import { type SyntheticEvent, type KeyboardEvent, useEffect, useRef, useState } from 'react';
 
 import { useMe } from '@/features/auth/session';
@@ -24,6 +36,26 @@ import { Avatar } from '@/features/shell/AppShell';
  * The common chat: everyone in one room, with a few themed channels. Messages from the same person in a
  * row are grouped, days are separated, any message can be answered or reacted to.
  */
+
+const ICONS: Record<string, LucideIcon> = {
+  like: Heart,
+  fire: Flame,
+  laugh: Laugh,
+  bravo: ThumbsUp,
+  book: BookOpen,
+};
+const LABELS: Record<string, string> = {
+  like: 'Подобається',
+  fire: 'Вогонь',
+  laugh: 'Смішно',
+  bravo: 'Браво',
+  book: 'До читання',
+};
+
+function ReactionIcon({ id }: { id: string }) {
+  const Icon = ICONS[id];
+  return Icon ? <Icon aria-hidden="true" size={15} /> : null;
+}
 
 export function ChatPage() {
   const me = useMe().data?.alias ?? 'Ти';
@@ -151,11 +183,12 @@ export function ChatPage() {
                             type="button"
                             className={who.includes(me) ? 'is-on' : ''}
                             title={who.join(', ')}
+                            aria-label={`${LABELS[emoji] ?? emoji}: ${String(who.length)}`}
                             onClick={() => {
                               react(message.id, emoji);
                             }}
                           >
-                            {emoji} {who.length}
+                            <ReactionIcon id={emoji} /> {who.length}
                           </button>
                         ))}
                       </div>
@@ -199,12 +232,13 @@ export function ChatPage() {
                             key={emoji}
                             type="button"
                             role="menuitem"
+                            aria-label={LABELS[emoji]}
                             onClick={() => {
                               react(message.id, emoji);
                               setPicker(null);
                             }}
                           >
-                            {emoji}
+                            <ReactionIcon id={emoji} />
                           </button>
                         ))}
                       </span>
@@ -215,7 +249,7 @@ export function ChatPage() {
             );
           })}
           {messages.length === 0 ? (
-            <li className="chat-empty">Тут ще тихо. Напиши перше повідомлення ✨</li>
+            <li className="chat-empty">Тут ще тихо. Напиши перше повідомлення.</li>
           ) : null}
         </ol>
 

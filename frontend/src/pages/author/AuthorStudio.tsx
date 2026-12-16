@@ -12,10 +12,10 @@ import {
   NotebookPen,
   PenLine,
   Shuffle,
-  Sparkles,
-  Target,
+  Swords,
   Trophy,
-  WandSparkles,
+  Target,
+  Gamepad2,
   type LucideIcon,
 } from 'lucide-react';
 import { type CSSProperties, useEffect, useMemo, useRef, useState } from 'react';
@@ -59,8 +59,8 @@ const TOOLS: { icon: LucideIcon; title: string; text: string }[] = [
   { icon: MapIcon, title: 'Сюжетна карта', text: 'План книжки гілками й вузлами' },
   { icon: NotebookPen, title: 'Нотатник', text: 'Ідеї, цитати й уривки під рукою' },
   { icon: Trophy, title: 'Досягнення', text: 'Нагороди за серії й перші кроки' },
-  { icon: Sparkles, title: 'Конкурси й дуелі', text: 'Змагайся текстами з іншими авторами' },
-  { icon: WandSparkles, title: 'Симулятор письменника', text: 'Гра про творче життя' },
+  { icon: Swords, title: 'Конкурси й дуелі', text: 'Змагайся текстами з іншими авторами' },
+  { icon: Gamepad2, title: 'Симулятор письменника', text: 'Гра про творче життя' },
 ];
 
 const GOAL_KEY = 'escapism.daily-goal';
@@ -274,7 +274,7 @@ export function AuthorStudio() {
             </div>
             {create.isError ? <Notice tone="error" title={create.error.message} /> : null}
             <div className="studio-prompt">
-              <WandSparkles aria-hidden="true" size={18} />
+              <Gamepad2 aria-hidden="true" size={18} />
               <p>
                 <small>Ідея на сьогодні</small>
                 <span key={prompt}>{prompt}</span>

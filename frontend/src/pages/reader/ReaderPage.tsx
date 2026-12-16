@@ -8,7 +8,7 @@ import {
   MessageCircle,
   PenLine,
   Share2,
-  Sparkles,
+  Telescope,
   Star,
 } from 'lucide-react';
 import { type CSSProperties, type PointerEvent, useState } from 'react';
@@ -132,7 +132,7 @@ export function ReaderPage() {
               Читати далі <ArrowRight aria-hidden="true" size={16} />
             </a>
             <Link to="/discover" className="feed-link">
-              <Sparkles aria-hidden="true" size={16} /> Знайти текст до душі
+              <Telescope aria-hidden="true" size={16} /> Знайти текст до душі
             </Link>
           </div>
         </div>

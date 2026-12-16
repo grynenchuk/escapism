@@ -1,8 +1,8 @@
 import '@/features/social/social.css';
 
 import { ArrowLeft, MessageCircle } from 'lucide-react';
-import { useRef } from 'react';
-import { Link, useParams } from 'react-router';
+import { useEffect, useRef } from 'react';
+import { Link, NavigationType, useNavigationType, useParams } from 'react-router';
 
 import { useBack } from '@/shared/lib/useBack';
 
@@ -20,6 +20,15 @@ export function ThreadPage() {
   const reply = useRef<HTMLDivElement>(null);
 
   const back = useBack('/discussions');
+
+  // As in Threads, an opened reply arrives at the top with what it answers above it. Going back
+  // keeps the place the person was at, which ScrollRestoration puts back.
+  const focused = useRef<HTMLDivElement>(null);
+  const arrived = useNavigationType() !== NavigationType.Pop;
+  const opened = thread.data?.ancestors.length ? thread.data.post.id : null;
+  useEffect(() => {
+    if (opened && arrived) focused.current?.scrollIntoView({ block: 'start' });
+  }, [opened, arrived]);
 
   const focusReply = () => {
     reply.current?.scrollIntoView({ block: 'center' });
@@ -61,14 +70,16 @@ export function ThreadPage() {
         <>
           <title>{`${thread.data.post.author.alias}: ${thread.data.post.body.slice(0, 40)} · Escapism`}</title>
           {thread.data.ancestors.map((post, index) => (
-            <PostItem key={post.id} post={post} threadDown showSubject={index === 0} />
+            <PostItem key={post.id} post={post} threadDown showSubject={index === 0} openOnTap />
           ))}
-          <PostItem
-            post={thread.data.post}
-            focus
-            showSubject={!thread.data.ancestors.length}
-            onReply={focusReply}
-          />
+          <div ref={focused} className="sp-focused">
+            <PostItem
+              post={thread.data.post}
+              focus
+              showSubject={!thread.data.ancestors.length}
+              onReply={focusReply}
+            />
+          </div>
           <div ref={reply}>
             <Composer parentId={thread.data.post.id} replyTo={thread.data.post.author.alias} />
           </div>
@@ -76,7 +87,7 @@ export function ThreadPage() {
             <>
               <p className="sp-section-label">Відповіді · {thread.data.replies.length}</p>
               {thread.data.replies.map((post) => (
-                <PostItem key={post.id} post={post} />
+                <PostItem key={post.id} post={post} openOnTap />
               ))}
             </>
           ) : (

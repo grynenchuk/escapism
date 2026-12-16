@@ -5,9 +5,7 @@ export const CATEGORIES: [Category, string][] = [
   ['accent', 'Кольори'],
   ['font', 'Шрифти'],
   ['background', 'Фони'],
-  ['badge', 'Значки'],
   ['frame', 'Рамки'],
-  ['icon', 'Іконки'],
   ['cover', 'Обкладинки'],
   ['effect', 'Ефекти'],
 ];

@@ -70,12 +70,12 @@ async def test_a_new_account_is_welcomed_once_and_the_daily_visit_pays_once(worl
 
 async def test_buying_takes_the_server_price_and_happens_once(world: World) -> None:
     await world.register("lesia@example.com")
-    badge = (await shop(world.client))["badge-quill"]
+    badge = (await shop(world.client))["cover-waves"]
     assert badge["owned"] is False and badge["price"] == 200
 
     poor = await buy(world.client, badge)
     assert poor.status_code == 409 and poor.json()["error"]["code"] == "insufficient_funds"
-    assert (await shop(world.client))["badge-quill"]["owned"] is False
+    assert (await shop(world.client))["cover-waves"]["owned"] is False
 
     me = (await world.client.get(f"{API}/me")).json()
     await give(world, me["id"], 200)
@@ -86,7 +86,7 @@ async def test_buying_takes_the_server_price_and_happens_once(world: World) -> N
     repeated = await buy(world.client, badge)
     assert bought.json() == {"balance": 100, "charged": 200}
     assert repeated.json() == {"balance": 100, "charged": 0}
-    assert (await shop(world.client))["badge-quill"]["owned"] is True
+    assert (await shop(world.client))["cover-waves"]["owned"] is True
 
 
 async def test_parallel_purchases_cannot_spend_the_same_sparks(world: World) -> None:
@@ -94,7 +94,7 @@ async def test_parallel_purchases_cannot_spend_the_same_sparks(world: World) -> 
     me = (await world.client.get(f"{API}/me")).json()
     await give(world, me["id"], 200)  # 300: enough for one of the two
     items = await shop(world.client)
-    first, second = items["badge-star"], items["frame-gradient"]
+    first, second = items["cover-stars"], items["frame-gradient"]
 
     answers = await asyncio.gather(buy(world.client, first), buy(world.client, second))
     assert sorted(answer.status_code for answer in answers) == [200, 409]
@@ -102,7 +102,7 @@ async def test_parallel_purchases_cannot_spend_the_same_sparks(world: World) -> 
 
     # The same item asked for twice at once is charged once.
     await give(world, me["id"], 200)
-    quill = items["badge-quill"]
+    quill = items["cover-waves"]
     twice = await asyncio.gather(buy(world.client, quill), buy(world.client, quill))
     assert sorted(answer.json()["charged"] for answer in twice) == [0, 200]
     assert await balance(world.client) == 0
@@ -110,32 +110,32 @@ async def test_parallel_purchases_cannot_spend_the_same_sparks(world: World) -> 
 
 async def test_only_owned_items_can_be_worn_and_others_see_the_public_ones(world: World) -> None:
     author = await publish_profile(world, "Марта Вітер", "marta@example.com")
-    refused = await wear(world.client, badge="badge-quill", frame="frame-ring")
+    refused = await wear(world.client, cover="cover-waves", frame="frame-ring")
     assert refused.status_code == 403
     assert (await world.client.get(f"{API}/me")).json()["appearance"] == {}
 
     items = await shop(world.client)
-    exclusive = await buy(world.client, items["badge-clover"])
+    exclusive = await buy(world.client, items["frame-readers"])
     assert exclusive.status_code == 403 and exclusive.json()["error"]["code"] == "exclusive"
 
     me = (await world.client.get(f"{API}/me")).json()
     await give(world, me["id"], 500)
-    await buy(world.client, items["badge-quill"])
-    worn = await wear(world.client, badge="badge-quill", theme="theme-parchment", frame="frame-ring")
+    await buy(world.client, items["cover-waves"])
+    worn = await wear(world.client, cover="cover-waves", theme="theme-parchment", frame="frame-ring")
     assert worn.status_code == 200, worn.text
-    assert (await wear(world.client, frame="badge-quill")).status_code == 404
+    assert (await wear(world.client, frame="cover-waves")).status_code == 404
 
     async with world.other_client() as visitor:
         page = (await visitor.get(f"{API}/authors/{author}")).json()
-        assert page["appearance"] == {"badge": "badge-quill", "frame": "frame-ring"}
+        assert page["appearance"] == {"cover": "cover-waves", "frame": "frame-ring"}
         listed = {design["slug"] for design in (await visitor.get(f"{API}/shop/designs")).json()}
-        assert "badge-quill" in listed
+        assert "cover-waves" in listed
         assert (await visitor.get(f"{API}/shop")).status_code == 401
 
-    await wear(world.client, badge=None)
-    assert "badge" not in (await world.client.get(f"{API}/me")).json()["appearance"]
+    await wear(world.client, cover=None)
+    assert "cover" not in (await world.client.get(f"{API}/me")).json()["appearance"]
     assert (await world.client.delete(f"{API}/me/appearance")).json() == {"appearance": {}}
-    assert (await shop(world.client))["badge-quill"]["owned"] is True
+    assert (await shop(world.client))["cover-waves"]["owned"] is True
 
 
 async def test_likes_pay_the_author_once_per_reader(world: World) -> None:
@@ -188,11 +188,11 @@ async def test_the_lottery_is_drawn_once_a_day(world: World, monkeypatch: pytest
     await world.register("lesia@example.com")
     monkeypatch.setattr("secrets.randbelow", lambda _: 999)
     first = (await world.client.post(f"{API}/me/rewards/lottery")).json()
-    assert first == {"code": "jackpot", "amount": 300, "item_name": "Щасливчик"}
+    assert first == {"code": "jackpot", "amount": 300, "item_name": None}
     monkeypatch.setattr("secrets.randbelow", lambda _: 0)
     assert (await world.client.post(f"{API}/me/rewards/lottery")).json() == first
     assert await balance(world.client) == 400
-    assert (await shop(world.client))["badge-clover"]["owned"] is True
+    assert "badge-clover" not in await shop(world.client)
     state = (await world.client.get(f"{API}/me/rewards")).json()
     assert state["lottery"]["available"] is False and state["lottery"]["won"] == first
 
@@ -270,19 +270,19 @@ async def test_administration_of_sparks_and_items_is_guarded_and_audited(world: 
         own = f"{API}/admin/wallet/{admin['id']}/adjustments"
         assert (await world.client.post(own, json=body)).status_code == 403
 
-        slug = f"badge-test-{uuid.uuid4().hex[:8]}"
+        slug = f"frame-test-{uuid.uuid4().hex[:8]}"
         item = {
             "slug": slug,
-            "category": "badge",
+            "category": "frame",
             "name": "Тестовий",
             "access": "paid",
             "price": 50,
-            "value": {"icon": "star", "shape": "circle", "colours": ["#112233"]},
+            "value": {"style": "ring", "colours": ["#112233"]},
         }
         created = await world.client.post(f"{API}/admin/shop/items", json=item)
         assert created.status_code == 201, created.text
         url = f"{API}/admin/shop/items/{created.json()['id']}"
-        unsafe = {**item, "slug": f"{slug}-2", "value": {"icon": "star", "shape": "url(x)"}}
+        unsafe = {**item, "slug": f"{slug}-2", "value": {"style": "url(x)", "colours": ["#112233"]}}
         assert (await world.client.post(f"{API}/admin/shop/items", json=unsafe)).status_code == 422
         free_with_price = await world.client.patch(url, json={"access": "free"})
         assert free_with_price.status_code == 422

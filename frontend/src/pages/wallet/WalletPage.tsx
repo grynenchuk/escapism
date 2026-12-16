@@ -29,7 +29,7 @@ export function describe(row: Transaction): string {
   }
   if (row.reason === 'lottery') {
     const item = row.note.split('|')[1];
-    return item ? `Щаслива іскра і значок «${item}»` : 'Щаслива іскра';
+    return item ? `Щаслива іскра і «${item}»` : 'Щаслива іскра';
   }
   return row.note || row.reason;
 }
