@@ -351,10 +351,8 @@ function DraftEditor({ work, categories }: { work: WorkDraft; categories: Catego
               </button>
             ) : (
               <p className="draft-note">
-                {!person?.may_publish_directly
-                  ? 'Публікація пройде через редактора. Надсилання до редакційної черги — наступний крок.'
-                  : 'Відкрий профіль, щоб читачі могли побачити опублікований текст.'}
-                {person?.may_publish_directly && !person.is_public ? (
+                Відкрий профіль, щоб читачі могли побачити опублікований текст.
+                {person && !person.is_public ? (
                   <>
                     {' '}
                     <Link to="/account">Відкрити профіль</Link>

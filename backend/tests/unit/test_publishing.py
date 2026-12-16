@@ -22,11 +22,9 @@ def test_legacy_account_without_published_works_counts_as_new() -> None:
     assert right_for_legacy_author(published_works=0) is None
 
 
-def test_new_account_has_no_right_to_publish() -> None:
-    assert not may_publish(AuthorStanding())
-    with pytest.raises(Forbidden) as refused:
-        require_may_publish(AuthorStanding())
-    assert refused.value.code == "review_required"
+def test_new_account_may_publish_without_review() -> None:
+    assert may_publish(AuthorStanding())
+    require_may_publish(AuthorStanding())
 
 
 def test_new_author_may_publish_after_approval() -> None:

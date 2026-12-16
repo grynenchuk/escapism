@@ -2,7 +2,7 @@ import '@/features/economy/economy.css';
 import './wheel.css';
 
 import { FerrisWheel } from 'lucide-react';
-import { type CSSProperties, useEffect, useRef, useState } from 'react';
+import { type CSSProperties, type PointerEvent, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 
 import {
@@ -26,17 +26,19 @@ const SIZE = 400;
 const CENTRE = SIZE / 2;
 const RADIUS = 184;
 const BULBS = 24;
+/** How far the wheel must be turned by hand to count as a spin, so that a stray touch costs nothing. */
+const PULL = 45;
 
 /** Each segment's colours, by prize code: from the outer edge inwards. */
 const PAINT: Record<string, [string, string]> = {
-  wheel10: ['#4361ee', '#3a0ca3'],
-  wheel100: ['#f72585', '#9d0b6b'],
-  wheel20: ['#4cc9f0', '#2463b5'],
-  wheel_jackpot: ['#ffe08a', '#d38412'],
-  wheel30: ['#a46bf5', '#5a0ca8'],
-  wheel250: ['#ff8a3d', '#d0215e'],
-  wheel_none: ['#4b5563', '#1f2937'],
-  wheel50: ['#2dd4bf', '#0b7285'],
+  wheel10: ['#2f4278', '#141c3a'],
+  wheel100: ['#962a40', '#48101c'],
+  wheel20: ['#1f7359', '#0a3328'],
+  wheel_jackpot: ['#f6da8e', '#b9872d'],
+  wheel30: ['#66307a', '#2b1136'],
+  wheel250: ['#1b6a8c', '#0a2b44'],
+  wheel_none: ['#3d414d', '#16181f'],
+  wheel50: ['#96602c', '#46260d'],
 };
 
 function canAnimate(): boolean {
@@ -49,6 +51,14 @@ function canAnimate(): boolean {
 function point(angle: number, radius: number): string {
   const radians = ((angle - 90) * Math.PI) / 180;
   return `${(CENTRE + Math.cos(radians) * radius).toFixed(2)} ${(CENTRE + Math.sin(radians) * radius).toFixed(2)}`;
+}
+
+/** The direction of a point from the middle of the element, in degrees. */
+function bearing(event: PointerEvent): number {
+  const box = event.currentTarget.getBoundingClientRect();
+  const x = event.clientX - box.left - box.width / 2;
+  const y = event.clientY - box.top - box.height / 2;
+  return (Math.atan2(y, x) * 180) / Math.PI;
 }
 
 /** The wheel of fortune: a spin costs Sparks, the server decides where it stops. */
@@ -90,10 +100,14 @@ function Fortune({ wheel, balance }: { wheel: Wheel; balance: number }) {
   const [result, setResult] = useState<Spin | null>(null);
   const [history, setHistory] = useState<Spin[]>([]);
   const timer = useRef(0);
+  // How far the hand has turned the wheel; null while nobody holds it.
+  const [drag, setDrag] = useState<number | null>(null);
+  const held = useRef<{ pointer: number; at: number; turn: number } | null>(null);
   const { segments, cost } = wheel;
   const step = 360 / segments.length;
   const left = Math.max(0, wheel.daily_limit - wheel.spins_today);
   const short = cost - balance;
+  const ready = left > 0 && short <= 0 && !spin.isPending && !spinning;
 
   useEffect(
     () => () => {
@@ -102,7 +116,7 @@ function Fortune({ wheel, balance }: { wheel: Wheel; balance: number }) {
     [],
   );
 
-  const go = () => {
+  const go = (direction: 1 | -1 = 1) => {
     setResult(null);
     spin.mutate(crypto.randomUUID(), {
       onSuccess: (won) => {
@@ -116,8 +130,12 @@ function Fortune({ wheel, balance }: { wheel: Wheel; balance: number }) {
         const middle = won.segment * step + step / 2;
         const jitter = (Math.random() - 0.5) * step * 0.6;
         const target = (360 - middle + jitter + 360) % 360;
-        const from = turned - (turned % 360);
-        setTurned(from + TURNS * 360 + target);
+        // It keeps going the way it was pushed, from wherever the hand left it.
+        setTurned((now) =>
+          direction > 0
+            ? Math.floor(now / 360) * 360 + TURNS * 360 + target
+            : Math.ceil(now / 360) * 360 - (TURNS + 1) * 360 + target,
+        );
         if (!canAnimate()) {
           finish();
           return;
@@ -128,6 +146,33 @@ function Fortune({ wheel, balance }: { wheel: Wheel; balance: number }) {
     });
   };
 
+  const grab = (event: PointerEvent<HTMLDivElement>) => {
+    if (!ready || event.button !== 0) return;
+    event.currentTarget.setPointerCapture(event.pointerId);
+    held.current = { pointer: event.pointerId, at: bearing(event), turn: 0 };
+    setResult(null);
+    setDrag(0);
+  };
+  const pull = (event: PointerEvent<HTMLDivElement>) => {
+    const hold = held.current;
+    if (hold?.pointer !== event.pointerId) return;
+    const at = bearing(event);
+    // The shortest way between two bearings, so crossing 180 degrees is not a full turn back.
+    hold.turn += ((at - hold.at + 540) % 360) - 180;
+    hold.at = at;
+    setDrag(hold.turn);
+  };
+  const release = (event: PointerEvent<HTMLDivElement>) => {
+    const hold = held.current;
+    if (hold?.pointer !== event.pointerId) return;
+    held.current = null;
+    setDrag(null);
+    // Cancelled by the system, or barely moved: the wheel springs back and nothing is spent.
+    if (event.type === 'pointercancel' || Math.abs(hold.turn) < PULL || !ready) return;
+    setTurned((now) => now + hold.turn);
+    go(hold.turn > 0 ? 1 : -1);
+  };
+
   const jackpot = result?.code === 'wheel_jackpot';
   return (
     <>
@@ -135,22 +180,35 @@ function Fortune({ wheel, balance }: { wheel: Wheel; balance: number }) {
         <h2 id="whl-title" className="sr-only">
           Колесо
         </h2>
-        <div className={`whl-wrap ${spinning ? 'is-spinning' : ''}`}>
+        <div
+          className={`whl-wrap ${spinning ? 'is-spinning' : ''} ${ready ? 'is-ready' : ''} ${drag === null ? '' : 'is-held'}`}
+          onPointerDown={grab}
+          onPointerMove={pull}
+          onPointerUp={release}
+          onPointerCancel={release}
+        >
           <svg className="whl-pointer" viewBox="0 0 40 52" aria-hidden="true">
             <defs>
               <linearGradient id="whl-pin" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0" stopColor="#fff4c2" />
-                <stop offset=".5" stopColor="#f5b82e" />
-                <stop offset="1" stopColor="#a8600c" />
+                <stop offset="0" stopColor="#fff1c4" />
+                <stop offset=".5" stopColor="#d9ab4e" />
+                <stop offset="1" stopColor="#8c6120" />
               </linearGradient>
             </defs>
             <path
               d="M20 50 4 14a17 17 0 1 1 32 0Z"
               fill="url(#whl-pin)"
-              stroke="#7c2d12"
+              stroke="#5a3c0e"
               strokeOpacity=".4"
             />
-            <circle cx="20" cy="15" r="6" fill="#f72585" stroke="#fff" strokeWidth="2" />
+            <circle
+              cx="20"
+              cy="15"
+              r="6"
+              style={{ fill: 'var(--margin)' }}
+              stroke="#fff"
+              strokeWidth="2"
+            />
           </svg>
           <svg
             className="whl-wheel"
@@ -176,25 +234,26 @@ function Fortune({ wheel, balance }: { wheel: Wheel; balance: number }) {
                 );
               })}
               <linearGradient id="whl-rim" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0" stopColor="#fff1b8" />
-                <stop offset=".3" stopColor="#d39b2a" />
-                <stop offset=".55" stopColor="#fff1b8" />
-                <stop offset=".8" stopColor="#a8600c" />
-                <stop offset="1" stopColor="#f5c542" />
+                <stop offset="0" stopColor="#fbe7ad" />
+                <stop offset=".3" stopColor="#c6963c" />
+                <stop offset=".55" stopColor="#fff0bd" />
+                <stop offset=".8" stopColor="#9c6f24" />
+                <stop offset="1" stopColor="#e3bd66" />
               </linearGradient>
               <radialGradient id="whl-hub" cx="0.4" cy="0.35" r="0.7">
-                <stop offset="0" stopColor="#fff8dc" />
-                <stop offset=".5" stopColor="#f5b82e" />
-                <stop offset="1" stopColor="#8a4b0a" />
+                <stop offset="0" stopColor="#fff6d8" />
+                <stop offset=".55" stopColor="#d9ab4e" />
+                <stop offset="1" stopColor="#80571a" />
               </radialGradient>
             </defs>
             <circle cx={CENTRE} cy={CENTRE} r={RADIUS + 14} fill="url(#whl-rim)" />
-            <circle cx={CENTRE} cy={CENTRE} r={RADIUS + 4} fill="#1b1030" />
+            <circle cx={CENTRE} cy={CENTRE} r={RADIUS + 4} fill="#14121a" />
             <g
               className="whl-disc"
               style={{
-                rotate: `${String(turned)}deg`,
-                transitionDuration: canAnimate() ? `${String(SPIN_MS)}ms` : '0ms',
+                rotate: `${String(turned + (drag ?? 0))}deg`,
+                transitionDuration:
+                  drag !== null || !canAnimate() ? '0ms' : `${String(spinning ? SPIN_MS : 300)}ms`,
               }}
             >
               {segments.map((segment, at) => {
@@ -211,8 +270,8 @@ function Fortune({ wheel, balance }: { wheel: Wheel; balance: number }) {
                     <path
                       d={`M${String(CENTRE)} ${String(CENTRE)}L${point(start, RADIUS)}A${String(RADIUS)} ${String(RADIUS)} 0 0 1 ${point(end, RADIUS)}Z`}
                       fill={`url(#whl-${segment.code})`}
-                      stroke="#ffe7a8"
-                      strokeOpacity=".55"
+                      stroke="#e6c478"
+                      strokeOpacity=".7"
                       strokeWidth="1.5"
                     />
                     <g
@@ -230,7 +289,8 @@ function Fortune({ wheel, balance }: { wheel: Wheel; balance: number }) {
                         <path
                           transform={`translate(${String(CENTRE - 9)} ${String(CENTRE - RADIUS + 58)}) scale(0.75)`}
                           d="M12 1c.9 6.2 4.8 10.1 11 11-6.2.9-10.1 4.8-11 11-.9-6.2-4.8-10.1-11-11C7.2 11.1 11.1 7.2 12 1Z"
-                          fill="#ffe08a"
+                          fill="#ffffff"
+                          opacity=".85"
                         />
                       ) : null}
                       {segment.code === 'wheel_jackpot' ? (
@@ -265,7 +325,7 @@ function Fortune({ wheel, balance }: { wheel: Wheel; balance: number }) {
               cy={CENTRE}
               r="46"
               fill="url(#whl-hub)"
-              stroke="#fff1b8"
+              stroke="#fbe7ad"
               strokeWidth="3"
             />
             <path
@@ -283,11 +343,16 @@ function Fortune({ wheel, balance }: { wheel: Wheel; balance: number }) {
             className="whl-button"
             busy={spin.isPending || spinning}
             disabled={left === 0 || short > 0}
-            onClick={go}
+            onClick={() => {
+              go();
+            }}
           >
             <FerrisWheel aria-hidden="true" size={20} />
             {left === 0 ? 'Оберти на сьогодні скінчились' : `Крутити за ${sparks(cost)}`}
           </Button>
+          {ready ? (
+            <p className="whl-left">Або розкрути колесо мишкою чи пальцем — ціна та сама.</p>
+          ) : null}
           <p className="whl-left">
             Сьогодні залишилось {left} {plural(left, 'оберт', 'оберти', 'обертів')} з{' '}
             {wheel.daily_limit}
@@ -357,7 +422,7 @@ function Fortune({ wheel, balance }: { wheel: Wheel; balance: number }) {
   );
 }
 
-const CONFETTI = ['#f72585', '#4cc9f0', '#f5c542', '#9b5cf6', '#2ee59d', '#ff8a3d'];
+const CONFETTI = ['#962a40', '#1f7359', '#e3bd66', '#2f4278'];
 
 function Prize({ result, jackpot }: { result: Spin; jackpot: boolean }) {
   const pieces = result.amount ? (jackpot ? 70 : 36) : 0;

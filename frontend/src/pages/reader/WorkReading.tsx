@@ -460,6 +460,8 @@ function Follow({ slug, gate, compact }: { slug: string; gate: Gate; compact?: b
     queryKey: ['author', slug],
     queryFn: () => unwrap(api.GET('/api/v1/authors/{slug}', { params: { path: { slug } } })),
   });
+  // Nobody follows themselves: on your own work there is nothing to follow.
+  if (me?.slug === slug) return null;
   return (
     <FollowButton
       slug={slug}

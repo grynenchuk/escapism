@@ -1,15 +1,14 @@
-"""Who may publish without editorial review.
+"""Who may publish directly, to the feed and to their own page.
 
-The rules, as decided by the product owner on 2026-12-11:
+Decided by the product owner on 2026-12-16 (replaces the 2026-12-11 review rule):
 
 | Author                                   | May publish directly                 |
 | ---------------------------------------- | ------------------------------------ |
-| had published works on the legacy site   | yes                                  |
-| newly registered                         | no, works go through review          |
-| new, approved by the editorial team      | yes                                  |
+| any author, new or existing              | yes                                  |
 | temporarily restricted                   | no, until the restriction is lifted  |
 
 A restriction does not cancel the right. It suspends it, so lifting the restriction gives the right back.
+The right records why an author may publish; it no longer gates publishing.
 """
 
 from dataclasses import dataclass
@@ -37,11 +36,9 @@ def right_for_legacy_author(published_works: int) -> PublishingRight | None:
 
 
 def may_publish(author: AuthorStanding) -> bool:
-    return author.right is not None and not author.restricted
+    return not author.restricted
 
 
 def require_may_publish(author: AuthorStanding) -> None:
     if author.restricted:
         raise Forbidden("Публікування тимчасово обмежено.", "publishing_restricted")
-    if author.right is None:
-        raise Forbidden("Цей твір спершу має переглянути редакція.", "review_required")

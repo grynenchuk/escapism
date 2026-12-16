@@ -207,6 +207,19 @@
     display: none;
   }
 }
+/* Mid-width: the five actions and the text size control must fit in one row without scrolling. */
+@media (min-width: 34.01rem) and (max-width: 72rem) {
+  .wk-bar {
+    gap: 0.1rem;
+  }
+  .wk-bar > button,
+  .wk-bar > a {
+    padding: 0.5rem 0.55rem;
+  }
+  .wk-size {
+    margin-left: 0.4rem;
+  }
+}
 .wk-size {
   display: inline-flex;
   align-items: center;
