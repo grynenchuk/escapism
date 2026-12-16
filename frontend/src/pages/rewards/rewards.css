@@ -1,0 +1,184 @@
+/*
+ * The rewards page, in the same voice as the discussions: an editorial header, a reading-width column,
+ * and sections separated by a thin rule. No cards, gradients or shadows.
+ */
+
+.rw-page {
+  width: min(100%, 40rem);
+  margin-inline: auto;
+  padding-bottom: calc(1.5rem + env(safe-area-inset-bottom));
+}
+
+/* Header */
+.rw-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem 1.5rem;
+  padding-block: clamp(0.5rem, 2.5vw, 1.75rem) 1.25rem;
+}
+.rw-head > div:first-child {
+  flex: 1 1 18rem;
+  min-width: 0;
+}
+.rw-kicker {
+  margin: 0 0 0.4rem;
+  color: var(--margin);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+.rw-head h1 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(2.1rem, 1.7rem + 1.6vw, 2.85rem);
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  line-height: 1.02;
+}
+.rw-lead {
+  margin: 0.65rem 0 0;
+  color: var(--ink-quiet);
+  font-size: 0.98rem;
+  line-height: 1.55;
+}
+.rw-balance {
+  display: inline-flex;
+  align-items: center;
+  gap: 1rem;
+}
+.rw-balance a {
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: var(--margin);
+  text-underline-offset: 3px;
+}
+
+/* Sections */
+.rw-section {
+  display: grid;
+  gap: 0.75rem;
+  padding-block: 1.5rem;
+  border-top: 1px solid var(--rule);
+}
+.rw-section h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.4rem;
+  font-weight: 500;
+}
+.rw-section p {
+  margin: 0;
+}
+.rw-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+.rw-page .rw-button {
+  justify-self: start;
+  border-radius: var(--radius-pill);
+}
+
+/* The week's streak */
+.rw-streak {
+  display: flex;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.rw-streak li {
+  display: grid;
+  flex: 1;
+  max-width: 2.75rem;
+  aspect-ratio: 1;
+  place-items: center;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-pill);
+  color: var(--ink-quiet);
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+.rw-streak li.is-done {
+  border-color: var(--margin);
+  background: var(--margin);
+  color: var(--on-margin);
+  font-weight: 700;
+}
+
+/* The free draw: one line that shows the result */
+.rw-reel {
+  display: grid;
+  min-height: 4rem;
+  place-items: center;
+  border-block: 1px solid var(--rule);
+}
+.rw-reel .eco-amount {
+  font-family: var(--font-display);
+  font-size: 2rem;
+}
+.rw-section summary {
+  color: var(--ink-quiet);
+  cursor: pointer;
+  font-size: 0.9rem;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .rw-reel.is-spinning .eco-amount {
+    animation: rw-spin 0.12s linear infinite;
+  }
+}
+@keyframes rw-spin {
+  from {
+    translate: 0 -0.35rem;
+    opacity: 0.4;
+  }
+  to {
+    translate: 0 0.35rem;
+    opacity: 0.9;
+  }
+}
+
+/* Achievements: a list, one per row */
+.rw-achievements {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.rw-achievements li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.25rem 1rem;
+  align-items: center;
+  padding-block: 0.85rem;
+  border-bottom: 1px solid var(--rule);
+}
+.rw-achievements li:last-child {
+  border-bottom: 0;
+}
+.rw-achievements progress {
+  width: 100%;
+  height: 3px;
+  margin-top: 0.35rem;
+  border: 0;
+  background: var(--rule);
+  appearance: none;
+}
+.rw-achievements progress::-webkit-progress-bar {
+  background: var(--rule);
+}
+.rw-achievements progress::-webkit-progress-value {
+  background: var(--margin);
+}
+.rw-achievements progress::-moz-progress-bar {
+  background: var(--margin);
+}
+.rw-side {
+  display: grid;
+  justify-items: end;
+  gap: 0.35rem;
+}
