@@ -1,0 +1,7 @@
+# Added on top of docker-compose.local.yml to open PostgreSQL and Redis to the local network.
+# Redis has no password here: use it only on a network you trust, never on a server.
+services:
+  db:
+    ports: !override ["0.0.0.0:${POSTGRES_PORT:-5433}:5432"]
+  redis:
+    ports: !override ["0.0.0.0:${REDIS_PORT:-6380}:6379"]
