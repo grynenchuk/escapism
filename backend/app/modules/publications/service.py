@@ -136,6 +136,19 @@ async def publish_draft(session: AsyncSession, user: User, work_id: uuid.UUID) -
     return work
 
 
+async def unpublish_draft(session: AsyncSession, user: User, work_id: uuid.UUID) -> Work:
+    """Takes a published work back to draft so the author can edit it again."""
+    require(permissions_of(user), Permission.WORK_CREATE)
+    work = await PublicationRepository(session).managed_for_update(work_id, user.id)
+    if work is None or work.status != WorkStatus.PUBLISHED:
+        raise NotFound("Опублікований твір не знайдено.")
+    work.status = WorkStatus.DRAFT
+    work.published_at = None
+    await session.commit()
+    await session.refresh(work)
+    return work
+
+
 async def update_draft(
     session: AsyncSession,
     user: User,

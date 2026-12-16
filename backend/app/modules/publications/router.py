@@ -147,6 +147,11 @@ async def publish_draft(work_id: uuid.UUID, user: UserDep, session: SessionDep) 
     return WorkDraft.of(await service.publish_draft(session, user, work_id))
 
 
+@router.post("/manage/works/{work_id}/unpublish", tags=["publishing"])
+async def unpublish_draft(work_id: uuid.UUID, user: UserDep, session: SessionDep) -> WorkDraft:
+    return WorkDraft.of(await service.unpublish_draft(session, user, work_id))
+
+
 @router.delete("/manage/works/{work_id}", status_code=status.HTTP_204_NO_CONTENT, tags=["publishing"])
 async def delete_draft(work_id: uuid.UUID, user: UserDep, session: SessionDep) -> Response:
     await service.delete_draft(session, user, work_id)

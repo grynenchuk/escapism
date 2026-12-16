@@ -255,6 +255,35 @@
   color: var(--f-quiet);
   font-size: 0.85rem;
 }
+.draft-status-block {
+  display: grid;
+  gap: 0.2rem;
+  padding: 0.7rem 0.85rem;
+  border-radius: 0.75rem;
+  border: 1px solid var(--f-line);
+  background: var(--paper);
+  font-size: 0.85rem;
+}
+.draft-status-block strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.92rem;
+}
+.draft-status-block span {
+  color: var(--f-quiet);
+  line-height: 1.4;
+}
+.draft-status-block.is-draft strong {
+  color: var(--f-quiet);
+}
+.draft-status-block.is-published {
+  border-color: color-mix(in srgb, var(--success) 35%, var(--f-line));
+  background: color-mix(in srgb, var(--success) 8%, var(--paper));
+}
+.draft-status-block.is-published strong {
+  color: var(--success);
+}
 .draft-note a {
   color: var(--f-gold) !important;
   text-decoration: underline !important;

@@ -16,6 +16,9 @@ import {
   Trophy,
   Target,
   Gamepad2,
+  Send,
+  Trash2,
+  Undo2,
   type LucideIcon,
 } from 'lucide-react';
 import { type CSSProperties, useEffect, useMemo, useRef, useState } from 'react';
@@ -173,6 +176,7 @@ export function AuthorStudio() {
 
   const page = useReveal<HTMLDivElement>([shown.length]);
   const alias = me?.alias ?? 'авторе';
+  const canPublish = Boolean(me?.may_publish_directly && me.is_public);
 
   return (
     <div ref={page} className="studio">
@@ -381,7 +385,7 @@ export function AuthorStudio() {
         <ul className="studio-works">
           {shown.map((work, at) => (
             <li key={work.id} data-reveal style={{ '--i': Math.min(at, 8) } as CSSProperties}>
-              <WorkTile work={work} />
+              <WorkTile work={work} canPublish={canPublish} />
             </li>
           ))}
         </ul>
@@ -483,43 +487,121 @@ function GoalPanel({ today, days, now }: { today: number; days: Set<string>; now
   );
 }
 
-function WorkTile({ work }: { work: Draft }) {
+function WorkTile({ work, canPublish }: { work: Draft; canPublish: boolean }) {
+  const client = useQueryClient();
   const count = words(work.body);
-  const minutes = Math.max(1, Math.round(count / 200));
-  const to = work.status === 'published' ? `/works/${work.slug}` : `/author/works/${work.id}`;
+  const isPublished = work.status === 'published';
+  const refresh = async () => {
+    await client.invalidateQueries({ queryKey: ['my-works'] });
+  };
+  const publish = useMutation({
+    mutationFn: () =>
+      unwrap(
+        api.POST('/api/v1/manage/works/{work_id}/publish', {
+          params: { path: { work_id: work.id } },
+        }),
+      ),
+    onSuccess: refresh,
+  });
+  const unpublish = useMutation({
+    mutationFn: () =>
+      unwrap(
+        api.POST('/api/v1/manage/works/{work_id}/unpublish', {
+          params: { path: { work_id: work.id } },
+        }),
+      ),
+    onSuccess: refresh,
+  });
+  const remove = useMutation({
+    mutationFn: () =>
+      unwrap(
+        api.DELETE('/api/v1/manage/works/{work_id}', { params: { path: { work_id: work.id } } }),
+      ),
+    onSuccess: refresh,
+  });
+  const busy = publish.isPending || unpublish.isPending || remove.isPending;
+  const error = publish.error ?? unpublish.error ?? remove.error;
+  const title = work.title || 'Без назви';
+
   return (
     <article className="studio-work">
       <span
         className="feed-cover studio-work-cover"
         style={{ '--h': hue(work.title || work.id) } as CSSProperties}
       >
-        <span>{work.title || 'Без назви'}</span>
+        <span>{title}</span>
       </span>
       <div className="studio-work-body">
         <p className="studio-work-meta">
           <span className={`studio-chip is-${work.status}`}>
-            {work.status === 'published' ? 'Опубліковано' : 'Чернетка'}
+            {isPublished ? 'Опубліковано' : 'Чернетка'}
           </span>
-          {FORMAT_LABEL[work.format]}
+          <span>{FORMAT_LABEL[work.format]}</span>
         </p>
         <h3>
-          <Link to={`/author/works/${work.id}`}>{work.title || 'Без назви'}</Link>
+          <Link to={`/author/works/${work.id}`}>{title}</Link>
         </h3>
         {work.summary ? <p className="studio-work-summary">{work.summary}</p> : null}
         <p className="studio-work-foot">
-          {count.toLocaleString('uk-UA')} {plural(count, 'слово', 'слова', 'слів')} · {minutes} хв ·
-          оновлено {new Date(work.updated_at).toLocaleDateString('uk-UA')}
+          {count.toLocaleString('uk-UA')} {plural(count, 'слово', 'слова', 'слів')} · оновлено{' '}
+          {new Date(work.updated_at).toLocaleDateString('uk-UA')}
         </p>
         <div className="studio-work-actions">
-          <Link to={`/author/works/${work.id}`} className="feed-ghost">
-            <PenLine aria-hidden="true" size={15} /> Писати
-          </Link>
-          {work.status === 'published' ? (
-            <Link to={to} className="studio-link">
-              Як бачать читачі <ArrowRight aria-hidden="true" size={14} />
-            </Link>
-          ) : null}
+          {isPublished ? (
+            <>
+              <Link to={`/works/${work.slug}`} className="studio-act">
+                <Eye aria-hidden="true" size={15} /> Як бачать читачі
+              </Link>
+              <button
+                type="button"
+                className="studio-act"
+                disabled={busy}
+                onClick={() => {
+                  unpublish.mutate();
+                }}
+              >
+                <Undo2 aria-hidden="true" size={15} />
+                {unpublish.isPending ? 'Повертаємо…' : 'Назад у чернетки'}
+              </button>
+            </>
+          ) : (
+            <>
+              <Link to={`/author/works/${work.id}`} className="studio-act">
+                <PenLine aria-hidden="true" size={15} /> Редагувати
+              </Link>
+              {canPublish ? (
+                <button
+                  type="button"
+                  className="studio-act is-primary"
+                  disabled={busy}
+                  onClick={() => {
+                    publish.mutate();
+                  }}
+                >
+                  <Send aria-hidden="true" size={15} />
+                  {publish.isPending ? 'Публікуємо…' : 'Опублікувати'}
+                </button>
+              ) : null}
+            </>
+          )}
+          <button
+            type="button"
+            className="studio-act is-danger"
+            disabled={busy}
+            onClick={() => {
+              if (window.confirm(`Видалити «${title}»? Цю дію не можна скасувати.`))
+                remove.mutate();
+            }}
+          >
+            <Trash2 aria-hidden="true" size={15} />
+            {remove.isPending ? 'Видаляємо…' : 'Видалити'}
+          </button>
         </div>
+        {error ? (
+          <p className="studio-work-error" role="alert">
+            {error.message}
+          </p>
+        ) : null}
       </div>
     </article>
   );
