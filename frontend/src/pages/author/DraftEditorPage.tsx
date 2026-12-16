@@ -29,6 +29,18 @@ type Category = components['schemas']['CategoryOut'];
 
 const FORMAT_LABEL = { post: 'Допис', article: 'Стаття', book: 'Книжка' } as const;
 
+// Статус твору (чернетка чи опублікований) — окремо від стану збереження в шапці.
+const STATUS_INFO = {
+  draft: {
+    label: 'Чернетка',
+    hint: 'Видно лише тобі. Зберігається автоматично.',
+  },
+  published: {
+    label: 'Опубліковано',
+    hint: 'Бачать читачі. Зміни зберігай вручну кнопкою «Зберегти».',
+  },
+} as const;
+
 function words(text: string): number {
   return text.trim() ? text.trim().split(/\s+/).length : 0;
 }
@@ -221,8 +233,11 @@ function DraftEditor({ work, categories }: { work: WorkDraft; categories: Catego
         <section className="draft-sheet" aria-label="Текст">
           <p className="draft-kicker">
             <span className="draft-chip">{FORMAT_LABEL[work.format]}</span>
-            <span className={`draft-status-chip is-${work.status}`}>
-              {work.status === 'published' ? 'Опубліковано' : 'Чернетка'}
+            <span
+              className={`draft-status-chip is-${work.status}`}
+              title={STATUS_INFO[work.status].hint}
+            >
+              {STATUS_INFO[work.status].label}
             </span>
           </p>
           <label htmlFor="work-title" className="sr-only">
@@ -306,6 +321,17 @@ function DraftEditor({ work, categories }: { work: WorkDraft; categories: Catego
           </div>
 
           <div className="draft-card">
+            <div className={`draft-status-block is-${work.status}`} role="note">
+              <strong>
+                {work.status === 'published' ? (
+                  <Eye aria-hidden="true" size={15} />
+                ) : (
+                  <Clock aria-hidden="true" size={15} />
+                )}
+                {STATUS_INFO[work.status].label}
+              </strong>
+              <span>{STATUS_INFO[work.status].hint}</span>
+            </div>
             {work.status === 'published' ? (
               <Link to={`/works/${work.slug}`} className="feed-ghost">
                 <Eye aria-hidden="true" size={15} /> Як бачать читачі
