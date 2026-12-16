@@ -29,6 +29,8 @@ from app.modules.wallet import service as wallet
 from app.modules.wallet.models import TransactionKind
 
 MAX_PREVIEW = 512 * 1024
+# Categories no longer offered or shown. Items and what people own stay in the database.
+RETIRED = {Category.BADGE, Category.ICON}
 
 
 def on_sale(item: ShopItem, now: datetime) -> bool:
@@ -53,21 +55,22 @@ async def catalogue(session: AsyncSession, user: User) -> ShopOut:
     items = [
         ItemOut.of(item, owned=_owns(item, owned), equipped=worn.get(item.category) == item.slug)
         for item in await repository.items()
-        if item.id in owned or on_sale(item, now)
+        if item.category not in RETIRED and (item.id in owned or on_sale(item, now))
     ]
     return ShopOut(balance=await wallet.balance(session, user.id), items=items)
 
 
 async def all_designs(session: AsyncSession) -> list[DesignOut]:
     """How every item looks, including ones no longer sold: their owners still wear them."""
-    return [DesignOut.of(item) for item in await ShopRepository(session).items()]
+    items = await ShopRepository(session).items()
+    return [DesignOut.of(item) for item in items if item.category not in RETIRED]
 
 
 async def purchase(session: AsyncSession, user: User, item_id: uuid.UUID, expected_price: int) -> PurchaseOut:
     """Takes the price and hands over the item in one transaction. Buying twice charges once."""
     repository = ShopRepository(session)
     item = await repository.item(item_id, lock=True)
-    if item is None:
+    if item is None or item.category in RETIRED:
         raise NotFound("Такого товару немає.")
     free = item.access == Access.FREE and item.is_active
     if free or item.id in await repository.owned_ids(user.id):
@@ -108,7 +111,7 @@ async def wear(session: AsyncSession, user: User, slots: dict[Category, str | No
             appearance.pop(category, None)
             continue
         item = found.get(slug)
-        if item is None or item.category != category:
+        if item is None or item.category != category or category in RETIRED:
             raise NotFound("Такого предмета немає.")
         if not _owns(item, owned):
             raise Forbidden("Спершу здобудь цей предмет.", "not_owned")
@@ -129,7 +132,8 @@ async def reset(session: AsyncSession, user: User) -> AppearanceOut:
 
 
 async def unlockable(session: AsyncSession, rule: str) -> list[str]:
-    return [item.name for item in await ShopRepository(session).unlocked_by(rule)]
+    items = await ShopRepository(session).unlocked_by(rule)
+    return [item.name for item in items if item.category not in RETIRED]
 
 
 async def unlock(session: AsyncSession, user_id: uuid.UUID, rule: str) -> list[str]:
@@ -139,7 +143,9 @@ async def unlock(session: AsyncSession, user_id: uuid.UUID, rule: str) -> list[s
     return [
         item.name
         for item in await repository.unlocked_by(rule)
-        if on_sale(item, now) and await repository.give(user_id, item.id, ItemSource.REWARD, 0)
+        if item.category not in RETIRED
+        and on_sale(item, now)
+        and await repository.give(user_id, item.id, ItemSource.REWARD, 0)
     ]
 
 
@@ -150,7 +156,9 @@ async def unlock_one(session: AsyncSession, user_id: uuid.UUID, rule: str) -> st
     now = datetime.now(UTC)
     owned = await repository.owned_ids(user_id)
     missing = [
-        item for item in await repository.unlocked_by(rule) if on_sale(item, now) and item.id not in owned
+        item
+        for item in await repository.unlocked_by(rule)
+        if item.category not in RETIRED and on_sale(item, now) and item.id not in owned
     ]
     if not missing:
         return None

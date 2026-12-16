@@ -13,7 +13,7 @@ import {
   Settings,
   Shield,
   Shirt,
-  Sparkles,
+  Telescope,
   Store,
   UserPlus,
   UserRound,
@@ -105,7 +105,7 @@ export const NAVIGATION: NavItem[] = [
     id: 'discover',
     to: '/discover',
     label: 'Відкриття',
-    icon: Sparkles,
+    icon: Telescope,
     group: 'primary',
   },
   {

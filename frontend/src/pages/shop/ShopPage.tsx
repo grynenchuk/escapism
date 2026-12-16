@@ -1,6 +1,6 @@
 import '@/features/economy/economy.css';
 
-import { Gift, Hourglass, RotateCcw, Shirt, Sparkles, Wallet } from 'lucide-react';
+import { FerrisWheel, Gift, Hourglass, Play, RotateCcw, Shirt, Wallet } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 
@@ -128,7 +128,7 @@ export function ShopPage() {
       <header className="eco-head">
         <div>
           <h1>Магазин</h1>
-          <p>Теми, шрифти, фони та значки, щоб Escapism виглядав по-твоєму.</p>
+          <p>Теми, шрифти, фони та рамки, щоб Escapism виглядав по-твоєму.</p>
         </div>
         <div className="eco-row">
           {shop.data ? (
@@ -140,7 +140,7 @@ export function ShopPage() {
             <Gift aria-hidden="true" size={17} /> Заробити
           </ButtonLink>
           <ButtonLink to="/wheel" look="secondary">
-            <Sparkles aria-hidden="true" size={17} /> Колесо фортуни
+            <FerrisWheel aria-hidden="true" size={17} /> Колесо фортуни
           </ButtonLink>
           <ButtonLink to="/appearance" look="secondary">
             <Shirt aria-hidden="true" size={17} /> Оформлення
@@ -239,7 +239,7 @@ export function ShopPage() {
               setMoving((value) => !value);
             }}
           >
-            <Sparkles aria-hidden="true" size={15} /> Анімовані
+            <Play aria-hidden="true" size={15} /> Анімовані
           </button>
           <button
             type="button"

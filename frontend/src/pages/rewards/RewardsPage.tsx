@@ -82,7 +82,7 @@ function Daily({ rewards }: { rewards: Rewards }) {
       <h2>Щоденний подарунок</h2>
       <p>
         Серія: {streak} {plural(streak, 'день', 'дні', 'днів')} поспіль. За кожен сьомий —{' '}
-        {sparks(rewards.streak_amount)} зверху та особлива тема й значок.
+        {sparks(rewards.streak_amount)} зверху та особлива тема.
       </p>
       <ol className="eco-streak" aria-label={`Пройдено ${String(lit)} з ${String(goal)} днів`}>
         {Array.from({ length: goal }, (_, at) => (
@@ -181,7 +181,7 @@ function Lottery({ rewards }: { rewards: Rewards }) {
       </Button>
       <p role="status">
         {!spinning && result
-          ? `Виграш: ${sparks(result.amount)}${result.item_name ? ` і значок «${result.item_name}»!` : '.'}`
+          ? `Виграш: ${sparks(result.amount)}${result.item_name ? ` і «${result.item_name}»!` : '.'}`
           : ''}
       </p>
       {play.isError ? <Notice tone="error" title={play.error.message} /> : null}
@@ -192,7 +192,7 @@ function Lottery({ rewards }: { rewards: Rewards }) {
             <li key={prize.code}>
               <span>
                 {sparks(prize.amount)}
-                {prize.item_name ? <small>і значок «{prize.item_name}»</small> : null}
+                {prize.item_name ? <small>і «{prize.item_name}»</small> : null}
               </span>
               <strong>{prize.chance.toLocaleString('uk-UA')}%</strong>
             </li>

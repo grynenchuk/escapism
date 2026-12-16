@@ -1003,3 +1003,12 @@
     margin-inline-start: 0;
   }
 }
+
+/* A post that opens its thread on a tap. */
+.sp-post.is-openable {
+  cursor: pointer;
+}
+/* An opened reply stops below the sticky top bar. */
+.sp-focused {
+  scroll-margin-top: 5rem;
+}

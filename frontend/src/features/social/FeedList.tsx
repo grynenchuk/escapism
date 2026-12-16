@@ -7,6 +7,7 @@ import { useMe } from '@/features/auth/session';
 import { ErrorState } from '@/shared/components/ErrorState';
 import { Skeleton } from '@/shared/components/Loader';
 
+import { PostItem } from './PostItem';
 import { ThreadItem } from './WorkDiscussion';
 import type { FeedPage, Post } from './social';
 
@@ -35,11 +36,14 @@ export function FeedList({
   query,
   empty,
   filter,
+  threads = false,
 }: {
   query: UseInfiniteQueryResult<InfiniteData<FeedPage>>;
   empty: ReactNode;
   /** Shows only some of the loaded posts; further pages keep loading until some match. */
   filter?: ((post: Post) => boolean) | undefined;
+  /** As in Threads: replies are not unfolded in the list, each post opens on its own page. */
+  threads?: boolean;
 }) {
   const loaded = query.data?.pages.flatMap((page) => page.items) ?? [];
   const posts = filter ? loaded.filter(filter) : loaded;
@@ -60,15 +64,19 @@ export function FeedList({
   if (!posts.length && !query.hasNextPage) return <>{empty}</>;
   return (
     <>
-      {posts.map((post) => (
-        <ThreadItem
-          key={post.id}
-          post={post}
-          showSubject
-          guest={guest}
-          gate={() => void navigate('/sign-in')}
-        />
-      ))}
+      {posts.map((post) =>
+        threads ? (
+          <PostItem key={post.id} post={post} showSubject openOnTap />
+        ) : (
+          <ThreadItem
+            key={post.id}
+            post={post}
+            showSubject
+            guest={guest}
+            gate={() => void navigate('/sign-in')}
+          />
+        ),
+      )}
       {query.hasNextPage ? (
         <div className="sp-more" ref={more}>
           <button
