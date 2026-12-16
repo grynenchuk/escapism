@@ -6,6 +6,7 @@ import { LiteraryTinder } from '@/features/discovery/LiteraryTinder';
 import { ErrorState } from '@/shared/components/ErrorState';
 import { Skeleton } from '@/shared/components/Loader';
 import { api, unwrap } from '@/shared/api/client';
+import { useBack } from '@/shared/lib/useBack';
 
 /*
  * The literary Tinder gets its own page: on the home page it sat at the very bottom and was easy to
@@ -13,6 +14,7 @@ import { api, unwrap } from '@/shared/api/client';
  */
 
 export function DiscoverPage() {
+  const back = useBack('/reader');
   const catalogue = useQuery({
     queryKey: ['catalogue', 'discover'],
     queryFn: () => unwrap(api.GET('/api/v1/works', { params: { query: { limit: 50 } } })),
@@ -21,8 +23,8 @@ export function DiscoverPage() {
 
   return (
     <div className="discover">
-      <Link to="/reader" className="feed-more-link discover-back">
-        <ArrowLeft aria-hidden="true" size={14} /> На головну
+      <Link to="/reader" onClick={back} className="feed-more-link discover-back">
+        <ArrowLeft aria-hidden="true" size={14} /> Назад
       </Link>
       {catalogue.isPending ? <Skeleton count={1} label="Тасуємо колоду…" /> : null}
       {catalogue.isError ? (

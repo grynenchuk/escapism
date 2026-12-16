@@ -7,11 +7,19 @@ from pydantic import Field
 
 from app.api.schemas import In, Page
 from app.modules.publications.models import Category, Chapter, Work, WorkFormat, WorkStatus
+from app.modules.users.appearance import public_appearance
+from app.modules.users.models import Profile
 
 
 class AuthorOut(In):
     alias: str
     slug: str
+    # The cosmetics others see next to the name: badge, frame, icon, cover, effect.
+    appearance: dict[str, str]
+
+    @classmethod
+    def of(cls, profile: Profile) -> "AuthorOut":
+        return cls(alias=profile.alias, slug=profile.slug, appearance=public_appearance(profile.appearance))
 
 
 class CategoryOut(In):
@@ -57,7 +65,7 @@ class WorkCard(In):
             excerpt=work.excerpt,
             category=(CategoryOut.of(work.category, category_count) if work.category is not None else None),
             tags=[tag.name for tag in work.tags],
-            author=AuthorOut(alias=work.author.alias, slug=work.author.slug),
+            author=AuthorOut.of(work.author),
             published_at=work.published_at,
             word_count=work.word_count,
             minutes=max(1, (work.word_count + 179) // 180),
@@ -152,6 +160,7 @@ class HomeOut(In):
 class AuthorPage(In):
     alias: str
     slug: str
+    appearance: dict[str, str]
     followers: int
     # Whether the signed-in viewer follows this author; always false for visitors.
     following: bool

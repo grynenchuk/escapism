@@ -27,6 +27,8 @@ class Me(BaseModel):
     roles: list[Role]
     permissions: list[Permission]
     may_publish_directly: bool
+    # Everything worn, including what only the owner sees (theme, font, background).
+    appearance: dict[str, str]
 
     @classmethod
     def of(cls, user: User) -> "Me":
@@ -44,6 +46,7 @@ class Me(BaseModel):
             roles=roles_of(user),
             permissions=sorted(permissions_of(user)),
             may_publish_directly=may_publish(standing_of(profile)),
+            appearance=profile.appearance,
         )
 
 

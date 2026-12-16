@@ -110,27 +110,8 @@
 
 .feed-search {
   display: none;
-  align-items: center;
-  gap: 0.6rem;
   flex: 1;
-  max-width: 32rem;
-  height: 2.75rem;
-  padding: 0 1rem;
-  border: 1px solid var(--f-line);
-  border-radius: 999px;
-  background: var(--f-card);
-  color: var(--f-quiet);
-}
-.feed-search:focus-within {
-  border-color: var(--f-gold);
-}
-.feed-search input {
-  flex: 1;
-  min-width: 0;
-  border: 0;
-  background: none;
-  color: var(--f-ink);
-  outline: none;
+  max-width: 36rem;
 }
 
 .feed-icon-button {

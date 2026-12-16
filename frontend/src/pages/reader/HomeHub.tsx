@@ -5,6 +5,7 @@ import { ArrowDownRight, Send } from 'lucide-react';
 import { type CSSProperties, type SyntheticEvent, useState } from 'react';
 import { Link } from 'react-router';
 
+import { UserBadge } from '@/features/economy/Cosmetics';
 import { clock, ONLINE, send, useChat } from '@/features/chat/chat';
 import type { components } from '@/shared/api/schema';
 import { EXCERPTS } from '@/shared/content/excerpts';
@@ -44,7 +45,10 @@ function TinderDoor({ works }: { works: Work[] }) {
         {deck.map((work, at) => (
           <span key={work.id} className="hub-deck-card" style={{ '--i': at } as CSSProperties}>
             <b>{work.title}</b>
-            <small>{work.author.alias}</small>
+            <small>
+              {work.author.alias}
+              <UserBadge appearance={work.author.appearance} size={14} />
+            </small>
           </span>
         ))}
       </span>

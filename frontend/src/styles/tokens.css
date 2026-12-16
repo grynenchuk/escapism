@@ -51,6 +51,9 @@
  * Kept apart from the colours above, which the contrast test reads.
  */
 :root {
+  --face-display: 'Alegreya Variable', Georgia, serif;
+  --face-reading: 'Literata Variable', Georgia, serif;
+  --face-sans: 'Commissioner Variable', system-ui, sans-serif;
   --radius-sm: 0.75rem;
   --radius-md: 1.25rem;
   --radius-lg: 1.5rem;
@@ -70,6 +73,11 @@
 }
 @media (min-width: 100rem) {
   :root {
-    --page-wide: 90rem;
+    --page-wide: 96rem;
+  }
+}
+@media (min-width: 120rem) {
+  :root {
+    --page-wide: min(94vw, 160rem);
   }
 }

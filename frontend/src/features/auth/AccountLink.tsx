@@ -1,6 +1,7 @@
 import { CircleUserRound } from 'lucide-react';
 import { Link } from 'react-router';
 
+import { UserBadge } from '@/features/economy/Cosmetics';
 import { useMe } from './session';
 
 /** The header's way in: "Увійти" and "Реєстрація" for a visitor, the person's name once signed in. */
@@ -17,6 +18,7 @@ export function AccountLink() {
       {/* On a phone the header has room only for the icon; the name stays for screen readers. */}
       <span className="sr-only sm:not-sr-only sm:max-w-48 sm:truncate">
         {person ? person.alias : 'Увійти'}
+        {person ? <UserBadge appearance={person.appearance} size={14} /> : null}
       </span>
     </Link>
   );

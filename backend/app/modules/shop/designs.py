@@ -1,0 +1,190 @@
+"""What an item of each category may look like.
+
+Values are data, never style sheets: colours must be hex, pictures and fonts come from fixed lists, so
+an item cannot load anything from elsewhere or make the site unreadable.
+"""
+
+from typing import Annotated, Any, Literal
+
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
+
+from app.core.errors import Invalid
+from app.modules.shop.models import Category
+
+Colour = Annotated[str, Field(pattern=r"^#[0-9a-f]{6}$")]
+Face = Literal[
+    "commissioner",
+    "literata",
+    "alegreya",
+    "manrope",
+    "nunito",
+    "lora",
+    "playfair",
+    "unbounded",
+    "comfortaa",
+    "jetbrains",
+]
+Icon = Literal[
+    "feather",
+    "star",
+    "moon",
+    "sun",
+    "flame",
+    "crown",
+    "sparkles",
+    "heart",
+    "book",
+    "leaf",
+    "anchor",
+    "gem",
+    "ghost",
+    "cat",
+    "bird",
+    "key",
+    "compass",
+    "coffee",
+    "cloud",
+    "snowflake",
+    "flower",
+    "zap",
+    "eye",
+    "clover",
+]
+
+
+def luminance(colour: str) -> float:
+    def channel(at: int) -> float:
+        value = int(colour[at : at + 2], 16) / 255
+        return value / 12.92 if value <= 0.04045 else float(((value + 0.055) / 1.055) ** 2.4)
+
+    return 0.2126 * channel(1) + 0.7152 * channel(3) + 0.0722 * channel(5)
+
+
+def contrast(one: str, two: str) -> float:
+    light, dark = sorted((luminance(one), luminance(two)), reverse=True)
+    return (light + 0.05) / (dark + 0.05)
+
+
+def _readable(pairs: list[tuple[str, str, str, float]]) -> None:
+    for name, front, back, minimum in pairs:
+        if contrast(front, back) < minimum:
+            raise ValueError(f"Замало контрасту: {name}.")
+
+
+class _Design(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+class Theme(_Design):
+    mode: Literal["light", "dark"]
+    paper: Colour
+    raised: Colour
+    ink: Colour
+    ink_quiet: Colour
+    rule: Colour
+    field: Colour
+    margin: Colour
+    on_margin: Colour
+    success: Colour
+    warning: Colour
+
+    @model_validator(mode="after")
+    def readable(self) -> "Theme":
+        pairs: list[tuple[str, str, str, float]] = [
+            (name, getattr(self, name), getattr(self, back), 4.5)
+            for name in ("ink", "ink_quiet", "margin", "success", "warning")
+            for back in ("paper", "raised")
+        ]
+        pairs.append(("on_margin", self.on_margin, self.margin, 4.5))
+        pairs.append(("field", self.field, self.paper, 3))
+        _readable(pairs)
+        return self
+
+
+class Accent(_Design):
+    """A second colour that can be combined with any theme: one for light pages and one for dark."""
+
+    light: Colour
+    dark: Colour
+
+    @model_validator(mode="after")
+    def readable(self) -> "Accent":
+        _readable(
+            [
+                ("light", self.light, "#fbfcfd", 4.5),
+                ("light", "#ffffff", self.light, 4.5),
+                ("dark", self.dark, "#121722", 4.5),
+            ]
+        )
+        return self
+
+
+class Font(_Design):
+    interface: Face
+    display: Face
+    reading: Face
+
+
+class Background(_Design):
+    kind: Literal["plain", "gradient", "texture", "art", "image"]
+    colours: list[Colour] = Field(default_factory=list, max_length=3)
+    pattern: Literal["dots", "grid", "lines", "grain"] | None = None
+    art: Literal["dawn", "constellation", "waves", "peaks"] | None = None
+
+    @model_validator(mode="after")
+    def complete(self) -> "Background":
+        if self.kind == "gradient" and len(self.colours) < 2:
+            raise ValueError("Градієнту потрібні щонайменше два кольори.")
+        if self.kind == "texture" and self.pattern is None:
+            raise ValueError("Обери візерунок текстури.")
+        if self.kind == "art" and self.art is None:
+            raise ValueError("Обери малюнок.")
+        return self
+
+
+class Badge(_Design):
+    icon: Icon
+    shape: Literal["circle", "shield", "diamond", "seal"]
+    colours: list[Colour] = Field(min_length=1, max_length=2)
+    shine: bool = False
+
+
+class Frame(_Design):
+    style: Literal["ring", "double", "dashed", "gradient", "glow"]
+    colours: list[Colour] = Field(min_length=1, max_length=3)
+
+
+class ProfileIcon(_Design):
+    icon: Icon
+
+
+class Cover(_Design):
+    pattern: Literal["plain", "stripes", "stars", "waves", "arches"]
+    colours: list[Colour] = Field(min_length=2, max_length=3)
+
+
+class Effect(_Design):
+    effect: Literal["sparkle", "pulse", "float"]
+
+
+DESIGNS: dict[Category, type[_Design]] = {
+    Category.THEME: Theme,
+    Category.ACCENT: Accent,
+    Category.FONT: Font,
+    Category.BACKGROUND: Background,
+    Category.BADGE: Badge,
+    Category.FRAME: Frame,
+    Category.ICON: ProfileIcon,
+    Category.COVER: Cover,
+    Category.EFFECT: Effect,
+}
+
+
+def check(category: Category, value: dict[str, Any]) -> dict[str, Any]:
+    try:
+        return DESIGNS[category].model_validate(value).model_dump(exclude_none=True)
+    except ValidationError as error:
+        first = error.errors()[0]
+        where = ".".join(str(part) for part in first["loc"])
+        message = str(first["msg"]).removeprefix("Value error, ")
+        raise Invalid(f"Оформлення: {where + ': ' if where else ''}{message}", "bad_design") from error

@@ -4,10 +4,12 @@ import { useQuery } from '@tanstack/react-query';
 import { Link, useSearchParams } from 'react-router';
 import { useEffect, useState } from 'react';
 
+import { UserBadge } from '@/features/economy/Cosmetics';
 import { FollowButton } from '@/features/follows/FollowButton';
 import { Avatar } from '@/features/shell/AppShell';
 import { api, unwrap } from '@/shared/api/client';
 import { ErrorState } from '@/shared/components/ErrorState';
+import { SearchField } from '@/shared/components/SearchField';
 import { Loader } from '@/shared/components/Loader';
 
 type Tab = 'find' | 'following' | 'followers';
@@ -52,34 +54,51 @@ export function PeoplePage() {
 }
 
 function FindPeople() {
-  const [text, setText] = useState('');
-  const [q, setQ] = useState('');
+  // The query is kept in the address: back from a profile shows the same results.
+  const [params, setParams] = useSearchParams();
+  const [text, setText] = useState(() => params.get('q') ?? '');
+  const [q, setQ] = useState(() => params.get('q') ?? '');
   // The search waits for a short pause in typing, so that each letter does not send a request.
   useEffect(() => {
     const timer = window.setTimeout(() => {
-      setQ(text.trim());
+      // The address of a person is often copied with its @.
+      const next = text.trim().replace(/^@/, '');
+      setQ(next);
+      setParams(
+        (current) => {
+          const updated = new URLSearchParams(current);
+          if (next) updated.set('q', next);
+          else updated.delete('q');
+          return updated;
+        },
+        { replace: true, preventScrollReset: true },
+      );
     }, 250);
     return () => {
       window.clearTimeout(timer);
     };
-  }, [text]);
+  }, [text, setParams]);
   const people = useQuery({
     queryKey: ['people', q],
     queryFn: () => unwrap(api.GET('/api/v1/people', { params: { query: { q } } })),
   });
   return (
     <section aria-label="Пошук людей" className="people-list">
-      <label className="people-search">
-        <span className="sr-only">Пошук за іменем або адресою</span>
-        <input
-          type="search"
-          value={text}
+      <form
+        className="people-search"
+        role="search"
+        onSubmit={(event) => {
+          event.preventDefault();
+          (document.activeElement as HTMLElement | null)?.blur();
+        }}
+      >
+        <SearchField
+          label="Пошук за іменем або адресою"
           placeholder="Пошук за іменем…"
-          onChange={(event) => {
-            setText(event.target.value);
-          }}
+          value={text}
+          onChange={setText}
         />
-      </label>
+      </form>
       {people.isPending ? <Loader label="Шукаємо…" /> : null}
       {people.isError ? (
         <ErrorState title="Не вдалося знайти людей" onRetry={() => void people.refetch()} />
@@ -90,6 +109,7 @@ function FindPeople() {
           key={person.slug}
           alias={person.alias}
           slug={person.slug}
+          appearance={person.appearance}
           following={person.following}
         />
       ))}
@@ -134,6 +154,7 @@ function FollowList({ kind }: { kind: 'following' | 'followers' }) {
           key={item.slug}
           alias={item.alias}
           slug={item.slug}
+          appearance={item.appearance}
           following={kind === 'following' ? true : followed.has(item.slug)}
         />
       ))}
@@ -144,17 +165,22 @@ function FollowList({ kind }: { kind: 'following' | 'followers' }) {
 function PersonRow({
   alias,
   slug,
+  appearance,
   following,
 }: {
   alias: string;
   slug: string;
+  appearance?: Record<string, string> | undefined;
   following: boolean;
 }) {
   return (
     <article className="people-row">
-      <Avatar name={alias} />
+      <Avatar name={alias} appearance={appearance} />
       <Link to={`/authors/${slug}`} className="people-name">
-        <span>{alias}</span>
+        <span>
+          {alias}
+          <UserBadge appearance={appearance} />
+        </span>
         <small>@{slug}</small>
       </Link>
       <FollowButton slug={slug} following={following} compact />

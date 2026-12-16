@@ -27,6 +27,7 @@ EXPECTED = {
         "audit.view",
         "analytics.view",
         "jobs.manage",
+        "economy.manage",
     },
     Role.SUPER_ADMINISTRATOR: {p.value for p in Permission},
 }

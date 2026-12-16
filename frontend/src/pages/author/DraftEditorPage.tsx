@@ -22,6 +22,7 @@ import { api, unwrap } from '@/shared/api/client';
 import type { components } from '@/shared/api/schema';
 import { Loader } from '@/shared/components/Loader';
 import { Notice } from '@/shared/components/Notice';
+import { useBack } from '@/shared/lib/useBack';
 
 type WorkDraft = components['schemas']['WorkDraft'];
 type Category = components['schemas']['CategoryOut'];
@@ -57,6 +58,7 @@ function DraftEditor({ work, categories }: { work: WorkDraft; categories: Catego
   const person = useMe().data;
   const client = useQueryClient();
   const navigate = useNavigate();
+  const back = useBack('/author');
   const [title, setTitle] = useState(work.title);
   const [summary, setSummary] = useState(work.summary);
   const [body, setBody] = useState(work.body);
@@ -146,7 +148,7 @@ function DraftEditor({ work, categories }: { work: WorkDraft; categories: Catego
       }}
     >
       <header className="draft-bar">
-        <Link to="/author" className="draft-back" aria-label="До майстерні">
+        <Link to="/author" onClick={back} className="draft-back" aria-label="До майстерні">
           <ArrowLeft aria-hidden="true" size={18} />
           <span>Майстерня</span>
         </Link>

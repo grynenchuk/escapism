@@ -2,7 +2,9 @@ import '@/features/social/social.css';
 
 import { ArrowLeft, MessageCircle } from 'lucide-react';
 import { useRef } from 'react';
-import { Link, useNavigate, useParams } from 'react-router';
+import { Link, useParams } from 'react-router';
+
+import { useBack } from '@/shared/lib/useBack';
 
 import { Composer } from '@/features/social/Composer';
 import { PostItem } from '@/features/social/PostItem';
@@ -14,14 +16,10 @@ import { Skeleton } from '@/shared/components/Loader';
 /** A post with the posts it answers above it (joined by a line) and its replies below. */
 export function ThreadPage() {
   const { id = '' } = useParams();
-  const navigate = useNavigate();
   const thread = useThread(id);
   const reply = useRef<HTMLDivElement>(null);
 
-  const back = () => {
-    if (window.history.length > 1) void navigate(-1);
-    else void navigate('/discussions');
-  };
+  const back = useBack('/discussions');
 
   const focusReply = () => {
     reply.current?.scrollIntoView({ block: 'center' });
@@ -31,7 +29,14 @@ export function ThreadPage() {
   return (
     <div className="sp-column">
       <div className="sp-head">
-        <button type="button" className="sp-action" aria-label="Назад" onClick={back}>
+        <button
+          type="button"
+          className="sp-action"
+          aria-label="Назад"
+          onClick={() => {
+            back();
+          }}
+        >
           <ArrowLeft aria-hidden="true" size={20} />
         </button>
         <h1 className="sp-page-title" style={{ flex: 1, fontSize: '1.25rem' }}>

@@ -2,6 +2,7 @@ import { BookOpen, Hash, Heart, Link2, MessageCircle, Trash2 } from 'lucide-reac
 import { type CSSProperties, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 
+import { UserBadge } from '@/features/economy/Cosmetics';
 import { Avatar, hue } from '@/features/shell/AppShell';
 
 import { type Post, since, useDeletePost, useLike } from './social';
@@ -61,13 +62,14 @@ export function PostItem({
     >
       <div className="sp-post-side">
         <Link to={author} tabIndex={-1} aria-hidden="true">
-          <Avatar name={post.author.alias} />
+          <Avatar name={post.author.alias} appearance={post.author.appearance} />
         </Link>
       </div>
       <div className="sp-post-main">
         <header className="sp-post-head">
           <Link to={author} id={`post-${post.id}-by`} className="sp-post-name">
             {post.author.alias}
+            <UserBadge appearance={post.author.appearance} />
           </Link>
           <span className="sp-post-handle">@{post.author.slug}</span>
           <Link to={href} className="sp-post-time">
@@ -95,7 +97,10 @@ export function PostItem({
             <span className="sp-work-ctx-head">
               <BookOpen aria-hidden="true" size={14} />
               <strong>{post.work.title}</strong>
-              <small>· {post.work.author.alias}</small>
+              <small>
+                · {post.work.author.alias}
+                <UserBadge appearance={post.work.author.appearance} size={14} />
+              </small>
             </span>
             {post.quote ? (
               <span className="sp-work-ctx-quote">{post.quote}</span>

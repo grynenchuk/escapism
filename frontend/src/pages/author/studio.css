@@ -189,31 +189,37 @@
   gap: 0.6rem;
   margin-top: 1rem;
 }
+/* The three types share one rounded frame, split by hairlines, instead of three separate cards. */
 .studio-formats {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.6rem;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1.5px solid var(--f-line);
+  /* Arched top, square base: the three types read as one shape that opens into the form below. */
+  border-radius: 2rem 2rem 0 0;
 }
 .studio-format {
   position: relative;
   display: grid;
   gap: 0.25rem;
   padding: 0.9rem;
-  border: 1.5px solid var(--f-line);
-  border-radius: 1rem;
+  border-radius: 0;
   cursor: pointer;
   transition:
-    transform var(--motion-base),
     border-color var(--motion-fast),
     background var(--motion-fast);
+}
+.studio-format + .studio-format {
+  border-inline-start: 1px solid var(--f-line);
 }
 .studio-format input {
   position: absolute;
   opacity: 0;
 }
 .studio-format:hover {
-  transform: translateY(-2px);
-  border-color: color-mix(in srgb, var(--margin) 50%, var(--f-line));
+  background: color-mix(in srgb, var(--margin) 8%, transparent);
 }
 .studio-format:has(input:focus-visible) {
   outline: 2px solid var(--margin);
@@ -231,8 +237,8 @@
   line-height: 1.3;
 }
 .studio-format.is-on {
-  border-color: var(--margin);
   background: var(--f-gold-soft);
+  box-shadow: inset 0 0 0 1.5px var(--margin);
 }
 .studio-format.is-on svg {
   color: var(--margin);
@@ -250,6 +256,7 @@
   font-weight: 600;
 }
 .studio-title-row {
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   gap: 0.6rem;
@@ -270,12 +277,70 @@
   outline: 2px solid var(--margin);
   outline-offset: 2px;
 }
-/* Phones: the button takes the full row under the title field instead of hanging alone on the left. */
-@media (max-width: 40rem) {
-  .studio-title-row .feed-pill {
-    flex: 1 1 100%;
-    justify-content: center;
-    min-height: 2.9rem;
+.studio-title-row input.is-prompt-typing {
+  color: transparent;
+  caret-color: var(--margin);
+}
+.studio-title-typing {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  padding-inline: 1rem;
+  border-radius: 999px;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  white-space: pre;
+  pointer-events: none;
+}
+.studio-title-typing .is-entering {
+  display: inline-block;
+  animation: studio-word-fade 0.48s ease-out both;
+}
+@keyframes studio-word-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+/* Submit sits at the bottom of the form, full width, as a pill matching the title field.
+   Selector is deliberately more specific than `.feed.shell .feed-pill` (2px radius). */
+.feed.shell .studio-submit {
+  width: 100%;
+  min-height: 2.9rem;
+  border-radius: 999px;
+  justify-content: center;
+}
+@media (min-width: 64rem) {
+  .feed.shell .studio-submit {
+    width: fit-content;
+    min-width: 13rem;
+    min-height: 3.15rem;
+    justify-self: end;
+    margin-top: 0.25rem;
+    padding-inline: 1.6rem;
+    border: 1px solid color-mix(in srgb, var(--margin) 72%, var(--f-line));
+    border-radius: 999px;
+    background: var(--margin);
+    color: var(--f-on-gold);
+    box-shadow: 0 0.45rem 1.2rem -0.65rem color-mix(in srgb, var(--margin) 70%, transparent);
+    letter-spacing: 0.015em;
+    transition:
+      transform var(--motion-fast),
+      background var(--motion-fast),
+      box-shadow var(--motion-fast);
+  }
+  .feed.shell .studio-submit:hover:not(:disabled) {
+    transform: translateY(-2px);
+    background: color-mix(in srgb, var(--margin) 88%, var(--ink));
+    box-shadow: 0 0.7rem 1.5rem -0.7rem color-mix(in srgb, var(--margin) 80%, transparent);
+  }
+  .feed.shell .studio-submit:active:not(:disabled) {
+    transform: translateY(0);
   }
 }
 
@@ -450,20 +515,8 @@
   box-shadow: 0 2px 8px -4px color-mix(in srgb, var(--ink) 40%, transparent);
 }
 .studio-search {
-  display: flex;
-  flex: 1;
-  align-items: center;
-  gap: 0.5rem;
-  min-width: 12rem;
-  padding: 0.5rem 0.9rem;
-  border: 1px solid var(--f-line);
-  border-radius: 999px;
-  color: var(--f-quiet);
-}
-.studio-search input {
-  width: 100%;
-  background: none;
-  color: var(--ink);
+  flex: 1 1 14rem;
+  width: auto;
 }
 
 .studio-works {

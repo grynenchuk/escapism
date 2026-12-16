@@ -2968,10 +2968,1130 @@
           }
         }
       }
+    },
+    "/api/v1/me/wallet": {
+      "get": {
+        "tags": [
+          "economy"
+        ],
+        "summary": "Overview",
+        "operationId": "overview_api_v1_me_wallet_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WalletOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/wallet/transactions": {
+      "get": {
+        "tags": [
+          "economy"
+        ],
+        "summary": "History",
+        "operationId": "history_api_v1_me_wallet_transactions_get",
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/TransactionKind"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Kind"
+            }
+          },
+          {
+            "name": "direction",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "in",
+                    "out"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Direction"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 30,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_TransactionOut_"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        }
+      }
+    },
+    "/api/v1/me/rewards": {
+      "get": {
+        "tags": [
+          "economy"
+        ],
+        "summary": "My Rewards",
+        "operationId": "my_rewards_api_v1_me_rewards_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RewardsOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/rewards/daily": {
+      "post": {
+        "tags": [
+          "economy"
+        ],
+        "summary": "Claim Daily",
+        "operationId": "claim_daily_api_v1_me_rewards_daily_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaidOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/rewards/achievements/{code}": {
+      "post": {
+        "tags": [
+          "economy"
+        ],
+        "summary": "Claim Achievement",
+        "operationId": "claim_achievement_api_v1_me_rewards_achievements__code__post",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Code"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaidOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        }
+      }
+    },
+    "/api/v1/me/rewards/lottery": {
+      "post": {
+        "tags": [
+          "economy"
+        ],
+        "summary": "Play Lottery",
+        "operationId": "play_lottery_api_v1_me_rewards_lottery_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WinOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/wallet/transactions": {
+      "get": {
+        "tags": [
+          "administration"
+        ],
+        "summary": "All History",
+        "operationId": "all_history_api_v1_admin_wallet_transactions_get",
+        "parameters": [
+          {
+            "name": "user_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "User Id"
+            }
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/TransactionKind"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Kind"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_TransactionOut_"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/wallet/{user_id}": {
+      "get": {
+        "tags": [
+          "administration"
+        ],
+        "summary": "Balance Of",
+        "operationId": "balance_of_api_v1_admin_wallet__user_id__get",
+        "parameters": [
+          {
+            "name": "user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "User Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BalanceOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/wallet/{user_id}/adjustments": {
+      "post": {
+        "tags": [
+          "administration"
+        ],
+        "summary": "Adjust",
+        "operationId": "adjust_api_v1_admin_wallet__user_id__adjustments_post",
+        "parameters": [
+          {
+            "name": "user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "User Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Adjustment"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransactionOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        }
+      }
+    },
+    "/api/v1/shop/designs": {
+      "get": {
+        "tags": [
+          "shop"
+        ],
+        "summary": "Designs",
+        "description": "Public: visitors see the badges and frames people wear.",
+        "operationId": "designs_api_v1_shop_designs_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/DesignOut"
+                  },
+                  "type": "array",
+                  "title": "Response Designs Api V1 Shop Designs Get"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/shop/media/{media_id}": {
+      "get": {
+        "tags": [
+          "shop"
+        ],
+        "summary": "Media",
+        "operationId": "media_api_v1_shop_media__media_id__get",
+        "parameters": [
+          {
+            "name": "media_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Media Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        }
+      }
+    },
+    "/api/v1/shop": {
+      "get": {
+        "tags": [
+          "shop"
+        ],
+        "summary": "Catalogue",
+        "operationId": "catalogue_api_v1_shop_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShopOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/shop/items/{item_id}/purchase": {
+      "post": {
+        "tags": [
+          "shop"
+        ],
+        "summary": "Purchase",
+        "operationId": "purchase_api_v1_shop_items__item_id__purchase_post",
+        "parameters": [
+          {
+            "name": "item_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Item Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Purchase"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PurchaseOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        }
+      }
+    },
+    "/api/v1/me/appearance": {
+      "put": {
+        "tags": [
+          "shop"
+        ],
+        "summary": "Wear",
+        "operationId": "wear_api_v1_me_appearance_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Wear"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppearanceOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "shop"
+        ],
+        "summary": "Reset",
+        "description": "Back to the standard look. Nothing owned is lost.",
+        "operationId": "reset_api_v1_me_appearance_delete",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppearanceOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/shop/items": {
+      "get": {
+        "tags": [
+          "administration"
+        ],
+        "summary": "Items",
+        "operationId": "items_api_v1_admin_shop_items_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AdminItemOut"
+                  },
+                  "type": "array",
+                  "title": "Response Items Api V1 Admin Shop Items Get"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "administration"
+        ],
+        "summary": "Create",
+        "operationId": "create_api_v1_admin_shop_items_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ItemCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminItemOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/shop/items/{item_id}": {
+      "patch": {
+        "tags": [
+          "administration"
+        ],
+        "summary": "Update",
+        "operationId": "update_api_v1_admin_shop_items__item_id__patch",
+        "parameters": [
+          {
+            "name": "item_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Item Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ItemUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminItemOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/shop/items/{item_id}/preview": {
+      "put": {
+        "tags": [
+          "administration"
+        ],
+        "summary": "Preview",
+        "description": "The body is the picture itself: PNG, JPEG or WEBP up to 512 KB.",
+        "operationId": "preview_api_v1_admin_shop_items__item_id__preview_put",
+        "parameters": [
+          {
+            "name": "item_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Item Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminItemOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/shop/items/{item_id}/grants": {
+      "post": {
+        "tags": [
+          "administration"
+        ],
+        "summary": "Grant",
+        "operationId": "grant_api_v1_admin_shop_items__item_id__grants_post",
+        "parameters": [
+          {
+            "name": "item_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Item Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Grant"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        }
+      }
     }
   },
   "components": {
     "schemas": {
+      "Access": {
+        "type": "string",
+        "enum": [
+          "free",
+          "paid",
+          "exclusive"
+        ],
+        "title": "Access"
+      },
+      "AchievementOut": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "hint": {
+            "type": "string",
+            "title": "Hint"
+          },
+          "amount": {
+            "type": "integer",
+            "title": "Amount"
+          },
+          "goal": {
+            "type": "integer",
+            "title": "Goal"
+          },
+          "progress": {
+            "type": "integer",
+            "title": "Progress"
+          },
+          "claimed": {
+            "type": "boolean",
+            "title": "Claimed"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "code",
+          "title",
+          "hint",
+          "amount",
+          "goal",
+          "progress",
+          "claimed"
+        ],
+        "title": "AchievementOut"
+      },
+      "Adjustment": {
+        "properties": {
+          "amount": {
+            "type": "integer",
+            "maximum": 1000000.0,
+            "minimum": -1000000.0,
+            "title": "Amount"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 300,
+            "minLength": 3,
+            "title": "Note"
+          },
+          "request_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Request Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "amount",
+          "note",
+          "request_id"
+        ],
+        "title": "Adjustment"
+      },
+      "AdminItemOut": {
+        "properties": {
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "category": {
+            "$ref": "#/components/schemas/Category"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "value": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Value"
+          },
+          "preview_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preview Url"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "access": {
+            "$ref": "#/components/schemas/Access"
+          },
+          "price": {
+            "type": "integer",
+            "title": "Price"
+          },
+          "rarity": {
+            "$ref": "#/components/schemas/Rarity"
+          },
+          "unlock_rule": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unlock Rule"
+          },
+          "available_until": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Available Until"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "position": {
+            "type": "integer",
+            "title": "Position"
+          },
+          "owned": {
+            "type": "boolean",
+            "title": "Owned"
+          },
+          "equipped": {
+            "type": "boolean",
+            "title": "Equipped"
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active"
+          },
+          "available_from": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Available From"
+          },
+          "owners": {
+            "type": "integer",
+            "title": "Owners"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "slug",
+          "category",
+          "name",
+          "value",
+          "preview_url",
+          "id",
+          "description",
+          "access",
+          "price",
+          "rarity",
+          "unlock_rule",
+          "available_until",
+          "created_at",
+          "position",
+          "owned",
+          "equipped",
+          "is_active",
+          "available_from",
+          "owners"
+        ],
+        "title": "AdminItemOut"
+      },
+      "AppearanceOut": {
+        "properties": {
+          "appearance": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Appearance"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "appearance"
+        ],
+        "title": "AppearanceOut"
+      },
       "AuditEntryOut": {
         "properties": {
           "id": {
@@ -3044,13 +4164,21 @@
           "slug": {
             "type": "string",
             "title": "Slug"
+          },
+          "appearance": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Appearance"
           }
         },
         "additionalProperties": false,
         "type": "object",
         "required": [
           "alias",
-          "slug"
+          "slug",
+          "appearance"
         ],
         "title": "AuthorOut"
       },
@@ -3063,6 +4191,13 @@
           "slug": {
             "type": "string",
             "title": "Slug"
+          },
+          "appearance": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Appearance"
           },
           "followers": {
             "type": "integer",
@@ -3104,6 +4239,7 @@
         "required": [
           "alias",
           "slug",
+          "appearance",
           "followers",
           "following",
           "bio",
@@ -3114,6 +4250,36 @@
           "works"
         ],
         "title": "AuthorPage"
+      },
+      "BalanceOut": {
+        "properties": {
+          "balance": {
+            "type": "integer",
+            "title": "Balance"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "balance"
+        ],
+        "title": "BalanceOut"
+      },
+      "Category": {
+        "type": "string",
+        "enum": [
+          "theme",
+          "accent",
+          "font",
+          "background",
+          "badge",
+          "frame",
+          "icon",
+          "cover",
+          "effect"
+        ],
+        "title": "Category",
+        "description": "One thing of each category can be worn at a time."
       },
       "CategoryOut": {
         "properties": {
@@ -3351,6 +4517,47 @@
         ],
         "title": "DeleteAccount"
       },
+      "DesignOut": {
+        "properties": {
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "category": {
+            "$ref": "#/components/schemas/Category"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "value": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Value"
+          },
+          "preview_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preview Url"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "slug",
+          "category",
+          "name",
+          "value",
+          "preview_url"
+        ],
+        "title": "DesignOut"
+      },
       "EmailOnly": {
         "properties": {
           "email": {
@@ -3445,6 +4652,21 @@
         ],
         "title": "FeedPage"
       },
+      "Grant": {
+        "properties": {
+          "user_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "User Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "user_id"
+        ],
+        "title": "Grant"
+      },
       "HomeOut": {
         "properties": {
           "latest": {
@@ -3470,6 +4692,355 @@
         ],
         "title": "HomeOut"
       },
+      "ItemCreate": {
+        "properties": {
+          "slug": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{2,59}$",
+            "title": "Slug"
+          },
+          "category": {
+            "$ref": "#/components/schemas/Category"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 2,
+            "title": "Name"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 300,
+            "title": "Description",
+            "default": ""
+          },
+          "access": {
+            "$ref": "#/components/schemas/Access"
+          },
+          "price": {
+            "type": "integer",
+            "maximum": 1000000.0,
+            "minimum": 0.0,
+            "title": "Price",
+            "default": 0
+          },
+          "rarity": {
+            "$ref": "#/components/schemas/Rarity",
+            "default": "common"
+          },
+          "value": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Value"
+          },
+          "unlock_rule": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 40
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unlock Rule"
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active",
+            "default": true
+          },
+          "available_from": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Available From"
+          },
+          "available_until": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Available Until"
+          },
+          "position": {
+            "type": "integer",
+            "maximum": 10000.0,
+            "minimum": 0.0,
+            "title": "Position",
+            "default": 0
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "slug",
+          "category",
+          "name",
+          "access",
+          "value"
+        ],
+        "title": "ItemCreate"
+      },
+      "ItemOut": {
+        "properties": {
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "category": {
+            "$ref": "#/components/schemas/Category"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "value": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Value"
+          },
+          "preview_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preview Url"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "access": {
+            "$ref": "#/components/schemas/Access"
+          },
+          "price": {
+            "type": "integer",
+            "title": "Price"
+          },
+          "rarity": {
+            "$ref": "#/components/schemas/Rarity"
+          },
+          "unlock_rule": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unlock Rule"
+          },
+          "available_until": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Available Until"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "position": {
+            "type": "integer",
+            "title": "Position"
+          },
+          "owned": {
+            "type": "boolean",
+            "title": "Owned"
+          },
+          "equipped": {
+            "type": "boolean",
+            "title": "Equipped"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "slug",
+          "category",
+          "name",
+          "value",
+          "preview_url",
+          "id",
+          "description",
+          "access",
+          "price",
+          "rarity",
+          "unlock_rule",
+          "available_until",
+          "created_at",
+          "position",
+          "owned",
+          "equipped"
+        ],
+        "title": "ItemOut"
+      },
+      "ItemUpdate": {
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80,
+                "minLength": 2
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 300
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "access": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Access"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "price": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price"
+          },
+          "rarity": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Rarity"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "value": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          },
+          "unlock_rule": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 40
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unlock Rule"
+          },
+          "is_active": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is Active"
+          },
+          "available_from": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Available From"
+          },
+          "available_until": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Available Until"
+          },
+          "position": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 10000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Position"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "ItemUpdate"
+      },
       "Live": {
         "properties": {
           "status": {
@@ -3483,6 +5054,75 @@
           "status"
         ],
         "title": "Live"
+      },
+      "LotteryOut": {
+        "properties": {
+          "available": {
+            "type": "boolean",
+            "title": "Available"
+          },
+          "won": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WinOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "prizes": {
+            "items": {
+              "$ref": "#/components/schemas/LotteryPrizeOut"
+            },
+            "type": "array",
+            "title": "Prizes"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "available",
+          "won",
+          "prizes"
+        ],
+        "title": "LotteryOut"
+      },
+      "LotteryPrizeOut": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "amount": {
+            "type": "integer",
+            "title": "Amount"
+          },
+          "chance": {
+            "type": "number",
+            "title": "Chance"
+          },
+          "item_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Item Name"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "code",
+          "amount",
+          "chance",
+          "item_name"
+        ],
+        "title": "LotteryPrizeOut"
       },
       "Me": {
         "properties": {
@@ -3540,6 +5180,13 @@
           "may_publish_directly": {
             "type": "boolean",
             "title": "May Publish Directly"
+          },
+          "appearance": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Appearance"
           }
         },
         "type": "object",
@@ -3555,7 +5202,8 @@
           "bio",
           "roles",
           "permissions",
-          "may_publish_directly"
+          "may_publish_directly",
+          "appearance"
         ],
         "title": "Me"
       },
@@ -3756,6 +5404,27 @@
         ],
         "title": "Page[AuthorOut]"
       },
+      "Page_TransactionOut_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/TransactionOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total"
+        ],
+        "title": "Page[TransactionOut]"
+      },
       "Page_UserSummary_": {
         "properties": {
           "items": {
@@ -3797,6 +5466,20 @@
           "total"
         ],
         "title": "Page[WorkCard]"
+      },
+      "PaidOut": {
+        "properties": {
+          "paid": {
+            "type": "integer",
+            "title": "Paid"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "paid"
+        ],
+        "title": "PaidOut"
       },
       "PasswordChange": {
         "properties": {
@@ -3863,7 +5546,8 @@
           "announce",
           "audit.view",
           "analytics.view",
-          "jobs.manage"
+          "jobs.manage",
+          "economy.manage"
         ],
         "title": "Permission"
       },
@@ -3880,6 +5564,13 @@
           "following": {
             "type": "boolean",
             "title": "Following"
+          },
+          "appearance": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Appearance"
           }
         },
         "additionalProperties": false,
@@ -3887,7 +5578,8 @@
         "required": [
           "alias",
           "slug",
-          "following"
+          "following",
+          "appearance"
         ],
         "title": "PersonOut"
       },
@@ -4133,6 +5825,49 @@
         "type": "object",
         "title": "ProfileChange"
       },
+      "Purchase": {
+        "properties": {
+          "expected_price": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Expected Price"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "expected_price"
+        ],
+        "title": "Purchase"
+      },
+      "PurchaseOut": {
+        "properties": {
+          "balance": {
+            "type": "integer",
+            "title": "Balance"
+          },
+          "charged": {
+            "type": "integer",
+            "title": "Charged"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "balance",
+          "charged"
+        ],
+        "title": "PurchaseOut"
+      },
+      "Rarity": {
+        "type": "string",
+        "enum": [
+          "common",
+          "rare",
+          "legendary"
+        ],
+        "title": "Rarity"
+      },
       "ReadNotifications": {
         "properties": {
           "ids": {
@@ -4226,6 +5961,71 @@
         ],
         "title": "Registration"
       },
+      "RewardsOut": {
+        "properties": {
+          "balance": {
+            "type": "integer",
+            "title": "Balance"
+          },
+          "daily_available": {
+            "type": "boolean",
+            "title": "Daily Available"
+          },
+          "daily_amount": {
+            "type": "integer",
+            "title": "Daily Amount"
+          },
+          "streak": {
+            "type": "integer",
+            "title": "Streak"
+          },
+          "streak_goal": {
+            "type": "integer",
+            "title": "Streak Goal"
+          },
+          "streak_amount": {
+            "type": "integer",
+            "title": "Streak Amount"
+          },
+          "rules": {
+            "items": {
+              "$ref": "#/components/schemas/RuleOut"
+            },
+            "type": "array",
+            "title": "Rules"
+          },
+          "achievements": {
+            "items": {
+              "$ref": "#/components/schemas/AchievementOut"
+            },
+            "type": "array",
+            "title": "Achievements"
+          },
+          "lottery": {
+            "$ref": "#/components/schemas/LotteryOut"
+          },
+          "next_reset": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Next Reset"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "balance",
+          "daily_available",
+          "daily_amount",
+          "streak",
+          "streak_goal",
+          "streak_amount",
+          "rules",
+          "achievements",
+          "lottery",
+          "next_reset"
+        ],
+        "title": "RewardsOut"
+      },
       "Role": {
         "type": "string",
         "enum": [
@@ -4257,6 +6057,47 @@
           "roles"
         ],
         "title": "RolesChange"
+      },
+      "RuleOut": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "amount": {
+            "type": "integer",
+            "title": "Amount"
+          },
+          "daily_cap": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Daily Cap"
+          },
+          "today": {
+            "type": "integer",
+            "title": "Today"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "code",
+          "title",
+          "amount",
+          "daily_cap",
+          "today"
+        ],
+        "title": "RuleOut"
       },
       "SessionOut": {
         "properties": {
@@ -4293,6 +6134,28 @@
           "current"
         ],
         "title": "SessionOut"
+      },
+      "ShopOut": {
+        "properties": {
+          "balance": {
+            "type": "integer",
+            "title": "Balance"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ItemOut"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "balance",
+          "items"
+        ],
+        "title": "ShopOut"
       },
       "StoryCreate": {
         "properties": {
@@ -4406,6 +6269,84 @@
         ],
         "title": "ThreadOut"
       },
+      "TransactionKind": {
+        "type": "string",
+        "enum": [
+          "reward",
+          "purchase",
+          "admin_grant",
+          "admin_deduct"
+        ],
+        "title": "TransactionKind"
+      },
+      "TransactionOut": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "amount": {
+            "type": "integer",
+            "title": "Amount"
+          },
+          "balance_after": {
+            "type": "integer",
+            "title": "Balance After"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/TransactionKind"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "note": {
+            "type": "string",
+            "title": "Note"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "user_alias": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User Alias"
+          },
+          "user_slug": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User Slug"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "amount",
+          "balance_after",
+          "kind",
+          "reason",
+          "note",
+          "created_at",
+          "user_alias",
+          "user_slug"
+        ],
+        "title": "TransactionOut"
+      },
       "UserStatus": {
         "type": "string",
         "enum": [
@@ -4491,6 +6432,93 @@
           "last_seen_at"
         ],
         "title": "UserSummary"
+      },
+      "WalletOut": {
+        "properties": {
+          "balance": {
+            "type": "integer",
+            "title": "Balance"
+          },
+          "earned": {
+            "type": "integer",
+            "title": "Earned"
+          },
+          "spent": {
+            "type": "integer",
+            "title": "Spent"
+          },
+          "daily_available": {
+            "type": "boolean",
+            "title": "Daily Available"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "balance",
+          "earned",
+          "spent",
+          "daily_available"
+        ],
+        "title": "WalletOut"
+      },
+      "Wear": {
+        "properties": {
+          "slots": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "propertyNames": {
+              "$ref": "#/components/schemas/Category"
+            },
+            "type": "object",
+            "title": "Slots"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "slots"
+        ],
+        "title": "Wear"
+      },
+      "WinOut": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "amount": {
+            "type": "integer",
+            "title": "Amount"
+          },
+          "item_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Item Name"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "code",
+          "amount",
+          "item_name"
+        ],
+        "title": "WinOut"
       },
       "WorkCard": {
         "properties": {

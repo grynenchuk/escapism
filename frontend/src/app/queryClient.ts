@@ -1,6 +1,7 @@
 import { MutationCache, QueryCache, QueryClient } from '@tanstack/react-query';
 
 import { ME } from '@/features/auth/session';
+import { WALLET } from '@/features/economy/api';
 import { ApiError } from '@/shared/api/errors';
 
 /** Only failures that may pass on their own are repeated. A refusal would be refused again. */
@@ -19,7 +20,11 @@ export function createQueryClient(): QueryClient {
   };
   const client: QueryClient = new QueryClient({
     queryCache: new QueryCache({ onError }),
-    mutationCache: new MutationCache({ onError }),
+    mutationCache: new MutationCache({
+      onError,
+      // Many actions pay Sparks (writing, publishing, following), so the balance is looked at again.
+      onSuccess: () => void client.invalidateQueries({ queryKey: WALLET }),
+    }),
     defaultOptions: { queries: { staleTime: 60_000, retry: shouldRetry } },
   });
   return client;

@@ -90,8 +90,7 @@
 
 .author-rubrics button,
 .author-more button,
-.author-empty button,
-.author-search button {
+.author-empty button {
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
@@ -108,35 +107,13 @@
 .author-rubrics button:focus-visible,
 .author-more button:focus-visible,
 .author-empty button:focus-visible,
-.author-search button:focus-visible,
-.author-search input:focus-visible,
 .author-sort select:focus-visible {
   outline: 2px solid var(--margin);
   outline-offset: 2px;
 }
 
 .author-search {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
   margin-top: 1rem;
-  padding: 0.25rem 0.25rem 0.25rem 0.9rem;
-  border: 1px solid var(--rule);
-  border-radius: 999px;
-  color: var(--ink-quiet);
-}
-.author-search input {
-  flex: 1;
-  min-width: 0;
-  padding: 0.4rem 0;
-  border: 0;
-  background: transparent;
-  color: var(--ink);
-  font-size: 1rem;
-}
-.author-search button {
-  border: 1px solid var(--rule);
 }
 
 .author-controls {

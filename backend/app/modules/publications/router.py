@@ -21,6 +21,7 @@ from app.modules.publications.schemas import (
     WorkPage,
     WorkUpdate,
 )
+from app.modules.users.appearance import public_appearance
 
 router = APIRouter()
 
@@ -99,6 +100,7 @@ async def author(
     return AuthorPage(
         alias=profile.alias,
         slug=profile.slug,
+        appearance=public_appearance(profile.appearance),
         followers=followers,
         following=following,
         bio=profile.bio,

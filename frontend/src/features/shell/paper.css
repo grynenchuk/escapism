@@ -113,9 +113,6 @@
 }
 
 /* Inputs and badges. */
-.feed.shell .feed-search {
-  border-radius: 2px;
-}
 .feed.shell .feed-tab-accent svg,
 .feed.shell .feed-badge {
   box-shadow: none;

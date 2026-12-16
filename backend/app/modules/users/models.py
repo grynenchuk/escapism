@@ -5,6 +5,7 @@ from datetime import datetime
 from enum import StrEnum
 
 from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, String, Text, func, text
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.infrastructure.database import Base, one_of
@@ -102,6 +103,8 @@ class Profile(Base):
     publishing_right_granted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     publishing_restricted: Mapped[bool] = mapped_column(default=False, server_default=text("false"))
     publishing_restriction_reason: Mapped[str | None] = mapped_column(String(500))
+    # What the person wears: category to shop item slug. Changed only by the shop, which checks ownership.
+    appearance: Mapped[dict[str, str]] = mapped_column(JSONB, default=dict, server_default=text("'{}'"))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()

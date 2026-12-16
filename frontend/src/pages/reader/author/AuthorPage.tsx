@@ -10,6 +10,8 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 
 import { useMe } from '@/features/auth/session';
 import { FollowButton } from '@/features/follows/FollowButton';
+import { useDesigns } from '@/features/economy/api';
+import { coverStyle, dress, UserBadge } from '@/features/economy/Cosmetics';
 import { hue, initials } from '@/features/shell/AppShell';
 import { FeedList } from '@/features/social/FeedList';
 import { useAuthorPosts, useOpenConversation } from '@/features/social/social';
@@ -56,14 +58,14 @@ function Conversations({ slug, replies }: { slug: string; replies: boolean }) {
 }
 
 /**
- * An author's page, laid out like the opening of a literary magazine profile: a quiet cover band, the
- * person on the left (name, handle, a few lines about them, the numbers, the actions), and their work on
- * the right. On narrow screens everything stacks into one column.
+ * An author's page: a cover in their colour, then one card with the person (name, handle, a few lines
+ * about them, the numbers, the actions), and their work below across the whole width.
  */
 export function AuthorPage() {
   const { slug = '' } = useParams();
   const [params, setParams] = useSearchParams();
   const me = useMe().data;
+  const designs = useDesigns();
   const navigate = useNavigate();
   const openChat = useOpenConversation();
   const [copied, setCopied] = useState(false);
@@ -134,6 +136,10 @@ export function AuthorPage() {
     }
   };
 
+  const dressed = dress(designs, author.appearance);
+  const worn = author.appearance['cover'];
+  const cover = coverStyle(worn ? designs?.get(worn) : undefined);
+
   const stats: [number, string][] = [
     [author.works.total, plural(author.works.total, 'твір', 'твори', 'творів')],
     [author.followers, plural(author.followers, 'підписник', 'підписники', 'підписників')],
@@ -149,15 +155,24 @@ export function AuthorPage() {
         content={author.bio || `Твори та обговорення автора ${author.alias} на Escapism.`}
       />
 
-      <div className="ap-cover" aria-hidden="true" />
+      <div className="ap-cover" aria-hidden="true" style={cover}>
+        <span>{initials(author.alias)}</span>
+      </div>
 
       <div className="ap-layout">
         <aside className="ap-person" aria-label="Про автора">
-          <span className="ap-avatar" aria-hidden="true">
-            {initials(author.alias)}
+          <span
+            className={`ap-avatar ${dressed.className}`}
+            style={dressed.style}
+            aria-hidden="true"
+          >
+            {dressed.Icon ? <dressed.Icon size="55%" /> : initials(author.alias)}
           </span>
           <p className="ap-kicker">Автор</p>
-          <h1>{author.alias}</h1>
+          <h1>
+            {author.alias}
+            <UserBadge appearance={author.appearance} size={24} />
+          </h1>
           <p className="ap-handle">@{author.slug}</p>
 
           {author.bio ? (

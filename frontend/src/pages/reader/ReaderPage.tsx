@@ -14,8 +14,9 @@ import {
 import { type CSSProperties, type PointerEvent, useState } from 'react';
 import { Link } from 'react-router';
 
-import { Skeleton } from '@/shared/components/Loader';
+import { Loader } from '@/shared/components/Loader';
 import { ErrorState } from '@/shared/components/ErrorState';
+import { UserBadge } from '@/features/economy/Cosmetics';
 import { useMe } from '@/features/auth/session';
 import { Avatar, hue } from '@/features/shell/AppShell';
 import { EchoExplorer } from '@/features/workspaces/EchoExplorer';
@@ -56,6 +57,26 @@ export function ReaderPage() {
   const word = useCycle(WORDS);
   const page = useReveal<HTMLDivElement>([works.length]);
 
+  if (catalogue.isPending) {
+    return (
+      <div ref={page} className="feed-page reader-home-state">
+        <Loader full label="Збираємо твою стрічку…" />
+      </div>
+    );
+  }
+
+  if (catalogue.isError) {
+    return (
+      <div ref={page} className="feed-page reader-home-state">
+        <ErrorState
+          title="Не вдалося завантажити розділ «Читати»"
+          text="Перевір з’єднання й спробуй ще раз."
+          onRetry={() => void catalogue.refetch()}
+        />
+      </div>
+    );
+  }
+
   return (
     <div ref={page} className="feed-page">
       {authors.length ? (
@@ -71,9 +92,12 @@ export function ReaderPage() {
           {authors.map((author) => (
             <Link key={author.slug} to={`/authors/${author.slug}`} className="feed-story">
               <span className="feed-story-ring">
-                <Avatar name={author.alias} size="lg" />
+                <Avatar name={author.alias} size="lg" appearance={author.appearance} />
               </span>
-              <span>{author.alias}</span>
+              <span>
+                {author.alias}
+                <UserBadge appearance={author.appearance} size={14} />
+              </span>
             </Link>
           ))}
         </section>
@@ -116,15 +140,6 @@ export function ReaderPage() {
       </section>
 
       <HomeHub works={rest.length ? rest : works} me={alias === 'читачу' ? 'Ти' : alias} />
-
-      {catalogue.isPending ? <Skeleton count={3} label="Завантажуємо стрічку…" /> : null}
-      {catalogue.isError ? (
-        <ErrorState
-          compact
-          title="Стрічка не завантажилась"
-          onRetry={() => void catalogue.refetch()}
-        />
-      ) : null}
 
       <div className="feed-grid" data-reveal>
         <section id="feed" className="feed-panel feed-stream" aria-labelledby="stream-title">
@@ -171,7 +186,9 @@ function DayCard({ work }: { work: Work }) {
         </p>
         <h2>{work.title}</h2>
         <p className="feed-day-author">
-          <Avatar name={work.author.alias} size="sm" /> {work.author.alias}
+          <Avatar name={work.author.alias} size="sm" appearance={work.author.appearance} />{' '}
+          {work.author.alias}
+          <UserBadge appearance={work.author.appearance} />
         </p>
         <Link to={`/works/${work.slug}`} className="feed-ghost">
           Читати <ArrowRight aria-hidden="true" size={15} />
@@ -211,10 +228,11 @@ function Post({ work, big, index }: { work: Work; big: boolean; index: number })
       style={{ '--i': index } as CSSProperties}
     >
       <header className="feed-post-head">
-        <Avatar name={work.author.alias} size="sm" />
+        <Avatar name={work.author.alias} size="sm" appearance={work.author.appearance} />
         <div>
           <Link to={`/authors/${work.author.slug}`} className="feed-post-author">
             {work.author.alias}
+            <UserBadge appearance={work.author.appearance} />
           </Link>
           <span className="feed-post-meta">
             {work.category?.label ?? 'Новий твір'} · {ago(work.published_at)}

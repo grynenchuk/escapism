@@ -33,6 +33,7 @@ from app.modules.social.schemas import (
     ThreadOut,
 )
 from app.modules.users.models import Profile, User, UserStatus
+from app.modules.wallet import rewards
 
 # ---------------------------------------------------------------- posts
 
@@ -91,10 +92,10 @@ async def _hydrate(session: AsyncSession, posts: Sequence[Post], viewer: User | 
                 id=post.id,
                 body=post.body,
                 created_at=post.created_at,
-                author=AuthorOut(alias=post.author.alias, slug=post.author.slug),
+                author=AuthorOut.of(post.author),
                 parent_id=post.parent_id,
                 root_id=post.root_id,
-                reply_to=AuthorOut(alias=parent.alias, slug=parent.slug) if parent else None,
+                reply_to=AuthorOut.of(parent) if parent else None,
                 work=WorkCard.of(work) if work is not None else None,
                 quote=post.quote,
                 topic=post.topic,
@@ -257,6 +258,8 @@ async def create(
     await session.flush()
     if parent is not None:
         await _notify(session, parent.user_id, user.id, NotificationKind.REPLY, post.id)
+    if len(text) >= rewards.COMMENT_MIN_LENGTH:
+        await rewards.award(session, user.id, "comment", str(post.id))
     await session.commit()
     saved = await _visible(session, post.id, user)
     return (await _hydrate(session, [saved], user))[0]
@@ -282,6 +285,8 @@ async def like(session: AsyncSession, user: User, post_id: uuid.UUID) -> None:
     )
     if result.first() is not None:
         await _notify(session, post.user_id, user.id, NotificationKind.LIKE, post.id)
+        if post.user_id != user.id:
+            await rewards.award(session, post.user_id, "like_received", f"{post.id}:{user.id}")
     await session.commit()
 
 
@@ -315,6 +320,8 @@ async def profile_stats(session: AsyncSession, user_id: uuid.UUID) -> tuple[int,
 async def notify_follow(session: AsyncSession, author_id: uuid.UUID, follower_id: uuid.UUID) -> None:
     """Called by the follows module for a new follow; the caller commits."""
     await _notify(session, author_id, follower_id, NotificationKind.FOLLOW, None)
+    # Keyed by the follower: following again after unfollowing pays nothing.
+    await rewards.award(session, author_id, "follower", str(follower_id))
 
 
 async def notifications(session: AsyncSession, user: User, limit: int) -> list[NotificationOut]:
@@ -332,7 +339,7 @@ async def notifications(session: AsyncSession, user: User, limit: int) -> list[N
         NotificationOut(
             id=row.id,
             kind=NotificationKind(row.kind),
-            actor=AuthorOut(alias=row.actor.alias, slug=row.actor.slug),
+            actor=AuthorOut.of(row.actor),
             created_at=row.created_at,
             read=row.read_at is not None,
             post_id=row.post_id,
@@ -422,7 +429,7 @@ async def conversations(session: AsyncSession, user: User) -> list[ConversationO
         out.append(
             ConversationOut(
                 id=conversation.id,
-                with_=AuthorOut(alias=profile.alias, slug=profile.slug),
+                with_=AuthorOut.of(profile),
                 last_message=last.body[:160] if last else None,
                 last_message_at=conversation.last_message_at,
                 last_mine=bool(last and last.sender_id == user.id),
@@ -476,7 +483,7 @@ async def conversation_head(session: AsyncSession, user: User, conversation_id: 
     conversation, profile = row
     return ConversationOut(
         id=conversation.id,
-        with_=AuthorOut(alias=profile.alias, slug=profile.slug),
+        with_=AuthorOut.of(profile),
         last_message=None,
         last_message_at=conversation.last_message_at,
         last_mine=False,

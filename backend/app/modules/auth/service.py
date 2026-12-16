@@ -29,6 +29,7 @@ from app.modules.jobs.service import Dispatch, commit, enqueue
 from app.modules.users import service as users
 from app.modules.users.models import User
 from app.modules.users.service import EmailTaken
+from app.modules.wallet import rewards
 
 GRACE = timedelta(seconds=30)
 TOKEN_LIFETIME = {
@@ -79,6 +80,7 @@ async def register(
     if await users.by_email(session, email):
         raise EmailTaken()
     user = await users.create(session, email, alias, password_hash=await security.hash_password(password))
+    await rewards.award(session, user.id, "welcome", "once")
     await _send_link(session, user, TokenPurpose.VERIFY_EMAIL)
     tokens = _start(session, settings, user, user_agent)
     await commit(session, dispatch)
@@ -213,6 +215,7 @@ async def _login_google(
             user = await users.create(
                 session, account.email, account.name, google_sub=account.sub, verified=True
             )
+            await rewards.award(session, user.id, "welcome", "once")
         else:
             if user.google_sub is not None:
                 # This address belongs to an account linked to another Google account.

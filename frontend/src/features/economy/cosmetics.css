@@ -1,0 +1,150 @@
+/* Badges, frames and effects. Colours come from the item, as variables. */
+
+.cos-badge {
+  display: inline-grid;
+  flex: none;
+  position: relative;
+  overflow: hidden;
+  width: var(--size);
+  height: var(--size);
+  place-items: center;
+  vertical-align: text-bottom;
+  margin-inline-start: 0.25em;
+  background: linear-gradient(140deg, var(--one), var(--two));
+  color: #ffffff;
+}
+.cos-badge svg {
+  filter: drop-shadow(0 0 1px rgb(0 0 0 / 0.45));
+}
+.cos-badge.is-circle {
+  border-radius: 50%;
+}
+.cos-badge.is-shield {
+  clip-path: polygon(50% 0, 96% 14%, 90% 68%, 50% 100%, 10% 68%, 4% 14%);
+}
+.cos-badge.is-diamond {
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+}
+.cos-badge.is-seal {
+  clip-path: polygon(
+    50% 0,
+    63% 10%,
+    79% 7%,
+    84% 22%,
+    98% 30%,
+    93% 45%,
+    100% 60%,
+    87% 70%,
+    86% 87%,
+    70% 87%,
+    59% 100%,
+    46% 91%,
+    30% 96%,
+    22% 82%,
+    6% 76%,
+    10% 60%,
+    0 47%,
+    11% 35%,
+    9% 19%,
+    25% 16%,
+    34% 2%
+  );
+}
+.cos-badge.is-shiny::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(115deg, transparent 35%, rgb(255 255 255 / 0.7) 50%, transparent 65%);
+  translate: -100% 0;
+}
+
+.cos-frame {
+  outline: 2px solid var(--frame-1);
+  outline-offset: 2px;
+}
+.cos-frame.is-double {
+  box-shadow:
+    0 0 0 2px var(--paper),
+    0 0 0 4px var(--frame-2);
+  outline-offset: 5px;
+}
+.cos-frame.is-dashed {
+  outline-style: dashed;
+}
+.cos-frame.is-glow {
+  box-shadow: 0 0 14px 3px var(--frame-1);
+}
+.cos-frame.is-gradient {
+  outline: 0;
+  box-shadow:
+    -3px -2px 0 1px var(--frame-1),
+    3px -2px 0 1px var(--frame-2),
+    0 4px 0 1px var(--frame-3);
+}
+
+.cos-effect {
+  position: relative;
+}
+.cos-effect.is-sparkle::before,
+.cos-effect.is-sparkle::after {
+  content: '✦';
+  position: absolute;
+  color: #f0b429;
+  font-size: 0.7rem;
+  line-height: 1;
+  pointer-events: none;
+}
+.cos-effect.is-sparkle::before {
+  top: -0.3rem;
+  right: -0.25rem;
+}
+.cos-effect.is-sparkle::after {
+  bottom: -0.2rem;
+  left: -0.3rem;
+  font-size: 0.55rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .cos-badge.is-shiny::after {
+    animation: cos-shine 3.6s ease-in-out infinite;
+  }
+  .cos-effect.is-pulse {
+    animation: cos-pulse 2.4s ease-in-out infinite;
+  }
+  .cos-effect.is-float {
+    animation: cos-float 3.2s ease-in-out infinite;
+  }
+  .cos-effect.is-sparkle::before,
+  .cos-effect.is-sparkle::after {
+    animation: cos-twinkle 1.8s ease-in-out infinite;
+  }
+  .cos-effect.is-sparkle::after {
+    animation-delay: 0.9s;
+  }
+}
+@keyframes cos-shine {
+  0%,
+  55% {
+    translate: -100% 0;
+  }
+  80%,
+  100% {
+    translate: 100% 0;
+  }
+}
+@keyframes cos-pulse {
+  50% {
+    filter: brightness(1.2) drop-shadow(0 0 6px var(--margin));
+  }
+}
+@keyframes cos-float {
+  50% {
+    translate: 0 -3px;
+  }
+}
+@keyframes cos-twinkle {
+  50% {
+    opacity: 0.2;
+    scale: 0.6;
+  }
+}

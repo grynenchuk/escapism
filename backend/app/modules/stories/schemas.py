@@ -31,7 +31,7 @@ class StoryOut(In):
             caption=story.caption,
             created_at=story.created_at,
             expires_at=story.expires_at,
-            author=AuthorOut(alias=story.author.alias, slug=story.author.slug),
+            author=AuthorOut.of(story.author),
             work=WorkCard.of(story.work),
             mine=mine,
         )

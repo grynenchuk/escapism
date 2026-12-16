@@ -1,10 +1,11 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { LayoutGrid, List, Search } from 'lucide-react';
+import { LayoutGrid, List } from 'lucide-react';
 import type { CSSProperties } from 'react';
-import { useState } from 'react';
+import { useEffect, useEffectEvent, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 
 import { hue } from '@/features/shell/AppShell';
+import { SearchField } from '@/shared/components/SearchField';
 import { api, unwrap } from '@/shared/api/client';
 import { ErrorState } from '@/shared/components/ErrorState';
 import { Skeleton } from '@/shared/components/Loader';
@@ -39,6 +40,12 @@ export function AuthorWorks({
   const view = params.get('view') === 'feed' ? 'feed' : 'tiles';
   const [limit, setLimit] = useState(PAGE_SIZE);
   const [term, setTerm] = useState(q);
+  const [seen, setSeen] = useState(q);
+  // The address changed on its own ("back", or the filters were reset): the field follows it.
+  if (seen !== q) {
+    setSeen(q);
+    if (term.trim() !== q) setTerm(q);
+  }
 
   const filtered = q !== '' || rubric !== '' || sort !== 'newest';
   // The first request with no filters and the default page size is the one the author already sent.
@@ -74,6 +81,24 @@ export function AuthorWorks({
     setParams(copy, { replace: true, preventScrollReset: true });
     setLimit(PAGE_SIZE);
   };
+
+  // Search as you type, after a short pause, so each keystroke is not a request.
+  const search = useEffectEvent((next: string) => {
+    update({ q: next });
+  });
+  useEffect(() => {
+    const next = term.trim();
+    if (next === q) return;
+    const timer = window.setTimeout(
+      () => {
+        search(next);
+      },
+      next ? 300 : 0,
+    );
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [term, q]);
 
   if (initial.total === 0 && !filtered) {
     return <p className="author-empty">Автор поки не має опублікованих творів.</p>;
@@ -113,20 +138,12 @@ export function AuthorWorks({
           update({ q: term.trim() });
         }}
       >
-        <label htmlFor="author-search-input" className="sr-only">
-          Пошук серед творів автора
-        </label>
-        <Search aria-hidden="true" size={16} />
-        <input
-          id="author-search-input"
-          type="search"
-          value={term}
+        <SearchField
+          label="Пошук серед творів автора"
           placeholder="Пошук серед творів"
-          onChange={(event) => {
-            setTerm(event.target.value);
-          }}
+          value={term}
+          onChange={setTerm}
         />
-        <button type="submit">Знайти</button>
       </form>
 
       <div className="author-controls">

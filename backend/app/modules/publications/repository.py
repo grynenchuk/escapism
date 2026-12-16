@@ -60,12 +60,12 @@ class PublicationRepository:
                 query = query.where(
                     or_(
                         Work.search.op("@@")(tsquery),
-                        Work.title.ilike(f"%{q}%"),
-                        Work.author.has(Profile.alias.ilike(f"%{q}%")),
+                        Work.title.icontains(q, autoescape=True),
+                        Work.author.has(Profile.alias.icontains(q, autoescape=True)),
                     )
                 )
             else:
-                query = query.where(Work.title.ilike(f"%{q}%"))
+                query = query.where(Work.title.icontains(q, autoescape=True))
         if category_id:
             children = select(Category.id).where(Category.parent_id == category_id)
             query = query.where(or_(Work.category_id == category_id, Work.category_id.in_(children)))

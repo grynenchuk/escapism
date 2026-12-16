@@ -26,29 +26,6 @@
   gap: 0.75rem;
   padding: 1rem 1rem 0.75rem;
 }
-.msg-search {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  border-radius: 999px;
-  background: var(--raised);
-  padding-inline: 0.9rem;
-  color: var(--ink-quiet);
-}
-.msg-search input {
-  min-width: 0;
-  min-height: 2.6rem;
-  flex: 1;
-  border: 0;
-  background: none;
-  color: var(--ink);
-  font: inherit;
-  font-size: 1rem;
-  outline: 0;
-}
-.msg-search:focus-within {
-  outline: 2px solid var(--margin);
-}
 .msg-list-body {
   flex: 1;
   min-height: 0;

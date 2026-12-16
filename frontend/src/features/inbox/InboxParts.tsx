@@ -1,3 +1,4 @@
+import { UserBadge } from '@/features/economy/Cosmetics';
 import '@/features/social/social.css';
 import './inbox-parts.css';
 
@@ -16,6 +17,7 @@ import {
   useNotifications,
   useReadNotifications,
 } from '@/features/social/social';
+import { smooth } from '@/shared/lib/smooth';
 
 /*
  * Rows for notifications and conversations, shared by the top-bar popups and the full pages, and the
@@ -32,12 +34,17 @@ function names(group: NoteGroup): ReactNode {
   const people = [...new Map(group.notes.map((note) => [note.actor.slug, note.actor])).values()];
   const first = people[0];
   if (!first) return null;
-  if (people.length === 1) return <strong>{first.alias}</strong>;
+  const who = (
+    <strong>
+      {first.alias}
+      <UserBadge appearance={first.appearance} size={14} />
+    </strong>
+  );
+  if (people.length === 1) return who;
   const rest = people.length - 1;
   return (
     <>
-      <strong>{first.alias}</strong> та ще {rest}{' '}
-      {rest === 1 ? 'людина' : rest < 5 ? 'людини' : 'людей'}
+      {who} та ще {rest} {rest === 1 ? 'людина' : rest < 5 ? 'людини' : 'людей'}
     </>
   );
 }
@@ -61,7 +68,9 @@ export function NoteGroupRow({ group, onOpen }: { group: NoteGroup; onOpen?: () 
   const read = useReadNotifications();
   const kind = KIND[group.kind];
   const Icon = kind.icon;
-  const faces = [...new Set(group.notes.map((note) => note.actor.alias))].slice(0, 2);
+  const faces = [
+    ...new Map(group.notes.map((note) => [note.actor.slug, note.actor])).values(),
+  ].slice(0, 2);
   const snippet = group.notes[0]?.snippet;
   const workTitle = group.notes[0]?.work_title;
   return (
@@ -75,8 +84,8 @@ export function NoteGroupRow({ group, onOpen }: { group: NoteGroup; onOpen?: () 
       }}
     >
       <span className={`sp-row-face ${faces.length > 1 ? 'is-stack' : ''}`}>
-        {faces.map((name) => (
-          <Avatar key={name} name={name} />
+        {faces.map((face) => (
+          <Avatar key={face.slug} name={face.alias} appearance={face.appearance} />
         ))}
         <span className="sp-row-kind">
           <Icon aria-hidden="true" size={11} strokeWidth={2.6} />
@@ -114,10 +123,13 @@ export function ConversationRow({
       onClick={onOpen}
     >
       <span className="sp-row-face">
-        <Avatar name={chat.with.alias} />
+        <Avatar name={chat.with.alias} appearance={chat.with.appearance} />
       </span>
       <span className="sp-row-text">
-        <strong>{chat.with.alias}</strong>
+        <strong>
+          {chat.with.alias}
+          <UserBadge appearance={chat.with.appearance} size={14} />
+        </strong>
         <small>
           {chat.last_mine ? 'Ти: ' : ''}
           {chat.last_message ?? 'Розмова без повідомлень'}
@@ -163,10 +175,16 @@ function Popover({
   useEffect(() => {
     if (!open) return;
     const away = (event: MouseEvent) => {
-      if (!box.current?.contains(event.target as Node)) setOpen(false);
+      if (!box.current?.contains(event.target as Node))
+        smooth(() => {
+          setOpen(false);
+        });
     };
     const key = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setOpen(false);
+      if (event.key === 'Escape')
+        smooth(() => {
+          setOpen(false);
+        });
     };
     document.addEventListener('mousedown', away);
     document.addEventListener('keydown', key);
@@ -176,7 +194,9 @@ function Popover({
     };
   }, [open]);
   const close = () => {
-    setOpen(false);
+    smooth(() => {
+      setOpen(false);
+    });
   };
   const onPage = pathname === page || pathname.startsWith(`${page}/`);
   return (
@@ -189,7 +209,10 @@ function Popover({
         aria-expanded={open}
         onClick={() => {
           if (window.matchMedia(PHONE).matches || onPage) void navigate(page);
-          else setOpen(!open);
+          else
+            smooth(() => {
+              setOpen(!open);
+            });
         }}
       >
         <Icon aria-hidden="true" size={20} />

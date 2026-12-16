@@ -30,7 +30,7 @@ async def test_following_is_one_way_and_the_lists_agree(world: World) -> None:
         assert following["total"] == 1
 
         people = (await reader.get(f"{API}/people", params={"q": "марта"})).json()
-        assert people == [{"alias": "Марта Вітер", "slug": author, "following": True}]
+        assert people == [{"alias": "Марта Вітер", "slug": author, "following": True, "appearance": {}}]
 
     # The author sees the reader in followers, and the reader does not follow the author back.
     followers = (await world.client.get(f"{API}/me/followers")).json()
