@@ -34,7 +34,7 @@ export function AccountPage() {
   if (!me) return null;
   const welcome = Boolean(params.get('welcome'));
   return (
-    <SheetRow note="Мій аркуш">
+    <SheetRow note="Мій аркуш" className="account-page">
       <title>Налаштування · Escapism</title>
       <AccountCover
         alias={draft?.['alias'] ?? me.alias}

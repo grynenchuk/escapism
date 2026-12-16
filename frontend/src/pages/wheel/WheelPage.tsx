@@ -31,14 +31,14 @@ const PULL = 45;
 
 /** Each segment's colours, by prize code: from the outer edge inwards. */
 const PAINT: Record<string, [string, string]> = {
-  wheel10: ['#2f4278', '#141c3a'],
-  wheel100: ['#962a40', '#48101c'],
-  wheel20: ['#1f7359', '#0a3328'],
-  wheel_jackpot: ['#f6da8e', '#b9872d'],
-  wheel30: ['#66307a', '#2b1136'],
-  wheel250: ['#1b6a8c', '#0a2b44'],
-  wheel_none: ['#3d414d', '#16181f'],
-  wheel50: ['#96602c', '#46260d'],
+  wheel10: ['#c6d1df', '#aebdce'],
+  wheel100: ['#e8c9c7', '#d9b0af'],
+  wheel20: ['#c6d1df', '#aebdce'],
+  wheel_jackpot: ['#a29c7f', '#827b60'],
+  wheel30: ['#e8c9c7', '#d9b0af'],
+  wheel250: ['#c6d1df', '#aebdce'],
+  wheel_none: ['#e5e0d5', '#c9c1b0'],
+  wheel50: ['#a29c7f', '#827b60'],
 };
 
 function canAnimate(): boolean {
@@ -65,7 +65,7 @@ function bearing(event: PointerEvent): number {
 export function WheelPage() {
   const query = useRewards();
   return (
-    <div className="eco-page">
+    <div className="eco-page wheel-page">
       <title>Колесо фортуни · Escapism</title>
       <header className="eco-head">
         <div>
@@ -190,9 +190,9 @@ function Fortune({ wheel, balance }: { wheel: Wheel; balance: number }) {
           <svg className="whl-pointer" viewBox="0 0 40 52" aria-hidden="true">
             <defs>
               <linearGradient id="whl-pin" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0" stopColor="#fff1c4" />
-                <stop offset=".5" stopColor="#d9ab4e" />
-                <stop offset="1" stopColor="#8c6120" />
+                <stop offset="0" stopColor="#f8f5ed" />
+                <stop offset=".5" stopColor="#a29c7f" />
+                <stop offset="1" stopColor="#827b60" />
               </linearGradient>
             </defs>
             <path
@@ -234,20 +234,20 @@ function Fortune({ wheel, balance }: { wheel: Wheel; balance: number }) {
                 );
               })}
               <linearGradient id="whl-rim" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0" stopColor="#fbe7ad" />
-                <stop offset=".3" stopColor="#c6963c" />
-                <stop offset=".55" stopColor="#fff0bd" />
-                <stop offset=".8" stopColor="#9c6f24" />
-                <stop offset="1" stopColor="#e3bd66" />
+                <stop offset="0" stopColor="#f8f5ed" />
+                <stop offset=".3" stopColor="#a29c7f" />
+                <stop offset=".55" stopColor="#e8c9c7" />
+                <stop offset=".8" stopColor="#827b60" />
+                <stop offset="1" stopColor="#c6d1df" />
               </linearGradient>
               <radialGradient id="whl-hub" cx="0.4" cy="0.35" r="0.7">
-                <stop offset="0" stopColor="#fff6d8" />
-                <stop offset=".55" stopColor="#d9ab4e" />
-                <stop offset="1" stopColor="#80571a" />
+                <stop offset="0" stopColor="#f8f5ed" />
+                <stop offset=".55" stopColor="#a29c7f" />
+                <stop offset="1" stopColor="#827b60" />
               </radialGradient>
             </defs>
             <circle cx={CENTRE} cy={CENTRE} r={RADIUS + 14} fill="url(#whl-rim)" />
-            <circle cx={CENTRE} cy={CENTRE} r={RADIUS + 4} fill="#14121a" />
+            <circle cx={CENTRE} cy={CENTRE} r={RADIUS + 4} fill="#827b60" />
             <g
               className="whl-disc"
               style={{
@@ -270,8 +270,8 @@ function Fortune({ wheel, balance }: { wheel: Wheel; balance: number }) {
                     <path
                       d={`M${String(CENTRE)} ${String(CENTRE)}L${point(start, RADIUS)}A${String(RADIUS)} ${String(RADIUS)} 0 0 1 ${point(end, RADIUS)}Z`}
                       fill={`url(#whl-${segment.code})`}
-                      stroke="#e6c478"
-                      strokeOpacity=".7"
+                      stroke="#f8f5ed"
+                      strokeOpacity=".85"
                       strokeWidth="1.5"
                     />
                     <g

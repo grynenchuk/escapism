@@ -1,6 +1,9 @@
 /* The wheel of fortune: a quiet panel in the site's colours, and a wheel in jewel tones and gold. */
 
 .whl-stage {
+  --whl-rose: #e8c9c7;
+  --whl-blue: #c6d1df;
+  --whl-olive: #a29c7f;
   position: relative;
   isolation: isolate;
   display: grid;
@@ -10,8 +13,18 @@
   padding: clamp(1.25rem, 4vw, 2.5rem) 1rem;
   border: 1px solid var(--rule);
   border-radius: var(--radius-md);
-  background: var(--raised);
+  background: linear-gradient(
+    145deg,
+    color-mix(in srgb, var(--whl-rose) 30%, var(--paper)),
+    color-mix(in srgb, var(--whl-blue) 38%, var(--paper)) 56%,
+    color-mix(in srgb, var(--whl-olive) 20%, var(--paper))
+  );
   color: var(--ink);
+}
+
+.wheel-page .whl-button {
+  background: #827b60;
+  color: #fffdf7;
 }
 
 .whl-wrap {
@@ -41,16 +54,16 @@
   transition-timing-function: cubic-bezier(0.12, 0.72, 0.08, 1);
 }
 .whl-label {
-  fill: #fff4d6;
+  fill: #302c25;
   font-family: var(--font-display);
   font-size: 26px;
   font-weight: 700;
   paint-order: stroke;
-  stroke: rgb(0 0 0 / 0.25);
-  stroke-width: 2px;
+  stroke: rgb(255 255 255 / 0.48);
+  stroke-width: 1px;
 }
 .whl-label.is-jackpot {
-  fill: #3b2a0c;
+  fill: #fffdf7;
   font-size: 19px;
   letter-spacing: 0.04em;
   stroke: none;
@@ -62,10 +75,10 @@
   stroke: none;
 }
 .whl-bulb {
-  fill: #fffbea;
+  fill: #f8f5ed;
 }
 .whl-bulb.is-odd {
-  fill: #ffdf8a;
+  fill: #a29c7f;
 }
 
 .whl-pointer {
@@ -134,14 +147,14 @@
   gap: 0.2rem;
   min-width: 11rem;
   padding: 1rem 1.4rem;
-  border: 1px solid var(--rule);
+  border: 1px solid color-mix(in srgb, #a29c7f 55%, var(--rule));
   border-radius: 1rem;
   background: var(--paper);
   box-shadow: 0 16px 36px -18px rgb(0 0 0 / 0.45);
   text-align: center;
 }
 .whl-prize-title {
-  color: var(--margin);
+  color: var(--ink);
   font-family: var(--font-display);
   font-size: 1.4rem;
   letter-spacing: 0.04em;
