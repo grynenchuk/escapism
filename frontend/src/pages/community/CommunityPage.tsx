@@ -23,8 +23,8 @@ import { UserBadge } from '@/features/economy/Cosmetics';
 import { Avatar, hue } from '@/features/shell/AppShell';
 import { api, unwrap } from '@/shared/api/client';
 import { Skeleton } from '@/shared/components/Loader';
+import { Masthead } from '@/shared/components/Masthead';
 import { SearchField } from '@/shared/components/SearchField';
-import { useReveal } from '@/shared/motion/useReveal';
 import { smooth } from '@/shared/lib/smooth';
 
 /*
@@ -174,7 +174,6 @@ export function CommunityPage() {
       (catalogue.data?.items ?? []).map((work) => [work.author.slug, work.author]),
     ).values(),
   ];
-  const page = useReveal<HTMLDivElement>([authors.length]);
 
   const toggle = (id: string) => {
     const next = joined.includes(id) ? joined.filter((value) => value !== id) : [...joined, id];
@@ -183,26 +182,19 @@ export function CommunityPage() {
   };
 
   return (
-    <div ref={page} className="cm">
-      <section className="cm-hero">
-        <span className="cm-orbit" aria-hidden="true">
-          {CLUBS.map((club, at) => (
-            <span key={club.id} style={{ '--i': at, '--h': hue(club.name) } as CSSProperties}>
-              {club.name[0]}
-            </span>
-          ))}
-        </span>
-        <p className="cm-kicker">
-          <UsersRound aria-hidden="true" size={15} /> Спільнота
-        </p>
-        <h1>
-          Читати разом — <em>тепліше.</em>
-        </h1>
-        <p className="cm-lead">
-          Клуби за інтересами, обговорення й літературні вечори. Знаходь своїх людей.
-        </p>
-        <p className="cm-sample">Попередній перегляд · клуби й обговорення ще переносяться</p>
-      </section>
+    <div className="cm">
+      <Masthead
+        kicker="Спільнота"
+        title={
+          <>
+            Читати разом — <em>тепліше.</em>
+          </>
+        }
+        lead="Клуби за інтересами, обговорення й літературні вечори. Знаходь своїх людей."
+        actions={
+          <p className="cm-sample">Попередній перегляд · клуби й обговорення ще переносяться</p>
+        }
+      />
 
       <section className="cm-stories" aria-labelledby="stories-title" data-reveal>
         <header className="cm-head">

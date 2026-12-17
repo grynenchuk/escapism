@@ -52,16 +52,6 @@
 .sp-tabs [aria-current='page'] {
   color: var(--ink);
 }
-.sp-tabs [aria-selected='true']::after,
-.sp-tabs [aria-current='page']::after {
-  content: '';
-  position: absolute;
-  inset-inline: 25%;
-  bottom: -1px;
-  height: 2px;
-  border-radius: 2px;
-  background: var(--ink);
-}
 .sp-tabs button:hover {
   color: var(--ink);
 }
@@ -127,7 +117,7 @@
   gap: 0.5rem;
   margin-top: 0.5rem;
   border: 1px solid var(--rule);
-  border-radius: 0.75rem;
+  border-radius: var(--radius-md);
   padding: 0.25rem 0.25rem 0.25rem 0.75rem;
   color: var(--ink-quiet);
   font-size: 0.9rem;
@@ -146,7 +136,7 @@
   height: 2.25rem;
   place-items: center;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--radius-sm);
   background: none;
   color: var(--ink-quiet);
   cursor: pointer;
@@ -160,7 +150,7 @@
   justify-content: center;
   gap: 0.45rem;
   border: 1px solid var(--ink);
-  border-radius: 999px;
+  border-radius: var(--radius-sm);
   background: var(--ink);
   padding-inline: 1.15rem;
   color: var(--paper);
@@ -292,7 +282,7 @@
   gap: 0.75rem;
   margin-top: 0.75rem;
   border: 1px solid var(--rule);
-  border-radius: 0.9rem;
+  border-radius: var(--radius-md);
   padding: 0.75rem 0.9rem;
   color: var(--margin);
   text-decoration: none;
@@ -333,7 +323,7 @@
   justify-content: center;
   gap: 0.35rem;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--radius-sm);
   background: none;
   padding-inline: 0.6rem;
   color: var(--ink-quiet);
@@ -351,7 +341,7 @@
   color: var(--ink);
 }
 .sp-like.is-on {
-  color: #d23a55;
+  color: var(--like);
 }
 .sp-like.is-on svg {
   animation: sp-like 260ms ease-out;
@@ -407,7 +397,7 @@
 .sp-new button {
   height: 2.5rem;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--radius-sm);
   background: var(--ink);
   padding-inline: 1rem;
   color: var(--paper);
@@ -610,7 +600,7 @@
 .profile-actions .follow-button {
   min-height: 2.5rem;
   justify-content: center;
-  border-radius: 999px;
+  border-radius: var(--radius-sm);
 }
 .profile-share {
   min-width: 2.75rem;
@@ -854,7 +844,7 @@
 }
 .sp-composer-main {
   border: 1px solid var(--rule);
-  border-radius: 1.1rem;
+  border-radius: var(--radius-md);
   background: var(--paper);
   padding: 0.45rem 0.85rem;
   transition: border-color var(--motion-fast);

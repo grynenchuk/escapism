@@ -158,6 +158,13 @@ async def send(
     return await service.send(session, user, conversation_id, body.body)
 
 
+@router.patch("/conversations/{conversation_id}/messages/{message_id}", tags=["social"])
+async def edit_message(
+    conversation_id: uuid.UUID, message_id: uuid.UUID, body: MessageCreate, user: UserDep, session: SessionDep
+) -> MessageOut:
+    return await service.edit_message(session, user, conversation_id, message_id, body.body)
+
+
 @router.post("/conversations/{conversation_id}/read", status_code=status.HTTP_204_NO_CONTENT, tags=["social"])
 async def read_conversation(conversation_id: uuid.UUID, user: UserDep, session: SessionDep) -> Response:
     await service.read_conversation(session, user, conversation_id)

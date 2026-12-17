@@ -316,7 +316,10 @@ export function WorkReading({ slug, back }: { slug: string; back: string }) {
           >
             <Minus aria-hidden="true" size={14} />
           </button>
-          <Type aria-hidden="true" size={16} />
+          <Type className="wk-size-icon" aria-hidden="true" size={18} />
+          <span className="wk-size-label" aria-hidden="true">
+            Текст
+          </span>
           <button
             type="button"
             aria-label="Більший текст"

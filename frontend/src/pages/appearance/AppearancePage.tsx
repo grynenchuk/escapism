@@ -11,6 +11,7 @@ import { Button, ButtonLink } from '@/shared/components/Button';
 import { ErrorState } from '@/shared/components/ErrorState';
 import { Loader } from '@/shared/components/Loader';
 import { Notice } from '@/shared/components/Notice';
+import { Masthead } from '@/shared/components/Masthead';
 
 import { CATEGORIES } from '../shop/labels';
 
@@ -25,26 +26,26 @@ export function AppearancePage() {
   return (
     <div className="eco-page">
       <title>Оформлення · Escapism</title>
-      <header className="eco-head">
-        <div>
-          <h1>Оформлення</h1>
-          <p>Обери, приміряй і застосуй. Те, чого ще немає, чекає в магазині.</p>
-        </div>
-        <div className="eco-row">
-          <ButtonLink to="/shop?tab=collection" look="secondary">
-            Моя колекція
-          </ButtonLink>
-          <Button
-            look="secondary"
-            busy={reset.isPending}
-            onClick={() => {
-              reset.mutate(undefined, { onSuccess: stopTrying });
-            }}
-          >
-            Стандартне оформлення
-          </Button>
-        </div>
-      </header>
+      <Masthead
+        title="Оформлення"
+        lead="Обери, приміряй і застосуй. Те, чого ще немає, чекає в магазині."
+        actions={
+          <>
+            <ButtonLink to="/shop?tab=collection" look="secondary">
+              Моя колекція
+            </ButtonLink>
+            <Button
+              look="secondary"
+              busy={reset.isPending}
+              onClick={() => {
+                reset.mutate(undefined, { onSuccess: stopTrying });
+              }}
+            >
+              Стандартне оформлення
+            </Button>
+          </>
+        }
+      />
       {reset.isError ? <Notice tone="error" title={reset.error.message} /> : null}
 
       {me ? (

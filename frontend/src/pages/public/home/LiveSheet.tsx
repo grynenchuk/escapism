@@ -5,7 +5,7 @@ import { InkedText, PenLine, schedule, timing } from '@/shared/components/Ink';
 import { SheetRow } from '@/shared/components/Sheet';
 
 import { EXCERPTS, type Excerpt, type Mood, MOODS } from '@/shared/content/excerpts';
-import { usePrefersReducedMotion, useReveal } from '@/shared/motion';
+import { usePrefersReducedMotion, useInView } from '@/shared/motion';
 
 export { EXCERPTS, MOODS } from '@/shared/content/excerpts';
 
@@ -22,7 +22,7 @@ function source(excerpt: Excerpt): string {
  */
 export function LiveSheet() {
   const reduced = usePrefersReducedMotion();
-  const { ref, shown } = useReveal<HTMLElement>();
+  const { ref, shown } = useInView<HTMLElement>();
   const prompt = useId();
   const [mood, setMood] = useState<Mood | null>(null);
   const [index, setIndex] = useState(0);

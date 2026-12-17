@@ -20,6 +20,7 @@ import { Button, ButtonLink } from '@/shared/components/Button';
 import { ErrorState } from '@/shared/components/ErrorState';
 import { Loader } from '@/shared/components/Loader';
 import { Notice } from '@/shared/components/Notice';
+import { Masthead } from '@/shared/components/Masthead';
 
 const SPIN_MS = 1800;
 
@@ -29,23 +30,21 @@ export function RewardsPage() {
   return (
     <div className="rw-page">
       <title>Нагороди · Escapism</title>
-      <header className="rw-head">
-        <div>
-          <p className="rw-kicker">Іскорки</p>
-          <h1>Нагороди</h1>
-          <p className="rw-lead">
-            Іскорки за візити, удачу, досягнення та все, що ти робиш на Escapism.
-          </p>
-        </div>
-        <div className="rw-balance">
-          {query.data ? (
-            <Link to="/wallet">
-              <Amount value={query.data.balance} />
-            </Link>
-          ) : null}
-          <Link to="/shop">Магазин</Link>
-        </div>
-      </header>
+      <Masthead
+        kicker="Іскорки"
+        title="Нагороди"
+        lead="Забирай щоденні подарунки, виконуй досягнення та обмінюй Іскорки на оформлення."
+        actions={
+          <div className="rw-balance">
+            {query.data ? (
+              <Link to="/wallet">
+                <Amount value={query.data.balance} />
+              </Link>
+            ) : null}
+            <Link to="/shop">Магазин</Link>
+          </div>
+        }
+      />
       {query.isPending ? <Loader label="Рахуємо Іскорки…" /> : null}
       {query.isError ? (
         <ErrorState title="Нагороди не завантажились" onRetry={() => void query.refetch()} />
@@ -53,7 +52,8 @@ export function RewardsPage() {
       {query.data ? (
         <>
           <Daily rewards={query.data} />
-          <section className="rw-section">
+          <Lottery rewards={query.data} />
+          <section className="rw-section rw-wheel">
             <div className="rw-row">
               <h2>Колесо фортуни</h2>
               <ButtonLink to="/wheel" look="secondary" className="rw-button">
@@ -65,7 +65,6 @@ export function RewardsPage() {
               продажу.
             </p>
           </section>
-          <Lottery rewards={query.data} />
           <Achievements rewards={query.data} />
           <Rules rewards={query.data} />
         </>
@@ -81,7 +80,7 @@ function Daily({ rewards }: { rewards: Rewards }) {
   const done = streak === 0 ? 0 : ((streak - 1) % goal) + 1;
   const lit = available && done === goal ? 0 : done;
   return (
-    <section className="rw-section">
+    <section className="rw-section rw-daily">
       <h2>Щоденний подарунок</h2>
       <p>
         Серія: {streak} {plural(streak, 'день', 'дні', 'днів')} поспіль. За кожен сьомий —{' '}
@@ -164,7 +163,7 @@ function Lottery({ rewards }: { rewards: Rewards }) {
 
   const shown = spinning ? prizes[face]?.amount : result?.amount;
   return (
-    <section className="rw-section">
+    <section className="rw-section rw-lottery">
       <h2>Щаслива іскра</h2>
       <p>Безкоштовна лотерея: одна спроба на день, програшів немає.</p>
       <div className={`rw-reel ${spinning ? 'is-spinning' : ''} `}>
@@ -209,7 +208,7 @@ function Lottery({ rewards }: { rewards: Rewards }) {
 function Achievements({ rewards }: { rewards: Rewards }) {
   const claim = useClaimAchievement();
   return (
-    <section className="rw-section">
+    <section className="rw-section rw-achievements-section">
       <h2>Досягнення</h2>
       {claim.isError ? <Notice tone="error" title={claim.error.message} /> : null}
       <ul className="rw-achievements">
@@ -258,7 +257,7 @@ function Achievements({ rewards }: { rewards: Rewards }) {
 
 function Rules({ rewards }: { rewards: Rewards }) {
   return (
-    <section className="rw-section">
+    <section className="rw-section rw-rules">
       <h2>Як ще заробити</h2>
       <ul className="eco-list">
         {rewards.rules.map((rule) => (

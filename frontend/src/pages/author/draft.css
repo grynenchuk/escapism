@@ -111,7 +111,7 @@
   /* Text starts to the right of the ruled margin line (at 2.2rem), also on narrow screens. */
   padding-inline-start: 3rem;
   border: 1px solid var(--f-line);
-  border-radius: 0.5rem 1.25rem 1.25rem 0.5rem;
+  border-radius: var(--radius-md);
   background:
     linear-gradient(
       90deg,
@@ -134,7 +134,7 @@
 }
 .draft-chip {
   padding: 0.12rem 0.6rem;
-  border-radius: 999px;
+  border-radius: var(--radius-sm);
   background: var(--f-gold-soft);
   color: var(--f-gold);
   font-weight: 700;
@@ -144,7 +144,7 @@
   align-items: center;
   padding: 0.12rem 0.6rem;
   border: 1px solid var(--f-line);
-  border-radius: 999px;
+  border-radius: var(--radius-sm);
   background: var(--f-card);
   font-size: 0.75rem;
   font-weight: 600;
@@ -229,7 +229,7 @@
 .draft-card select {
   padding: 0.6rem 0.75rem;
   border: 1px solid var(--f-line);
-  border-radius: 0.75rem;
+  border-radius: var(--radius-md);
   background: var(--paper);
   color: var(--ink);
   font-size: 0.92rem;
@@ -259,7 +259,7 @@
   display: grid;
   gap: 0.2rem;
   padding: 0.7rem 0.85rem;
-  border-radius: 0.75rem;
+  border-radius: var(--radius-md);
   border: 1px solid var(--f-line);
   background: var(--paper);
   font-size: 0.85rem;

@@ -2,6 +2,9 @@
 @import './tokens.css';
 @import './sheet.css';
 @import './ink.css';
+@import './motion.css';
+@import './backdrop.css';
+@import './editorial.css';
 
 @theme inline {
   --color-*: initial;
@@ -29,38 +32,6 @@
   --text-reading--line-height: 1.7;
 }
 
-@keyframes backdrop-drift {
-  from {
-    transform: translate3d(-2%, -1.5%, 0) scale(1.02);
-  }
-  to {
-    transform: translate3d(2%, 1.5%, 0) scale(1.06);
-  }
-}
-@keyframes backdrop-fall {
-  to {
-    background-position: 240px 1040px;
-  }
-}
-@keyframes backdrop-rain {
-  to {
-    background-position: -40px 220px;
-  }
-}
-@keyframes backdrop-rise {
-  to {
-    background-position: 0 -900px;
-  }
-}
-@keyframes backdrop-twinkle {
-  from {
-    opacity: 0.25;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
 @layer base {
   html {
     background: var(--paper);
@@ -68,57 +39,6 @@
     font-family: var(--font-sans);
     /* Short and long pages keep the same width: the scrollbar's place is always reserved. */
     scrollbar-gutter: stable;
-  }
-
-  /* A background from the shop sits behind everything; the frames stop painting over it. */
-  /* A paper veil over the picture keeps its colour but takes the strongest lines away from the
-     text, so titles, cards and details stay as sharp as on plain paper. */
-  html[data-backdrop] body::before {
-    content: '';
-    position: fixed;
-    z-index: -1;
-    inset: 0;
-    background-image:
-      linear-gradient(
-        color-mix(in srgb, var(--paper) 80%, transparent),
-        color-mix(in srgb, var(--paper) 80%, transparent)
-      ),
-      var(--backdrop-image);
-    background-position:
-      center,
-      center bottom;
-    background-size:
-      100% 100%,
-      var(--backdrop-size);
-    pointer-events: none;
-  }
-  /* Petals, raindrops, bubbles or stars over a premium background. */
-  html[data-backdrop] body::after {
-    content: '';
-    position: fixed;
-    z-index: -1;
-    inset: 0;
-    background-image: var(--backdrop-overlay, none);
-    background-size: var(--backdrop-overlay-size, auto);
-    pointer-events: none;
-  }
-  @media (prefers-reduced-motion: no-preference) {
-    html[data-backdrop-motion] body::before {
-      inset: -8%;
-      animation: backdrop-drift 38s ease-in-out infinite alternate;
-    }
-    html[data-backdrop-motion='fall'] body::after {
-      animation: backdrop-fall 26s linear infinite;
-    }
-    html[data-backdrop-motion='rain'] body::after {
-      animation: backdrop-rain 3.2s linear infinite;
-    }
-    html[data-backdrop-motion='rise'] body::after {
-      animation: backdrop-rise 22s linear infinite;
-    }
-    html[data-backdrop-motion='twinkle'] body::after {
-      animation: backdrop-twinkle 5s ease-in-out infinite alternate;
-    }
   }
 
   h1,
@@ -156,19 +76,6 @@
       scroll-behavior: auto !important;
     }
   }
-}
-
-/* Outside the layers: page frames such as .feed paint their own paper, unlayered, and would cover a
-   background from the shop. */
-html[data-backdrop] :is(.feed, .sheet) {
-  background: transparent;
-}
-
-/* Text stands on an almost solid sheet of paper; the picture stays around it. The shadow widens the
-   sheet past the text without moving anything. */
-html[data-backdrop] :is(.shell-content, .sheet > main) {
-  background: color-mix(in srgb, var(--paper) 94%, transparent);
-  box-shadow: 0 0 0 0.75rem color-mix(in srgb, var(--paper) 94%, transparent);
 }
 
 /* A chosen background settles in: the page cross-fades into it rather than jumping. */

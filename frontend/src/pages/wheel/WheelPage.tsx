@@ -19,6 +19,7 @@ import { Button, ButtonLink } from '@/shared/components/Button';
 import { ErrorState } from '@/shared/components/ErrorState';
 import { Loader } from '@/shared/components/Loader';
 import { Notice } from '@/shared/components/Notice';
+import { Masthead } from '@/shared/components/Masthead';
 
 const SPIN_MS = 5200;
 const TURNS = 6;
@@ -67,22 +68,22 @@ export function WheelPage() {
   return (
     <div className="eco-page wheel-page">
       <title>Колесо фортуни · Escapism</title>
-      <header className="eco-head">
-        <div>
-          <h1>Колесо фортуни</h1>
-          <p>Крути за Іскорки: виграші до 500 Іскорок і предмети, яких немає в продажу.</p>
-        </div>
-        <div className="eco-row">
-          {query.data ? (
-            <ButtonLink to="/wallet" look="secondary">
-              <Amount value={query.data.balance} />
+      <Masthead
+        title="Колесо фортуни"
+        lead="Крути за Іскорки: виграші до 500 Іскорок і предмети, яких немає в продажу."
+        actions={
+          <>
+            {query.data ? (
+              <ButtonLink to="/wallet" look="secondary">
+                <Amount value={query.data.balance} />
+              </ButtonLink>
+            ) : null}
+            <ButtonLink to="/rewards" look="secondary">
+              Безкоштовна лотерея
             </ButtonLink>
-          ) : null}
-          <ButtonLink to="/rewards" look="secondary">
-            Безкоштовна лотерея
-          </ButtonLink>
-        </div>
-      </header>
+          </>
+        }
+      />
       {query.isPending ? <Loader label="Розкручуємо колесо…" /> : null}
       {query.isError ? (
         <ErrorState title="Колесо не завантажилось" onRetry={() => void query.refetch()} />

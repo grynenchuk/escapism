@@ -1,0 +1,173 @@
+/*
+ * The editorial language shared by every page: mastheads, rubrics, text tabs and lines instead of boxes.
+ * Unlayered and prefixed with `:root`, so that it holds over the page files that load after it. A page
+ * file decides composition; how a heading, a tab or a rule looks is decided here.
+ */
+
+/* ---- Masthead ---- */
+:root {
+  /* The editorial measure: one scale of space and of small capitals. */
+  --space-block: clamp(2.5rem, 6vw, 6rem);
+  --space-gutter: clamp(1.25rem, 3vw, 3rem);
+  --hairline: 1px solid var(--rule);
+  --tracking-caps: 0.2em;
+  --motion-slow: 0.9s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+:root .masthead {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.25rem var(--space-gutter);
+  width: 100%;
+  margin: 0;
+  padding: clamp(1.25rem, 4vw, 3.5rem) 0 clamp(1.25rem, 3vw, 2.25rem);
+  border: 0;
+  border-bottom: var(--hairline);
+  background: none;
+}
+:root .masthead h1 {
+  margin: 0;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: var(--text-title);
+  font-weight: 450;
+  letter-spacing: -0.035em;
+  line-height: var(--text-title--line-height);
+  text-wrap: balance;
+}
+:root .masthead h1 em {
+  margin-inline-end: 0.08em;
+  color: var(--margin);
+  font-style: italic;
+  font-weight: 400;
+}
+:root .masthead-kicker {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 0 0 1rem;
+  color: var(--margin);
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+}
+:root .masthead-kicker::before {
+  content: '';
+  width: 2.5rem;
+  height: 1px;
+  background: currentColor;
+}
+:root .masthead-aside {
+  display: grid;
+  align-content: end;
+  justify-items: start;
+  gap: 1.25rem;
+}
+:root .masthead-lead {
+  max-width: 30rem;
+  margin: 0;
+  color: var(--ink-quiet);
+  font-family: var(--font-reading);
+  font-size: 1rem;
+  line-height: 1.65;
+}
+:root .masthead-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+@media (min-width: 62rem) {
+  /* The title takes two thirds; the rest sits low in the last third, off the title's axis. */
+  :root .masthead {
+    grid-template-columns: minmax(min-content, 7fr) minmax(0, 4fr);
+    align-items: end;
+  }
+  :root .masthead-extra {
+    grid-column: 1 / -1;
+    max-width: 44rem;
+  }
+}
+
+/* ---- Text tabs: every switcher is a row of words with a line under the chosen one ---- */
+:root
+  :is(
+    .segmented,
+    .eco-chips,
+    .eco-tabs,
+    .studio-tabs,
+    .dp-tabs,
+    .nt-tabs,
+    .sp-tabs,
+    .people-tabs,
+    .author-rubrics
+  ) {
+  gap: 0 1.75rem;
+  padding: 0;
+  border: 0;
+  border-bottom: var(--hairline);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+:root
+  :is(
+    .segmented,
+    .eco-chips,
+    .eco-tabs,
+    .studio-tabs,
+    .dp-tabs,
+    .nt-tabs,
+    .sp-tabs,
+    .people-tabs,
+    .author-rubrics
+  )
+  > :is(button, a) {
+  flex: none;
+  min-height: 3rem;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid transparent;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--ink-quiet);
+  font-weight: 500;
+  transition:
+    color var(--motion-base),
+    border-color var(--motion-base);
+}
+:root
+  :is(
+    .segmented,
+    .eco-chips,
+    .eco-tabs,
+    .studio-tabs,
+    .dp-tabs,
+    .nt-tabs,
+    .sp-tabs,
+    .people-tabs,
+    .author-rubrics
+  )
+  > :is(button, a):hover {
+  color: var(--ink);
+}
+:root
+  :is(
+    .segmented,
+    .eco-chips,
+    .eco-tabs,
+    .studio-tabs,
+    .dp-tabs,
+    .nt-tabs,
+    .sp-tabs,
+    .people-tabs,
+    .author-rubrics
+  )
+  > :is([aria-selected='true'], [aria-pressed='true'], [aria-current='page'], .is-active, .is-on) {
+  border-bottom-color: var(--ink);
+  background: none;
+  box-shadow: none;
+  color: var(--ink);
+}

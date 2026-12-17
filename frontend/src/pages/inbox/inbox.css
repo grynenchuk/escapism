@@ -140,6 +140,43 @@
   overflow-wrap: anywhere;
   white-space: pre-wrap;
 }
+.msg-item {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+.msg-edit-button {
+  border: 0;
+  background: transparent;
+  color: var(--ink-quiet);
+  padding: 0.3rem;
+  cursor: pointer;
+  opacity: 0.65;
+}
+.msg-edit-button:hover,
+.msg-edit-button:focus-visible {
+  opacity: 1;
+}
+.msg-edit {
+  display: flex;
+  gap: 0.25rem;
+  align-items: center;
+}
+.msg-edit textarea {
+  width: min(55vw, 24rem);
+  min-height: 2.5rem;
+  border: 1px solid var(--rule);
+  border-radius: 0.8rem;
+  padding: 0.5rem;
+  font: inherit;
+}
+.msg-edit button {
+  border: 0;
+  background: transparent;
+  color: var(--ink-quiet);
+  padding: 0.35rem;
+  cursor: pointer;
+}
 .msg-group:not(.is-mine) .msg-bubble:not(:last-of-type) {
   border-bottom-left-radius: 0.35rem;
 }
@@ -449,5 +486,62 @@
   }
   .nt-kind-count {
     margin-inline-start: auto;
+  }
+}
+
+/* ---- Notifications stand on the page itself ---- */
+.nt-page .nt-panel,
+.nt-page .nt-aside {
+  padding-inline: 0;
+  border: 0;
+  border-top: 1px solid var(--ink);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+/*
+ * Messages fill the window exactly, at every size: the page never scrolls, only the list of
+ * conversations and the open one do.
+ */
+.feed.shell:has(.msg) {
+  height: 100dvh;
+  min-height: 0;
+  grid-template-rows: minmax(0, 1fr);
+  overflow: hidden;
+}
+.feed.shell:has(.msg) .feed-main {
+  height: 100dvh;
+  min-height: 0;
+  /* Room for the tab bar, which floats over the foot of the page. */
+  padding-bottom: calc(4.75rem + env(safe-area-inset-bottom));
+}
+.feed.shell:has(.msg) .feed-main > * {
+  flex-shrink: 0;
+}
+.feed.shell:has(.msg) .shell-content {
+  flex: 1 1 0;
+  min-height: 0;
+}
+.feed.shell .msg {
+  flex: 1;
+  height: auto;
+  min-height: 0;
+}
+@media (min-width: 64rem) {
+  .feed.shell:has(.msg) .feed-main {
+    padding-bottom: 1rem;
+  }
+}
+@media (max-width: 47.99rem) {
+  .feed.shell .msg {
+    display: flex;
+    flex-direction: column;
+  }
+  .feed.shell .msg .msg-list {
+    flex: 1;
+  }
+  .feed.shell .msg.has-chat .msg-list {
+    display: none;
   }
 }

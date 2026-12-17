@@ -1,53 +1,45 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect } from 'react';
+
+const SEEN = 'data-seen';
 
 /**
- * Marks every `[data-reveal]` inside the returned ref with `is-in` once it scrolls into view, so blocks
- * rise in as the reader reaches them. Without IntersectionObserver (tests, old browsers) all show at once.
+ * The one reveal mechanism for `[data-reveal]` blocks. Mounted once by the layout, it also picks up
+ * blocks that appear later (loaded data, a new page), so nothing can stay invisible. CSS hides a block
+ * only while `html[data-reveal-ready]` is set: without this hook everything is simply shown.
  */
-export function useReveal<T extends HTMLElement>(deps: unknown[] = []) {
-  const ref = useRef<T>(null);
+export function useRevealRoot(): void {
   useEffect(() => {
-    const root = ref.current;
-    if (!root) return;
-    const items = [...root.querySelectorAll<HTMLElement>('[data-reveal]:not(.is-in)')];
-    if (typeof IntersectionObserver === 'undefined') {
-      items.forEach((item) => {
-        item.classList.add('is-in');
-      });
+    if (typeof IntersectionObserver !== 'function' || typeof MutationObserver !== 'function')
       return;
-    }
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (!entry.isIntersecting) continue;
-          entry.target.classList.add('is-in');
-          observer.unobserve(entry.target);
-        }
-      },
-      { rootMargin: '0px 0px -8% 0px', threshold: 0.08 },
-    );
-    items.forEach((item) => {
-      observer.observe(item);
+    const root = document.documentElement;
+    // Any visible pixel counts: a ratio threshold is never reached by a block taller than the screen.
+    const seen = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        entry.target.setAttribute(SEEN, '');
+        seen.unobserve(entry.target);
+      }
     });
-    return () => {
-      observer.disconnect();
+    const watch = (node: Element) => {
+      const selector = `[data-reveal]:not([${SEEN}])`;
+      if (node.matches(selector)) seen.observe(node);
+      node.querySelectorAll(selector).forEach((item) => {
+        seen.observe(item);
+      });
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, deps);
-  return ref;
-}
-
-/** Cycles through words on a timer; the caller keys the element on the word to replay its animation. */
-export function useCycle<T>(values: T[], every = 2600): T {
-  const [at, setAt] = useState(0);
-  useEffect(() => {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const id = window.setInterval(() => {
-      setAt((value) => (value + 1) % values.length);
-    }, every);
+    const added = new MutationObserver((records) => {
+      for (const record of records)
+        record.addedNodes.forEach((node) => {
+          if (node instanceof Element) watch(node);
+        });
+    });
+    root.dataset['revealReady'] = '';
+    watch(document.body);
+    added.observe(document.body, { childList: true, subtree: true });
     return () => {
-      window.clearInterval(id);
+      added.disconnect();
+      seen.disconnect();
+      delete root.dataset['revealReady'];
     };
-  }, [values.length, every, setAt]);
-  return values[at] as T;
+  }, []);
 }

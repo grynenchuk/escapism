@@ -106,7 +106,7 @@
   min-height: 3.25rem;
   padding-inline: 2rem;
   border: 0;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-sm);
   background: var(--margin);
   color: var(--on-margin);
   font-size: 1.05rem;
@@ -148,7 +148,7 @@
   min-width: 11rem;
   padding: 1rem 1.4rem;
   border: 1px solid color-mix(in srgb, #a29c7f 55%, var(--rule));
-  border-radius: 1rem;
+  border-radius: var(--radius-md);
   background: var(--paper);
   box-shadow: 0 16px 36px -18px rgb(0 0 0 / 0.45);
   text-align: center;

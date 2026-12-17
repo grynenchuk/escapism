@@ -1082,19 +1082,6 @@
   }
 }
 
-/* Blocks rise in as they scroll into view. */
-[data-reveal] {
-  opacity: 0;
-  transform: translateY(22px);
-  transition:
-    opacity 0.6s ease,
-    transform 0.7s var(--motion-base);
-  transition-delay: calc(var(--i, 0) * 70ms);
-}
-[data-reveal].is-in {
-  opacity: 1;
-  transform: none;
-}
 .feed-archive-tile[data-reveal]:nth-child(2) {
   --i: 1;
 }
@@ -1112,7 +1099,7 @@
     box-shadow 0.2s,
     border-color 0.2s;
 }
-.feed-post.is-in:hover {
+.feed-post:hover {
   transform: translateY(-3px);
   box-shadow: 0 16px 30px -22px color-mix(in srgb, var(--ink) 60%, transparent);
 }
@@ -1161,10 +1148,6 @@
     animation: none !important;
     transition: none !important;
   }
-  [data-reveal] {
-    opacity: 1;
-    transform: none;
-  }
 }
 
 .feed-archive-link {
@@ -1179,7 +1162,7 @@
 .feed-archive-tile:hover {
   border-color: var(--margin);
 }
-.feed-archive-tile.is-in:hover {
+.feed-archive-tile:hover {
   transform: translateY(-3px);
 }
 .feed-archive-tile:has(a:focus-visible) {

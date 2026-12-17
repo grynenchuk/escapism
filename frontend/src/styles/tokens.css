@@ -4,16 +4,16 @@
  */
 :root {
   color-scheme: light;
-  --paper: #fbfcfd;
-  --raised: #f0f3f7;
-  --ink: #17233b;
-  --ink-quiet: #55607a;
-  --rule: #d5dce6;
-  --field: #7b869c;
-  --margin: #8d2731;
+  --paper: #f8f5ef;
+  --raised: #f0ebe2;
+  --ink: #29251f;
+  --ink-quiet: #625c53;
+  --rule: #d9d1c5;
+  --field: #746a5e;
+  --margin: #70434c;
   --on-margin: #ffffff;
-  --success: #1f6645;
-  --warning: #805306;
+  --success: #315b49;
+  --warning: #735100;
 }
 
 [data-theme='dark'] {
@@ -54,10 +54,12 @@
   --face-display: 'Alegreya Variable', Georgia, serif;
   --face-reading: 'Literata Variable', Georgia, serif;
   --face-sans: 'Commissioner Variable', system-ui, sans-serif;
-  --radius-sm: 0.75rem;
-  --radius-md: 1.25rem;
-  --radius-lg: 1.5rem;
+  --radius-sm: 0.35rem;
+  --radius-md: 0.65rem;
+  --radius-lg: 0.9rem;
   --radius-pill: 999px;
+  /* The red of a given like, leaning towards the theme's ink so it reads on any paper. */
+  --like: color-mix(in srgb, #d63d62 68%, var(--ink));
   --shadow-panel: 0 -12px 40px -16px color-mix(in srgb, var(--ink) 35%, transparent);
   --shadow-accent: 0 8px 18px -6px color-mix(in srgb, var(--margin) 45%, transparent);
   --motion-fast: 0.15s ease;
@@ -69,7 +71,7 @@
  * move between them, and on large monitors they take the room instead of floating in the middle.
  */
 :root {
-  --page-wide: 72rem;
+  --page-wide: 78rem;
 }
 @media (min-width: 100rem) {
   :root {

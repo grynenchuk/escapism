@@ -3,7 +3,7 @@ import '@/features/social/social.css';
 import './inbox.css';
 
 import { useQuery } from '@tanstack/react-query';
-import { ArrowLeft, Bell, CheckCheck, MessageCircle, Send } from 'lucide-react';
+import { ArrowLeft, Bell, CheckCheck, MessageCircle, Pencil, Send, X } from 'lucide-react';
 import { type CSSProperties, Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 
@@ -23,12 +23,14 @@ import {
   useReadConversation,
   useReadNotifications,
   useSendMessage,
+  useEditMessage,
 } from '@/features/social/social';
 import { api, unwrap } from '@/shared/api/client';
 import { ErrorState } from '@/shared/components/ErrorState';
 import { SearchField } from '@/shared/components/SearchField';
 import { Skeleton } from '@/shared/components/Loader';
 import { useBack } from '@/shared/lib/useBack';
+import { Masthead } from '@/shared/components/Masthead';
 
 /* ---------------------------------------------------------------- notifications */
 
@@ -74,27 +76,29 @@ export function NotificationsPage() {
     <div className="nt-page">
       <title>Сповіщення · Escapism</title>
       <div className="nt-layout">
-        <header className="nt-head">
-          <div>
-            <p className="nt-kicker">Події</p>
-            <h1 className="nt-title">Сповіщення</h1>
-            <p className="nt-lead">
-              {unreadCount
+        <div className="nt-head">
+          <Masthead
+            kicker="Події"
+            title="Сповіщення"
+            lead={
+              unreadCount
                 ? `${String(unreadCount)} ${unreadCount === 1 ? 'нова подія' : 'нових подій'}`
-                : 'Усе прочитано'}
-            </p>
-          </div>
-          <button
-            type="button"
-            className="sp-button is-quiet nt-read-all"
-            disabled={!unreadCount || read.isPending}
-            onClick={() => {
-              read.mutate(undefined);
-            }}
-          >
-            <CheckCheck aria-hidden="true" size={16} /> Прочитати всі
-          </button>
-        </header>
+                : 'Усе прочитано'
+            }
+            actions={
+              <button
+                type="button"
+                className="sp-button is-quiet nt-read-all"
+                disabled={!unreadCount || read.isPending}
+                onClick={() => {
+                  read.mutate(undefined);
+                }}
+              >
+                <CheckCheck aria-hidden="true" size={16} /> Прочитати всі
+              </button>
+            }
+          />
+        </div>
 
         <section className="nt-panel" aria-label="Список сповіщень">
           <div className="sp-tabs nt-tabs" role="tablist" aria-label="Які сповіщення показувати">
@@ -320,8 +324,10 @@ function ChatView({ id }: { id: string }) {
   const messages = useMessages(id);
   const chatGroups = groupsOf(messages.data ?? []);
   const send = useSendMessage(id);
+  const edit = useEditMessage(id);
   const markRead = useReadConversation();
   const [text, setText] = useState('');
+  const [editing, setEditing] = useState<string | null>(null);
   const scroller = useRef<HTMLDivElement>(null);
   const field = useRef<HTMLTextAreaElement>(null);
   const count = messages.data?.length ?? 0;
@@ -409,9 +415,68 @@ function ChatView({ id }: { id: string }) {
               {heading ? <p className="msg-day">{heading}</p> : null}
               <div className={`msg-group ${group.mine ? 'is-mine' : ''}`}>
                 {group.items.map((message) => (
-                  <p key={message.id} className="msg-bubble">
-                    {message.body}
-                  </p>
+                  <div key={message.id} className="msg-item">
+                    {editing === message.id ? (
+                      <form
+                        className="msg-edit"
+                        onSubmit={(event) => {
+                          event.preventDefault();
+                          const body = text.trim();
+                          if (!body || edit.isPending) return;
+                          edit.mutate(
+                            { messageId: message.id, body },
+                            {
+                              onSuccess: () => {
+                                setEditing(null);
+                                setText('');
+                              },
+                            },
+                          );
+                        }}
+                      >
+                        <textarea
+                          aria-label="Редагувати повідомлення"
+                          maxLength={2000}
+                          value={text}
+                          onChange={(event) => {
+                            setText(event.target.value);
+                          }}
+                        />
+                        <button
+                          type="submit"
+                          aria-label="Зберегти"
+                          disabled={!text.trim() || edit.isPending}
+                        >
+                          <CheckCheck size={16} />
+                        </button>
+                        <button
+                          type="button"
+                          aria-label="Скасувати"
+                          onClick={() => {
+                            setEditing(null);
+                            setText('');
+                          }}
+                        >
+                          <X size={16} />
+                        </button>
+                      </form>
+                    ) : (
+                      <p className="msg-bubble">{message.body}</p>
+                    )}
+                    {message.mine && editing !== message.id ? (
+                      <button
+                        type="button"
+                        className="msg-edit-button"
+                        aria-label="Редагувати повідомлення"
+                        onClick={() => {
+                          setEditing(message.id);
+                          setText(message.body);
+                        }}
+                      >
+                        <Pencil size={13} />
+                      </button>
+                    ) : null}
+                  </div>
                 ))}
                 <time dateTime={last.created_at}>{clock(last.created_at)}</time>
               </div>
@@ -469,6 +534,11 @@ function ChatView({ id }: { id: string }) {
       {send.isError ? (
         <p className="sp-composer-error msg-error" role="alert">
           Не вдалося надіслати. Спробуй ще раз.
+        </p>
+      ) : null}
+      {edit.isError ? (
+        <p className="sp-composer-error msg-error" role="alert">
+          Не вдалося зберегти зміни.
         </p>
       ) : null}
     </section>

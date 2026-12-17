@@ -33,10 +33,11 @@
   color: var(--margin);
 }
 
-/* Doubled class: outweighs the page and frame rules for inputs, the whole field shows the focus. */
-.search-field .search-field-input,
-.search-field .search-field-input:focus,
-.search-field .search-field-input:focus-visible {
+/* Doubled class and the type: outweighs the page and frame rules for inputs, so that the whole field
+   is one box and shows the focus. */
+.search-field .search-field-input[type='search'],
+.search-field .search-field-input[type='search']:focus,
+.search-field .search-field-input[type='search']:focus-visible {
   min-width: 0;
   width: 100%;
   min-height: 0;

@@ -10,7 +10,7 @@ import { SheetRow } from '@/shared/components/Sheet';
 
 import { LiveSheet } from './home/LiveSheet';
 import { MoodPicker } from './home/MoodPicker';
-import { useReveal } from '@/shared/motion';
+import { useInView } from '@/shared/motion';
 import { FindVignette, ReadVignette, WriteVignette } from './home/Vignettes';
 
 const LEGACY_SITE = 'https://escapism.top';
@@ -235,7 +235,7 @@ function Promise({
   text: string;
   picture: () => ReactNode;
 }) {
-  const { ref, shown } = useReveal<HTMLLIElement>();
+  const { ref, shown } = useInView<HTMLLIElement>();
   const at = title.lastIndexOf(mark);
   return (
     <li ref={ref} className={`home-promise reveal ${shown ? 'is-shown' : ''}`}>
@@ -268,7 +268,7 @@ function PenMark({ children, drawn = false }: { children: ReactNode; drawn?: boo
 }
 
 function FinalWord() {
-  const { ref, shown } = useReveal<HTMLElement>();
+  const { ref, shown } = useInView<HTMLElement>();
   return (
     <section
       ref={ref}

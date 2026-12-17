@@ -32,7 +32,6 @@ import type { components } from '@/shared/api/schema';
 import { Skeleton } from '@/shared/components/Loader';
 import { SearchField } from '@/shared/components/SearchField';
 import { Notice } from '@/shared/components/Notice';
-import { useReveal } from '@/shared/motion/useReveal';
 
 type Draft = components['schemas']['WorkDraft'];
 type Format = Draft['format'];
@@ -175,14 +174,13 @@ export function AuthorStudio() {
     .filter((work) => (work.title || '').toLowerCase().includes(query.trim().toLowerCase()))
     .sort((a, b) => b.updated_at.localeCompare(a.updated_at));
 
-  const page = useReveal<HTMLDivElement>([shown.length]);
   const alias = me?.alias ?? 'авторе';
   const canPublish = Boolean(me?.may_publish_directly && me.is_public);
   const publishHint =
     me && !me.is_public ? 'Відкрий профіль, щоб читачі бачили опубліковане.' : undefined;
 
   return (
-    <div ref={page} className="studio">
+    <div className="studio">
       <section className="studio-hero" aria-labelledby="studio-title">
         <svg className="studio-scribble" viewBox="0 0 600 120" aria-hidden="true">
           <path d="M10 80 C 60 20, 110 110, 160 60 S 260 20, 300 70 S 400 110, 450 50 S 560 40, 590 70" />

@@ -22,7 +22,7 @@ import { Avatar, hue } from '@/features/shell/AppShell';
 import { EchoExplorer } from '@/features/workspaces/EchoExplorer';
 import { api, unwrap } from '@/shared/api/client';
 import type { components } from '@/shared/api/schema';
-import { useCycle, useReveal } from '@/shared/motion/useReveal';
+import { useCycle } from '@/shared/motion';
 
 import { HomeHub } from './HomeHub';
 
@@ -55,11 +55,10 @@ export function ReaderPage() {
   const rest = works.filter((work) => work.id !== featured?.id);
   const authors = [...new Map(works.map((work) => [work.author.slug, work.author])).values()];
   const word = useCycle(WORDS);
-  const page = useReveal<HTMLDivElement>([works.length]);
 
   if (catalogue.isPending) {
     return (
-      <div ref={page} className="feed-page reader-home-state">
+      <div className="feed-page reader-home-state">
         <Loader full label="Збираємо твою стрічку…" />
       </div>
     );
@@ -67,7 +66,7 @@ export function ReaderPage() {
 
   if (catalogue.isError) {
     return (
-      <div ref={page} className="feed-page reader-home-state">
+      <div className="feed-page reader-home-state">
         <ErrorState
           title="Не вдалося завантажити розділ «Читати»"
           text="Перевір з’єднання й спробуй ще раз."
@@ -78,7 +77,7 @@ export function ReaderPage() {
   }
 
   return (
-    <div ref={page} className="feed-page">
+    <div className="feed-page">
       {authors.length ? (
         <section className="feed-stories" aria-label="Автори, яких варто прочитати">
           {canWrite ? (
@@ -144,7 +143,7 @@ export function ReaderPage() {
       <div className="feed-grid" data-reveal>
         <section id="feed" className="feed-panel feed-stream" aria-labelledby="stream-title">
           <PanelHead id="stream-title" title="Твоя літературна стрічка" to="/read" />
-          {works.length === 0 && !catalogue.isPending ? (
+          {works.length === 0 ? (
             <p className="feed-quiet">
               Стрічка оживе, щойно автори почнуть публікувати в новому Escapism.
             </p>

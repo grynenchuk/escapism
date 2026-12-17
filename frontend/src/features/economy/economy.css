@@ -742,7 +742,12 @@
   z-index: 1;
   inset: 0;
   border-radius: inherit;
-  background: linear-gradient(115deg, transparent 40%, rgb(255 255 255 / 0.28) 50%, transparent 60%)
+  background: linear-gradient(
+      115deg,
+      transparent 40%,
+      color-mix(in srgb, var(--ink) 9%, transparent) 50%,
+      transparent 60%
+    )
     no-repeat;
   background-size: 250% 100%;
   background-position: 130% 0;
@@ -776,6 +781,7 @@
 .eco-preview-bg .eco-preview-lines {
   position: relative;
 }
+
 @media (prefers-reduced-motion: no-preference) {
   .eco-preview-bg[data-motion='fall']::after {
     animation: backdrop-fall 26s linear infinite;
@@ -796,5 +802,360 @@
 @keyframes eco-preview-drift {
   to {
     background-position: 30% 70%;
+  }
+}
+
+/* A practical, quiet shop: clear filters and consistent previews without card chrome. */
+.eco-shop {
+  gap: 1.5rem;
+}
+
+.eco-shop .eco-head {
+  align-items: end;
+  padding-block: 1.5rem;
+  border-bottom: 1px solid var(--rule);
+}
+
+.eco-shop .eco-head h1 {
+  font-size: clamp(2.5rem, 4vw, 4rem);
+  letter-spacing: -0.035em;
+}
+
+.eco-shop .eco-head p {
+  max-width: 32rem;
+  line-height: 1.55;
+}
+
+.eco-shop .eco-row {
+  gap: 0.4rem 0.65rem;
+}
+
+.eco-shop .eco-toolbar {
+  gap: 0.65rem;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+
+.eco-shop .eco-chips {
+  gap: 0.45rem;
+}
+
+.eco-shop > .eco-chips:first-of-type {
+  border-bottom: 1px solid var(--rule);
+}
+
+.eco-shop .eco-chips button {
+  position: relative;
+  min-height: 2.75rem;
+  border-color: transparent;
+  border-radius: 0;
+  background: none;
+  padding-inline: 0.65rem;
+  color: var(--ink-quiet);
+}
+
+.eco-shop .eco-chips button[aria-pressed='true'] {
+  border-color: transparent;
+  background: none;
+  color: var(--ink);
+  font-weight: 650;
+}
+
+.eco-shop > .eco-chips:first-of-type button[aria-pressed='true']::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0.65rem;
+  bottom: -1px;
+  height: 2px;
+  background: var(--margin);
+}
+
+.eco-shop .eco-filters {
+  gap: 0.75rem 1rem;
+  padding-block: 0.75rem;
+  border-block: 1px solid var(--rule);
+}
+
+.eco-shop .eco-filters label {
+  max-width: none;
+}
+
+.eco-shop :is(select, input:not([type='checkbox'], [type='radio'], [type='search']), textarea) {
+  border-color: var(--rule);
+  border-radius: var(--radius-sm);
+}
+
+.eco-shop .eco-found {
+  margin-top: -0.5rem;
+}
+
+.eco-shop .eco-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem clamp(1rem, 2vw, 1.75rem);
+}
+
+.eco-shop .eco-card {
+  gap: 0.5rem;
+  padding: 0.75rem 0 1rem;
+  border: 0;
+  border-top: 1px solid var(--rule);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  translate: none;
+}
+
+.eco-shop .eco-card:is(.is-rare, .is-epic, .is-legendary, .is-mythic),
+.eco-shop .eco-card:hover,
+.eco-shop .eco-card.is-worn {
+  border-color: var(--rule);
+  background: none;
+  box-shadow: none;
+  outline: 0;
+}
+
+.eco-shop .eco-card.is-worn {
+  border-top-color: var(--margin);
+}
+
+.eco-shop .eco-card::after {
+  display: none;
+}
+
+.eco-shop .eco-card.is-mythic {
+  animation: none;
+}
+
+.eco-shop .eco-preview {
+  aspect-ratio: 4 / 3;
+  height: auto;
+  min-height: 12rem;
+  border-radius: var(--radius-sm);
+  transition: filter var(--motion-base);
+}
+
+.eco-shop .eco-preview img {
+  object-fit: cover;
+}
+
+.eco-shop .eco-card:hover .eco-preview {
+  filter: saturate(1.06);
+}
+
+.eco-shop .eco-card h3 {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 500;
+  line-height: 1.15;
+}
+
+.eco-shop .eco-card p {
+  line-height: 1.45;
+}
+
+.eco-shop .eco-tag {
+  border-color: transparent;
+  background: none;
+  padding: 0;
+  font-size: 0.68rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.eco-shop .eco-card-foot {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.4rem;
+  padding-top: 0.65rem;
+  border-top: 1px solid var(--rule);
+}
+
+.eco-shop .eco-card-foot > p:first-child {
+  grid-column: 1 / -1;
+}
+
+.eco-shop .eco-card-foot button,
+.eco-shop .eco-card-foot a {
+  width: auto;
+  min-height: 2.6rem;
+  justify-content: center;
+  padding-inline: 0.65rem;
+}
+
+@media (min-width: 48rem) and (max-width: 67.99rem) {
+  .eco-shop .eco-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 47.99rem) {
+  .eco-shop .eco-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+
+  .eco-shop .eco-card {
+    display: flex;
+    gap: 0.6rem;
+    padding-block: 1rem 1.25rem;
+  }
+
+  .eco-shop .eco-preview {
+    width: 100%;
+    min-height: 0;
+    aspect-ratio: 16 / 9;
+    margin-bottom: 0.15rem;
+  }
+
+  .eco-shop .eco-card-foot {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: center;
+  }
+
+  .eco-shop .eco-card-foot > p:first-child {
+    grid-column: 1 / -1;
+  }
+
+  .eco-shop .eco-card-foot button,
+  .eco-shop .eco-card-foot a {
+    min-width: 0;
+    white-space: nowrap;
+    font-size: 0.85rem;
+  }
+}
+
+/* ---- Quiet panels, parted by a rule ---- */
+.eco-panel {
+  padding: 1.25rem 0 0;
+  border: 0;
+  border-top: 1px solid var(--rule);
+  background: none;
+  box-shadow: none;
+}
+
+/*
+ * The shop at every width: one bar for search, order and filters, the filters folded away until asked
+ * for, and as many columns as the window holds.
+ */
+.eco-shop .eco-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+.eco-shop .eco-bar > .search-field {
+  flex: 1 1 16rem;
+  max-width: none;
+}
+.eco-shop .eco-sort {
+  flex: 0 1 15rem;
+}
+.eco-shop .eco-sort select {
+  width: 100%;
+  min-height: 3rem;
+}
+.eco-shop .eco-filter-toggle {
+  display: inline-flex;
+  min-height: 3rem;
+  align-items: center;
+  gap: 0.5rem;
+  padding-inline: 1rem;
+  border: 1px solid var(--field);
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--ink);
+  cursor: pointer;
+  font: inherit;
+  font-weight: 500;
+}
+.eco-shop .eco-filter-toggle:hover,
+.eco-shop .eco-filter-toggle[aria-expanded='true'] {
+  border-color: var(--ink);
+  background: var(--raised);
+}
+.eco-shop .eco-filter-toggle small {
+  min-width: 1.25rem;
+  border-radius: var(--radius-pill);
+  background: var(--margin);
+  color: var(--on-margin);
+  text-align: center;
+}
+.eco-shop .eco-more {
+  display: grid;
+  gap: 0.75rem;
+}
+.eco-shop .eco-more[hidden] {
+  display: none;
+}
+/* The category row scrolls sideways; it never wraps into a wall of words or widens the page. */
+.eco-shop > .eco-chips {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.eco-shop .eco-grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+  gap: clamp(1.5rem, 3vw, 2.5rem) clamp(0.75rem, 2vw, 1.75rem);
+}
+.eco-shop .eco-preview {
+  min-height: 0;
+}
+.eco-shop .eco-card-foot button,
+.eco-shop .eco-card-foot a {
+  flex: 1;
+  min-width: 0;
+  height: auto;
+  white-space: normal;
+  text-align: center;
+  line-height: 1.2;
+}
+.eco-shop .eco-card-foot {
+  grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr));
+}
+@media (max-width: 47.99rem) {
+  .eco-shop .eco-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.25rem 0.75rem;
+  }
+  .eco-shop .eco-preview {
+    aspect-ratio: 1;
+  }
+  .eco-shop .eco-card p {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+  .eco-shop .eco-card-foot {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .eco-shop .eco-sort {
+    flex: 1;
+  }
+  /* The goods first: the introduction and the side doors take one line each. */
+  .eco-shop .masthead {
+    padding-top: 0.25rem;
+  }
+  .eco-shop .masthead-lead {
+    display: none;
+  }
+  .eco-shop .masthead-actions {
+    flex-wrap: nowrap;
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .eco-shop .masthead-actions > * {
+    flex: none;
+  }
+  .eco-shop .masthead-aside {
+    min-width: 0;
+    justify-items: stretch;
+  }
+}
+@media (max-width: 34rem) {
+  .eco-shop .eco-bar > .search-field {
+    flex-basis: 100%;
   }
 }

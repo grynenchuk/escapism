@@ -4,6 +4,7 @@ import { AccountLink } from '@/features/auth/AccountLink';
 import { useMe } from '@/features/auth/session';
 import { AppShell } from '@/features/shell/AppShell';
 import { isStandalone, navigationFor } from '@/features/shell/navigation';
+import { useRevealRoot } from '@/shared/motion';
 import { Mark } from '@/shared/components/Mark';
 import { ThemeSwitch } from '@/shared/theme/ThemeSwitch';
 
@@ -14,6 +15,7 @@ import { ThemeSwitch } from '@/shared/theme/ThemeSwitch';
 export function SiteLayout() {
   const me = useMe().data;
   const { pathname } = useLocation();
+  useRevealRoot();
   // Visitors see the page at once; it moves into the app frame when the session is known. Sign-in and
   // one-time-link pages always stay in the plain frame, so their state is never remounted midway.
   if (me && !isStandalone(pathname)) {

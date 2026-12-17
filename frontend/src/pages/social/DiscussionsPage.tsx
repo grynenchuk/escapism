@@ -9,6 +9,7 @@ import { useMe } from '@/features/auth/session';
 import { Composer } from '@/features/social/Composer';
 import { FeedList } from '@/features/social/FeedList';
 import { type Post, useDiscussions } from '@/features/social/social';
+import { Masthead } from '@/shared/components/Masthead';
 
 type Kind = 'all' | 'works' | 'topics';
 
@@ -87,21 +88,23 @@ export function DiscussionsPage() {
     <div className="dp-page">
       <title>Обговорення · Escapism</title>
       <div className="dp-layout">
-        <header className="dp-head">
-          <div className="dp-head-text">
-            <p className="dp-kicker">Літературні розмови</p>
-            <h1 className="dp-title">Обговорення</h1>
-            <p className="dp-lead">
-              Розмови з-під творів і теми про літературу загалом.
-              <span className="dp-lead-hint">
-                {' '}
-                Щоб обговорити конкретний текст, відкрий його в <Link to="/read">каталозі</Link> і
-                виділи рядки, які зачепили.
-              </span>
-            </p>
-          </div>
-          {newTopic}
-        </header>
+        <div className="dp-head">
+          <Masthead
+            kicker="Літературні розмови"
+            title="Обговорення"
+            lead={
+              <>
+                Розмови з-під творів і теми про літературу загалом.
+                <span className="dp-lead-hint">
+                  {' '}
+                  Щоб обговорити конкретний текст, відкрий його в <Link to="/read">каталозі</Link> і
+                  виділи рядки, які зачепили.
+                </span>
+              </>
+            }
+            actions={newTopic}
+          />
+        </div>
 
         <div className="dp-main">
           {opening ? (

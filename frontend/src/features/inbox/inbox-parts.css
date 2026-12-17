@@ -44,7 +44,7 @@
   max-height: min(34rem, 75svh);
   overflow: hidden;
   border: 1px solid var(--rule);
-  border-radius: 1rem;
+  border-radius: var(--radius-md);
   background: var(--paper);
   box-shadow: 0 20px 40px -24px color-mix(in srgb, var(--ink) 50%, transparent);
 }
@@ -72,7 +72,7 @@
   align-items: center;
   gap: 0.3rem;
   padding: 0.3rem 0.6rem;
-  border-radius: 999px;
+  border-radius: var(--radius-sm);
   color: var(--margin);
   font-size: 0.78rem;
   font-weight: 600;

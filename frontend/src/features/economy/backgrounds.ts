@@ -24,7 +24,15 @@ export interface Backdrop {
   overlay?: string | undefined;
   overlaySize?: string | undefined;
   motion?: Motion | undefined;
+  /** How much paper lies over the picture, in percent: enough to keep text readable, no more. */
+  veil: number;
 }
+
+/*
+ * One veil per kind, and never a second one. Smooth light and fine patterns are already faint, so they
+ * need little paper; drawings and photographs can hold black or white and need much more.
+ */
+export const VEIL = { texture: 0, gradient: 10, mesh: 45, art: 88, image: 88 } as const;
 
 const encode = (body: string, box: string, fit: string) =>
   `url("data:image/svg+xml,${encodeURIComponent(
@@ -261,15 +269,25 @@ export function backdrop(value: BackgroundValue, imageUrl: string | null): Backd
     ];
     if (three)
       layers.push(`radial-gradient(60% 50% at 100% 0%, ${tint(three, 18)}, transparent 70%)`);
-    return { image: layers.join(', '), size: 'auto', motion: moving ? 'drift' : undefined };
+    return {
+      image: layers.join(', '),
+      size: 'auto',
+      motion: moving ? 'drift' : undefined,
+      veil: VEIL.gradient,
+    };
   }
   if (value.kind === 'mesh' && value.colours?.length) {
-    return { image: mesh(value.colours), size: 'auto', motion: moving ? 'drift' : undefined };
+    return {
+      image: mesh(value.colours),
+      size: 'auto',
+      motion: moving ? 'drift' : undefined,
+      veil: VEIL.mesh,
+    };
   }
   if (value.kind === 'texture') {
     const line = tint('var(--field)', 22);
     const faint = tint('var(--field)', 14);
-    const patterns: Record<string, Backdrop> = {
+    const patterns: Record<string, Omit<Backdrop, 'veil'>> = {
       dots: { image: `radial-gradient(${line} 1px, transparent 1.5px)`, size: '22px 22px' },
       lines: {
         image: `linear-gradient(transparent calc(100% - 1px), ${line} 0)`,
@@ -300,7 +318,8 @@ export function backdrop(value: BackgroundValue, imageUrl: string | null): Backd
         size: 'auto',
       },
     };
-    return patterns[value.pattern ?? ''] ?? null;
+    const pattern = patterns[value.pattern ?? ''];
+    return pattern ? { ...pattern, veil: VEIL.texture } : null;
   }
   if (value.kind === 'art') {
     const image = ART[value.art ?? ''];
@@ -312,11 +331,11 @@ export function backdrop(value: BackgroundValue, imageUrl: string | null): Backd
       overlay: particles?.image,
       overlaySize: particles?.size,
       motion: moving ? (particles?.motion ?? 'drift') : undefined,
+      veil: VEIL.art,
     };
   }
   if (value.kind === 'image' && imageUrl) {
-    const veil = tint('var(--paper)', 86);
-    return { image: `linear-gradient(${veil}, ${veil}), url("${imageUrl}")`, size: 'cover' };
+    return { image: `url("${imageUrl}")`, size: 'cover', veil: VEIL.image };
   }
   return null;
 }

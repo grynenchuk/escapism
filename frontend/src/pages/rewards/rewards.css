@@ -94,7 +94,7 @@
 }
 .rw-page .rw-button {
   justify-self: start;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-sm);
 }
 
 /* The week's streak */
@@ -194,4 +194,139 @@
   display: grid;
   justify-items: end;
   gap: 0.35rem;
+}
+
+/* A clear reward journey: free actions first, progress next, earning rules last. */
+.rw-page {
+  gap: 1.25rem clamp(1rem, 2.5vw, 2.5rem);
+}
+
+.rw-head {
+  padding-block: 1.5rem 1.25rem;
+  border-bottom: 1px solid var(--rule);
+}
+
+.rw-head h1 {
+  font-size: clamp(2.5rem, 4vw, 4rem);
+  letter-spacing: -0.035em;
+}
+
+.rw-lead {
+  max-width: 38rem;
+  line-height: 1.55;
+}
+
+.rw-section {
+  align-content: start;
+  gap: 0.65rem;
+  padding-block: 1.1rem 1.4rem;
+}
+
+.rw-section h2 {
+  font-size: clamp(1.35rem, 1.7vw, 1.65rem);
+}
+
+.rw-daily > p,
+.rw-lottery > p,
+.rw-wheel > p {
+  max-width: 42rem;
+  color: var(--ink-quiet);
+  line-height: 1.55;
+}
+
+.rw-daily .rw-button,
+.rw-lottery .rw-button,
+.rw-wheel .rw-button {
+  min-height: 2.75rem;
+  margin-top: 0.25rem;
+}
+
+.rw-streak {
+  gap: 0.5rem;
+  padding-block: 0.3rem;
+}
+
+.rw-streak li {
+  width: 2.35rem;
+  flex: 0 0 2.35rem;
+  aspect-ratio: 1;
+  border-color: var(--rule);
+}
+
+.rw-reel {
+  min-height: 4.5rem;
+  justify-items: start;
+}
+
+.rw-achievements li {
+  gap: 0.5rem 1.5rem;
+  padding-block: 1rem;
+}
+
+.rw-achievements li strong {
+  font-family: var(--font-display);
+  font-size: 1.08rem;
+  font-weight: 500;
+}
+
+.rw-achievements li p {
+  margin-top: 0.15rem;
+}
+
+.rw-side .eco-amount {
+  font-size: 0.95rem;
+}
+
+.rw-rules .eco-list li {
+  padding-block: 0.8rem;
+}
+
+@media (min-width: 64rem) {
+  .rw-page {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: clamp(2rem, 4vw, 4rem);
+  }
+
+  .rw-head,
+  .rw-achievements-section,
+  .rw-rules {
+    grid-column: 1 / -1;
+  }
+
+  .rw-daily,
+  .rw-lottery {
+    min-height: 100%;
+  }
+
+  .rw-wheel,
+  .rw-achievements-section,
+  .rw-rules {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 40rem) {
+  .rw-head {
+    align-items: start;
+  }
+
+  .rw-balance {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .rw-achievements li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .rw-side {
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    justify-items: start;
+  }
+}
+
+/* ---- Editorial composition: the masthead spans the page, gifts sit in unequal columns ---- */
+.rw-page > .masthead {
+  grid-column: 1 / -1;
 }
