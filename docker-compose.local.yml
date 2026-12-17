@@ -5,7 +5,7 @@
 x-local: &local
   ESC_ENVIRONMENT: development
   ESC_SITE_URL: https://${LAN_IP:-192.168.0.199}:${HTTPS_PORT:-8443}
-  ESC_ALLOWED_ORIGINS: https://${LAN_IP:-192.168.0.199}:${HTTPS_PORT:-8443},https://localhost:${HTTPS_PORT:-8443},https://127.0.0.1:${HTTPS_PORT:-8443}
+  ESC_ALLOWED_ORIGINS: https://${LAN_IP:-192.168.0.199}:${HTTPS_PORT:-8443},https://localhost:${HTTPS_PORT:-8443},https://127.0.0.1:${HTTPS_PORT:-8443},${TUNNEL_ORIGIN:-}
 
 services:
   db:
