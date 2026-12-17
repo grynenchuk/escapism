@@ -9,7 +9,7 @@ const BASE =
   'disabled:cursor-not-allowed disabled:opacity-60';
 
 const LOOKS: Record<Look, string> = {
-  primary: 'bg-margin text-on-margin hover:bg-ink hover:text-paper',
+  primary: 'bg-margin text-on-margin hover:bg-[color-mix(in_srgb,var(--margin)_86%,var(--ink))]',
   secondary: 'border-field hover:border-ink hover:bg-raised border',
   quiet: 'hover:bg-raised',
 };

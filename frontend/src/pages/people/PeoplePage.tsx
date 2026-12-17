@@ -11,6 +11,7 @@ import { api, unwrap } from '@/shared/api/client';
 import { ErrorState } from '@/shared/components/ErrorState';
 import { SearchField } from '@/shared/components/SearchField';
 import { Loader } from '@/shared/components/Loader';
+import { Masthead } from '@/shared/components/Masthead';
 
 type Tab = 'find' | 'following' | 'followers';
 const TABS: [Tab, string][] = [
@@ -26,10 +27,7 @@ export function PeoplePage() {
   const tab: Tab = requested === 'following' || requested === 'followers' ? requested : 'find';
   return (
     <div className="reader-page reader-reading people-page">
-      <header>
-        <p className="reader-kicker">ЛЮДИ</p>
-        <h1>Люди</h1>
-      </header>
+      <Masthead kicker="Спільнота читачів" title="Люди" />
       <div className="segmented" role="tablist" aria-label="Люди">
         {TABS.map(([id, label]) => (
           <button

@@ -8,22 +8,17 @@
   position: relative;
   max-width: 32rem;
   margin-top: 2rem;
-  border: 1px solid var(--rule);
-  border-radius: 6px;
-  background: color-mix(in srgb, var(--raised) 55%, var(--paper));
+  border: 0;
+  border-block: 1px solid var(--rule);
+  border-radius: 0;
+  background: none;
   padding: clamp(1.25rem, 0.5rem + 3vw, 2.25rem);
-  box-shadow: 0 1.5rem 3rem -2rem color-mix(in srgb, var(--ink) 35%, transparent);
+  box-shadow: none;
   overflow: clip;
 }
 
 .auth-card::before {
-  content: '';
-  position: absolute;
-  inset: 0 0 auto;
-  height: 3px;
-  background: linear-gradient(to right, var(--margin), transparent);
-  transform-origin: left;
-  animation: auth-edge 1.2s 0.2s cubic-bezier(0.65, 0, 0.35, 1) both;
+  display: none;
 }
 
 @keyframes auth-edge {

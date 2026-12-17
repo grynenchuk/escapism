@@ -522,6 +522,25 @@ async def send(session: AsyncSession, user: User, conversation_id: uuid.UUID, bo
     return MessageOut(id=message.id, body=message.body, created_at=now, mine=True)
 
 
+async def edit_message(
+    session: AsyncSession, user: User, conversation_id: uuid.UUID, message_id: uuid.UUID, body: str
+) -> MessageOut:
+    await _member(session, user, conversation_id)
+    message = await session.scalar(
+        select(Message).where(Message.id == message_id, Message.conversation_id == conversation_id)
+    )
+    if message is None:
+        raise NotFound("Повідомлення не знайдено.")
+    if message.sender_id != user.id:
+        raise Forbidden("Можна редагувати лише власні повідомлення.")
+    text = body.strip()
+    if not text:
+        raise Invalid("Повідомлення не може бути порожнім.", "empty")
+    message.body = text
+    await session.commit()
+    return MessageOut(id=message.id, body=text, created_at=message.created_at, mine=True)
+
+
 async def read_conversation(session: AsyncSession, user: User, conversation_id: uuid.UUID) -> None:
     member = await _member(session, user, conversation_id)
     member.last_read_at = datetime.now(UTC)

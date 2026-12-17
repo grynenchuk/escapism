@@ -126,7 +126,7 @@
 .studio-stat {
   padding: 0.85rem 1rem;
   border: 1px solid var(--f-line);
-  border-radius: 1rem;
+  border-radius: var(--radius-md);
   background: color-mix(in srgb, var(--f-card) 80%, transparent);
   backdrop-filter: blur(8px);
   animation: studio-rise 0.6s var(--motion-base) both;
@@ -198,7 +198,7 @@
   overflow: hidden;
   border: 1.5px solid var(--f-line);
   /* Arched top, square base: the three types read as one shape that opens into the form below. */
-  border-radius: 2rem 2rem 0 0;
+  border-radius: var(--radius-md);
 }
 .studio-format {
   position: relative;
@@ -267,7 +267,7 @@
   min-height: 2.9rem;
   padding: 0 1rem;
   border: 1px solid var(--field);
-  border-radius: 999px;
+  border-radius: var(--radius-sm);
   background: var(--paper);
   color: var(--ink);
   font-family: var(--font-display);
@@ -351,7 +351,7 @@
   margin-top: 1rem;
   padding: 0.75rem 0.9rem;
   border: 1px dashed color-mix(in srgb, var(--margin) 50%, var(--f-line));
-  border-radius: 1rem;
+  border-radius: var(--radius-md);
   background: var(--f-gold-soft);
   color: var(--f-gold);
 }
@@ -376,7 +376,7 @@
   place-items: center;
   min-width: 2.4rem;
   height: 2.4rem;
-  border-radius: 999px;
+  border-radius: var(--radius-sm);
   color: var(--f-gold);
   transition:
     background var(--motion-fast),
@@ -457,7 +457,7 @@
 .studio-goal-pick select {
   padding: 0.35rem 0.7rem;
   border: 1px solid var(--f-line);
-  border-radius: 999px;
+  border-radius: var(--radius-sm);
   background: var(--paper);
   color: var(--ink);
 }
@@ -492,12 +492,12 @@
   display: inline-flex;
   gap: 0.25rem;
   padding: 0.25rem;
-  border-radius: 999px;
+  border-radius: var(--radius-sm);
   background: var(--f-card-2);
 }
 .studio-tabs button {
   padding: 0.4rem 0.85rem;
-  border-radius: 999px;
+  border-radius: var(--radius-sm);
   color: var(--f-quiet);
   font-size: 0.85rem;
   transition:
@@ -535,7 +535,7 @@
   height: 100%;
   padding: 1rem;
   border: 1px solid var(--f-line);
-  border-radius: 1rem;
+  border-radius: var(--radius-md);
   background: var(--f-card);
   transition:
     transform var(--motion-base),
@@ -658,7 +658,7 @@
 }
 .studio-chip {
   padding: 0.1rem 0.55rem;
-  border-radius: 999px;
+  border-radius: var(--radius-sm);
   font-size: 0.7rem;
   font-weight: 700;
 }
@@ -790,4 +790,48 @@
   .studio-hero h1 span::after {
     transform: none;
   }
+}
+
+/* ---- Editorial composition: a wide opening, figures as a ledger, no boxes ---- */
+.studio .studio-hero,
+.studio-hero {
+  padding: clamp(1.5rem, 4vw, 3.5rem) 0 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.studio-hero h1 {
+  max-width: 14ch;
+  font-size: clamp(2.6rem, 1rem + 5.5vw, 6rem);
+  font-weight: 400;
+  letter-spacing: -0.04em;
+  line-height: 1;
+}
+.studio-hero h1 span {
+  font-style: italic;
+}
+.studio-hero h1 span::after {
+  display: none;
+}
+.studio-stats .studio-stat {
+  padding: 1rem 0 0.25rem;
+  border: 0;
+  border-top: 1px solid var(--ink);
+  border-radius: 0;
+  background: none;
+  backdrop-filter: none;
+}
+.studio-stats .studio-stat strong {
+  font-size: clamp(2.5rem, 1.5rem + 3vw, 4.5rem);
+  font-weight: 400;
+  line-height: 1;
+}
+.studio-panel {
+  padding: 1.25rem 0 0;
+  border: 0;
+  border-top: 1px solid var(--ink);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
 }

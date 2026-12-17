@@ -1,5 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 
+export { useCycle } from './useCycle';
+export { useRevealRoot } from './useReveal';
+
 /**
  * Whether movement should be kept to a minimum. Also true where the browser cannot tell (tests, very old
  * browsers): then everything is simply shown at once.
@@ -32,7 +35,7 @@ function queryReducedMotion(): MediaQueryList | null {
  * Marks an element once it scrolls into view, so CSS can bring it in. Without IntersectionObserver the
  * element is shown straight away.
  */
-export function useReveal<T extends Element>() {
+export function useInView<T extends Element>() {
   const ref = useRef<T>(null);
   const [shown, setShown] = useState(() => typeof IntersectionObserver !== 'function');
 

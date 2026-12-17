@@ -2,11 +2,13 @@ import './chat.css';
 
 import {
   BookOpen,
+  Check,
   CornerUpLeft,
   Flame,
   Heart,
   Laugh,
   type LucideIcon,
+  Pencil,
   Send,
   SmilePlus,
   ThumbsUp,
@@ -21,6 +23,7 @@ import {
   type ChannelId,
   clock,
   dayLabel,
+  edit,
   markSeen,
   type Message,
   ONLINE,
@@ -64,6 +67,8 @@ export function ChatPage() {
   const [reply, setReply] = useState<Message | null>(null);
   const [picker, setPicker] = useState<string | null>(null);
   const [draft, setDraft] = useState('');
+  const [editing, setEditing] = useState<string | null>(null);
+  const [editDraft, setEditDraft] = useState('');
   const list = useRef<HTMLOListElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
   const messages = chat.inChannel(channel);
@@ -174,7 +179,40 @@ export function ChatPage() {
                         <b>{message.reply.who}</b> {message.reply.text}
                       </blockquote>
                     ) : null}
-                    <p>{message.text}</p>
+                    {editing === message.id ? (
+                      <form
+                        className="chat-edit"
+                        onSubmit={(event) => {
+                          event.preventDefault();
+                          if (!editDraft.trim()) return;
+                          edit(message.id, editDraft);
+                          setEditing(null);
+                        }}
+                      >
+                        <textarea
+                          aria-label="Редагувати повідомлення"
+                          maxLength={2000}
+                          value={editDraft}
+                          onChange={(event) => {
+                            setEditDraft(event.target.value);
+                          }}
+                        />
+                        <button type="submit" aria-label="Зберегти" disabled={!editDraft.trim()}>
+                          <Check size={15} />
+                        </button>
+                        <button
+                          type="button"
+                          aria-label="Скасувати"
+                          onClick={() => {
+                            setEditing(null);
+                          }}
+                        >
+                          <X size={15} />
+                        </button>
+                      </form>
+                    ) : (
+                      <p>{message.text}</p>
+                    )}
                     {Object.keys(message.reactions).length ? (
                       <div className="chat-reactions">
                         {Object.entries(message.reactions).map(([emoji, who]) => (
@@ -182,6 +220,7 @@ export function ChatPage() {
                             key={emoji}
                             type="button"
                             className={who.includes(me) ? 'is-on' : ''}
+                            aria-pressed={who.includes(me)}
                             title={who.join(', ')}
                             aria-label={`${LABELS[emoji] ?? emoji}: ${String(who.length)}`}
                             onClick={() => {
@@ -214,6 +253,18 @@ export function ChatPage() {
                     >
                       <CornerUpLeft aria-hidden="true" size={16} />
                     </button>
+                    {message.mine ? (
+                      <button
+                        type="button"
+                        aria-label="Редагувати"
+                        onClick={() => {
+                          setEditDraft(message.text);
+                          setEditing(message.id);
+                        }}
+                      >
+                        <Pencil aria-hidden="true" size={16} />
+                      </button>
+                    ) : null}
                     {message.mine ? (
                       <button
                         type="button"

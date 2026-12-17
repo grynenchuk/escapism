@@ -80,7 +80,7 @@
 }
 .wk-chip {
   padding: 0.12rem 0.65rem;
-  border-radius: 999px;
+  border-radius: var(--radius-sm);
   background: color-mix(in srgb, var(--margin) 14%, transparent);
   color: var(--margin);
   font-weight: 700;
@@ -128,7 +128,7 @@
 .wk-tags li {
   padding: 0.1rem 0.55rem;
   border: 1px solid var(--rule);
-  border-radius: 999px;
+  border-radius: var(--radius-sm);
   color: var(--ink-quiet);
   font-size: 0.75rem;
 }
@@ -200,7 +200,7 @@
 }
 .wk-bar .wk-like.is-on {
   background: color-mix(in srgb, #e8c9c7 45%, var(--paper));
-  color: #a3324a !important;
+  color: var(--like) !important;
 }
 .wk-bar .is-on svg {
   animation: wk-pop 0.45s var(--motion-base);
@@ -209,6 +209,33 @@
   .wk-bar > button span,
   .wk-bar > a span {
     display: none;
+  }
+
+  /* Keep the phone toolbar legible while text scrolls beneath it. */
+  .wk-bar {
+    z-index: 10;
+    min-height: 3.25rem;
+    justify-content: space-between;
+    background: var(--paper);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    animation: none;
+  }
+  .wk-bar > button,
+  .wk-bar > a {
+    box-sizing: border-box;
+    flex: 0 0 2.75rem;
+    width: 2.75rem;
+    height: 2.75rem;
+    justify-content: center;
+    padding: 0;
+  }
+  .wk-bar .wk-size {
+    flex-basis: auto;
+    width: auto;
+    min-width: 5rem;
+    height: 2.75rem;
+    margin: 0;
   }
 }
 /* Mid-width: the five actions and the text size control must fit in one row without scrolling. */
@@ -234,12 +261,15 @@
   background: var(--raised);
   color: var(--ink-quiet);
 }
+.wk-size-label {
+  display: none;
+}
 .wk-size button {
   display: grid;
   place-items: center;
   width: 1.9rem;
   height: 1.9rem;
-  border-radius: 999px;
+  border-radius: var(--radius-sm);
 }
 .wk-size button:hover:not(:disabled) {
   background: var(--paper);
@@ -346,7 +376,7 @@
   gap: 0.35rem;
   padding: 0.45rem 0.85rem;
   border: 1px solid var(--rule);
-  border-radius: 999px;
+  border-radius: var(--radius-sm);
   transition:
     transform var(--motion-base),
     border-color var(--motion-fast),
@@ -430,7 +460,7 @@
 }
 .wk-sort button {
   padding: 0.3rem 0.8rem;
-  border-radius: 999px;
+  border-radius: var(--radius-sm);
   color: var(--ink-quiet);
   font-size: 0.82rem;
 }
@@ -685,7 +715,7 @@
   place-items: center;
   width: 2rem;
   height: 2rem;
-  border-radius: 999px;
+  border-radius: var(--radius-sm);
   color: var(--ink-quiet);
 }
 .wk-join-close:hover {

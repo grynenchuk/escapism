@@ -13,6 +13,7 @@ import { ErrorState } from '@/shared/components/ErrorState';
 import { Loader } from '@/shared/components/Loader';
 import { Notice } from '@/shared/components/Notice';
 import { SearchField } from '@/shared/components/SearchField';
+import { Masthead } from '@/shared/components/Masthead';
 
 import { CATEGORIES, RARITY, TAGS } from '../shop/labels';
 import { describe } from '../wallet/WalletPage';
@@ -30,12 +31,7 @@ export function EconomyPage() {
   return (
     <div className="eco-page">
       <title>Економіка · Escapism</title>
-      <header className="eco-head">
-        <div>
-          <h1>Економіка</h1>
-          <p>Товари магазину, баланси людей та журнал операцій.</p>
-        </div>
-      </header>
+      <Masthead title="Економіка" lead="Товари магазину, баланси людей та журнал операцій." />
       <div className="eco-chips" role="group" aria-label="Розділ">
         {(
           [

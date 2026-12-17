@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-import { useReveal } from '@/shared/motion';
+import { useInView } from '@/shared/motion';
 
 /** One numbered card of the settings page. */
 export function Section({
@@ -14,7 +14,7 @@ export function Section({
   danger?: boolean;
   children: ReactNode;
 }) {
-  const { ref, shown } = useReveal<HTMLElement>();
+  const { ref, shown } = useInView<HTMLElement>();
   return (
     <section
       ref={ref}

@@ -150,10 +150,12 @@ function paintLook(look: Look, drawn: ReturnType<typeof backdrop>): void {
   if (drawn) {
     root.style.setProperty('--backdrop-image', drawn.image);
     root.style.setProperty('--backdrop-size', drawn.size);
+    root.style.setProperty('--backdrop-veil', `${String(drawn.veil)}%`);
     root.dataset['backdrop'] = '';
   } else {
     root.style.removeProperty('--backdrop-image');
     root.style.removeProperty('--backdrop-size');
+    root.style.removeProperty('--backdrop-veil');
     delete root.dataset['backdrop'];
   }
   if (drawn?.overlay) {

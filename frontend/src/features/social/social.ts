@@ -310,6 +310,25 @@ export function useSendMessage(id: string) {
   });
 }
 
+export function useEditMessage(conversationId: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ messageId, body }: { messageId: string; body: string }) =>
+      unwrap(
+        api.PATCH('/api/v1/conversations/{conversation_id}/messages/{message_id}', {
+          params: { path: { conversation_id: conversationId, message_id: messageId } },
+          body: { body },
+        }),
+      ),
+    onSuccess: (edited) => {
+      client.setQueryData<ChatMessage[]>(['messages', conversationId], (data) =>
+        data?.map((message) => (message.id === edited.id ? edited : message)),
+      );
+      void client.invalidateQueries({ queryKey: ['conversations'] });
+    },
+  });
+}
+
 export function useReadConversation() {
   const client = useQueryClient();
   return useMutation({

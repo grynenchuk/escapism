@@ -96,13 +96,9 @@
   gap: 0.35rem;
   min-height: 2.5rem;
   padding: 0.4rem 0.9rem;
-  border-radius: 999px;
+  border-radius: var(--radius-sm);
   color: var(--ink-quiet);
   font-size: 0.85rem;
-}
-.author-rubrics button[aria-pressed='true'] {
-  background: var(--margin);
-  color: var(--on-margin);
 }
 .author-rubrics button:focus-visible,
 .author-more button:focus-visible,
@@ -145,7 +141,7 @@
   min-height: 2.5rem;
   padding: 0.3rem 0.6rem;
   border: 1px solid var(--rule);
-  border-radius: 0.5rem;
+  border-radius: var(--radius-md);
   background: var(--paper);
   color: var(--ink);
   font-size: 0.9rem;

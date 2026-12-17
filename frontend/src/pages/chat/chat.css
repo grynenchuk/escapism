@@ -308,23 +308,43 @@
   margin-top: 0.35rem;
 }
 .chat-reactions button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+  min-width: 2.35rem;
   min-height: 1.75rem;
-  padding: 0 0.5rem;
-  border: 1px solid var(--rule);
-  border-radius: 2px;
+  padding: 0 0.65rem;
+  border: 1px solid color-mix(in srgb, var(--palette-olive, #a29c7f) 25%, var(--rule));
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--palette-blue, #c6d1df) 18%, var(--paper));
   color: var(--ink-quiet);
   font-size: 0.78rem;
   transition:
-    border-color 0.2s ease,
-    color 0.2s ease;
+    border-color var(--motion-fast),
+    background-color var(--motion-fast),
+    color var(--motion-fast),
+    transform var(--motion-fast);
 }
 .chat-reactions button:hover {
-  border-color: var(--ink);
+  border-color: color-mix(in srgb, var(--palette-olive, #a29c7f) 65%, var(--rule));
+  background: color-mix(in srgb, var(--palette-rose, #e8c9c7) 30%, var(--paper));
   color: var(--ink);
+  transform: translateY(-1px);
 }
 .chat-reactions button.is-on {
-  border-color: var(--margin);
-  color: var(--margin);
+  border-color: color-mix(in srgb, var(--palette-rose, #e8c9c7) 75%, var(--rule));
+  background: color-mix(in srgb, var(--palette-rose, #e8c9c7) 42%, var(--paper));
+  color: var(--like);
+}
+.chat-reactions button.is-on svg {
+  fill: currentColor;
+  animation: chat-reaction-pop 220ms ease-out;
+}
+@keyframes chat-reaction-pop {
+  50% {
+    transform: scale(1.2);
+  }
 }
 
 .chat-tools {
@@ -347,7 +367,8 @@
   .chat-tools {
     position: static;
     grid-column: 2;
-    width: fit-content;
+    flex-wrap: wrap;
+    width: 100%;
     opacity: 1;
     pointer-events: auto;
   }
@@ -374,18 +395,30 @@
   right: 0;
   z-index: 2;
   display: flex;
-  border: 1px solid var(--ink);
-  border-radius: 2px;
-  background: var(--paper);
+  gap: 0.1rem;
+  padding: 0.2rem;
+  border: 1px solid color-mix(in srgb, var(--palette-olive, #a29c7f) 35%, var(--rule));
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--paper) 94%, var(--palette-blue, #c6d1df));
+  box-shadow: 0 8px 24px -12px color-mix(in srgb, var(--ink) 45%, transparent);
 }
 .chat-picker button {
+  display: grid;
+  flex: none;
+  place-items: center;
   width: 2.25rem;
   height: 2.25rem;
+  border-radius: 50%;
   font-size: 1.05rem;
-  transition: background-color 0.2s ease;
+  transition:
+    background-color var(--motion-fast),
+    color var(--motion-fast),
+    transform var(--motion-fast);
 }
 .chat-picker button:hover {
-  background: var(--raised);
+  background: color-mix(in srgb, var(--palette-rose, #e8c9c7) 42%, var(--paper));
+  color: var(--like);
+  transform: scale(1.08);
 }
 
 /* Compose: a ruled line to write on, not a bubble */
@@ -490,13 +523,48 @@
     grid-template-columns: 2.55rem minmax(0, 1fr);
     gap: 0.5rem;
   }
+  .chat-tools {
+    position: static;
+    grid-column: 2;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.3rem;
+    width: 100%;
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .chat-tools > button {
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--palette-blue, #c6d1df) 16%, var(--paper));
+  }
+  .chat-picker {
+    position: static;
+    flex: none;
+    order: 1;
+    margin-top: 0.15rem;
+  }
   .chat-compose {
     padding-bottom: max(0.35rem, env(safe-area-inset-bottom));
   }
+  .chat-compose-row {
+    gap: 0.5rem;
+  }
+  .chat-compose textarea {
+    min-height: 2.75rem;
+    padding: 0.7rem 1rem;
+    border: 1px solid var(--rule);
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--raised) 65%, var(--paper));
+  }
   .chat-send {
     min-width: 2.75rem;
+    min-height: 2.75rem;
     justify-content: center;
     padding-inline: 0.65rem;
+    border-radius: 50%;
   }
 }
 @media (hover: none) {
@@ -506,4 +574,25 @@
   .chat-send span {
     display: none;
   }
+}
+
+.chat-edit {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+.chat-edit textarea {
+  width: min(55vw, 24rem);
+  min-height: 2.5rem;
+  border: 1px solid var(--rule);
+  border-radius: 0.7rem;
+  padding: 0.45rem;
+  font: inherit;
+}
+.chat-edit button {
+  border: 0;
+  background: transparent;
+  color: var(--ink-quiet);
+  padding: 0.35rem;
+  cursor: pointer;
 }

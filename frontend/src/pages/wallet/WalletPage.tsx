@@ -7,6 +7,7 @@ import { Amount } from '@/features/economy/Spark';
 import { Button, ButtonLink } from '@/shared/components/Button';
 import { ErrorState } from '@/shared/components/ErrorState';
 import { Loader } from '@/shared/components/Loader';
+import { Masthead } from '@/shared/components/Masthead';
 
 const PAGE = 20;
 
@@ -44,18 +45,18 @@ export function WalletPage() {
   return (
     <div className="eco-page">
       <title>Гаманець · Escapism</title>
-      <header className="eco-head">
-        <div>
-          <h1>Гаманець</h1>
-          <p>Твої Іскорки та все, що з ними відбувалося.</p>
-        </div>
-        <div className="eco-row">
-          <ButtonLink to="/rewards" look="secondary">
-            Заробити ще
-          </ButtonLink>
-          <ButtonLink to="/shop">До магазину</ButtonLink>
-        </div>
-      </header>
+      <Masthead
+        title="Гаманець"
+        lead="Твої Іскорки та все, що з ними відбувалося."
+        actions={
+          <>
+            <ButtonLink to="/rewards" look="secondary">
+              Заробити ще
+            </ButtonLink>
+            <ButtonLink to="/shop">До магазину</ButtonLink>
+          </>
+        }
+      />
 
       {wallet.isPending ? <Loader label="Відкриваємо гаманець…" /> : null}
       {wallet.isError ? (

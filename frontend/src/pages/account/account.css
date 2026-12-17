@@ -25,9 +25,11 @@
 /* Soft rose, blue and olive from the shared stationery palette. */
 .account-page .account-cover {
   border-color: color-mix(in srgb, var(--palette-olive) 40%, var(--rule));
-  background:
-    radial-gradient(ellipse at 12% 10%, color-mix(in srgb, var(--palette-blue) 25%, transparent), transparent 55%),
-    linear-gradient(125deg, color-mix(in srgb, var(--palette-rose) 32%, var(--paper)), var(--paper) 72%);
+  background: color-mix(in srgb, var(--palette-rose) 30%, var(--paper));
+}
+
+.account-page .account-medal {
+  background: color-mix(in srgb, var(--palette-blue) 38%, var(--paper));
 }
 
 .account-page .account-card {
@@ -37,6 +39,30 @@
 
 .account-page .account-number {
   color: var(--palette-olive);
+}
+
+/* Settings read as consecutive sections in a private journal, not as boxed preferences. */
+.account-page .account-card {
+  border: 0;
+  border-top: 1px solid color-mix(in srgb, var(--palette-olive) 35%, var(--rule));
+  border-radius: 0;
+  background: none;
+  padding: 1.5rem 0;
+  box-shadow: none;
+}
+
+.account-page .account-card::before {
+  display: none;
+}
+
+.account-page .account-card:hover,
+.account-page .account-card:focus-within {
+  border-color: var(--palette-olive);
+  box-shadow: none;
+}
+
+.account-page .account-danger.auth-card {
+  border-color: color-mix(in srgb, var(--margin) 40%, var(--rule));
 }
 
 .account-cover-body {
@@ -197,7 +223,8 @@
 
 @media (min-width: 72rem) {
   .account-pages {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1.15fr) minmax(18rem, 0.85fr);
+    column-gap: clamp(2rem, 5vw, 5rem);
   }
 
   .account-wide {
@@ -308,7 +335,7 @@
   width: 100%;
   resize: vertical;
   border: 1px solid var(--field);
-  border-radius: 0.5rem;
+  border-radius: var(--radius-md);
   background: var(--paper);
   padding: 0.65rem 0.8rem;
   color: var(--ink);

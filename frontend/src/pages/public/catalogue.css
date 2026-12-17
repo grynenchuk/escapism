@@ -309,8 +309,9 @@
   gap: 0.25rem;
 }
 .cat-actions a {
+  box-sizing: border-box;
   display: inline-flex;
-  min-height: 2.25rem;
+  min-height: 2.75rem;
   align-items: center;
   gap: 0.4rem;
   border-radius: 999px;
@@ -326,6 +327,14 @@
   background: var(--paper);
   color: var(--ink);
 }
+.cat-actions a:active {
+  background: color-mix(in srgb, var(--margin) 14%, var(--paper));
+  color: var(--margin);
+}
+.cat-actions a:focus-visible {
+  outline: 2px solid var(--margin);
+  outline-offset: 2px;
+}
 
 /* The newest work leads, set larger, like the first story of an issue. */
 .cat-item.is-lead {
@@ -338,14 +347,6 @@
 .cat-item.is-lead .cat-opening {
   font-size: clamp(1.02rem, 1.5vw, 1.15rem);
   -webkit-line-clamp: 5;
-}
-.cat-item.is-lead .cat-opening::first-letter {
-  float: left;
-  margin: 0.08em 0.12em 0 0;
-  color: var(--margin);
-  font-family: var(--font-display);
-  font-size: 3.2em;
-  line-height: 0.8;
 }
 
 /* Two columns of the list on wide screens, the lead across both. */
@@ -420,24 +421,59 @@
     font-size: 1rem;
   }
   .cat-actions {
+    box-sizing: border-box;
     margin-inline-start: -0.75rem;
     width: 100%;
+    gap: 0.5rem;
+  }
+  .cat-actions a {
+    flex: 1 1 0;
+    justify-content: center;
+    min-width: 0;
+    padding-inline: 0.4rem;
+    white-space: nowrap;
   }
   .cat-actions a.cat-read {
-    margin-inline-start: auto;
-  }
-  .cat-item.is-lead .cat-opening::first-letter {
-    font-size: 2.6em;
+    margin-inline-start: 0;
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .cat,
-  .cat-item {
-    animation: none;
-  }
-  .cat-rubric::after,
-  .cat-results {
-    transition: none;
-  }
+/* A calm catalogue index: one lead followed by a single, scannable reading column. */
+.cat-head {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  padding-block: clamp(1.5rem, 4vw, 3rem) 1.5rem;
+}
+
+.cat-head h1 {
+  max-width: 15ch;
+  font-size: clamp(2.75rem, 5.5vw, 4.75rem);
+  letter-spacing: -0.035em;
+}
+
+.cat-lead {
+  justify-self: start;
+  max-width: 40rem;
+  font-size: 1rem;
+}
+
+.cat-list {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.cat-item,
+.cat-item:nth-child(n) {
+  grid-column: 1;
+  margin-top: 0;
+}
+
+.cat-item::before {
+  display: none;
+}
+
+.cat-item:hover .cat-title a,
+.cat-item:focus-within .cat-title a {
+  text-decoration: underline;
+  text-decoration-color: var(--margin);
+  text-underline-offset: 0.16em;
 }

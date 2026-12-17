@@ -1,0 +1,85 @@
+/*
+ * A background from the shop. The picture sits behind everything under a single veil of paper, whose
+ * strength (--backdrop-veil) is chosen per kind of picture in features/economy/backgrounds.ts. Pages do
+ * not paint plates of their own over it, so it is visible everywhere and equally strong.
+ */
+@keyframes backdrop-drift {
+  from {
+    transform: translate3d(-2%, -1.5%, 0) scale(1.02);
+  }
+  to {
+    transform: translate3d(2%, 1.5%, 0) scale(1.06);
+  }
+}
+@keyframes backdrop-fall {
+  to {
+    background-position: 240px 1040px;
+  }
+}
+@keyframes backdrop-rain {
+  to {
+    background-position: -40px 220px;
+  }
+}
+@keyframes backdrop-rise {
+  to {
+    background-position: 0 -900px;
+  }
+}
+@keyframes backdrop-twinkle {
+  from {
+    opacity: 0.12;
+  }
+  to {
+    opacity: 0.45;
+  }
+}
+
+html[data-backdrop] body::before,
+html[data-backdrop] body::after {
+  content: '';
+  position: fixed;
+  z-index: -1;
+  inset: 0;
+  pointer-events: none;
+}
+html[data-backdrop] body::before {
+  --veil: color-mix(in srgb, var(--paper) var(--backdrop-veil, 88%), transparent);
+  background-image: linear-gradient(var(--veil), var(--veil)), var(--backdrop-image);
+  background-position:
+    center,
+    center bottom;
+  background-size:
+    100% 100%,
+    var(--backdrop-size);
+}
+/* Petals, raindrops, bubbles or stars: faint, so that they never compete with a line of text. */
+html[data-backdrop] body::after {
+  background-image: var(--backdrop-overlay, none);
+  background-size: var(--backdrop-overlay-size, auto);
+  opacity: 0.35;
+}
+
+/* Page frames paint their own paper and would cover the picture. */
+html[data-backdrop] :is(.feed, .sheet) {
+  background: transparent;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html[data-backdrop-motion] body::before {
+    inset: -8%;
+    animation: backdrop-drift 38s ease-in-out infinite alternate;
+  }
+  html[data-backdrop-motion='fall'] body::after {
+    animation: backdrop-fall 26s linear infinite;
+  }
+  html[data-backdrop-motion='rain'] body::after {
+    animation: backdrop-rain 3.2s linear infinite;
+  }
+  html[data-backdrop-motion='rise'] body::after {
+    animation: backdrop-rise 22s linear infinite;
+  }
+  html[data-backdrop-motion='twinkle'] body::after {
+    animation: backdrop-twinkle 5s ease-in-out infinite alternate;
+  }
+}

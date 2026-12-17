@@ -205,6 +205,17 @@ export function remove(id: string) {
   write({ ...snapshot, mine: snapshot.mine.filter((message) => message.id !== id) });
 }
 
+export function edit(id: string, text: string) {
+  const clean = text.trim().slice(0, 2000);
+  if (clean)
+    write({
+      ...snapshot,
+      mine: snapshot.mine.map((message) =>
+        message.id === id ? { ...message, text: clean } : message,
+      ),
+    });
+}
+
 export function react(id: string, emoji: string) {
   const key = `${id}|${emoji}`;
   const reacted = Object.fromEntries(

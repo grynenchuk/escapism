@@ -28,6 +28,10 @@
   gap: 1rem 1.5rem;
   padding-block: clamp(0.5rem, 2.5vw, 1.75rem) 1.25rem;
 }
+
+.dp-head {
+  padding-block: clamp(1.5rem, 4vw, 3.5rem) 1.75rem;
+}
 .dp-head-text {
   flex: 1 1 18rem;
   min-width: 0;
@@ -44,9 +48,9 @@
 .dp-title {
   margin: 0;
   font-family: var(--font-display);
-  font-size: clamp(2.1rem, 1.7rem + 1.6vw, 2.85rem);
+  font-size: clamp(2.5rem, 4.5vw, 3.8rem);
   font-weight: 500;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.045em;
   line-height: 1.02;
 }
 .dp-lead {
@@ -137,7 +141,7 @@
   margin-inline-end: -0.5rem;
   place-items: center;
   border: 0;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-sm);
   background: none;
   color: var(--ink-quiet);
   cursor: pointer;
@@ -288,8 +292,8 @@
     grid-template-areas:
       'head head'
       'main aside';
-    grid-template-columns: minmax(0, 1fr) 19rem;
-    column-gap: 2.5rem;
+    grid-template-columns: minmax(0, 1.65fr) minmax(16rem, 0.65fr);
+    column-gap: clamp(2.5rem, 5vw, 5rem);
   }
   .dp-head {
     grid-area: head;
@@ -301,15 +305,15 @@
   }
   .dp-panel {
     overflow: clip;
-    border: 1px solid var(--rule);
-    border-radius: var(--radius-lg);
-    background: var(--paper);
-    padding-inline: 1.5rem;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    padding-inline: 0;
   }
   .dp-filter {
-    margin-inline: -1.5rem;
-    padding-inline: 1.5rem;
-    background: color-mix(in srgb, var(--raised) 45%, var(--paper));
+    margin-inline: 0;
+    padding-inline: 0;
+    background: color-mix(in srgb, var(--paper) 92%, transparent);
   }
   /* The panel's border closes the list; the last row's hairline would double it. */
   .dp-feed {
@@ -330,8 +334,8 @@
 
 @container (min-width: 96rem) {
   .dp-layout {
-    grid-template-columns: minmax(0, 1fr) 21rem;
-    column-gap: 3rem;
+    grid-template-columns: minmax(0, 1.7fr) minmax(18rem, 0.6fr);
+    column-gap: 5rem;
   }
   .dp-title {
     font-size: 3.4rem;
@@ -349,6 +353,18 @@
   .dp-feed .sp-post-body {
     font-size: 1.02rem;
   }
+}
+
+.dp-kicker {
+  letter-spacing: 0.18em;
+}
+
+.dp-compose {
+  border: 0;
+  border-block: 1px solid var(--rule);
+  border-radius: 0;
+  background: none;
+  padding-inline: 0;
 }
 
 /* Narrow phones: the action takes its own full row under the title. */
@@ -376,4 +392,19 @@
   .dp-compose .sp-composer > .feed-avatar {
     display: none;
   }
+}
+
+/* ---- The side column reads as notes in a margin, not as two boxes ---- */
+.dp-page .dp-card {
+  padding: 1.25rem 0 0;
+  border: 0;
+  border-top: 1px solid var(--ink);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.dp-page .dp-panel {
+  border: 0;
+  background: none;
+  box-shadow: none;
 }

@@ -1,6 +1,15 @@
 import '@/features/economy/economy.css';
 
-import { FerrisWheel, Gift, Hourglass, Play, RotateCcw, Shirt, Wallet } from 'lucide-react';
+import {
+  FerrisWheel,
+  Gift,
+  Hourglass,
+  Play,
+  RotateCcw,
+  Shirt,
+  Wallet,
+  SlidersHorizontal,
+} from 'lucide-react';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 
@@ -22,6 +31,7 @@ import { ErrorState } from '@/shared/components/ErrorState';
 import { Loader } from '@/shared/components/Loader';
 import { Notice } from '@/shared/components/Notice';
 import { SearchField } from '@/shared/components/SearchField';
+import { Masthead } from '@/shared/components/Masthead';
 
 import { CATEGORIES, RARITY, RARITY_ORDER, RARITY_PLURAL, TAGS } from './labels';
 
@@ -102,6 +112,10 @@ export function ShopPage() {
     setAccess('all');
     setOwned('all');
   };
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const activeFilters =
+    rarities.length +
+    [affordable, moving, limited, access !== 'all', owned !== 'all'].filter(Boolean).length;
   const all = (shop.data?.items ?? []).filter((item) => (collection ? item.owned : true));
   const counts = new Map<string, number>();
   for (const item of all) counts.set(item.category, (counts.get(item.category) ?? 0) + 1);
@@ -123,30 +137,30 @@ export function ShopPage() {
     .sort(SORTS[sort]);
 
   return (
-    <div className="eco-page">
+    <div className="eco-page eco-shop">
       <title>Магазин · Escapism</title>
-      <header className="eco-head">
-        <div>
-          <h1>Магазин</h1>
-          <p>Теми, шрифти, фони та рамки, щоб Escapism виглядав по-твоєму.</p>
-        </div>
-        <div className="eco-row">
-          {shop.data ? (
-            <ButtonLink to="/wallet" look="secondary">
-              <Amount value={shop.data.balance} />
+      <Masthead
+        title="Магазин"
+        lead="Знайди стиль через категорії й фільтри. «Приміряти» покаже його на сайті; придбаний предмет можна вдягнути тут або пізніше зі своєї колекції."
+        actions={
+          <>
+            {shop.data ? (
+              <ButtonLink to="/wallet" look="secondary">
+                <Amount value={shop.data.balance} />
+              </ButtonLink>
+            ) : null}
+            <ButtonLink to="/rewards" look="secondary">
+              <Gift aria-hidden="true" size={17} /> Заробити
             </ButtonLink>
-          ) : null}
-          <ButtonLink to="/rewards" look="secondary">
-            <Gift aria-hidden="true" size={17} /> Заробити
-          </ButtonLink>
-          <ButtonLink to="/wheel" look="secondary">
-            <FerrisWheel aria-hidden="true" size={17} /> Колесо фортуни
-          </ButtonLink>
-          <ButtonLink to="/appearance" look="secondary">
-            <Shirt aria-hidden="true" size={17} /> Оформлення
-          </ButtonLink>
-        </div>
-      </header>
+            <ButtonLink to="/wheel" look="secondary">
+              <FerrisWheel aria-hidden="true" size={17} /> Колесо фортуни
+            </ButtonLink>
+            <ButtonLink to="/appearance" look="secondary">
+              <Shirt aria-hidden="true" size={17} /> Оформлення
+            </ButtonLink>
+          </>
+        }
+      />
 
       <div className="eco-chips" role="group" aria-label="Розділ магазину">
         <button
@@ -194,115 +208,131 @@ export function ShopPage() {
       </div>
 
       <div className="eco-toolbar">
-        <SearchField
-          label="Пошук у магазині"
-          placeholder="Назва чи опис предмета…"
-          value={term}
-          onChange={setTerm}
-        />
-        <div className="eco-chips eco-rarities" role="group" aria-label="Рідкість">
-          {RARITY_ORDER.map((rarity) => (
-            <button
-              key={rarity}
-              type="button"
-              className={`is-${rarity}`}
-              aria-pressed={rarities.includes(rarity)}
-              onClick={() => {
-                setRarities((current) =>
-                  current.includes(rarity)
-                    ? current.filter((one) => one !== rarity)
-                    : [...current, rarity],
-                );
-              }}
-            >
-              <span className="eco-gem" aria-hidden="true" />
-              {RARITY_PLURAL[rarity]}
-            </button>
-          ))}
-        </div>
-        <div className="eco-chips" role="group" aria-label="Швидкі фільтри">
-          {collection ? null : (
-            <button
-              type="button"
-              aria-pressed={affordable}
-              onClick={() => {
-                setAffordable((value) => !value);
-              }}
-            >
-              <Wallet aria-hidden="true" size={15} /> Можу дозволити
-            </button>
-          )}
-          <button
-            type="button"
-            aria-pressed={moving}
-            onClick={() => {
-              setMoving((value) => !value);
-            }}
-          >
-            <Play aria-hidden="true" size={15} /> Анімовані
-          </button>
-          <button
-            type="button"
-            aria-pressed={limited}
-            onClick={() => {
-              setLimited((value) => !value);
-            }}
-          >
-            <Hourglass aria-hidden="true" size={15} /> Обмежений час
-          </button>
-          {filtered ? (
-            <button type="button" className="eco-chip-reset" onClick={reset}>
-              <RotateCcw aria-hidden="true" size={15} /> Скинути
-            </button>
-          ) : null}
-        </div>
-      </div>
-
-      <div className="eco-filters">
-        <label>
-          Доступ
-          <select
-            value={access}
-            onChange={(event) => {
-              setAccess(event.target.value as Access);
-            }}
-          >
-            <option value="all">Будь-який</option>
-            <option value="free">Безкоштовно</option>
-            <option value="paid">Преміум</option>
-            <option value="exclusive">Ексклюзив</option>
-          </select>
-        </label>
-        {collection ? null : (
-          <label>
-            Придбання
+        <div className="eco-bar">
+          <SearchField
+            label="Пошук у магазині"
+            placeholder="Назва чи опис предмета…"
+            value={term}
+            onChange={setTerm}
+          />
+          <label className="eco-sort">
+            <span className="sr-only">Сортування</span>
             <select
-              value={owned}
+              value={sort}
               onChange={(event) => {
-                setOwned(event.target.value as Owned);
+                setSort(event.target.value as Sort);
               }}
             >
-              <option value="all">Усі</option>
-              <option value="missing">Ще не мої</option>
-              <option value="mine">Уже мої</option>
+              <option value="featured">Рекомендовані</option>
+              <option value="cheap">Спершу дешевші</option>
+              <option value="dear">Спершу дорожчі</option>
+              <option value="new">Спершу нові</option>
+              <option value="rare">Спершу найрідкісніші</option>
             </select>
           </label>
-        )}
-        <label>
-          Сортування
-          <select
-            value={sort}
-            onChange={(event) => {
-              setSort(event.target.value as Sort);
+          <button
+            type="button"
+            className="eco-filter-toggle"
+            aria-expanded={filtersOpen}
+            aria-controls="shop-filters"
+            onClick={() => {
+              setFiltersOpen((value) => !value);
             }}
           >
-            <option value="featured">Рекомендовані</option>
-            <option value="cheap">Спершу дешевші</option>
-            <option value="dear">Спершу дорожчі</option>
-            <option value="new">Спершу нові</option>
-            <option value="rare">Спершу найрідкісніші</option>
-          </select>
-        </label>
+            <SlidersHorizontal aria-hidden="true" size={16} /> Фільтри
+            {activeFilters ? <small>{activeFilters}</small> : null}
+          </button>
+        </div>
+
+        <div id="shop-filters" className="eco-more" hidden={!filtersOpen}>
+          <div className="eco-chips eco-rarities" role="group" aria-label="Рідкість">
+            {RARITY_ORDER.map((rarity) => (
+              <button
+                key={rarity}
+                type="button"
+                className={`is-${rarity}`}
+                aria-pressed={rarities.includes(rarity)}
+                onClick={() => {
+                  setRarities((current) =>
+                    current.includes(rarity)
+                      ? current.filter((one) => one !== rarity)
+                      : [...current, rarity],
+                  );
+                }}
+              >
+                <span className="eco-gem" aria-hidden="true" />
+                {RARITY_PLURAL[rarity]}
+              </button>
+            ))}
+          </div>
+          <div className="eco-chips" role="group" aria-label="Швидкі фільтри">
+            {collection ? null : (
+              <button
+                type="button"
+                aria-pressed={affordable}
+                onClick={() => {
+                  setAffordable((value) => !value);
+                }}
+              >
+                <Wallet aria-hidden="true" size={15} /> Можу дозволити
+              </button>
+            )}
+            <button
+              type="button"
+              aria-pressed={moving}
+              onClick={() => {
+                setMoving((value) => !value);
+              }}
+            >
+              <Play aria-hidden="true" size={15} /> Анімовані
+            </button>
+            <button
+              type="button"
+              aria-pressed={limited}
+              onClick={() => {
+                setLimited((value) => !value);
+              }}
+            >
+              <Hourglass aria-hidden="true" size={15} /> Обмежений час
+            </button>
+            {filtered ? (
+              <button type="button" className="eco-chip-reset" onClick={reset}>
+                <RotateCcw aria-hidden="true" size={15} /> Скинути
+              </button>
+            ) : null}
+          </div>
+          <div className="eco-filters">
+            <label>
+              Доступ
+              <select
+                value={access}
+                onChange={(event) => {
+                  setAccess(event.target.value as Access);
+                }}
+              >
+                <option value="all">Будь-який</option>
+                <option value="free">Безкоштовно</option>
+                <option value="paid">Преміум</option>
+                <option value="exclusive">Ексклюзив</option>
+              </select>
+            </label>
+            {collection ? null : (
+              <label>
+                Придбання
+                <select
+                  value={owned}
+                  onChange={(event) => {
+                    setOwned(event.target.value as Owned);
+                  }}
+                >
+                  <option value="all">Усі</option>
+                  <option value="missing">Ще не мої</option>
+                  <option value="mine">Уже мої</option>
+                </select>
+              </label>
+            )}
+          </div>
+        </div>
       </div>
 
       {shop.isPending ? <Loader label="Відчиняємо крамницю…" /> : null}
@@ -378,17 +408,20 @@ function ItemCard({
         {item.owned ? (
           <p>{item.equipped ? '✓ Зараз на тобі' : '✓ У колекції'}</p>
         ) : item.access === 'paid' ? (
-          <Amount value={item.price} />
+          <p className="eco-price">
+            Ціна: <Amount value={item.price} />
+          </p>
         ) : null}
         <Button
           look="quiet"
           aria-pressed={trying}
+          aria-label={trying ? 'Прибрати перегляд' : undefined}
           onClick={() => {
             if (trying) stopTrying();
             else tryOn(item.category, item);
           }}
         >
-          {trying ? 'Прибрати перегляд' : 'Приміряти'}
+          {trying ? 'Прибрати' : 'Приміряти'}
         </Button>
         {item.owned ? (
           <Button

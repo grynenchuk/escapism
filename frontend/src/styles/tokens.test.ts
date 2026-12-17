@@ -2,6 +2,8 @@ import { readFileSync } from 'node:fs';
 
 import { describe, expect, it } from 'vitest';
 
+import { VEIL } from '@/features/economy/backgrounds';
+
 const css = readFileSync('src/styles/tokens.css', 'utf8');
 
 /** The variables of the n-th block that declares colours: light, dark by choice, dark by system. */
@@ -46,6 +48,30 @@ describe.each([
 
   it('input borders are visible', () => {
     expect(contrast(colours['field'], colours['paper'])).toBeGreaterThanOrEqual(3);
+  });
+});
+
+/** The paper veil laid over the worst pixel a picture can hold: black on light, white on dark. */
+function veiled(paper = '', worst: number, veil: number): string {
+  return `#${[1, 3, 5]
+    .map((at) => {
+      const channel = parseInt(paper.slice(at, at + 2), 16);
+      return Math.round((channel * veil + worst * (100 - veil)) / 100)
+        .toString(16)
+        .padStart(2, '0');
+    })
+    .join('')}`;
+}
+
+describe.each([
+  ['light', palette(0), 0],
+  ['dark', palette(1), 255],
+])('%s text over a background picture', (_, colours, worst) => {
+  it.each(['ink', 'ink-quiet'])('%s stays readable', (name) => {
+    for (const veil of [VEIL.art, VEIL.image])
+      expect(contrast(colours[name], veiled(colours['paper'], worst, veil))).toBeGreaterThanOrEqual(
+        4.5,
+      );
   });
 });
 

@@ -138,6 +138,35 @@
   }
 }
 
+/* Remove decorative effects from the landing page; let its message and illustrations lead. */
+.home {
+  gap: clamp(3.5rem, 7vw, 6rem);
+}
+
+.home-grid,
+.home-hero::before,
+.home-glyph {
+  display: none;
+}
+
+.home-hero {
+  min-height: min(76svh, 48rem);
+  border-bottom: 1px solid var(--rule);
+}
+
+.home-title {
+  max-width: 12ch;
+  font-size: clamp(3.25rem, 6.7vw, 6.25rem);
+  letter-spacing: -0.04em;
+  line-height: 0.96;
+}
+
+@media (max-width: 47.99rem) {
+  .home-title {
+    font-size: clamp(3.1rem, 12vw, 4.5rem);
+  }
+}
+
 @media (min-width: 64rem) {
   .home-glyph {
     opacity: 0.14;
