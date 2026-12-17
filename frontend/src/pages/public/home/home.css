@@ -208,6 +208,7 @@
   font-family: var(--font-display);
   font-size: 1.125rem;
   font-weight: 500;
+  font-variant-numeric: lining-nums tabular-nums;
   color: var(--margin);
 }
 
@@ -316,8 +317,10 @@
   animation-duration: 64s;
 }
 
-.home-ticker:hover .home-ticker-track {
-  animation-play-state: paused;
+@media (hover: hover) {
+  .home-ticker:hover .home-ticker-track {
+    animation-play-state: paused;
+  }
 }
 
 .home-ticker-group {
@@ -338,13 +341,12 @@
 }
 
 .home-ticker-reverse .home-ticker-item {
-  color: transparent;
-  -webkit-text-stroke: 1px var(--ink-quiet);
+  color: var(--ink-quiet);
+  font-size: clamp(1.15rem, 0.9rem + 1.2vw, 1.9rem);
 }
 
 .home-ticker-reverse .home-ticker-item:hover {
   color: var(--margin);
-  -webkit-text-stroke-color: var(--margin);
 }
 
 .home-ticker-item::after {
@@ -352,7 +354,7 @@
   display: inline-block;
   width: 0.3em;
   height: 0.3em;
-  margin-inline: 1.3em;
+  margin-inline: clamp(0.7em, 2.5vw, 1.3em);
   border-radius: 50%;
   background: var(--margin);
   vertical-align: middle;
@@ -465,7 +467,7 @@
   font-weight: 500;
   line-height: 1;
   color: var(--margin);
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: lining-nums tabular-nums;
   transition:
     transform 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) 0.1s,
     opacity 0.9s ease 0.1s;
@@ -486,9 +488,11 @@
 
 /* The number in the margin rises a little slower than the page, where browsers can tie it to scrolling. */
 @supports (animation-timeline: view()) {
-  .home-promise-number {
-    animation: home-parallax linear both;
-    animation-timeline: view();
+  @media (min-width: 64rem) {
+    .home-promise-number {
+      animation: home-parallax linear both;
+      animation-timeline: view();
+    }
   }
 }
 
@@ -1565,5 +1569,30 @@
   }
   .mood-chip {
     padding-inline: 1rem;
+  }
+}
+
+/* On a phone a line of verse stays one line, and the sheet keeps one height from excerpt to excerpt. */
+@media (max-width: 47.99rem) {
+  .home-live .home-stage {
+    min-height: 0;
+    padding: 1.5rem 0.75rem;
+  }
+
+  .home-live .home-stage-inner {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-height: 15rem;
+  }
+
+  .home-live .home-stage-text {
+    font-size: clamp(0.875rem, 3.95vw, 1.2rem);
+    line-height: 1.6;
+  }
+
+  .home-live .home-verse {
+    padding-inline-start: 1em;
+    text-indent: -1em;
   }
 }
