@@ -262,3 +262,10 @@
 .home-progress.is-paused {
   animation-play-state: paused;
 }
+
+/* The margin line drawing itself down the sheet (home page, catalogue). */
+@keyframes home-line {
+  from {
+    transform: scaleY(0);
+  }
+}

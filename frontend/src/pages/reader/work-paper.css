@@ -113,6 +113,39 @@
   background: none;
 }
 
+/* Keep the cover, title and reading details together on narrow screens. */
+@media (max-width: 39.99rem) {
+  .wk-hero {
+    grid-template-columns: minmax(5rem, 6rem) minmax(0, 1fr);
+    align-items: center;
+    gap: 1rem;
+  }
+
+  .wk-hero .wk-cover {
+    grid-column: 1;
+    grid-row: 1;
+    width: 100%;
+    justify-self: start;
+    font-size: 0.65rem;
+  }
+
+  .wk-hero-text {
+    grid-column: 2;
+    grid-row: 1;
+    min-width: 0;
+  }
+
+  .wk-hero h1 {
+    font-size: clamp(1.6rem, 7vw, 2.35rem);
+    line-height: 1.05;
+  }
+
+  .wk-kicker {
+    gap: 0.25rem 0.6rem;
+    font-size: 0.74rem;
+  }
+}
+
 @media (max-width: 39.99rem) {
   .reader-reading {
     padding: 0.75rem 0.25rem;

@@ -12,8 +12,9 @@
 
 .wk-progress {
   position: fixed;
+  top: 0;
   inset-inline: 0;
-  z-index: 19;
+  z-index: 60;
   height: 3px;
   /* A faint track shows the bar is there even before reading starts. */
   background: color-mix(in srgb, var(--ink) 8%, transparent);

@@ -69,6 +69,7 @@ function today(): string {
 export function HomePage() {
   const person = useMe();
   const hero = useRef<HTMLElement>(null);
+  const ticker = useInView<HTMLDivElement>();
 
   if (person.data) return <Navigate to="/reader" replace />;
 
@@ -141,9 +142,13 @@ export function HomePage() {
         </SheetRow>
       </section>
 
-      <div aria-hidden="true" className="home-ticker">
-        <TickerRow items={DIRECTIONS} />
-        <TickerRow items={GENRES} reverse />
+      <div
+        ref={ticker.ref}
+        aria-hidden="true"
+        className={`home-ticker ${ticker.shown ? 'is-shown' : ''}`}
+      >
+        <TickerRow label="Напрями" items={DIRECTIONS} />
+        <TickerRow label="Жанри" items={GENRES} reverse />
       </div>
 
       <MoodPicker />
@@ -183,17 +188,22 @@ function HeroActions() {
   );
 }
 
-function TickerRow({ items, reverse = false }: { items: string[]; reverse?: boolean }) {
+function TickerRow({
+  label,
+  items,
+  reverse = false,
+}: {
+  label: string;
+  items: string[];
+  reverse?: boolean;
+}) {
   return (
     <div className={`home-ticker-row ${reverse ? 'home-ticker-reverse' : ''}`}>
-      <div className="home-ticker-track">
-        {[0, 1].map((copy) => (
-          <span key={copy} className="home-ticker-group">
-            {items.map((item) => (
-              <span key={item} className="home-ticker-item">
-                {item}
-              </span>
-            ))}
+      <span className="home-ticker-label">{label}</span>
+      <div className="home-ticker-group">
+        {items.map((item) => (
+          <span key={item} className="home-ticker-item">
+            {item}
           </span>
         ))}
       </div>

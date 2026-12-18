@@ -20,6 +20,7 @@ import {
   X,
 } from 'lucide-react';
 import { type CSSProperties, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Link, useLocation } from 'react-router';
 
 import { UserBadge } from '@/features/economy/Cosmetics';
@@ -100,19 +101,36 @@ function JoinDialog({ why, onClose }: { why: string | null; onClose: () => void 
   );
 }
 
-/** How far down the text the reader is, 0…1. */
-function useProgress() {
+/** How far through the work's text the reader is, 0…1. */
+function useProgress(active: boolean) {
   const [share, setShare] = useState(0);
   useEffect(() => {
+    if (!active) return;
+    const article = document.querySelector<HTMLElement>('.wk-prose');
+    if (!article) {
+      setShare(0);
+      return;
+    }
     const update = () => {
-      const max = document.documentElement.scrollHeight - window.innerHeight;
-      setShare(max > 0 ? Math.min(1, window.scrollY / max) : 0);
+      const rect = article.getBoundingClientRect();
+      const start = rect.top + window.scrollY;
+      const end = rect.bottom + window.scrollY - window.innerHeight;
+      const next = end <= start
+        ? (rect.bottom <= window.innerHeight ? 1 : 0)
+        : Math.min(1, Math.max(0, (window.scrollY - start) / (end - start)));
+      setShare((current) => (Math.abs(current - next) < 0.002 ? current : next));
     };
+    update();
     window.addEventListener('scroll', update, { passive: true });
+    window.addEventListener('resize', update);
+    const observer = new ResizeObserver(update);
+    observer.observe(article);
     return () => {
       window.removeEventListener('scroll', update);
+      window.removeEventListener('resize', update);
+      observer.disconnect();
     };
-  }, []);
+  }, [active]);
   return share;
 }
 
@@ -122,24 +140,7 @@ export function WorkReading({ slug, back }: { slug: string; back: string }) {
     queryKey: ['work', slug],
     queryFn: () => unwrap(api.GET('/api/v1/works/{slug}', { params: { path: { slug } } })),
   });
-  const progress = useProgress();
-  // The bar hangs from the bottom edge of the sticky top bar: always in sight, never over the text.
-  const [barTop, setBarTop] = useState(0);
-  useEffect(() => {
-    const header = document.querySelector('.feed-top');
-    if (!header) return;
-    const measure = () => {
-      setBarTop(Math.max(0, header.getBoundingClientRect().bottom));
-    };
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(header);
-    window.addEventListener('scroll', measure, { passive: true });
-    return () => {
-      observer.disconnect();
-      window.removeEventListener('scroll', measure);
-    };
-  }, []);
+  const progress = useProgress(Boolean(query.data));
   const [size, setSize] = usePersisted('escapism.reading-size', 1.15);
   const [liked, setLiked] = usePersisted(`escapism.like.${slug}`, false);
   const [saved, setSaved] = usePersisted(`escapism.save.${slug}`, false);
@@ -219,17 +220,21 @@ export function WorkReading({ slug, back }: { slug: string; back: string }) {
       className="wk"
       style={{ '--h': hue(work.title), '--size': `${String(size)}rem` } as CSSProperties}
     >
-      <div
-        className="wk-progress"
-        style={{ top: barTop }}
-        role="progressbar"
-        aria-label="Прочитано"
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={Math.round(progress * 100)}
-      >
-        <span style={{ transform: `scaleX(${String(progress)})` }} />
-      </div>
+      {/* In the body: an ancestor's transform (page-turn animation) would otherwise un-pin it from the viewport top. */}
+      {createPortal(
+        <div
+          className="wk-progress"
+          style={{ '--h': hue(work.title) } as CSSProperties}
+          role="progressbar"
+          aria-label="Прочитано"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={Math.round(progress * 100)}
+        >
+          <span style={{ transform: `scaleX(${String(progress)})` }} />
+        </div>,
+        document.body,
+      )}
 
       <Link className="wk-back" to={back} preventScrollReset>
         <ArrowLeft aria-hidden="true" size={16} /> До каталогу
