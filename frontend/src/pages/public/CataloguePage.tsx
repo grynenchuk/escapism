@@ -244,17 +244,31 @@ export function CataloguePage() {
   };
 
   return (
-    <div className="cat">
+    <div className="reader-page public-catalogue cat">
       <header className="cat-head">
-        <p className="cat-kicker">Відкритий каталог</p>
-        <h1>
-          Читай у <em>своєму</em> темпі.
+        <p className="cat-kicker home-rise" style={{ '--step': 0 } as CSSProperties}>
+          Відкритий каталог
+        </p>
+        <h1 aria-label="Читай у своєму темпі.">
+          <span className="home-word" style={{ '--step': 1 } as CSSProperties} aria-hidden="true">
+            Читай
+          </span>{' '}
+          <span className="home-word" style={{ '--step': 2 } as CSSProperties} aria-hidden="true">
+            у
+          </span>{' '}
+          <span className="home-word" style={{ '--step': 3 } as CSSProperties} aria-hidden="true">
+            <em>своєму</em>
+          </span>{' '}
+          <span className="home-word" style={{ '--step': 4 } as CSSProperties} aria-hidden="true">
+            темпі.
+          </span>
         </h1>
-        <p className="cat-lead">
+        <p className="cat-lead home-rise" style={{ '--step': 6 } as CSSProperties}>
           Твори Escapism відкриті для читання. Знайди історію або автора, з яких хочеться почати.
         </p>
         <form
-          className="cat-search"
+          className="cat-search home-rise"
+          style={{ '--step': 7 } as CSSProperties}
           role="search"
           onSubmit={(event) => {
             event.preventDefault();
@@ -283,7 +297,7 @@ export function CataloguePage() {
 
       {guest ? <MoodPicker /> : null}
 
-      <nav className="cat-rubrics" aria-label="Рубрики творів">
+      <nav className={`cat-rubrics ${opened ? 'is-reading' : ''}`} aria-label="Рубрики творів">
         <div className="cat-rubrics-row">
           <button
             type="button"

@@ -78,7 +78,7 @@ function readShelf(): Passage[] {
 }
 
 export function MoodPicker() {
-  const [mood, setMood] = useState<string | null>(null);
+  const [mood, setMood] = useState<string | null>(MOODS[0]?.id ?? null);
   const [turn, setTurn] = useState(0);
   const [shelf, setShelf] = useState<Passage[]>(readShelf);
 
@@ -127,25 +127,12 @@ export function MoodPicker() {
       </div>
 
       <div className="mood-stage" aria-live="polite">
-        <span aria-hidden="true" className="mood-deck" />
-        <span aria-hidden="true" className="mood-deck mood-deck-2" />
         {passage ? (
           <article key={passage.id} className="mood-card">
             <span aria-hidden="true" className="mood-quote">
               «
             </span>
-            <p className="mood-text font-reading" aria-label={passage.text}>
-              {passage.text.split(' ').map((word, at) => (
-                <span
-                  key={at}
-                  aria-hidden="true"
-                  className="mood-word"
-                  style={{ '--i': Math.min(at, 40) } as CSSProperties}
-                >
-                  {word}{' '}
-                </span>
-              ))}
-            </p>
+            <p className="mood-text font-reading">{passage.text}</p>
             <p className="mood-meta">
               <Link to={`/works/${passage.slug}`} className="mood-title">
                 {passage.title}
@@ -160,7 +147,14 @@ export function MoodPicker() {
                 onClick={toggle}
               >
                 <Bookmark aria-hidden="true" size={18} />
-                {saved ? 'На полиці' : 'Зберегти на полицю'}
+                {saved ? (
+                  'На полиці'
+                ) : (
+                  <>
+                    <span className="mood-save-long">Зберегти на полицю</span>
+                    <span className="mood-save-short">На полицю</span>
+                  </>
+                )}
               </button>
               <button
                 type="button"

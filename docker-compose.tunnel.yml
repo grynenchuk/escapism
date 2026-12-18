@@ -1,0 +1,16 @@
+# Temporary public tunnel (Cloudflare quick tunnel) to the local nginx, run inside Docker.
+# Use together with the local stack. Never use it on a server.
+#
+#   docker compose -f docker-compose.yml -f docker-compose.local.yml -f docker-compose.tunnel.yml --profile tunnel up -d tunnel
+#   docker compose -f docker-compose.yml -f docker-compose.local.yml -f docker-compose.tunnel.yml logs tunnel
+#
+# The public URL is printed in the tunnel logs. It changes on every start.
+services:
+  tunnel:
+    image: cloudflare/cloudflared:latest
+    profiles: ["tunnel"]
+    command: tunnel --no-tls-verify --url https://nginx:8443
+    depends_on:
+      nginx: { condition: service_healthy }
+    networks: [web]
+    restart: "no"

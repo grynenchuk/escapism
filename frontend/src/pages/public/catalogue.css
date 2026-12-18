@@ -75,55 +75,59 @@
   top: var(--cat-sticky-top, 0px);
   margin-inline: calc(var(--cat-gap) * -1);
   border-bottom: 1px solid var(--rule);
-  background: color-mix(in srgb, var(--paper) 88%, transparent);
-  backdrop-filter: saturate(1.4) blur(14px);
-  -webkit-backdrop-filter: saturate(1.4) blur(14px);
+  /* Keep scrolled catalogue rows from showing through the sticky tabs. */
+  background: var(--paper);
+}
+/* While a work is open the tabs scroll away with the page instead of covering the text. */
+.cat-rubrics.is-reading {
+  position: static;
 }
 .cat-rubrics-row {
   display: flex;
+  flex-wrap: nowrap;
   gap: 0.25rem;
   overflow-x: auto;
-  padding-inline: var(--cat-gap);
+  padding: 0.5rem var(--cat-gap) 0;
   scroll-padding-inline: var(--cat-gap);
   scroll-snap-type: x proximity;
-  scrollbar-width: none;
-}
-.cat-rubrics-row::-webkit-scrollbar {
-  display: none;
+  scrollbar-width: thin;
 }
 .cat-rubric {
   position: relative;
-  flex: none;
-  min-height: 3rem;
+  flex: 0 0 auto;
+  min-height: 2.5rem;
   border: 0;
   background: transparent;
-  padding: 0 0.85rem;
+  border-radius: 0;
+  padding: 0 0.8rem;
   color: var(--ink-quiet);
   cursor: pointer;
   font-size: 0.92rem;
   font-weight: 550;
-  scroll-snap-align: start;
   white-space: nowrap;
+  scroll-snap-align: start;
   transition: color var(--motion-fast);
 }
 .cat-rubric::after {
   content: '';
   position: absolute;
-  inset-inline: 0.85rem;
-  bottom: -1px;
+  right: 0.8rem;
+  bottom: 0;
+  left: 0.8rem;
   height: 2px;
-  border-radius: 2px;
-  background: var(--ink);
-  transform: scaleX(0);
-  transition: transform var(--motion-base);
+  background: var(--margin);
+  opacity: 0;
+  transform: scaleX(0.65);
+  transition: opacity var(--motion-fast), transform var(--motion-fast);
 }
 .cat-rubric:hover {
   color: var(--ink);
 }
 .cat-rubric[aria-pressed='true'] {
-  color: var(--ink);
+  color: var(--margin);
 }
 .cat-rubric[aria-pressed='true']::after {
+  opacity: 1;
   transform: scaleX(1);
 }
 .cat-rubric:focus-visible {
@@ -476,4 +480,21 @@
   text-decoration: underline;
   text-decoration-color: var(--margin);
   text-underline-offset: 0.16em;
+}
+
+/* Arrival, as on the home page: the margin line draws itself and the title is inked in word by word. */
+.sheet:has(.cat)::before {
+  transform-origin: top;
+  animation: home-line 1.5s cubic-bezier(0.65, 0, 0.35, 1) both;
+}
+.cat-rubrics {
+  animation: home-fade 0.8s 0.9s ease both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sheet:has(.cat)::before,
+  .cat-rubrics,
+  .cat-head .home-rise,
+  .cat-head .home-word {
+    animation: none !important;
+  }
 }
