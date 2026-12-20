@@ -6,7 +6,6 @@ from sqlalchemy import Connection, text
 
 import app.modules.audit.models
 import app.modules.auth.models
-import app.modules.contests.models
 import app.modules.follows.models
 import app.modules.jobs.models
 import app.modules.publications.models
