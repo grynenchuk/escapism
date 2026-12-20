@@ -10,8 +10,8 @@ depends_on = None
 
 
 def upgrade() -> None:
-    op.add_column("works", sa.Column("pinned_at", sa.DateTime(timezone=True), nullable=True))
+    op.add_column("works", sa.Column("pinned_at", sa.DateTime(timezone=True), nullable=True), schema="app")
 
 
 def downgrade() -> None:
-    op.drop_column("works", "pinned_at")
+    op.drop_column("works", "pinned_at", schema="app")

@@ -284,7 +284,7 @@ requires-dist = [
     { name = "email-validator", specifier = "==2.3.0" },
     { name = "fastapi", specifier = "==0.167.0" },
     { name = "httpx", specifier = "==0.29.0" },
-    { name = "pillow", specifier = ">=13.0.0" },
+    { name = "pillow", specifier = "==13.0.0" },
     { name = "psycopg", extras = ["binary"], specifier = "==3.3.10" },
     { name = "pydantic-settings", specifier = "==2.16.4" },
     { name = "redis", specifier = "==8.2.0" },

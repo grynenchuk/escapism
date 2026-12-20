@@ -3,8 +3,10 @@
 import pytest
 from sqlalchemy import func, select
 
+from app import demo
 from app.core.config import Environment
 from app.core.errors import Forbidden
+from app.modules.publications import seed as works_seed
 from app.modules.users import seed
 from app.modules.users.models import Role, User
 from tests.api.conftest import World
@@ -52,3 +54,26 @@ async def test_seeding_is_refused_on_anything_but_a_local_site(
         with pytest.raises(Forbidden):
             await seed.seed(session, world.settings.model_copy(update=change))
         assert await session.scalar(select(func.count()).select_from(User)) == 0
+
+
+async def test_the_test_activity_fills_every_part_and_is_written_once(world: World) -> None:
+    async with world.database.session() as session:
+        await seed.seed(session, world.settings)
+        await works_seed.seed(session, world.settings)
+    async with world.database.session() as session:
+        assert await demo.seed(session, world.settings) is True
+    async with world.database.session() as session:
+        assert await demo.seed(session, world.settings) is False
+
+    author = next(account for account in seed.accounts() if account.key == "author")
+    async with world.other_client() as client:
+        await client.post("/api/v1/auth/login", json={"email": author.email, "password": author.password})
+        assert len((await client.get("/api/v1/conversations")).json()) == 3
+        assert (await client.get("/api/v1/me/counts")).json()["notifications"] > 0
+        assert len((await client.get("/api/v1/notifications")).json()) >= 8
+        works = (await client.get(f"/api/v1/authors/{author.slug}")).json()["works"]["items"]
+        assert [work["pinned"] for work in works] == [True, True, False]
+        stories = (await client.get("/api/v1/stories")).json()
+        assert len(stories) == 3
+        assert any(story["likes"] == 3 and story["comments"] == 2 for story in stories)
+        assert len((await client.get("/api/v1/feed")).json()["items"]) >= 3

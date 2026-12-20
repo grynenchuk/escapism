@@ -10,8 +10,8 @@ depends_on = None
 
 
 def upgrade() -> None:
-    op.add_column("works", sa.Column("cover", sa.String(40), nullable=True))
+    op.add_column("works", sa.Column("cover", sa.String(40), nullable=True), schema="app")
 
 
 def downgrade() -> None:
-    op.drop_column("works", "cover")
+    op.drop_column("works", "cover", schema="app")
