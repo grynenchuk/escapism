@@ -16,11 +16,12 @@ import {
   X,
 } from 'lucide-react';
 import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from 'react';
-import { Link, useSearchParams } from 'react-router';
+import { Link } from 'react-router';
 
 import type { components } from '@/shared/api/schema';
 import { UserBadge } from '@/features/economy/Cosmetics';
 import { Avatar, hue } from '@/features/shell/AppShell';
+import { byAuthor, StoryViewer } from '@/features/stories/StoryViewer';
 import { api, unwrap } from '@/shared/api/client';
 import { Skeleton } from '@/shared/components/Loader';
 import { Masthead } from '@/shared/components/Masthead';
@@ -104,17 +105,15 @@ const EVENTS = [
 ];
 
 const JOIN_KEY = 'escapism.joined-clubs';
-type Story = components['schemas']['StoryOut'];
 type Work = components['schemas']['WorkCard'];
 
 export function CommunityPage() {
-  const [searchParams, setSearchParams] = useSearchParams();
   const queryClient = useQueryClient();
   const [composerOpen, setComposerOpen] = useState(false);
   const [selectedWork, setSelectedWork] = useState('');
   const [workSearch, setWorkSearch] = useState('');
   const [caption, setCaption] = useState('');
-  const [viewing, setViewing] = useState<Story | null>(null);
+  const [viewing, setViewing] = useState<string | null>(null);
   const [joined, setJoined] = useState<string[]>(() => {
     try {
       return JSON.parse(localStorage.getItem(JOIN_KEY) ?? '[]') as string[];
@@ -137,20 +136,12 @@ export function CommunityPage() {
     // The old list stays while the next one loads, so the dialog does not jump on each letter.
     placeholderData: keepPreviousData,
   });
-  const shareSlug = searchParams.get('share');
   const selectedWorkQuery = useQuery({
     queryKey: ['work', 'story-picker', selectedWork],
     queryFn: () =>
       unwrap(api.GET('/api/v1/works/{slug}', { params: { path: { slug: selectedWork } } })),
     enabled: Boolean(selectedWork),
   });
-  // ?share= opens the composer with that work picked (adjusted while rendering, not in an effect).
-  const [sharedSeen, setSharedSeen] = useState<string | null>(null);
-  if (shareSlug && shareSlug !== sharedSeen) {
-    setSharedSeen(shareSlug);
-    setSelectedWork(shareSlug);
-    setComposerOpen(true);
-  }
   const createStory = useMutation({
     mutationFn: (body: { work_slug: string; caption: string }) =>
       unwrap(api.POST('/api/v1/stories', { body })),
@@ -158,15 +149,6 @@ export function CommunityPage() {
       await queryClient.invalidateQueries({ queryKey: ['stories'] });
       setComposerOpen(false);
       setCaption('');
-      setSearchParams({}, { replace: true });
-    },
-  });
-  const deleteStory = useMutation({
-    mutationFn: (storyId: string) =>
-      unwrap(api.DELETE('/api/v1/stories/{story_id}', { params: { path: { story_id: storyId } } })),
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ['stories'] });
-      setViewing(null);
     },
   });
   const authors = [
@@ -208,7 +190,7 @@ export function CommunityPage() {
             type="button"
             className="cm-story-add"
             onClick={() => {
-              setSelectedWork(shareSlug ?? '');
+              setSelectedWork('');
               setComposerOpen(true);
             }}
           >
@@ -217,28 +199,36 @@ export function CommunityPage() {
             </span>
             <small>Твоя історія</small>
           </button>
-          {stories.data?.map((story) => (
-            <button
-              key={story.id}
-              type="button"
-              className="cm-story-item"
-              onClick={() => {
-                setViewing(story);
-              }}
-              aria-label={`Історія автора ${story.author.alias}: ${story.work.title}`}
-            >
-              <span
-                className="cm-story-ring"
-                style={{ '--h': hue(story.author.alias) } as CSSProperties}
+          {byAuthor(stories.data ?? []).map((group) => {
+            const story = group[0];
+            if (!story) return null;
+            return (
+              <button
+                key={story.author.slug}
+                type="button"
+                className="cm-story-item"
+                onClick={() => {
+                  setViewing(story.id);
+                }}
+                aria-label={`Історії автора ${story.author.alias}`}
               >
-                <Avatar name={story.author.alias} size="lg" appearance={story.author.appearance} />
-              </span>
-              <small>
-                {story.author.alias}
-                <UserBadge appearance={story.author.appearance} size={14} />
-              </small>
-            </button>
-          ))}
+                <span
+                  className="cm-story-ring"
+                  style={{ '--h': hue(story.author.alias) } as CSSProperties}
+                >
+                  <Avatar
+                    name={story.author.alias}
+                    size="lg"
+                    appearance={story.author.appearance}
+                  />
+                </span>
+                <small>
+                  {story.author.alias}
+                  <UserBadge appearance={story.author.appearance} size={14} />
+                </small>
+              </button>
+            );
+          })}
           {stories.isError ? (
             <span className="cm-story-error">Історії не завантажились.</span>
           ) : null}
@@ -277,7 +267,6 @@ export function CommunityPage() {
           onCaptionChange={setCaption}
           onClose={() => {
             setComposerOpen(false);
-            setSearchParams({}, { replace: true });
           }}
           onSubmit={() => {
             if (!selectedWork) return;
@@ -287,13 +276,10 @@ export function CommunityPage() {
       ) : null}
       {viewing ? (
         <StoryViewer
-          story={viewing}
-          deleting={deleteStory.isPending}
+          stories={stories.data ?? []}
+          start={viewing}
           onClose={() => {
             setViewing(null);
-          }}
-          onDelete={() => {
-            deleteStory.mutate(viewing.id);
           }}
         />
       ) : null}
@@ -523,47 +509,6 @@ function StoryComposer({
           </button>
         </footer>
       </form>
-    </Modal>
-  );
-}
-
-function StoryViewer({
-  story,
-  deleting,
-  onClose,
-  onDelete,
-}: {
-  story: Story;
-  deleting: boolean;
-  onClose: () => void;
-  onDelete: () => void;
-}) {
-  return (
-    <Modal title={`Історія · ${story.author.alias}`} onClose={onClose}>
-      <div className="cm-story-view">
-        <p className="cm-story-view-author">
-          <Avatar name={story.author.alias} size="sm" appearance={story.author.appearance} />
-          <span>
-            {story.author.alias}
-            <UserBadge appearance={story.author.appearance} />
-          </span>
-          <small>24 години</small>
-        </p>
-        {story.caption ? <p className="cm-story-view-caption">{story.caption}</p> : null}
-        <Link to={`/works/${story.work.slug}`} className="cm-story-work" onClick={onClose}>
-          <span className="cm-story-work-kicker">{story.work.category?.label ?? 'Твір'}</span>
-          <strong>{story.work.title}</strong>
-          <small>
-            {story.work.author.alias} · {story.work.minutes} хв читання
-          </small>
-          <span>Відкрити твір →</span>
-        </Link>
-        {story.mine ? (
-          <button type="button" className="cm-story-delete" disabled={deleting} onClick={onDelete}>
-            Видалити історію
-          </button>
-        ) : null}
-      </div>
     </Modal>
   );
 }

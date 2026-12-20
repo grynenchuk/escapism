@@ -29,10 +29,12 @@ import { FollowButton } from '@/features/follows/FollowButton';
 import { Avatar, hue } from '@/features/shell/AppShell';
 import '@/features/social/social.css';
 import { useWorkDiscussion } from '@/features/social/social';
+import { ShareToStory } from '@/features/stories/ShareToStory';
 import { WorkDiscussion } from '@/features/social/WorkDiscussion';
 import { api, unwrap } from '@/shared/api/client';
 import { ErrorState } from '@/shared/components/ErrorState';
 import { Loader } from '@/shared/components/Loader';
+import { coverImage } from '@/shared/lib/coverImage';
 import { smooth } from '@/shared/lib/smooth';
 
 /*
@@ -107,17 +109,17 @@ function useProgress(active: boolean) {
   useEffect(() => {
     if (!active) return;
     const article = document.querySelector<HTMLElement>('.wk-prose');
-    if (!article) {
-      setShare(0);
-      return;
-    }
+    if (!article) return;
     const update = () => {
       const rect = article.getBoundingClientRect();
       const start = rect.top + window.scrollY;
       const end = rect.bottom + window.scrollY - window.innerHeight;
-      const next = end <= start
-        ? (rect.bottom <= window.innerHeight ? 1 : 0)
-        : Math.min(1, Math.max(0, (window.scrollY - start) / (end - start)));
+      const next =
+        end <= start
+          ? rect.bottom <= window.innerHeight
+            ? 1
+            : 0
+          : Math.min(1, Math.max(0, (window.scrollY - start) / (end - start)));
       setShare((current) => (Math.abs(current - next) < 0.002 ? current : next));
     };
     update();
@@ -129,6 +131,8 @@ function useProgress(active: boolean) {
       window.removeEventListener('scroll', update);
       window.removeEventListener('resize', update);
       observer.disconnect();
+      // The next work starts from zero, also one without a text of its own.
+      setShare(0);
     };
   }, [active]);
   return share;
@@ -241,7 +245,11 @@ export function WorkReading({ slug, back }: { slug: string; back: string }) {
       </Link>
 
       <header className="wk-hero">
-        <span className="feed-cover wk-cover" aria-hidden="true">
+        <span
+          className={`feed-cover wk-cover ${work.cover_url ? 'has-picture' : ''}`}
+          style={coverImage(work.cover_url)}
+          aria-hidden="true"
+        >
           <span>{work.title}</span>
         </span>
         <div className="wk-hero-text">
@@ -306,10 +314,10 @@ export function WorkReading({ slug, back }: { slug: string; back: string }) {
           )}
           <span>{copied ? 'Скопійовано' : 'Поділитися'}</span>
         </button>
-        <Link to={`/community?share=${encodeURIComponent(work.slug)}`}>
+        <ShareToStory work={work}>
           <Send aria-hidden="true" size={18} />
           <span>В історію</span>
-        </Link>
+        </ShareToStory>
         <span className="wk-size" aria-label="Розмір тексту">
           <button
             type="button"

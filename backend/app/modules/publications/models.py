@@ -87,6 +87,8 @@ class Work(Base):
     summary: Mapped[str] = mapped_column(String(800), default="", server_default="")
     body: Mapped[str] = mapped_column(Text, default="", server_default="")
     excerpt: Mapped[str] = mapped_column(String(240), default="", server_default="")
+    # The file name of the cover picture, if there is one.
+    cover: Mapped[str | None] = mapped_column(String(40))
     word_count: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     view_count: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
@@ -94,6 +96,8 @@ class Work(Base):
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
     )
     published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # When the author pinned it to the top of their page.
+    pinned_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     search: Mapped[str] = mapped_column(
         TSVECTOR,
         Computed(

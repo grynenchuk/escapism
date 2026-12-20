@@ -1,0 +1,304 @@
+/* Sharing a work to a story, and watching stories full screen. */
+.st-sheet,
+.st-viewer {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  padding: 0;
+  border: 0;
+  color: var(--ink);
+}
+.st-sheet {
+  width: min(24rem, calc(100vw - 1.5rem));
+  max-height: calc(100svh - 1.5rem);
+  height: fit-content;
+  overflow: auto;
+  padding: 1rem;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-md);
+  background: var(--paper);
+}
+.st-sheet::backdrop {
+  background: rgb(0 0 0 / 0.6);
+}
+.st-sheet > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.75rem;
+}
+.st-sheet > header h2 {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+}
+.st-sheet > header button {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+}
+.st-sheet form,
+.st-done {
+  display: grid;
+  gap: 0.75rem;
+}
+.st-done {
+  justify-items: center;
+  padding-block: 1rem;
+  text-align: center;
+}
+.st-preview {
+  display: flex;
+  align-items: flex-end;
+  justify-self: center;
+  width: 11rem;
+  aspect-ratio: 9 / 14;
+  padding: 0.75rem;
+  border-radius: var(--radius-md);
+  background-color: hsl(var(--h) 35% 30%);
+  color: #fff;
+}
+.st-preview.has-picture > p {
+  visibility: visible;
+}
+.st-preview p {
+  display: grid;
+  padding: 0.5rem;
+  border-radius: var(--radius-sm);
+  background: rgb(0 0 0 / 0.55);
+  overflow-wrap: anywhere;
+}
+.st-sheet input {
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0 0.75rem;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-sm);
+  background: transparent;
+}
+.st-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-height: 2.75rem;
+  padding: 0 1.25rem;
+  border-radius: var(--radius-sm);
+  background: var(--margin);
+  color: var(--on-margin);
+  font-weight: 600;
+}
+.st-primary:disabled {
+  opacity: 0.6;
+}
+.st-error {
+  color: var(--margin);
+  font-size: 0.85rem;
+}
+
+.st-viewer {
+  width: min(26rem, 100vw);
+  height: min(46rem, 100svh);
+  max-width: 100vw;
+  max-height: 100svh;
+  overflow: hidden;
+  border-radius: var(--radius-md);
+  background: #111;
+  color: #fff;
+}
+.st-viewer::backdrop {
+  background: rgb(0 0 0 / 0.88);
+}
+.st-stage {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: linear-gradient(160deg, hsl(var(--h) 40% 30%), hsl(var(--h) 45% 12%));
+}
+.st-stage.has-picture {
+  background: #111;
+}
+.st-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-position: center;
+  background-size: cover;
+  filter: brightness(0.55);
+}
+.st-bars {
+  display: flex;
+  gap: 0.25rem;
+  padding: 0.6rem 0.6rem 0;
+}
+.st-bars span {
+  flex: 1;
+  height: 3px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: rgb(255 255 255 / 0.3);
+}
+.st-bars i {
+  display: block;
+  height: 100%;
+  background: #fff;
+  transform-origin: left;
+}
+.st-bars i.is-running {
+  animation: st-fill 7s linear forwards;
+}
+@keyframes st-fill {
+  from {
+    transform: scaleX(0);
+  }
+}
+.st-head {
+  display: flex;
+  align-items: center;
+  padding: 0.4rem 0.4rem 0 0.75rem;
+}
+.st-author {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+  min-height: 2.75rem;
+}
+.st-head button,
+.st-foot > button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+}
+.st-body {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1rem;
+  min-height: 0;
+  padding: 1.25rem;
+  overflow: hidden;
+  touch-action: manipulation;
+  user-select: none;
+}
+.st-tap {
+  position: absolute;
+  inset-block: 0;
+  width: 35%;
+}
+.st-tap.is-back {
+  left: 0;
+}
+.st-tap.is-next {
+  right: 0;
+  width: 65%;
+}
+.st-work {
+  position: relative;
+  display: grid;
+  gap: 0.4rem;
+  padding: 1.25rem;
+  border-radius: var(--radius-md);
+  background: rgb(0 0 0 / 0.45);
+  overflow-wrap: anywhere;
+}
+.st-work strong {
+  font-family: var(--font-display);
+  font-size: 1.75rem;
+  line-height: 1.15;
+}
+.st-work small {
+  opacity: 0.8;
+}
+.st-caption {
+  position: relative;
+  pointer-events: none;
+  text-align: center;
+  font-family: var(--font-reading);
+  font-size: 1.15rem;
+  overflow-wrap: anywhere;
+}
+.st-comments {
+  max-height: 40%;
+  overflow-y: auto;
+  padding: 0.5rem 0.9rem;
+  background: rgb(0 0 0 / 0.6);
+  font-size: 0.9rem;
+}
+.st-comments li {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  padding-block: 0.3rem;
+}
+.st-comments li p {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.st-comments li a {
+  font-weight: 700;
+}
+.st-comments li button {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+}
+.st-foot {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.25rem;
+  padding: 0.6rem 0.6rem calc(0.6rem + env(safe-area-inset-bottom));
+}
+.st-foot form {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  min-width: 0;
+}
+.st-foot form p {
+  width: 100%;
+}
+.st-foot input {
+  flex: 1;
+  min-width: 0;
+  min-height: 2.75rem;
+  padding: 0 1rem;
+  border: 1px solid rgb(255 255 255 / 0.45);
+  border-radius: 999px;
+  background: rgb(0 0 0 / 0.3);
+  color: #fff;
+  font-size: 1rem;
+}
+.st-foot input::placeholder {
+  color: rgb(255 255 255 / 0.75);
+}
+.st-foot form button {
+  width: 2.75rem;
+}
+.st-foot button.is-liked {
+  color: #ff5a6e;
+}
+.st-viewer :focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: -2px;
+}
+
+@media (max-width: 34rem) {
+  .st-viewer {
+    width: 100vw;
+    height: 100svh;
+    border-radius: 0;
+  }
+}

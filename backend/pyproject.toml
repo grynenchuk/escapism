@@ -11,6 +11,7 @@ dependencies = [
   "email-validator==2.3.0",
   "fastapi==0.167.0",
   "httpx==0.29.0",
+  "pillow==13.0.0",
   "psycopg[binary]==3.3.10",
   "pydantic-settings==2.16.4",
   "redis==8.2.0",
@@ -33,6 +34,10 @@ extend-exclude = ["draft"]
 select = ["E", "F", "I", "B", "UP", "SIM", "ASYNC", "RUF"]
 # RUF001-RUF003 object to Cyrillic letters, which are the language of the product.
 ignore = ["RUF001", "RUF002", "RUF003"]
+
+[tool.ruff.lint.per-file-ignores]
+# Sample works: their lines are prose.
+"app/modules/publications/seed.py" = ["E501"]
 
 [tool.mypy]
 python_version = "3.13"

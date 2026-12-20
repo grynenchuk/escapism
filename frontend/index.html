@@ -6,13 +6,19 @@
       name="viewport"
       content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content"
     />
+    <!-- nginx fills these in for a work or a chapter, so crawlers and link previews can read it. -->
+    <!--# if expr="$seo_path" -->
+    <!--# include virtual="/seo$seo_path/head" -->
+    <!--# endif -->
     <meta name="color-scheme" content="light dark" />
     <link rel="icon" href="/mark.svg" type="image/svg+xml" />
     <!-- Applies the saved theme before anything is painted. -->
     <script src="/theme.js"></script>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <!--# if expr="$seo_path" --><!--# include virtual="/seo$seo_path/body" --><!--# endif -->
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

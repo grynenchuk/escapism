@@ -14,6 +14,8 @@ from app.core.logging import configure_logging
 from app.infrastructure.database import Database
 from app.modules.auth.google import Google, GoogleClient
 from app.modules.jobs.service import Dispatch
+from app.modules.publications.router import files
+from app.modules.seo.router import router as seo
 from app.modules.system.router import router as system
 
 
@@ -53,6 +55,8 @@ def create_api(
     install_error_handlers(app)
     app.include_router(system)
     app.include_router(v1)
+    app.include_router(seo)
+    app.include_router(files)
     return app
 
 

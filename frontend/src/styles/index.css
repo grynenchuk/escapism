@@ -90,3 +90,25 @@ html[data-look-fade]::view-transition-new(root) {
     animation: none;
   }
 }
+
+/* A work's own picture, in place of the drawn cover. */
+.has-picture {
+  background-size: cover !important;
+  background-position: center !important;
+}
+.has-picture > span {
+  visibility: hidden;
+}
+.work-card-picture {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: var(--radius-md);
+  margin-block-end: 0.75rem;
+}
+.work-pinned {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}

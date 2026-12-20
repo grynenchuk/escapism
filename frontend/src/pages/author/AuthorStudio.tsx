@@ -12,6 +12,8 @@ import {
   Newspaper,
   NotebookPen,
   PenLine,
+  Pin,
+  PinOff,
   Shuffle,
   Swords,
   Trophy,
@@ -29,6 +31,7 @@ import { useMe } from '@/features/auth/session';
 import { hue } from '@/features/shell/AppShell';
 import { api, unwrap } from '@/shared/api/client';
 import type { components } from '@/shared/api/schema';
+import { coverImage } from '@/shared/lib/coverImage';
 import { Skeleton } from '@/shared/components/Loader';
 import { SearchField } from '@/shared/components/SearchField';
 import { Notice } from '@/shared/components/Notice';
@@ -524,6 +527,17 @@ function WorkTile({
       ),
     onSuccess: refresh,
   });
+  const pin = useMutation({
+    mutationFn: () => {
+      const params = { path: { work_id: work.id } };
+      return unwrap(
+        work.pinned
+          ? api.DELETE('/api/v1/manage/works/{work_id}/pin', { params })
+          : api.PUT('/api/v1/manage/works/{work_id}/pin', { params }),
+      );
+    },
+    onSuccess: refresh,
+  });
   const remove = useMutation({
     mutationFn: () =>
       unwrap(
@@ -531,15 +545,17 @@ function WorkTile({
       ),
     onSuccess: refresh,
   });
-  const busy = publish.isPending || unpublish.isPending || remove.isPending;
-  const error = publish.error ?? unpublish.error ?? remove.error;
+  const busy = publish.isPending || unpublish.isPending || pin.isPending || remove.isPending;
+  const error = publish.error ?? unpublish.error ?? pin.error ?? remove.error;
   const title = work.title || 'Без назви';
 
   return (
     <article className="studio-work">
       <span
-        className="feed-cover studio-work-cover"
-        style={{ '--h': hue(work.title || work.id) } as CSSProperties}
+        className={`feed-cover studio-work-cover ${work.cover_url ? 'has-picture' : ''}`}
+        style={
+          { '--h': hue(work.title || work.id), ...coverImage(work.cover_url) } as CSSProperties
+        }
       >
         <span>{title}</span>
       </span>
@@ -565,6 +581,21 @@ function WorkTile({
               <Link to={`/works/${work.slug}`} className="studio-act">
                 <Eye aria-hidden="true" size={15} /> Як бачать читачі
               </Link>
+              <button
+                type="button"
+                className="studio-act"
+                disabled={busy}
+                onClick={() => {
+                  pin.mutate();
+                }}
+              >
+                {work.pinned ? (
+                  <PinOff aria-hidden="true" size={15} />
+                ) : (
+                  <Pin aria-hidden="true" size={15} />
+                )}
+                {work.pinned ? 'Відкріпити' : 'Закріпити'}
+              </button>
               <button
                 type="button"
                 className="studio-act"
@@ -599,6 +630,11 @@ function WorkTile({
               ) : null}
             </>
           )}
+          {work.format === 'book' ? (
+            <Link to={`/author/works/${work.id}/chapters`} className="studio-act">
+              <BookMarked aria-hidden="true" size={15} /> Розділи
+            </Link>
+          ) : null}
           <button
             type="button"
             className="studio-act is-danger"

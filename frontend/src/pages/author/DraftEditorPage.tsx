@@ -3,6 +3,7 @@ import './draft.css';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ArrowLeft,
+  BookOpen,
   Check,
   Clock,
   Eye,
@@ -22,6 +23,7 @@ import { api, unwrap } from '@/shared/api/client';
 import type { components } from '@/shared/api/schema';
 import { Loader } from '@/shared/components/Loader';
 import { Notice } from '@/shared/components/Notice';
+import { coverImage } from '@/shared/lib/coverImage';
 import { useBack } from '@/shared/lib/useBack';
 
 type WorkDraft = components['schemas']['WorkDraft'];
@@ -75,19 +77,22 @@ function DraftEditor({ work, categories }: { work: WorkDraft; categories: Catego
   const [summary, setSummary] = useState(work.summary);
   const [body, setBody] = useState(work.body);
   const [categoryId, setCategoryId] = useState(work.category_id ?? '');
+  const [tags, setTags] = useState(work.tags.join(', '));
   const [focus, setFocus] = useState(false);
   const [saved, setSaved] = useState({
     title: work.title,
     summary: work.summary,
     body: work.body,
     categoryId: work.category_id ?? '',
+    tags: work.tags.join(', '),
   });
   const dirty =
     title !== saved.title ||
     summary !== saved.summary ||
     body !== saved.body ||
-    categoryId !== saved.categoryId;
-  const snapshot = { title, summary, body, categoryId };
+    categoryId !== saved.categoryId ||
+    tags !== saved.tags;
+  const snapshot = { title, summary, body, categoryId, tags };
 
   const save = useMutation({
     mutationFn: (changes: typeof snapshot) =>
@@ -99,11 +104,32 @@ function DraftEditor({ work, categories }: { work: WorkDraft; categories: Catego
             summary: changes.summary,
             body: changes.body,
             category_id: changes.categoryId,
+            tags: changes.tags.split(',').filter((tag) => tag.trim()),
           },
         }),
       ),
     onSuccess: async (updated, changes) => {
       setSaved(changes);
+      client.setQueryData(['my-work', work.id], updated);
+      await client.invalidateQueries({ queryKey: ['my-works'] });
+    },
+  });
+  const cover = useMutation({
+    mutationFn: (file: File | null) => {
+      const params = { path: { work_id: work.id } };
+      return unwrap(
+        file
+          ? api.PUT('/api/v1/manage/works/{work_id}/cover', {
+              params,
+              // The picture itself is the body.
+              body: '',
+              bodySerializer: () => file,
+              headers: { 'Content-Type': file.type },
+            })
+          : api.DELETE('/api/v1/manage/works/{work_id}/cover', { params }),
+      );
+    },
+    onSuccess: async (updated) => {
       client.setQueryData(['my-work', work.id], updated);
       await client.invalidateQueries({ queryKey: ['my-works'] });
     },
@@ -131,31 +157,25 @@ function DraftEditor({ work, categories }: { work: WorkDraft; categories: Catego
     },
   });
 
+  const { mutate, isPending: saving, isError: failed } = save;
+
   // Drafts save as you write. Published work stays manual so edits are deliberate.
   useEffect(() => {
-    if (work.status !== 'draft' || !dirty || save.isPending || save.isError) return;
+    if (work.status !== 'draft' || !dirty || saving || failed) return;
     const timer = window.setTimeout(() => {
-      save.mutate({ title, summary, body, categoryId });
+      mutate({ title, summary, body, categoryId, tags });
     }, 1_200);
-    return () => window.clearTimeout(timer);
-  }, [
-    body,
-    categoryId,
-    dirty,
-    save.isError,
-    save.isPending,
-    save.mutate,
-    summary,
-    title,
-    work.status,
-  ]);
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [body, categoryId, dirty, failed, saving, mutate, summary, tags, title, work.status]);
 
   // Ctrl/Cmd+S saves immediately, Esc leaves focus mode.
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') {
         event.preventDefault();
-        if (dirty && !save.isPending) save.mutate(snapshot);
+        if (dirty && !saving) mutate({ title, summary, body, categoryId, tags });
       }
       if (event.key === 'Escape') setFocus(false);
     };
@@ -163,7 +183,7 @@ function DraftEditor({ work, categories }: { work: WorkDraft; categories: Catego
     return () => {
       window.removeEventListener('keydown', onKey);
     };
-  }, [body, categoryId, dirty, save.isPending, save.mutate, summary, title]);
+  }, [body, categoryId, dirty, saving, mutate, summary, tags, title]);
 
   const count = words(body);
   const minutes = Math.max(1, Math.round(count / 200));
@@ -284,11 +304,40 @@ function DraftEditor({ work, categories }: { work: WorkDraft; categories: Catego
         <aside className="draft-side" aria-label="Налаштування твору">
           <div className="draft-card">
             <span
-              className="feed-cover draft-cover"
-              style={{ '--h': hue(title || work.id) } as CSSProperties}
+              className={`feed-cover draft-cover ${work.cover_url ? 'has-picture' : ''}`}
+              style={
+                { '--h': hue(title || work.id), ...coverImage(work.cover_url) } as CSSProperties
+              }
             >
               <span>{title || 'Без назви'}</span>
             </span>
+            <label htmlFor="work-cover">Обкладинка (JPEG, PNG або WebP, до 8 МБ)</label>
+            <input
+              id="work-cover"
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              disabled={cover.isPending}
+              onChange={(event) => {
+                const file = event.target.files?.[0];
+                // Cleared, so that picking the same file again tries again.
+                event.target.value = '';
+                if (file) cover.mutate(file);
+              }}
+            />
+            {cover.isPending ? <small role="status">Завантажуємо…</small> : null}
+            {cover.isError ? <Notice tone="error" title={cover.error.message} /> : null}
+            {work.cover_url ? (
+              <button
+                type="button"
+                className="draft-delete"
+                disabled={cover.isPending}
+                onClick={() => {
+                  cover.mutate(null);
+                }}
+              >
+                <Trash2 aria-hidden="true" size={15} /> Прибрати обкладинку
+              </button>
+            ) : null}
             <label htmlFor="work-summary">Короткий опис</label>
             <textarea
               id="work-summary"
@@ -318,6 +367,22 @@ function DraftEditor({ work, categories }: { work: WorkDraft; categories: Catego
                 </option>
               ))}
             </select>
+            <label htmlFor="work-tags">Мітки</label>
+            <input
+              id="work-tags"
+              value={tags}
+              maxLength={300}
+              placeholder="весна, місто — до восьми, через кому"
+              onChange={(event) => {
+                if (save.isError) save.reset();
+                setTags(event.target.value);
+              }}
+            />
+            {work.format === 'book' ? (
+              <Link to={`/author/works/${work.id}/chapters`} className="feed-ghost">
+                <BookOpen aria-hidden="true" size={15} /> Розділи книжки
+              </Link>
+            ) : null}
           </div>
 
           <div className="draft-card">

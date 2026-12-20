@@ -10,9 +10,10 @@ from app.modules.users.models import Role, User
 from tests.api.conftest import World
 
 
-def test_there_is_one_account_per_role_with_its_own_password() -> None:
+def test_every_role_has_an_account_and_every_account_its_own_password() -> None:
     accounts = seed.accounts()
-    assert {account.key for account in accounts} == {role.value for role in Role}
+    # Extra accounts, such as a second reader, are welcome.
+    assert {role.value for role in Role} <= {account.key for account in accounts}
     for field in ("email", "slug", "password"):
         assert len({getattr(account, field) for account in accounts}) == len(accounts)
 

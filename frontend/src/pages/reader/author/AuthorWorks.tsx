@@ -1,5 +1,5 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { LayoutGrid, List } from 'lucide-react';
+import { LayoutGrid, List, Pin } from 'lucide-react';
 import type { CSSProperties } from 'react';
 import { useEffect, useEffectEvent, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
@@ -222,13 +222,19 @@ export function AuthorWorks({
                   className="author-tile"
                   style={{ '--h': hue(work.slug) } as CSSProperties}
                 >
+                  {work.cover_url ? (
+                    <img className="work-card-picture" src={work.cover_url} alt="" loading="lazy" />
+                  ) : null}
+                  {work.pinned ? <Pin aria-label="Закріплено" role="img" size={14} /> : null}
                   <span className="author-tile-title">{work.title}</span>
                   <small>
                     {FORMAT_LABEL[work.format]} · {DATE.format(new Date(work.published_at))}
                   </small>
                 </Link>
               ))
-            : page.items.map((work) => <WorkCard key={work.id} work={work} showAuthor={false} />)}
+            : page.items.map((work) => (
+                <WorkCard key={work.id} work={work} showAuthor={false} showPinned />
+              ))}
         </div>
       ) : null}
 

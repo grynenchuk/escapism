@@ -26,6 +26,8 @@ LIMITS = {
     "token": (Limit(30, 3600), Limit(30, 3600)),
     "resend": (Limit(10, 3600), Limit(3, 3600)),
     "password": (Limit(20, 3600), Limit(10, 3600)),
+    "comment": (Limit(120, 3600), Limit(60, 3600)),
+    "upload": (Limit(60, 3600), Limit(40, 3600)),
 }
 
 

@@ -23,5 +23,7 @@ COPY --from=dependencies /venv /venv
 COPY alembic.ini ./
 COPY migrations ./migrations
 COPY app ./app
+# Uploaded pictures; a volume mounted here takes this owner.
+RUN mkdir media && chown escapism media
 USER escapism
 CMD ["uvicorn", "--factory", "app.main:create_app", "--host", "0.0.0.0", "--port", "8000", "--no-access-log"]

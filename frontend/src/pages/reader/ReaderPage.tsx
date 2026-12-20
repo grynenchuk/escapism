@@ -23,6 +23,7 @@ import { EchoExplorer } from '@/features/workspaces/EchoExplorer';
 import { api, unwrap } from '@/shared/api/client';
 import type { components } from '@/shared/api/schema';
 import { useCycle } from '@/shared/motion';
+import { coverImage } from '@/shared/lib/coverImage';
 
 import { HomeHub } from './HomeHub';
 
@@ -194,7 +195,10 @@ function DayCard({ work }: { work: Work }) {
         </Link>
       </div>
       <span className="feed-cover-stage" onPointerMove={tilt} onPointerLeave={untilt}>
-        <span className="feed-cover" style={{ '--h': hue(work.title) } as CSSProperties}>
+        <span
+          className={`feed-cover ${work.cover_url ? 'has-picture' : ''}`}
+          style={{ '--h': hue(work.title), ...coverImage(work.cover_url) } as CSSProperties}
+        >
           <span>{work.title}</span>
         </span>
       </span>

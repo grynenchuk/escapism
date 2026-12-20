@@ -20,7 +20,7 @@ export default defineConfig({
     host: true,
     port: 5173,
     strictPort: true,
-    proxy: { '/api': api, '/health': api },
+    proxy: { '/api': api, '/health': api, '/media': api },
     // File events do not cross from Windows or macOS into containers.
     watch: { usePolling: true, interval: 500 },
   },

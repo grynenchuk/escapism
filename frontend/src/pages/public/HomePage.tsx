@@ -69,7 +69,7 @@ function today(): string {
 export function HomePage() {
   const person = useMe();
   const hero = useRef<HTMLElement>(null);
-  const ticker = useInView<HTMLDivElement>();
+  const { ref: tickerRef, shown: tickerShown } = useInView<HTMLDivElement>();
 
   if (person.data) return <Navigate to="/reader" replace />;
 
@@ -143,9 +143,9 @@ export function HomePage() {
       </section>
 
       <div
-        ref={ticker.ref}
+        ref={tickerRef}
         aria-hidden="true"
-        className={`home-ticker ${ticker.shown ? 'is-shown' : ''}`}
+        className={`home-ticker ${tickerShown ? 'is-shown' : ''}`}
       >
         <TickerRow label="Напрями" items={DIRECTIONS} />
         <TickerRow label="Жанри" items={GENRES} reverse />

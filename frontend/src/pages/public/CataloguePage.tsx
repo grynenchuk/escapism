@@ -5,6 +5,7 @@ import { Link, useLocation, useSearchParams } from 'react-router';
 
 import { UserBadge } from '@/features/economy/Cosmetics';
 import { useMe } from '@/features/auth/session';
+import { ShareToStory } from '@/features/stories/ShareToStory';
 import { api, unwrap } from '@/shared/api/client';
 import type { components } from '@/shared/api/schema';
 import { ErrorState } from '@/shared/components/ErrorState';
@@ -90,6 +91,9 @@ function CatalogueItem({
             {work.title}
           </Link>
         </h3>
+        {work.cover_url ? (
+          <img className="work-card-picture" src={work.cover_url} alt="" loading="lazy" />
+        ) : null}
         {opening ? <p className="cat-opening">{opening}</p> : null}
         <div className="cat-meta">
           <span className="cat-tag">{work.category?.label ?? FORMAT[work.format]}</span>
@@ -98,13 +102,10 @@ function CatalogueItem({
             {work.minutes} хв
           </span>
           <span className="cat-actions">
-            <Link
-              to={`/community?share=${encodeURIComponent(work.slug)}`}
-              aria-label={`Поділитися твором «${work.title}» в історії`}
-            >
+            <ShareToStory work={work} label={`Поділитися твором «${work.title}» в історії`}>
               <Send aria-hidden="true" size={15} />
               <span>В історію</span>
-            </Link>
+            </ShareToStory>
             <Link to={to} preventScrollReset className="cat-read" tabIndex={-1} aria-hidden="true">
               Читати <ArrowRight size={15} />
             </Link>

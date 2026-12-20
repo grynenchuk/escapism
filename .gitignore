@@ -26,3 +26,7 @@ deploy/certs/production/
 
 # The public half of the local certificate, copied out for curl.
 deploy/certs/local.crt
+
+# Pictures uploaded during development.
+/backend/media/
+/media/

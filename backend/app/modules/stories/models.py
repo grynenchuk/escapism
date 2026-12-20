@@ -30,3 +30,33 @@ class Story(Base):
         Index("ix_stories_expires_created", "expires_at", "created_at"),
         Index("ix_stories_user_created", "user_id", "created_at"),
     )
+
+
+class StoryLike(Base):
+    __tablename__ = "story_likes"
+
+    story_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("stories.id", ondelete="CASCADE"), primary_key=True
+    )
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+
+    __table_args__ = (Index("ix_story_likes_user_id", "user_id"),)
+
+
+class StoryComment(Base):
+    __tablename__ = "story_comments"
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    story_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("stories.id", ondelete="CASCADE"))
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    body: Mapped[str] = mapped_column(String(500))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+    author: Mapped[Profile] = relationship(
+        primaryjoin="foreign(StoryComment.user_id) == Profile.user_id", viewonly=True, lazy="joined"
+    )
+
+    __table_args__ = (
+        Index("ix_story_comments_story_created", "story_id", "created_at"),
+        Index("ix_story_comments_user_id", "user_id"),
+    )

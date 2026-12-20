@@ -4,8 +4,9 @@ from typing import Annotated
 from fastapi import APIRouter, Query, Response, status
 
 from app.api import cookies
-from app.api.dependencies import SessionDep, UserDep
+from app.api.dependencies import SessionDep, SettingsDep, UserDep
 from app.api.schemas import Page
+from app.modules.publications import covers
 from app.modules.users import service
 from app.modules.users.models import Role, UserStatus
 from app.modules.users.schemas import (
@@ -40,9 +41,13 @@ async def deactivate(response: Response, user: UserDep, session: SessionDep) -> 
 
 
 @router.delete("/me", status_code=status.HTTP_204_NO_CONTENT, tags=["account"])
-async def delete_account(body: DeleteAccount, response: Response, user: UserDep, session: SessionDep) -> None:
+async def delete_account(
+    body: DeleteAccount, response: Response, user: UserDep, session: SessionDep, settings: SettingsDep
+) -> None:
     """Deletes the account and everything it owns. The person confirms by typing their address."""
+    files = await covers.of_author(session, user.id)
     await service.delete(session, user, body.email)
+    covers.discard(settings.media_dir, files)
     cookies.clear_session(response)
 
 

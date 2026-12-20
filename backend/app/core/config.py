@@ -36,6 +36,9 @@ class Settings(BaseSettings):
     # Requests that change data must come from one of these. Comma-separated in the environment.
     allowed_origins: Annotated[list[str], NoDecode] = ["http://localhost:5173"]
 
+    # Uploaded pictures. A directory that outlives the container and belongs in backups.
+    media_dir: Path = Path("media")
+
     access_minutes: int = 15
     refresh_days: int = 30
 

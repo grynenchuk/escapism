@@ -81,6 +81,8 @@ services:
       FORWARDED_ALLOW_IPS: "*"
     command: ["uvicorn", "--factory", "app.main:create_app", "--host", "0.0.0.0", "--port", "8000", "--no-access-log", "--proxy-headers"]
     networks: [data, web]
+    # Uploaded pictures. Back this up together with the database.
+    volumes: ["media:/srv/media"]
     depends_on:
       migrate: { condition: service_completed_successfully }
       redis: { condition: service_healthy }
@@ -144,3 +146,4 @@ networks:
 
 volumes:
   db:
+  media:

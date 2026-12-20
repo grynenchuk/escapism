@@ -1,14 +1,14 @@
 # Implementation progress
 
-Updated 2026-12-13.
+Updated 2026-12-20.
 
 | Phase | Status |
 | --- | --- |
 | 0. Audit | Complete, approved |
 | 1. Foundation | Complete |
-| 2. Accounts | Built; Docker checks still to run (see below) |
-| 3. Publishing | Next |
-| 4-9 | Not started |
+| 2. Accounts | Complete |
+| 3. Publishing | In progress (see below) |
+| 4-9 | Parts built ahead of order (social, follows, chat, economy, author studio); not reviewed against the roadmap |
 
 ## Phase 1
 
@@ -97,6 +97,32 @@ the whole stack in Docker, real SMTP, real Google sign-in, and the pages in a br
 Phase 2's checks have now run in Docker: backend 139 tests, frontend 56. nginx, HTTPS, a production Compose file and
 test accounts exist, ahead of Phase 9. What changed and what is still missing:
 [PROJECT_TECHNICAL_AUDIT_AND_REFACTORING.md](PROJECT_TECHNICAL_AUDIT_AND_REFACTORING.md).
+
+## Phase 3
+
+Built: works (post, article, book), versions on save, categories, search, catalogue and public pages; chapters of
+books (write, publish and unpublish one by one, delete); tags; a work keeps its address unless its title changes;
+text and link-preview tags of works and chapters put into the page by nginx, `sitemap.xml` and `robots.txt`.
+
+Still missing:
+
+- Pictures inside a text: only covers of works can be uploaded (the text is plain).
+
+Covers are files on the server's disk (`ESC_MEDIA_DIR`, the `media` volume in production), rewritten as WebP with
+camera data removed. **Back the volume up with the database.** A cover's address is unguessable but not private:
+whoever has it can open the picture of a draft too.
+
+Also still missing:
+
+- Search does not look inside chapters.
+- A published post or article cannot be edited in place; it goes back to a draft first, and its comments stay.
+- The crawler text is added by nginx only, so the Vite development server serves the page without it.
+
+## Stories and pins
+
+Added on 2026-12-20, outside the roadmap's phases: a work goes to a story from where it is read; stories open full
+screen, can be liked and commented; an author pins up to three published works to the top of their page. Story
+reactions do not yet send notifications, and there is no way to report or block a commenter.
 
 ## Draft code
 
