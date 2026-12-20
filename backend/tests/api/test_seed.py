@@ -77,3 +77,6 @@ async def test_the_test_activity_fills_every_part_and_is_written_once(world: Wor
         assert len(stories) == 3
         assert any(story["likes"] == 3 and story["comments"] == 2 for story in stories)
         assert len((await client.get("/api/v1/feed")).json()["items"]) >= 3
+        contests = (await client.get("/api/v1/contests")).json()
+        assert sorted(c["stage"] for c in contests) == ["accepting", "completed", "judging"]
+        assert all(len(c["entries"]) == 3 for c in contests)

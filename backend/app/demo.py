@@ -3,8 +3,6 @@
 Run after the test accounts and test works, on a developer's own computer only. It writes through the same
 service functions as the site does, so notifications, rewards and counters are what real use would give.
 The activity is written once; stories live a day, so running it again brings back the ones that expired.
-
-The platform has no contests, so there is nothing to seed for them.
 """
 
 import asyncio
@@ -18,6 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import Settings
 from app.core.text import count_words, excerpt
+from app.modules.contests.models import Contest, ContestEntry, ContestJudge, ContestScore, ContestVote
 from app.modules.follows import service as follows
 from app.modules.publications import chapters, covers
 from app.modules.publications import service as publications
@@ -219,6 +218,73 @@ async def _economy(session: AsyncSession, author: User, reader: User) -> None:
         await shop.wear(session, user, worn)
 
 
+async def _contests(session: AsyncSession, author: User, friends: list[User]) -> None:
+    """One contest at each stage. Their ids are fixed, so a later run adds only what is missing."""
+    now = datetime.now(UTC)
+    olena, mariia, ivan = friends
+    rows = [
+        ("running", "Зимова коротка проза", "Тепло посеред холоду", 300, now + timedelta(days=10), False),
+        ("judging", "Вірш про місто", "Місто, яке не спить", 200, now - timedelta(days=1), False),
+        ("finished", "Осінні листи", "Лист, який так і не надіслали", 150, now - timedelta(days=20), True),
+    ]
+    entered = [
+        (olena, "seed-inodi-odna-storinka"),
+        (mariia, "seed-mizh-riadkamy-tyshi"),
+        (ivan, "seed-vechir-u-lvovi"),
+    ]
+    for key, title, topic, prize, closes_at, completed in rows:
+        contest_id = uuid.uuid5(uuid.NAMESPACE_URL, f"escapism:contest:{key}")
+        if await session.get(Contest, contest_id) is not None:
+            continue
+        session.add(
+            Contest(
+                id=contest_id,
+                title=title,
+                topic=topic,
+                conditions="Один опублікований твір від учасника. Обсяг і форма довільні.",
+                prize=prize,
+                closes_at=closes_at,
+                completed_at=closes_at + timedelta(days=5) if completed else None,
+            )
+        )
+        await session.flush()
+        for at, (friend, slug) in enumerate(entered):
+            work_id = await session.scalar(select(Work.id).where(Work.slug == slug))
+            assert work_id is not None
+            session.add(
+                ContestEntry(
+                    contest_id=contest_id,
+                    user_id=friend.id,
+                    work_id=work_id,
+                    place=at + 1 if completed else None,
+                )
+            )
+    await session.commit()
+
+
+async def _judging(session: AsyncSession) -> None:
+    """Who judges and who votes. Added on its own, so contests seeded earlier get them too."""
+    judge = await _user(session, "editor@example.com")
+    fan = await _user(session, "testuser@example.com")
+    for key, marks in (("running", ()), ("judging", (8, 9)), ("finished", (10, 8, 7))):
+        contest_id = uuid.uuid5(uuid.NAMESPACE_URL, f"escapism:contest:{key}")
+        if await session.get(ContestJudge, (contest_id, judge.id)) is not None:
+            continue
+        session.add(ContestJudge(contest_id=contest_id, user_id=judge.id))
+        entries = (
+            await session.scalars(
+                select(ContestEntry.id)
+                .where(ContestEntry.contest_id == contest_id)
+                .order_by(ContestEntry.place, ContestEntry.created_at, ContestEntry.id)
+            )
+        ).all()
+        for entry_id, mark in zip(entries, marks, strict=False):
+            session.add(ContestScore(entry_id=entry_id, judge_id=judge.id, score=mark))
+        if key == "finished" and entries:
+            session.add(ContestVote(contest_id=contest_id, user_id=fan.id, entry_id=entries[0]))
+    await session.commit()
+
+
 async def seed(session: AsyncSession, settings: Settings) -> bool:
     """Returns whether the activity was written now (stories are renewed either way)."""
     require_local(settings)
@@ -235,6 +301,8 @@ async def seed(session: AsyncSession, settings: Settings) -> bool:
         await wallet.apply(session, author.id, 1, TransactionKind.REWARD, "admin", DONE, "Тестові дані")
         await session.commit()
     await _stories(session, author, friends)
+    await _contests(session, author, friends)
+    await _judging(session)
     return new
 
 

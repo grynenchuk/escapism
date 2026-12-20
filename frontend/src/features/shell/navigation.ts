@@ -1,4 +1,5 @@
 import {
+  Trophy,
   Bell,
   BookOpen,
   Feather,
@@ -113,6 +114,13 @@ export const NAVIGATION: NavItem[] = [
     to: '/community',
     label: 'Спільнота',
     icon: Users,
+    group: 'primary',
+  },
+  {
+    id: 'contests',
+    to: '/contests',
+    label: 'Конкурси',
+    icon: Trophy,
     group: 'primary',
   },
   {

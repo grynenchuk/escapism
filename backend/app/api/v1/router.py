@@ -4,6 +4,7 @@ from app.api.dependencies import check_origin
 from app.api.errors import ErrorResponse
 from app.modules.audit.router import router as audit
 from app.modules.auth.router import router as auth
+from app.modules.contests.router import router as contests
 from app.modules.follows.router import router as follows
 from app.modules.publications.router import router as publications
 from app.modules.shop.router import router as shop
@@ -21,6 +22,7 @@ router.include_router(users)
 router.include_router(audit)
 router.include_router(publications)
 router.include_router(stories)
+router.include_router(contests)
 router.include_router(follows)
 router.include_router(social)
 router.include_router(wallet)

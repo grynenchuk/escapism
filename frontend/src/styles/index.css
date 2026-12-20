@@ -102,6 +102,8 @@ html[data-look-fade]::view-transition-new(root) {
 .work-card-picture {
   display: block;
   width: 100%;
+  /* A cover is a glance, not the whole screen. */
+  max-width: 26rem;
   aspect-ratio: 16 / 9;
   object-fit: cover;
   border-radius: var(--radius-md);

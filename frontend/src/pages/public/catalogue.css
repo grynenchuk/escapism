@@ -500,3 +500,16 @@
     animation: none !important;
   }
 }
+
+/* No scrollbar under the rubrics. Where there is room they wrap, so none is out of a mouse's reach. */
+.cat-rubrics-row {
+  scrollbar-width: none;
+}
+.cat-rubrics-row::-webkit-scrollbar {
+  display: none;
+}
+@media (min-width: 62rem) {
+  .cat-rubrics-row {
+    flex-wrap: wrap;
+  }
+}

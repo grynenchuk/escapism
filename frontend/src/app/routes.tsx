@@ -77,6 +77,12 @@ const authRoutes: RouteObject[] = [
         }),
       },
       {
+        path: 'contests',
+        lazy: async () => ({
+          Component: (await import('@/pages/contests/ContestsPage')).ContestsPage,
+        }),
+      },
+      {
         path: 'discover',
         lazy: async () => ({
           Component: (await import('@/pages/discover/DiscoverPage')).DiscoverPage,
