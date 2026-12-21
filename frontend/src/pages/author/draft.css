@@ -396,3 +396,38 @@
   color: var(--f-quiet);
   font-size: 0.78rem;
 }
+
+/* Tags, and the chapters of a book. */
+.draft-card input {
+  width: 100%;
+  min-height: 2.5rem;
+  padding: 0 0.75rem;
+  border: 1px solid var(--f-line);
+  border-radius: var(--radius-md);
+  background: var(--f-card-2);
+}
+.draft-chip {
+  white-space: nowrap;
+}
+.draft-chapters {
+  display: grid;
+  gap: 0.35rem;
+}
+.draft-chapters button {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  width: 100%;
+  min-height: 2.75rem;
+  align-items: center;
+  padding: 0.4rem 0.75rem;
+  border: 1px solid var(--f-line);
+  border-radius: var(--radius-md);
+  text-align: start;
+}
+.draft-chapters button[aria-current='true'] {
+  background: var(--f-card-2);
+}
+.draft-chapters small {
+  color: var(--f-quiet);
+}

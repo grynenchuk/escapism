@@ -181,6 +181,31 @@
   letter-spacing: 0.16em;
   text-transform: uppercase;
 }
+/* A cover fills its tile; the title stays readable over it. */
+.author-tile .work-card-picture {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  max-width: none;
+  aspect-ratio: auto;
+  margin: 0;
+  border-radius: 0;
+}
+.author-tile:has(.work-card-picture) {
+  position: relative;
+  isolation: isolate;
+  color: #fff;
+}
+.author-tile:has(.work-card-picture)::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(transparent 45%, rgb(0 0 0 / 0.75));
+}
+.author-tile:has(.work-card-picture) > :not(img) {
+  position: relative;
+  z-index: 1;
+}
 .author-tile-title {
   font-family: var(--font-display);
   font-size: 1.35rem;

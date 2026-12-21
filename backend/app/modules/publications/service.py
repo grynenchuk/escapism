@@ -8,9 +8,18 @@ from datetime import UTC, datetime
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.errors import Forbidden, Invalid, NotFound
+from app.core.errors import Conflict, Forbidden, Invalid, NotFound
 from app.core.text import count_words, excerpt, slugify
-from app.modules.publications.models import Category, Chapter, Work, WorkFormat, WorkStatus, WorkVersion
+from app.modules.publications import chapters as book_chapters
+from app.modules.publications.models import (
+    Category,
+    Chapter,
+    ChapterStatus,
+    Work,
+    WorkFormat,
+    WorkStatus,
+    WorkVersion,
+)
 from app.modules.publications.publishing import require_may_publish
 from app.modules.publications.repository import PublicationRepository
 from app.modules.users.models import Profile, User
@@ -82,6 +91,15 @@ async def get_chapter(session: AsyncSession, slug: str, position: int) -> Chapte
     return chapter
 
 
+async def public_chapter(session: AsyncSession, work: Work, position: int) -> Chapter | None:
+    """A published chapter of a public work, for another module. Does not count a view."""
+    return await PublicationRepository(session).chapter(work.id, position)
+
+
+async def public_addresses(session: AsyncSession, limit: int) -> list[tuple[str, str, datetime]]:
+    return await PublicationRepository(session).public_addresses(limit)
+
+
 async def home(session: AsyncSession) -> tuple[list[Work], list[Category], dict[str, int]]:
     works, _ = await catalogue(session, limit=12)
     category_rows, category_counts = await categories(session)
@@ -94,6 +112,21 @@ async def author(session: AsyncSession, slug: str) -> Profile:
     if profile is None:
         raise NotFound("Автора не знайдено.")
     return profile
+
+
+MAX_TAGS = 8
+MAX_PINNED = 3
+_TAG = re.compile(r"[\w'’ʼ -]{1,32}")
+
+
+def clean_tags(names: list[str]) -> list[str]:
+    tags = list(dict.fromkeys(re.sub(r"\s+", " ", name).strip(" #").lower() for name in names))
+    tags = [tag for tag in tags if tag]
+    if len(tags) > MAX_TAGS:
+        raise Invalid(f"Можна додати до {MAX_TAGS} міток.", "too_many_tags")
+    if not all(_TAG.fullmatch(tag) for tag in tags):
+        raise Invalid("Мітка може містити літери, цифри й дефіс, до 32 символів.", "bad_tag")
+    return tags
 
 
 def _new_slug(title: str) -> str:
@@ -133,6 +166,13 @@ async def publish_draft(session: AsyncSession, user: User, work_id: uuid.UUID) -
     require_may_publish(standing_of(user.profile))
     work.status = WorkStatus.PUBLISHED
     work.published_at = datetime.now(UTC)
+    if work.format == WorkFormat.BOOK:
+        # Chapters written before the book went public go out with it; empty ones stay drafts.
+        chapters = await PublicationRepository(session).chapters_of(work.id)
+        for chapter in chapters:
+            if chapter.body.strip():
+                chapter.status = ChapterStatus.PUBLISHED
+        book_chapters.recount(work, chapters)
     # Imported here: the wallet counts works, so it imports this module's models.
     from app.modules.wallet import rewards
 
@@ -150,6 +190,24 @@ async def unpublish_draft(session: AsyncSession, user: User, work_id: uuid.UUID)
         raise NotFound("Опублікований твір не знайдено.")
     work.status = WorkStatus.DRAFT
     work.published_at = None
+    work.pinned_at = None
+    await session.commit()
+    await session.refresh(work)
+    return work
+
+
+async def set_pinned(session: AsyncSession, user: User, work_id: uuid.UUID, pinned: bool) -> Work:
+    require(permissions_of(user), Permission.WORK_CREATE)
+    repository = PublicationRepository(session)
+    work = await repository.managed_for_update(work_id, user.id)
+    if work is None or work.status != WorkStatus.PUBLISHED:
+        raise NotFound("Опублікований твір не знайдено.")
+    if pinned and work.pinned_at is None:
+        if await repository.pinned_count(user.id) >= MAX_PINNED:
+            raise Conflict(f"Закріпити можна не більше {MAX_PINNED} творів.", "too_many_pinned")
+        work.pinned_at = datetime.now(UTC)
+    elif not pinned:
+        work.pinned_at = None
     await session.commit()
     await session.refresh(work)
     return work
@@ -164,6 +222,7 @@ async def update_draft(
     summary: str | None,
     body: str | None,
     category_id: str | None,
+    tags: list[str] | None = None,
 ) -> Work:
     require(permissions_of(user), Permission.WORK_CREATE)
     repository = PublicationRepository(session)
@@ -201,31 +260,40 @@ async def update_draft(
             )
         )
 
-    if title is not None:
+    # A new address only for a new title: every save sends the title, and links must keep working.
+    if title is not None and title.strip() != work.title:
         work.title = title.strip()
         work.slug = _new_slug(work.title)
     if summary is not None:
         work.summary = summary.strip()
     if body is not None:
         work.body = body
-        work.word_count = count_words(body)
         work.excerpt = excerpt(body)
+        if work.format == WorkFormat.BOOK:
+            book_chapters.recount(work, await repository.chapters_of(work.id))
+        else:
+            work.word_count = count_words(body)
     if category_id is not None:
         if category_id and await repository.category(category_id) is None:
             raise Invalid("Обраної рубрики не існує.", "category_not_found")
         work.category_id = category_id or None
+    if tags is not None:
+        work.tags = await repository.tags_named(clean_tags(tags))
     await session.commit()
     await session.refresh(work)
     return work
 
 
-async def delete_draft(session: AsyncSession, user: User, work_id: uuid.UUID) -> None:
+async def delete_draft(session: AsyncSession, user: User, work_id: uuid.UUID) -> str | None:
+    """Returns the name of the cover file, which the caller removes."""
     require(permissions_of(user), Permission.WORK_CREATE)
     work = await PublicationRepository(session).draft_for(work_id, user.id)
     if work is None:
         raise NotFound("Чернетку не знайдено.")
+    cover = work.cover
     await session.delete(work)
     await session.commit()
+    return cover
 
 
 def normalize_text(value: str) -> str:

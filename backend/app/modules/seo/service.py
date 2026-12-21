@@ -14,6 +14,7 @@ from app.modules.contests import service as contests
 from app.modules.events import service as events
 from app.modules.events.models import EventFormat, EventPrivacy, EventStatus
 from app.modules.events.repository import Filters
+from app.modules.publications import covers
 from app.modules.publications import service as publications
 from app.modules.publications.models import Work, WorkFormat
 from app.modules.seo.html import SITE_NAME, Page, link, listing, paragraphs, summary, tag, text
@@ -99,6 +100,7 @@ async def work(session: AsyncSession, site: str, slug: str) -> Page:
         title=f"{found.title} — {found.author.alias}",
         description=about,
         kind="book" if book else "article",
+        image=covers.url(found.cover),
         body=f"<main><article><h1>{text(found.title)}</h1>"
         f"<p>{link(f'/authors/{found.author.slug}', found.author.alias)} · {_day(found.published_at)}</p>"
         f"{paragraphs(found.summary)}{paragraphs(found.body)}{listing(chapters)}</article></main>",

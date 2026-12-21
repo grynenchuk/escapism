@@ -270,7 +270,7 @@
 }
 .cat-byline a,
 .cat-avatar,
-.cat-actions a {
+.cat-actions :is(a, button) {
   position: relative;
   z-index: 1;
 }
@@ -314,7 +314,7 @@
   margin-inline-start: auto;
   gap: 0.25rem;
 }
-.cat-actions a {
+.cat-actions :is(a, button) {
   box-sizing: border-box;
   display: inline-flex;
   min-height: 2.75rem;
@@ -329,15 +329,15 @@
     background-color var(--motion-fast),
     color var(--motion-fast);
 }
-.cat-actions a:hover {
+.cat-actions :is(a, button):hover {
   background: var(--paper);
   color: var(--ink);
 }
-.cat-actions a:active {
+.cat-actions :is(a, button):active {
   background: color-mix(in srgb, var(--margin) 14%, var(--paper));
   color: var(--margin);
 }
-.cat-actions a:focus-visible {
+.cat-actions :is(a, button):focus-visible {
   outline: 2px solid var(--margin);
   outline-offset: 2px;
 }
@@ -432,14 +432,14 @@
     width: 100%;
     gap: 0.5rem;
   }
-  .cat-actions a {
+  .cat-actions :is(a, button) {
     flex: 1 1 0;
     justify-content: center;
     min-width: 0;
     padding-inline: 0.4rem;
     white-space: nowrap;
   }
-  .cat-actions a.cat-read {
+  .cat-actions :is(a, button).cat-read {
     margin-inline-start: 0;
   }
 }
@@ -498,5 +498,18 @@
   .cat-head .home-rise,
   .cat-head .home-word {
     animation: none !important;
+  }
+}
+
+/* No scrollbar under the rubrics. Where there is room they wrap, so none is out of a mouse's reach. */
+.cat-rubrics-row {
+  scrollbar-width: none;
+}
+.cat-rubrics-row::-webkit-scrollbar {
+  display: none;
+}
+@media (min-width: 62rem) {
+  .cat-rubrics-row {
+    flex-wrap: wrap;
   }
 }

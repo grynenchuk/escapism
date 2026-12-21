@@ -3,10 +3,14 @@
 import re
 import uuid
 from collections.abc import Sequence
+from datetime import datetime
+from typing import Any
 
 from sqlalchemy import Select, func, or_, select
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import defer, selectinload, undefer
+from sqlalchemy.orm import InstrumentedAttribute, defer, selectinload, undefer
+from sqlalchemy.sql.elements import ColumnElement
 
 from app.modules.publications.models import Category, Chapter, Tag, Work, WorkTag
 from app.modules.publications.visibility import public_work_filter
@@ -77,10 +81,14 @@ class PublicationRepository:
         total = (
             await self.session.scalar(select(func.count()).select_from(query.order_by(None).subquery())) or 0
         )
+        ordering: tuple[ColumnElement[Any] | InstrumentedAttribute[Any], ...]
         if sort == "oldest":
             ordering = (Work.published_at.asc(), Work.id)
         else:
             ordering = (Work.published_at.desc(), Work.id)
+        if author_id:
+            # On the author's own page the pinned works come first, the latest pinned on top.
+            ordering = (Work.pinned_at.desc().nulls_last(), *ordering)
         rows = await self.session.scalars(query.order_by(*ordering).limit(limit).offset(offset))
         return list(rows.unique()), total
 
@@ -200,3 +208,47 @@ class PublicationRepository:
             select(Tag.name).join(WorkTag).where(WorkTag.work_id == work_id).order_by(Tag.name)
         )
         return list(result.all())
+
+    async def chapters_of(self, work_id: uuid.UUID) -> list[Chapter]:
+        result = await self.session.scalars(
+            select(Chapter).where(Chapter.work_id == work_id).order_by(Chapter.position)
+        )
+        return list(result.all())
+
+    async def tags_named(self, names: list[str]) -> list[Tag]:
+        """The tags with these names, creating the missing ones. Safe when two authors add one at once."""
+        if not names:
+            return []
+        await self.session.execute(
+            insert(Tag)
+            .values([{"id": uuid.uuid4(), "name": name} for name in names])
+            .on_conflict_do_nothing(index_elements=[Tag.name])
+        )
+        result = await self.session.scalars(select(Tag).where(Tag.name.in_(names)).order_by(Tag.name))
+        return list(result.all())
+
+    def add_chapter(self, chapter: Chapter) -> None:
+        self.session.add(chapter)
+
+    async def delete_chapter(self, chapter: Chapter) -> None:
+        await self.session.delete(chapter)
+
+    async def public_addresses(self, limit: int) -> list[tuple[str, str, datetime]]:
+        """Each public work's address, its author's address and when it last changed, newest first."""
+        rows = await self.session.execute(
+            select(Work.slug, Profile.slug, Work.updated_at)
+            .join(Profile, Profile.user_id == Work.author_id)
+            .join(User, User.id == Work.author_id)
+            .where(public_work_filter())
+            .order_by(Work.published_at.desc())
+            .limit(limit)
+        )
+        return [(work, author, changed) for work, author, changed in rows.all()]
+
+    async def pinned_count(self, author_id: uuid.UUID) -> int:
+        count = await self.session.scalar(
+            select(func.count())
+            .select_from(Work)
+            .where(Work.author_id == author_id, Work.pinned_at.is_not(None))
+        )
+        return count or 0

@@ -6,7 +6,15 @@ from datetime import datetime
 from pydantic import Field
 
 from app.api.schemas import In, Page
-from app.modules.publications.models import Category, Chapter, Work, WorkFormat, WorkStatus
+from app.modules.publications import covers
+from app.modules.publications.models import (
+    Category,
+    Chapter,
+    ChapterStatus,
+    Work,
+    WorkFormat,
+    WorkStatus,
+)
 from app.modules.users.appearance import public_appearance
 from app.modules.users.models import Profile
 
@@ -47,6 +55,8 @@ class WorkCard(In):
     title: str
     summary: str
     excerpt: str
+    cover_url: str | None
+    pinned: bool
     category: CategoryOut | None
     tags: list[str]
     author: AuthorOut
@@ -63,6 +73,8 @@ class WorkCard(In):
             title=work.title,
             summary=work.summary,
             excerpt=work.excerpt,
+            cover_url=covers.url(work.cover),
+            pinned=work.pinned_at is not None,
             category=(CategoryOut.of(work.category, category_count) if work.category is not None else None),
             tags=[tag.name for tag in work.tags],
             author=AuthorOut.of(work.author),
@@ -133,6 +145,30 @@ class WorkUpdate(In):
     summary: str | None = Field(None, max_length=800)
     body: str | None = Field(None, max_length=200_000)
     category_id: str | None = Field(None, max_length=90)
+    tags: list[str] | None = Field(None, max_length=20)
+
+
+class ChapterCreate(In):
+    title: str = Field("", max_length=180)
+
+
+class ChapterUpdate(In):
+    title: str | None = Field(None, max_length=180)
+    body: str | None = Field(None, max_length=200_000)
+
+
+class ChapterDraft(In):
+    id: uuid.UUID
+    position: int
+    title: str
+    body: str
+    word_count: int
+    status: ChapterStatus
+    updated_at: datetime
+
+    @classmethod
+    def of(cls, chapter: Chapter) -> "ChapterDraft":
+        return cls.model_validate(chapter, from_attributes=True)
 
 
 class WorkDraft(In):
@@ -144,12 +180,29 @@ class WorkDraft(In):
     summary: str
     body: str
     category_id: str | None
+    tags: list[str]
+    cover_url: str | None
+    pinned: bool
     created_at: datetime
     updated_at: datetime
 
     @classmethod
     def of(cls, work: Work) -> "WorkDraft":
-        return cls.model_validate(work, from_attributes=True)
+        return cls(
+            id=work.id,
+            slug=work.slug,
+            format=WorkFormat(work.format),
+            status=WorkStatus(work.status),
+            title=work.title,
+            summary=work.summary,
+            body=work.body,
+            category_id=work.category_id,
+            tags=[tag.name for tag in work.tags],
+            cover_url=covers.url(work.cover),
+            pinned=work.pinned_at is not None,
+            created_at=work.created_at,
+            updated_at=work.updated_at,
+        )
 
 
 class HomeOut(In):

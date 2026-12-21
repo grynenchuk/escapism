@@ -3,17 +3,23 @@
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, Query, Response, status
+from fastapi import APIRouter, Query, Request, Response, status
+from fastapi.responses import FileResponse
 
-from app.api.dependencies import OptionalUserDep, SessionDep, UserDep
+from app.api import rate_limit
+from app.api.dependencies import OptionalUserDep, RedisDep, SessionDep, SettingsDep, UserDep
 from app.api.schemas import Page
+from app.core.errors import Invalid, NotFound
 from app.modules.follows import service as follows
-from app.modules.publications import service
+from app.modules.publications import chapters, covers, service
 from app.modules.publications.models import WorkFormat
 from app.modules.publications.schemas import (
     AuthorPage,
     CategoryOut,
+    ChapterCreate,
+    ChapterDraft,
     ChapterPage,
+    ChapterUpdate,
     HomeOut,
     WorkCard,
     WorkCreate,
@@ -138,6 +144,7 @@ async def update_draft(work_id: uuid.UUID, body: WorkUpdate, user: UserDep, sess
             summary=body.summary,
             body=body.body,
             category_id=body.category_id,
+            tags=body.tags,
         )
     )
 
@@ -153,6 +160,123 @@ async def unpublish_draft(work_id: uuid.UUID, user: UserDep, session: SessionDep
 
 
 @router.delete("/manage/works/{work_id}", status_code=status.HTTP_204_NO_CONTENT, tags=["publishing"])
-async def delete_draft(work_id: uuid.UUID, user: UserDep, session: SessionDep) -> Response:
-    await service.delete_draft(session, user, work_id)
+async def delete_draft(
+    work_id: uuid.UUID, user: UserDep, session: SessionDep, settings: SettingsDep
+) -> Response:
+    covers.discard(settings.media_dir, [await service.delete_draft(session, user, work_id)])
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.get("/me/works/{work_id}/chapters", tags=["publishing"])
+async def my_chapters(work_id: uuid.UUID, user: UserDep, session: SessionDep) -> list[ChapterDraft]:
+    return [ChapterDraft.of(item) for item in await chapters.listing(session, user, work_id)]
+
+
+@router.post("/manage/works/{work_id}/chapters", status_code=status.HTTP_201_CREATED, tags=["publishing"])
+async def create_chapter(
+    work_id: uuid.UUID, body: ChapterCreate, user: UserDep, session: SessionDep
+) -> ChapterDraft:
+    return ChapterDraft.of(await chapters.create(session, user, work_id, body.title))
+
+
+@router.patch("/manage/works/{work_id}/chapters/{chapter_id}", tags=["publishing"])
+async def update_chapter(
+    work_id: uuid.UUID, chapter_id: uuid.UUID, body: ChapterUpdate, user: UserDep, session: SessionDep
+) -> ChapterDraft:
+    return ChapterDraft.of(
+        await chapters.update(session, user, work_id, chapter_id, title=body.title, body=body.body)
+    )
+
+
+@router.post("/manage/works/{work_id}/chapters/{chapter_id}/publish", tags=["publishing"])
+async def publish_chapter(
+    work_id: uuid.UUID, chapter_id: uuid.UUID, user: UserDep, session: SessionDep
+) -> ChapterDraft:
+    return ChapterDraft.of(await chapters.set_published(session, user, work_id, chapter_id, True))
+
+
+@router.post("/manage/works/{work_id}/chapters/{chapter_id}/unpublish", tags=["publishing"])
+async def unpublish_chapter(
+    work_id: uuid.UUID, chapter_id: uuid.UUID, user: UserDep, session: SessionDep
+) -> ChapterDraft:
+    return ChapterDraft.of(await chapters.set_published(session, user, work_id, chapter_id, False))
+
+
+@router.delete(
+    "/manage/works/{work_id}/chapters/{chapter_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    tags=["publishing"],
+)
+async def delete_chapter(
+    work_id: uuid.UUID, chapter_id: uuid.UUID, user: UserDep, session: SessionDep
+) -> Response:
+    await chapters.delete(session, user, work_id, chapter_id)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+async def _read_upload(request: Request) -> bytes:
+    """The body as it is, stopping as soon as it is larger than allowed."""
+    data = bytearray()
+    async for chunk in request.stream():
+        data.extend(chunk)
+        if len(data) > covers.MAX_BYTES:
+            raise Invalid("Файл більший за 8 МБ.", "file_too_large")
+    return bytes(data)
+
+
+@router.put(
+    "/manage/works/{work_id}/cover",
+    tags=["publishing"],
+    openapi_extra={
+        "requestBody": {
+            "required": True,
+            "content": {
+                kind: {"schema": {"type": "string", "format": "binary"}}
+                for kind in ("image/jpeg", "image/png", "image/webp")
+            },
+        }
+    },
+)
+async def put_cover(
+    work_id: uuid.UUID,
+    request: Request,
+    user: UserDep,
+    session: SessionDep,
+    settings: SettingsDep,
+    redis: RedisDep,
+) -> WorkDraft:
+    await rate_limit.check(redis, "upload", rate_limit.client_address(request), str(user.id))
+    data = await _read_upload(request)
+    return WorkDraft.of(await covers.put(session, user, work_id, data, settings.media_dir))
+
+
+@router.delete("/manage/works/{work_id}/cover", tags=["publishing"])
+async def delete_cover(
+    work_id: uuid.UUID, user: UserDep, session: SessionDep, settings: SettingsDep
+) -> WorkDraft:
+    return WorkDraft.of(await covers.remove(session, user, work_id, settings.media_dir))
+
+
+# Served next to the API, not under it: these are files of the site.
+files = APIRouter(include_in_schema=False)
+
+
+@files.get("/media/covers/{name}")
+async def cover_file(name: str, settings: SettingsDep) -> FileResponse:
+    path = covers.path_of(settings.media_dir, name)
+    if not path.is_file():
+        raise NotFound("Зображення не знайдено.")
+    # A new picture gets a new name, so this one never changes.
+    return FileResponse(
+        path, media_type="image/webp", headers={"Cache-Control": "public, max-age=31536000, immutable"}
+    )
+
+
+@router.put("/manage/works/{work_id}/pin", tags=["publishing"])
+async def pin_work(work_id: uuid.UUID, user: UserDep, session: SessionDep) -> WorkDraft:
+    return WorkDraft.of(await service.set_pinned(session, user, work_id, True))
+
+
+@router.delete("/manage/works/{work_id}/pin", tags=["publishing"])
+async def unpin_work(work_id: uuid.UUID, user: UserDep, session: SessionDep) -> WorkDraft:
+    return WorkDraft.of(await service.set_pinned(session, user, work_id, False))

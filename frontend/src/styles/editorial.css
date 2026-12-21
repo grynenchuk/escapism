@@ -20,7 +20,8 @@
   gap: 1.25rem var(--space-gutter);
   width: 100%;
   margin: 0;
-  padding: clamp(1.25rem, 4vw, 3.5rem) 0 clamp(1.25rem, 3vw, 2.25rem);
+  /* The top bar is already a margin of its own: the page starts right under it. */
+  padding: clamp(0.5rem, 1vw, 1rem) 0 clamp(1rem, 2vw, 1.5rem);
   border: 0;
   border-bottom: var(--hairline);
   background: none;

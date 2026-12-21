@@ -1,7 +1,8 @@
-import { ArrowRight, Clock, Send } from 'lucide-react';
+import { ArrowRight, Clock, Pin, Send } from 'lucide-react';
 import { Link } from 'react-router';
 
 import { UserBadge } from '@/features/economy/Cosmetics';
+import { ShareToStory } from '@/features/stories/ShareToStory';
 import type { components } from '@/shared/api/schema';
 
 type Work = components['schemas']['WorkCard'];
@@ -13,17 +14,30 @@ type Work = components['schemas']['WorkCard'];
 export function WorkCard({
   work,
   showAuthor = true,
+  showPinned = false,
   to = `/works/${work.slug}`,
 }: {
   work: Work;
   showAuthor?: boolean;
+  /** Pins are a matter of the author's own page. */
+  showPinned?: boolean;
   /** Where the card opens; the catalogue opens the text in place of the cards. */
   to?: string;
 }) {
   const opening = work.excerpt || work.summary;
   return (
     <article className="reader-work-card">
-      <p className="reader-kicker">{work.category?.label ?? work.format}</p>
+      {work.cover_url ? (
+        <img className="work-card-picture" src={work.cover_url} alt="" loading="lazy" />
+      ) : null}
+      <p className="reader-kicker">
+        {showPinned && work.pinned ? (
+          <span className="work-pinned">
+            <Pin aria-hidden="true" size={12} /> Закріплено ·{' '}
+          </span>
+        ) : null}
+        {work.category?.label ?? work.format}
+      </p>
       <h2>
         <Link to={to} preventScrollReset className="reader-work-link">
           {work.title}
@@ -41,14 +55,14 @@ export function WorkCard({
           <Clock aria-hidden="true" size={14} />
           {work.minutes} хв
         </span>
-        <Link
-          to={`/community?share=${encodeURIComponent(work.slug)}`}
+        <ShareToStory
+          work={work}
           className="reader-work-share"
-          aria-label={`Поділитися твором «${work.title}» в історії`}
+          label={`Поділитися твором «${work.title}» в історії`}
         >
           <Send aria-hidden="true" size={14} />
           <span>В історію</span>
-        </Link>
+        </ShareToStory>
         <span className="reader-work-cue" aria-hidden="true">
           Читати <ArrowRight size={14} />
         </span>

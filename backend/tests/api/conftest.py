@@ -3,6 +3,7 @@
 import uuid
 from collections.abc import AsyncIterator, Sequence
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any
 
 import httpx
@@ -100,7 +101,8 @@ def _client(transport: httpx.AsyncBaseTransport) -> httpx.AsyncClient:
 
 
 @pytest.fixture
-async def world(settings: Settings, database: Database) -> AsyncIterator[World]:
+async def world(settings: Settings, database: Database, tmp_path: Path) -> AsyncIterator[World]:
+    settings = settings.model_copy(update={"media_dir": tmp_path})
     async with Redis.from_url(settings.redis_url) as redis:
         await redis.flushdb()
     email.OUTBOX.clear()

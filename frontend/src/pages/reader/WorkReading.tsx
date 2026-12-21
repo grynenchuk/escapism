@@ -29,10 +29,12 @@ import { FollowButton } from '@/features/follows/FollowButton';
 import { Avatar, hue } from '@/features/shell/AppShell';
 import '@/features/social/social.css';
 import { useWorkDiscussion } from '@/features/social/social';
+import { ShareToStory } from '@/features/stories/ShareToStory';
 import { WorkDiscussion } from '@/features/social/WorkDiscussion';
 import { api, unwrap } from '@/shared/api/client';
 import { ErrorState } from '@/shared/components/ErrorState';
 import { Loader } from '@/shared/components/Loader';
+import { coverImage } from '@/shared/lib/coverImage';
 import { smooth } from '@/shared/lib/smooth';
 
 /*
@@ -129,6 +131,7 @@ function useProgress(active: boolean) {
       window.removeEventListener('scroll', update);
       window.removeEventListener('resize', update);
       observer.disconnect();
+      // The next work starts from zero, also one without a text of its own.
       setShare(0);
     };
   }, [active]);
@@ -243,7 +246,11 @@ export function WorkReading({ slug, back }: { slug: string; back: string }) {
       </Link>
 
       <header className="wk-hero">
-        <span className="feed-cover wk-cover" aria-hidden="true">
+        <span
+          className={`feed-cover wk-cover ${work.cover_url ? 'has-picture' : ''}`}
+          style={coverImage(work.cover_url)}
+          aria-hidden="true"
+        >
           <span>{work.title}</span>
         </span>
         <div className="wk-hero-text">
@@ -308,10 +315,10 @@ export function WorkReading({ slug, back }: { slug: string; back: string }) {
           )}
           <span>{copied ? 'Скопійовано' : 'Поділитися'}</span>
         </button>
-        <Link to={`/community?share=${encodeURIComponent(work.slug)}`}>
+        <ShareToStory work={work}>
           <Send aria-hidden="true" size={18} />
           <span>В історію</span>
-        </Link>
+        </ShareToStory>
         <span className="wk-size" aria-label="Розмір тексту">
           <button
             type="button"
