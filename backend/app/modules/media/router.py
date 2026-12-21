@@ -1,5 +1,6 @@
 """Pictures for posts. Event and community pictures keep their own addresses."""
 
+import re
 import uuid
 
 from fastapi import APIRouter, Request, Response, status
@@ -21,15 +22,36 @@ async def upload_media(request: Request, user: UserDep, session: SessionDep) -> 
     return await service.upload(session, user, declared, data)
 
 
-async def _serve(session: SessionDep, viewer: OptionalUserDep, media_id: uuid.UUID) -> Response:
+def _slice(wanted: str, size: int) -> tuple[int, int] | None:
+    """The first and last byte of a single `Range: bytes=…`, or None to send everything."""
+    found = re.fullmatch(r"bytes=(\d*)-(\d*)", wanted.strip())
+    if not found or not any(found.groups()):
+        return None
+    first, last = found.groups()
+    start = int(first) if first else max(size - int(last), 0)
+    end = min(int(last), size - 1) if first and last else size - 1
+    return (start, end) if start <= end else None
+
+
+async def _serve(
+    session: SessionDep, viewer: OptionalUserDep, media_id: uuid.UUID, wanted: str = ""
+) -> Response:
     media, data = await service.read(session, viewer, media_id)
     # A picture never changes under its address, but who may see it can.
-    return Response(data, media_type=media.content_type, headers={"Cache-Control": "private, max-age=300"})
+    headers = {"Cache-Control": "private, max-age=300", "Accept-Ranges": "bytes"}
+    # Video players ask for pieces; some will not play without them.
+    if part := _slice(wanted, len(data)):
+        start, end = part
+        headers["Content-Range"] = f"bytes {start}-{end}/{len(data)}"
+        return Response(data[start : end + 1], 206, headers, media.content_type)
+    return Response(data, media_type=media.content_type, headers=headers)
 
 
 @router.get("/media/{media_id}", response_class=Response)
-async def media_file(media_id: uuid.UUID, session: SessionDep, viewer: OptionalUserDep) -> Response:
-    return await _serve(session, viewer, media_id)
+async def media_file(
+    media_id: uuid.UUID, request: Request, session: SessionDep, viewer: OptionalUserDep
+) -> Response:
+    return await _serve(session, viewer, media_id, request.headers.get("range", ""))
 
 
 @router.get("/media/{media_id}/thumb", response_class=Response)

@@ -17,10 +17,6 @@
   background: color-mix(in srgb, var(--margin) 22%, transparent);
 }
 
-/* A control answers the press. */
-:root button:not(:disabled):active {
-  translate: 0 1px;
-}
 :root :is(input:not([type='checkbox'], [type='radio']), select, textarea) {
   transition:
     border-color var(--motion-fast),

@@ -4,7 +4,13 @@ import uuid
 
 from sqlalchemy import Select, select
 
-from app.modules.communities.models import CommunityMember, MemberStatus
+from app.modules.communities.models import (
+    Community,
+    CommunityMember,
+    CommunityPrivacy,
+    MemberRole,
+    MemberStatus,
+)
 
 
 def member_community_ids(user_id: uuid.UUID) -> Select[tuple[uuid.UUID]]:
@@ -20,3 +26,13 @@ def invited_or_member_ids(user_id: uuid.UUID) -> Select[tuple[uuid.UUID]]:
         CommunityMember.user_id == user_id,
         CommunityMember.status.in_([MemberStatus.ACTIVE, MemberStatus.INVITED]),
     )
+
+
+def public_community_ids() -> Select[tuple[uuid.UUID]]:
+    """A subquery: the communities whose words anyone may read."""
+    return select(Community.id).where(Community.privacy == CommunityPrivacy.PUBLIC)
+
+
+def hosted_community_ids(user_id: uuid.UUID) -> Select[tuple[uuid.UUID]]:
+    """A subquery: the communities this person owns or administers."""
+    return member_community_ids(user_id).where(CommunityMember.role.in_([MemberRole.OWNER, MemberRole.ADMIN]))

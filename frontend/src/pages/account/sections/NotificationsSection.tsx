@@ -17,6 +17,9 @@ const LABELS: Record<NotificationPreference['category'], string> = {
   invitations: 'Запрошення в спільноти, на події та в команди',
   event_updates: 'Зміни та скасування подій',
   contest_results: 'Результати конкурсів',
+  contest_news: 'Нові конкурси та наближення строків',
+  contest_updates: 'Моя участь і зміни в конкурсах',
+  judging: 'Суддівство конкурсів',
   duels: 'Виклики на дуель та їхні підсумки',
 };
 

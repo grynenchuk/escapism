@@ -944,6 +944,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/stories/media": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Upload Story File
+         * @description The body is the file itself: JPEG, PNG or WEBP up to 900 KB, MP4 or WebM up to 15 MB.
+         */
+        post: operations["upload_story_file_api_v1_stories_media_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/stories/{story_id}": {
         parameters: {
             query?: never;
@@ -956,6 +976,24 @@ export interface paths {
         post?: never;
         /** Delete Story */
         delete: operations["delete_story_api_v1_stories__story_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Story */
+        patch: operations["update_story_api_v1_stories__story_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/stories/{story_id}/view": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** View Story */
+        put: operations["view_story_api_v1_stories__story_id__view_put"];
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -2472,6 +2510,196 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/contests/{slug}/judges": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Contest Judges */
+        get: operations["contest_judges_api_v1_contests__slug__judges_get"];
+        put?: never;
+        /** Invite Judge */
+        post: operations["invite_judge_api_v1_contests__slug__judges_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/contests/{slug}/judges/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Answer Invitation */
+        put: operations["answer_invitation_api_v1_contests__slug__judges_me_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/contests/{slug}/judges/{judge}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove Judge */
+        delete: operations["remove_judge_api_v1_contests__slug__judges__judge__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/contests/{slug}/judging": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Judging Queue */
+        get: operations["judging_queue_api_v1_contests__slug__judging_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/contests/{slug}/judging/{entry_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Score Entry */
+        put: operations["score_entry_api_v1_contests__slug__judging__entry_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/contests/{slug}/scores": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Score Sheet */
+        get: operations["score_sheet_api_v1_contests__slug__scores_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/contest-access": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Contest Access */
+        get: operations["contest_access_api_v1_me_contest_access_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/contest-qualifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Request Qualification */
+        post: operations["request_qualification_api_v1_me_contest_qualifications_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/authors/{slug}/contest-qualifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Author Qualifications */
+        get: operations["author_qualifications_api_v1_authors__slug__contest_qualifications_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/contest-qualifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** All Qualifications */
+        get: operations["all_qualifications_api_v1_admin_contest_qualifications_get"];
+        put?: never;
+        /** Grant Qualification */
+        post: operations["grant_qualification_api_v1_admin_contest_qualifications_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/contest-qualifications/{qualification_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Decide Qualification */
+        put: operations["decide_qualification_api_v1_admin_contest_qualifications__qualification_id__put"];
+        post?: never;
+        /** Revoke Qualification */
+        delete: operations["revoke_qualification_api_v1_admin_contest_qualifications__qualification_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/duels": {
         parameters: {
             query?: never;
@@ -3679,6 +3907,11 @@ export interface components {
                 [key: string]: string;
             };
         };
+        /** AssignedEntry */
+        AssignedEntry: {
+            entry: components["schemas"]["EntryOut"];
+            score: components["schemas"]["ScoreOut"] | null;
+        };
         /** Audience */
         Audience: {
             period: components["schemas"]["PeriodOut"];
@@ -3971,6 +4204,13 @@ export interface components {
             parent_id: string | null;
             /** Work Count */
             work_count: number;
+        };
+        /** CategoryRef */
+        CategoryRef: {
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
         };
         /** CategoryUpdate */
         CategoryUpdate: {
@@ -4359,6 +4599,18 @@ export interface components {
          * @enum {string}
          */
         CommunityPrivacy: "public" | "private" | "hidden";
+        /** CommunityRef */
+        CommunityRef: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Slug */
+            slug: string;
+            /** Name */
+            name: string;
+        };
         /**
          * CommunityUpdate
          * @description A field that is left out, or null, stays as it is.
@@ -4379,6 +4631,10 @@ export interface components {
             /** Language */
             language?: string | null;
             privacy?: components["schemas"]["CommunityPrivacy"] | null;
+        };
+        /** Competence */
+        Competence: {
+            category: components["schemas"]["CategoryRef"] | null;
         };
         /** Condition */
         Condition: {
@@ -4401,6 +4657,25 @@ export interface components {
              * @default
              */
             reason: string;
+        };
+        /**
+         * ContestAccess
+         * @description What the signed-in person may organise, and why.
+         */
+        ContestAccess: {
+            organizer_level: components["schemas"]["QualificationLevel"] | null;
+            /** Communities */
+            communities: components["schemas"]["CommunityRef"][];
+            /** Followers */
+            followers: boolean;
+            /** Official */
+            official: boolean;
+            /** Followers Running */
+            followers_running: number;
+            /** Followers Limit */
+            followers_limit: number | null;
+            /** Qualifications */
+            qualifications: components["schemas"]["QualificationOut"][];
         };
         /**
          * ContestCreate
@@ -4442,6 +4717,45 @@ export interface components {
             max_entries_per_author: number;
             /** Max Participants */
             max_participants?: number | null;
+            /**
+             * Scope
+             * @default followers
+             * @enum {string}
+             */
+            scope: "community" | "followers" | "official";
+            /** Community Slug */
+            community_slug?: string | null;
+            /** Category Id */
+            category_id?: string | null;
+            /**
+             * Rules
+             * @default
+             */
+            rules: string;
+            /**
+             * Requirements
+             * @default
+             */
+            requirements: string;
+            /** Nominations */
+            nominations?: string[];
+            /** @default readers */
+            judging: components["schemas"]["Judging"];
+            /** Criteria */
+            criteria?: components["schemas"]["Criterion"][];
+            /** Judges Per Entry */
+            judges_per_entry?: number | null;
+            /**
+             * Anonymous
+             * @default true
+             */
+            anonymous: boolean;
+            /** Held At */
+            held_at?: string | null;
+            /** Results Announce At */
+            results_announce_at?: string | null;
+            /** @default public */
+            results_visibility: components["schemas"]["ResultsVisibility"];
         };
         /** ContestOut */
         ContestOut: {
@@ -4462,12 +4776,32 @@ export interface components {
              * @enum {string}
              */
             phase: "upcoming" | "submissions" | "voting" | "finished";
-            curator: components["schemas"]["AuthorOut"];
-            /**
-             * Curator Id
-             * Format: uuid
-             */
-            curator_id: string;
+            curator: components["schemas"]["AuthorOut"] | null;
+            /** Curator Id */
+            curator_id: string | null;
+            scope: components["schemas"]["ContestScope"];
+            community: components["schemas"]["CommunityRef"] | null;
+            category: components["schemas"]["CategoryRef"] | null;
+            /** Rules */
+            rules: string;
+            /** Requirements */
+            requirements: string;
+            /** Nominations */
+            nominations: string[];
+            judging: components["schemas"]["Judging"];
+            /** Criteria */
+            criteria: components["schemas"]["Criterion"][];
+            /** Judges Per Entry */
+            judges_per_entry: number | null;
+            /** Anonymous */
+            anonymous: boolean;
+            /** Held At */
+            held_at: string | null;
+            /** Results Announce At */
+            results_announce_at: string | null;
+            results_visibility: components["schemas"]["ResultsVisibility"];
+            /** Results Announced */
+            results_announced: boolean;
             /** Submissions Open At */
             submissions_open_at: string | null;
             /** Submissions Close At */
@@ -4491,6 +4825,13 @@ export interface components {
             my_ballot: components["schemas"]["BallotOut"] | null;
             /** Can Manage */
             can_manage: boolean;
+            /** Participants Count */
+            participants_count: number;
+            /** Enter Block */
+            enter_block: ("closed" | "sign_in" | "judge" | "organizer" | "not_member" | "not_following" | "limit_reached" | "full") | null;
+            /** Can Vote */
+            can_vote: boolean;
+            judge_status: components["schemas"]["JudgeStatus"] | null;
             /** Results Confirmed At */
             results_confirmed_at: string | null;
             /**
@@ -4527,6 +4868,12 @@ export interface components {
             ballots: number;
         };
         /**
+         * ContestScope
+         * @description Who may enter.
+         * @enum {string}
+         */
+        ContestScope: "community" | "followers" | "official" | "public";
+        /**
          * ContestStatus
          * @enum {string}
          */
@@ -4556,6 +4903,30 @@ export interface components {
             max_entries_per_author?: number | null;
             /** Max Participants */
             max_participants?: number | null;
+            /** Scope */
+            scope?: ("community" | "followers" | "official") | null;
+            /** Community Slug */
+            community_slug?: string | null;
+            /** Category Id */
+            category_id?: string | null;
+            /** Rules */
+            rules?: string | null;
+            /** Requirements */
+            requirements?: string | null;
+            /** Nominations */
+            nominations?: string[] | null;
+            judging?: components["schemas"]["Judging"] | null;
+            /** Criteria */
+            criteria?: components["schemas"]["Criterion"][] | null;
+            /** Judges Per Entry */
+            judges_per_entry?: number | null;
+            /** Anonymous */
+            anonymous?: boolean | null;
+            /** Held At */
+            held_at?: string | null;
+            /** Results Announce At */
+            results_announce_at?: string | null;
+            results_visibility?: components["schemas"]["ResultsVisibility"] | null;
             /** Curator Slug */
             curator_slug?: string | null;
         };
@@ -4624,6 +4995,21 @@ export interface components {
             email: string;
             /** Password */
             password: string;
+        };
+        /** Criterion */
+        Criterion: {
+            /** Name */
+            name: string;
+            /**
+             * Max
+             * @default 10
+             */
+            max: number;
+            /**
+             * Weight
+             * @default 1
+             */
+            weight: number;
         };
         /** Dashboard */
         Dashboard: {
@@ -4827,7 +5213,7 @@ export interface components {
             title: string;
             /** Body */
             body: string;
-            author: components["schemas"]["AuthorOut"];
+            author: components["schemas"]["AuthorOut"] | null;
             status: components["schemas"]["EntryStatus"];
             /** Removed Reason */
             removed_reason: string | null;
@@ -4854,7 +5240,7 @@ export interface components {
          * EntryStatus
          * @enum {string}
          */
-        EntryStatus: "active" | "removed";
+        EntryStatus: "active" | "removed" | "ineligible";
         /** EntryUpdate */
         EntryUpdate: {
             /** Title */
@@ -5358,6 +5744,37 @@ export interface components {
             /** Finished At */
             finished_at: string | null;
         };
+        /** JudgeAnswer */
+        JudgeAnswer: {
+            /** Accept */
+            accept: boolean;
+        };
+        /** JudgeInvite */
+        JudgeInvite: {
+            /** User */
+            user: string;
+        };
+        /** JudgeOut */
+        JudgeOut: {
+            judge: components["schemas"]["AuthorOut"];
+            status: components["schemas"]["JudgeStatus"];
+            /** Competences */
+            competences: components["schemas"]["Competence"][];
+            /** Assigned */
+            assigned: number | null;
+            /** Scored */
+            scored: number | null;
+        };
+        /**
+         * JudgeStatus
+         * @enum {string}
+         */
+        JudgeStatus: "invited" | "accepted" | "declined" | "removed";
+        /**
+         * Judging
+         * @enum {string}
+         */
+        Judging: "readers" | "jury";
         /** Live */
         Live: {
             /**
@@ -5587,12 +6004,12 @@ export interface components {
          * @description What a person switches on and off.
          * @enum {string}
          */
-        NotificationCategory: "mentions" | "replies" | "reactions" | "follows" | "invitations" | "event_updates" | "contest_results" | "duels";
+        NotificationCategory: "mentions" | "replies" | "reactions" | "follows" | "invitations" | "event_updates" | "contest_results" | "contest_news" | "contest_updates" | "judging" | "duels";
         /**
          * NotificationKind
          * @enum {string}
          */
-        NotificationKind: "like" | "reply" | "follow" | "mention" | "community_invite" | "event_invite" | "team_invite" | "event_changed" | "event_cancelled" | "contest_results" | "duel_challenge" | "duel_update";
+        NotificationKind: "like" | "reply" | "follow" | "mention" | "community_invite" | "event_invite" | "team_invite" | "event_changed" | "event_cancelled" | "contest_results" | "contest_published" | "contest_closing" | "contest_joined" | "contest_full" | "contest_changed" | "contest_cancelled" | "contest_judge_invite" | "contest_judging" | "duel_challenge" | "duel_update";
         /** NotificationOut */
         NotificationOut: {
             /**
@@ -5758,6 +6175,13 @@ export interface components {
             /** Total */
             total: number;
         };
+        /** Page[QualificationOut] */
+        Page_QualificationOut_: {
+            /** Items */
+            items: components["schemas"]["QualificationOut"][];
+            /** Total */
+            total: number;
+        };
         /** Page[TeamLogOut] */
         Page_TeamLogOut_: {
             /** Items */
@@ -5888,7 +6312,7 @@ export interface components {
          * Permission
          * @enum {string}
          */
-        Permission: "work.create" | "work.review" | "work.publish" | "work.feature" | "work.edit_any" | "work.delete_any" | "comment.moderate" | "media.manage" | "taxonomy.manage" | "user.view" | "user.suspend" | "role.assign" | "role.assign_admin" | "settings.manage" | "announce" | "audit.view" | "analytics.view" | "jobs.manage" | "economy.manage" | "event.manage_any" | "honours.manage";
+        Permission: "work.create" | "work.review" | "work.publish" | "work.feature" | "work.edit_any" | "work.delete_any" | "comment.moderate" | "media.manage" | "taxonomy.manage" | "user.view" | "user.suspend" | "role.assign" | "role.assign_admin" | "settings.manage" | "announce" | "audit.view" | "analytics.view" | "jobs.manage" | "economy.manage" | "event.manage_any" | "honours.manage" | "contest.official" | "organizers.manage";
         /** Person */
         Person: {
             /**
@@ -6115,6 +6539,86 @@ export interface components {
             /** Charged */
             charged: number;
         };
+        /** QualificationDecision */
+        QualificationDecision: {
+            /** Approve */
+            approve: boolean;
+            level?: components["schemas"]["QualificationLevel"] | null;
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+        };
+        /** QualificationGrant */
+        QualificationGrant: {
+            /** User */
+            user: string;
+            kind: components["schemas"]["QualificationKind"];
+            level?: components["schemas"]["QualificationLevel"] | null;
+            /** Category Id */
+            category_id?: string | null;
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+        };
+        /**
+         * QualificationKind
+         * @enum {string}
+         */
+        QualificationKind: "organizer" | "judge";
+        /**
+         * QualificationLevel
+         * @enum {string}
+         */
+        QualificationLevel: "basic" | "senior";
+        /** QualificationOut */
+        QualificationOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            user: components["schemas"]["AuthorOut"];
+            kind: components["schemas"]["QualificationKind"];
+            level: components["schemas"]["QualificationLevel"] | null;
+            category: components["schemas"]["CategoryRef"] | null;
+            status: components["schemas"]["QualificationStatus"];
+            /** Message */
+            message: string;
+            /** Note */
+            note: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Decided At */
+            decided_at: string | null;
+        };
+        /** QualificationRequest */
+        QualificationRequest: {
+            kind: components["schemas"]["QualificationKind"];
+            /** Category Id */
+            category_id?: string | null;
+            /**
+             * Message
+             * @default
+             */
+            message: string;
+        };
+        /** QualificationRevocation */
+        QualificationRevocation: {
+            /** Note */
+            note: string;
+        };
+        /**
+         * QualificationStatus
+         * @enum {string}
+         */
+        QualificationStatus: "pending" | "active" | "rejected" | "revoked";
         /** QuoteOut */
         QuoteOut: {
             /**
@@ -6259,6 +6763,11 @@ export interface components {
             /** Items */
             items: components["schemas"]["ResultOut"][];
         };
+        /**
+         * ResultsVisibility
+         * @enum {string}
+         */
+        ResultsVisibility: "public" | "participants";
         /** Retention */
         Retention: {
             /** Days */
@@ -6334,6 +6843,42 @@ export interface components {
             /** Today */
             today: number;
         };
+        /**
+         * ScoreInput
+         * @description One mark per criterion, in their order. With `recused`, the judge steps back from this poem.
+         */
+        ScoreInput: {
+            /** Marks */
+            marks?: number[];
+            /**
+             * Comment
+             * @default
+             */
+            comment: string;
+            /**
+             * Recused
+             * @default false
+             */
+            recused: boolean;
+        };
+        /** ScoreOut */
+        ScoreOut: {
+            /** Marks */
+            marks: number[];
+            /** Total */
+            total: number | null;
+            /** Comment */
+            comment: string;
+            /** Recused */
+            recused: boolean;
+            /** Revision */
+            revision: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
         /** SessionOut */
         SessionOut: {
             /**
@@ -6355,6 +6900,26 @@ export interface components {
             last_seen_at: string;
             /** Current */
             current: boolean;
+        };
+        /** SheetRow */
+        SheetRow: {
+            /**
+             * Entry Id
+             * Format: uuid
+             */
+            entry_id: string;
+            /** Title */
+            title: string;
+            /** Scores */
+            scores: components["schemas"]["SheetScore"][];
+        };
+        /** SheetScore */
+        SheetScore: {
+            /** Judge */
+            judge: string;
+            latest: components["schemas"]["ScoreOut"];
+            /** History */
+            history: components["schemas"]["ScoreOut"][];
         };
         /** ShopOut */
         ShopOut: {
@@ -6437,15 +7002,46 @@ export interface components {
             /** Can Delete */
             can_delete: boolean;
         };
+        /** StoryCommunity */
+        StoryCommunity: {
+            /** Slug */
+            slug: string;
+            /** Name */
+            name: string;
+        };
         /** StoryCreate */
         StoryCreate: {
+            /** Community Slug */
+            community_slug?: string | null;
             /** Work Slug */
-            work_slug: string;
+            work_slug?: string | null;
+            /** Media Id */
+            media_id?: string | null;
             /**
              * Caption
              * @default
              */
             caption: string;
+            /** Texts */
+            texts?: components["schemas"]["StoryText"][];
+            /**
+             * Background
+             * @default plum
+             * @enum {string}
+             */
+            background: "plum" | "ink" | "sea" | "sun" | "rose";
+        };
+        /** StoryMedia */
+        StoryMedia: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Url */
+            url: string;
+            /** Content Type */
+            content_type: string;
         };
         /** StoryOut */
         StoryOut: {
@@ -6456,6 +7052,13 @@ export interface components {
             id: string;
             /** Caption */
             caption: string;
+            /** Texts */
+            texts: components["schemas"]["StoryText"][];
+            /**
+             * Background
+             * @enum {string}
+             */
+            background: "plum" | "ink" | "sea" | "sun" | "rose";
             /**
              * Created At
              * Format: date-time
@@ -6466,16 +7069,74 @@ export interface components {
              * Format: date-time
              */
             expires_at: string;
+            /** Edited At */
+            edited_at: string | null;
             author: components["schemas"]["AuthorOut"];
-            work: components["schemas"]["WorkCard"];
-            /** Mine */
-            mine: boolean;
+            community: components["schemas"]["StoryCommunity"] | null;
+            work: components["schemas"]["WorkCard"] | null;
+            media: components["schemas"]["StoryMedia"] | null;
+            /** Can Edit */
+            can_edit: boolean;
+            /** Can Delete */
+            can_delete: boolean;
+            /** Seen */
+            seen: boolean;
             /** Likes */
             likes: number;
             /** Liked */
             liked: boolean;
             /** Comments */
             comments: number;
+        };
+        /**
+         * StoryText
+         * @description One line of text over a story; `x` and `y` are its centre, in per cent of the story.
+         */
+        StoryText: {
+            /** Text */
+            text: string;
+            /**
+             * X
+             * @default 50
+             */
+            x: number;
+            /**
+             * Y
+             * @default 50
+             */
+            y: number;
+            /**
+             * Size
+             * @default medium
+             * @enum {string}
+             */
+            size: "small" | "medium" | "large";
+            /**
+             * Color
+             * @default #ffffff
+             */
+            color: string;
+            /**
+             * Plate
+             * @default false
+             */
+            plate: boolean;
+        };
+        /**
+         * StoryUpdate
+         * @description A field that is left out stays as it is. Null takes the work or the file away.
+         */
+        StoryUpdate: {
+            /** Work Slug */
+            work_slug?: string | null;
+            /** Media Id */
+            media_id?: string | null;
+            /** Caption */
+            caption?: string | null;
+            /** Texts */
+            texts?: components["schemas"]["StoryText"][] | null;
+            /** Background */
+            background?: ("plum" | "ink" | "sea" | "sun" | "rose") | null;
         };
         /** Suspension */
         Suspension: {
@@ -9261,6 +9922,8 @@ export interface operations {
         parameters: {
             query?: {
                 limit?: number;
+                community?: string | null;
+                author?: string | null;
             };
             header?: never;
             path?: never;
@@ -9321,7 +9984,108 @@ export interface operations {
             };
         };
     };
+    upload_story_file_api_v1_stories_media_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "image/jpeg": string;
+                "image/png": string;
+                "image/webp": string;
+                "video/mp4": string;
+                "video/webm": string;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MediaOut"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     delete_story_api_v1_stories__story_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                story_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    update_story_api_v1_stories__story_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                story_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoryUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoryOut"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    view_story_api_v1_stories__story_id__view_put: {
         parameters: {
             query?: never;
             header?: never;
@@ -12715,6 +13479,11 @@ export interface operations {
             query?: {
                 phase?: ("upcoming" | "submissions" | "voting" | "finished") | null;
                 mine?: boolean;
+                judging?: boolean;
+                q?: string;
+                scope?: components["schemas"]["ContestScope"] | null;
+                category?: string | null;
+                community?: string | null;
                 limit?: number;
                 offset?: number;
             };
@@ -13222,6 +13991,458 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["AwardOut"][];
                 };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    contest_judges_api_v1_contests__slug__judges_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JudgeOut"][];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    invite_judge_api_v1_contests__slug__judges_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["JudgeInvite"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    answer_invitation_api_v1_contests__slug__judges_me_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["JudgeAnswer"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    remove_judge_api_v1_contests__slug__judges__judge__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+                judge: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    judging_queue_api_v1_contests__slug__judging_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssignedEntry"][];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    score_entry_api_v1_contests__slug__judging__entry_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+                entry_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScoreInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssignedEntry"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    score_sheet_api_v1_contests__slug__scores_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SheetRow"][];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    contest_access_api_v1_me_contest_access_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContestAccess"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    request_qualification_api_v1_me_contest_qualifications_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QualificationRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QualificationOut"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    author_qualifications_api_v1_authors__slug__contest_qualifications_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QualificationOut"][];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    all_qualifications_api_v1_admin_contest_qualifications_get: {
+        parameters: {
+            query?: {
+                state?: components["schemas"]["QualificationStatus"];
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_QualificationOut_"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    grant_qualification_api_v1_admin_contest_qualifications_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QualificationGrant"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QualificationOut"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    decide_qualification_api_v1_admin_contest_qualifications__qualification_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                qualification_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QualificationDecision"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QualificationOut"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    revoke_qualification_api_v1_admin_contest_qualifications__qualification_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                qualification_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QualificationRevocation"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Default Response */
             default: {

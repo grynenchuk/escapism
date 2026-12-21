@@ -258,7 +258,7 @@ async def test_a_manual_award_and_its_certificate_live_and_end_together(world: W
 
 async def test_confirmed_results_can_be_corrected_with_their_history(world: World) -> None:
     await person(world, world.client, "curator@example.com", "Марта")
-    slug = await contest(world.client)
+    slug = await contest(world, world.client)
     base = f"{CONTESTS}/{slug}"
     async with (
         someone(world, "a@example.com", "Ада") as ada,
@@ -301,7 +301,7 @@ async def test_confirmed_results_can_be_corrected_with_their_history(world: Worl
 
 async def test_a_curator_cannot_reward_their_own_entry(world: World) -> None:
     await person(world, world.client, "curator@example.com", "Марта")
-    slug = await contest(world.client)
+    slug = await contest(world, world.client)
     own = await enter(world.client, slug, "Мій")
     await move_to(world, slug, "finished")
     body = {"decisions": [{"entry_id": own, "kind": "place", "place": 1}]}

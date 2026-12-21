@@ -111,7 +111,7 @@ async def test_mentions_replies_and_preferences(world: World) -> None:
 
         url = f"{API}/me/notification-preferences"
         chosen = (await boyan.get(url)).json()["preferences"]
-        assert {item["frequency"] for item in chosen} == {"instant"} and len(chosen) == 8
+        assert {item["frequency"] for item in chosen} == {"instant"} and len(chosen) == 11
         off = {"preferences": [{"category": "mentions", "frequency": "off"}]}
         saved = (await boyan.put(url, json=off)).json()["preferences"]
         assert [i["category"] for i in saved if i["frequency"] == "off"] == ["mentions"]
@@ -181,7 +181,7 @@ async def test_events_tell_of_invitations_changes_and_cancellation(world: World)
 
 async def test_contest_results_reach_the_entrants_once(world: World) -> None:
     await person(world, world.client, "curator@example.com", "Марта")
-    slug = await contest(world.client, title="Осінь")
+    slug = await contest(world, world.client, title="Осінь")
     async with someone(world, "b@example.com", "Боян") as (boyan, _):
         async with world.database.session() as session:
             await session.execute(text("update app.users set email_verified_at = now()"))
@@ -190,8 +190,10 @@ async def test_contest_results_reach_the_entrants_once(world: World) -> None:
         await move_to(world, slug, "finished")
         for _ in range(2):
             assert (await boyan.get(f"{API}/contests/{slug}/results")).status_code == 200
-        [note] = await inbox(boyan)
-        assert (note["kind"], note["target"]["title"]) == ("contest_results", "Осінь")
+        # Once each: that the entry was taken, and the results.
+        notes = await inbox(boyan)
+        assert sorted(note["kind"] for note in notes) == ["contest_joined", "contest_results"]
+        assert {note["target"]["title"] for note in notes} == {"Осінь"}
 
 
 def test_old_notifications_get_their_groups(

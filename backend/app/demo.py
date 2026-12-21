@@ -28,6 +28,7 @@ from app.modules.social import posts
 from app.modules.social import service as social
 from app.modules.social.schemas import PostCreate
 from app.modules.stories import service as stories
+from app.modules.stories.schemas import StoryCreate
 from app.modules.users import service as users
 from app.modules.users.models import User
 from app.modules.users.seed import require_local
@@ -183,9 +184,11 @@ async def _social(session: AsyncSession, author: User, reader: User, friends: li
 
 async def _stories(session: AsyncSession, author: User, friends: list[User]) -> None:
     olena, mariia, ivan = friends[:3]
-    live = {story.user_id for story in await stories.active(session, 200)}
+    live = {story.user_id for story in await stories.active(session, author, 200)}
     if author.id not in live:
-        story = await stories.create(session, author, BOOK, "Новий розділ уже тут")
+        story = await stories.create(
+            session, author, StoryCreate(work_slug=BOOK, caption="Новий розділ уже тут")
+        )
         for friend in friends[:3]:
             await stories.like(session, friend, story.id, True)
         await stories.comment(session, olena, story.id, "Обкладинка чудова!")
@@ -195,7 +198,7 @@ async def _stories(session: AsyncSession, author: User, friends: list[User]) -> 
         (mariia, "seed-mizh-riadkamy-tyshi", ""),
     ):
         if friend.id not in live:
-            story = await stories.create(session, friend, slug, caption)
+            story = await stories.create(session, friend, StoryCreate(work_slug=slug, caption=caption))
             await stories.like(session, author, story.id, True)
 
 

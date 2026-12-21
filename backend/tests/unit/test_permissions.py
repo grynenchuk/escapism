@@ -28,6 +28,8 @@ EXPECTED = {
         "analytics.view",
         "jobs.manage",
         "economy.manage",
+        "contest.official",
+        "organizers.manage",
         "event.manage_any",
         "honours.manage",
     },

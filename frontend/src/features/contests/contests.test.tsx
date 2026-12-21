@@ -52,6 +52,24 @@ const CONTEST: Contest = {
   my_entries_count: 1,
   my_ballot: null,
   can_manage: false,
+  scope: 'followers',
+  community: null,
+  category: null,
+  rules: '',
+  requirements: '',
+  nominations: [],
+  judging: 'readers',
+  criteria: [],
+  judges_per_entry: null,
+  anonymous: true,
+  held_at: null,
+  results_announce_at: null,
+  results_visibility: 'public',
+  results_announced: false,
+  participants_count: 2,
+  enter_block: 'closed',
+  can_vote: true,
+  judge_status: null,
   created_at: '2026-12-01T00:00:00Z',
   updated_at: '2026-12-01T00:00:00Z',
 };
@@ -160,7 +178,13 @@ describe('voting', () => {
 
 describe('submissions and results', () => {
   it('adds a poem from the card link', async () => {
-    const open_ = { ...CONTEST, phase: 'submissions' as const, my_entries_count: 0 };
+    const open_ = {
+      ...CONTEST,
+      phase: 'submissions' as const,
+      my_entries_count: 0,
+      enter_block: null,
+      can_vote: false,
+    };
     const asked = server({
       'GET /api/v1/contests/autumn': () => json(200, open_),
       'GET /api/v1/contests/autumn/entries': () => json(200, page([])),
@@ -179,7 +203,8 @@ describe('submissions and results', () => {
 
   it('keeps the poems of others sealed until submissions close', async () => {
     server({
-      'GET /api/v1/contests/autumn': () => json(200, { ...CONTEST, phase: 'submissions' }),
+      'GET /api/v1/contests/autumn': () =>
+        json(200, { ...CONTEST, phase: 'submissions', can_vote: false }),
       'GET /api/v1/contests/autumn/entries': () => json(200, page([entry('mine', 'Мій', true)])),
     });
     open('/contests/autumn');
@@ -191,7 +216,8 @@ describe('submissions and results', () => {
 
   it('shows the winners once the contest is finished', async () => {
     server({
-      'GET /api/v1/contests/autumn': () => json(200, { ...CONTEST, phase: 'finished' }),
+      'GET /api/v1/contests/autumn': () =>
+        json(200, { ...CONTEST, phase: 'finished', can_vote: false, results_announced: true }),
       'GET /api/v1/contests/autumn/entries': () => json(200, page(ENTRIES)),
       'GET /api/v1/contests/autumn/results': () =>
         json(200, {

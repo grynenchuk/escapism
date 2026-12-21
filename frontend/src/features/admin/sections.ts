@@ -16,6 +16,7 @@ export const ADMIN_SECTIONS: AdminSection[] = [
   { path: 'users', label: 'Користувачі', permission: 'user.view' },
   { path: 'works', label: 'Твори', permission: 'work.edit_any' },
   { path: 'comments', label: 'Коментарі', permission: 'comment.moderate' },
+  { path: 'organizers', label: 'Організатори та судді', permission: 'organizers.manage' },
   { path: 'categories', label: 'Категорії', permission: 'taxonomy.manage' },
   { path: 'audit', label: 'Журнал дій', permission: 'audit.view' },
   { path: 'system', label: 'Система', permission: 'jobs.manage' },

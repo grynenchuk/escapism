@@ -12,10 +12,10 @@ export function fieldError(error: unknown, name: string): string | undefined {
 export function FormError({ error }: { error: unknown }) {
   if (!error) return null;
   if (error instanceof ApiError && Object.keys(error.fields).length > 0) {
-    return <Notice tone="error" title="Перевір позначені поля." />;
+    return <Notice tone="error" title="Перевір позначені поля." className="is-refused" />;
   }
   const message = error instanceof Error ? error.message : 'Сталася помилка. Спробуй ще раз.';
-  return <Notice tone="error" title={message} />;
+  return <Notice tone="error" title={message} className="is-refused" />;
 }
 
 /** Reads a submitted form as plain strings. */

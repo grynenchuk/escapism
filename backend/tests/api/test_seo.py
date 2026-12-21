@@ -127,8 +127,8 @@ async def test_only_what_a_stranger_may_open(world: World) -> None:
 
 async def test_contests_show_their_entries_and_never_drafts(world: World) -> None:
     await person(world, world.client, "curator@example.com", "Марта")
-    draft = await contest(world.client, publish=False, title="Ще не оголошений")
-    slug = await contest(world.client)
+    draft = await contest(world, world.client, publish=False, title="Ще не оголошений")
+    slug = await contest(world, world.client)
     async with someone(world, "a@example.com", "Автор") as writer:
         await enter(writer, slug, "Мій вірш </h3><script>")
     await move_to(world, slug, "voting")

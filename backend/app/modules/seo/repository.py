@@ -7,7 +7,8 @@ from sqlalchemy import Select, func, literal, select, union_all
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.communities.models import Community, CommunityPrivacy
-from app.modules.contests.models import Contest, ContestStatus
+from app.modules.communities.visibility import public_community_ids
+from app.modules.contests.models import Contest, ContestScope, ContestStatus
 from app.modules.events.models import Event, EventPrivacy
 from app.modules.events.visibility import open_to
 from app.modules.publications.models import Chapter, ChapterStatus, Work, WorkFormat
@@ -42,7 +43,11 @@ def _addresses() -> list[Select[Any]]:
     ).group_by(Profile.slug)
     contests = select(
         (literal("/contests/") + Contest.slug).label("path"), Contest.updated_at.label("changed")
-    ).where(Contest.status != ContestStatus.DRAFT, Contest.curator_id.in_(active))
+    ).where(
+        Contest.status != ContestStatus.DRAFT,
+        Contest.curator_id.is_(None) | Contest.curator_id.in_(active),
+        (Contest.scope != ContestScope.COMMUNITY) | Contest.community_id.in_(public_community_ids()),
+    )
     events = select(
         (literal("/events/") + Event.slug).label("path"), Event.updated_at.label("changed")
     ).where(open_to(None), Event.privacy == EventPrivacy.PUBLIC)

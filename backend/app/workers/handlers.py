@@ -10,12 +10,15 @@ from app.modules.achievements import service as honours
 from app.modules.auth import service as auth
 from app.modules.auth.models import TokenPurpose
 from app.modules.communities.models import CommunityImage
+from app.modules.contests import audience
 from app.modules.contests import service as contests
 from app.modules.duels import service as duels
 from app.modules.events.models import EventImage
 from app.modules.jobs.service import Handler
 from app.modules.media import service as media
 from app.modules.social.models import PostMedia
+from app.modules.stories import service as stories
+from app.modules.stories.models import Story
 
 
 async def email_link(session: AsyncSession, payload: dict[str, Any]) -> str:
@@ -33,21 +36,37 @@ async def contest_results(session: AsyncSession, payload: dict[str, Any]) -> str
     return await contests.close_voting(session, uuid.UUID(payload["contest"]))
 
 
+async def contest_announce(session: AsyncSession, payload: dict[str, Any]) -> str:
+    return await contests.announce_job(session, uuid.UUID(payload["contest"]))
+
+
+async def contest_closing(session: AsyncSession, payload: dict[str, Any]) -> str:
+    return await contests.closing_job(session, uuid.UUID(payload["contest"]))
+
+
+async def contest_judging(session: AsyncSession, payload: dict[str, Any]) -> str:
+    return await contests.judging_job(session, uuid.UUID(payload["contest"]))
+
+
 async def duel_results(session: AsyncSession, payload: dict[str, Any]) -> str:
     return await duels.close(session, uuid.UUID(payload["duel"]))
 
 
 # Every column that points at an uploaded picture. A picture none of them names is removed.
-MEDIA_REFERENCES = (CommunityImage.media_id, EventImage.media_id, PostMedia.media_id)
+MEDIA_REFERENCES = (CommunityImage.media_id, EventImage.media_id, PostMedia.media_id, Story.media_id)
 
 
 async def media_cleanup(session: AsyncSession, payload: dict[str, Any]) -> str:
+    await stories.purge_expired(session)
     return await media.cleanup(session, MEDIA_REFERENCES)
 
 
 HANDLERS: dict[str, Handler] = {
     auth.EMAIL_LINK_JOB: email_link,
     contests.AWARDS_JOB: contest_results,
+    audience.ANNOUNCE_JOB: contest_announce,
+    audience.CLOSING_JOB: contest_closing,
+    audience.JUDGING_JOB: contest_judging,
     duels.CLOSE_JOB: duel_results,
     honours.RECOUNT_JOB: honours_recount,
     media.CLEANUP_JOB: media_cleanup,

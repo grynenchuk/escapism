@@ -4,19 +4,36 @@ import uuid
 from collections.abc import Sequence
 from datetime import datetime
 
-from sqlalchemy import Text, case, cast, func, or_, select
+from sqlalchemy import Text, case, cast, delete, func, or_, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.modules.communities.models import CommunityMember, MemberStatus
+from app.modules.communities.visibility import member_community_ids, public_community_ids
 from app.modules.contests.models import (
     Contest,
+    ContestAssignment,
     ContestBallot,
     ContestDecision,
     ContestEntry,
+    ContestJudge,
+    ContestQualification,
+    ContestScope,
+    ContestScore,
     ContestStatus,
     EntryStatus,
+    JudgeStatus,
+    Judging,
+    QualificationKind,
+    QualificationStatus,
 )
+from app.modules.follows.models import Follow
+from app.modules.publications.models import Category
 from app.modules.users.models import User, UserStatus
+
+
+def _escape_like(text: str) -> str:
+    return text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
 
 
 class ContestRepository:
@@ -40,13 +57,42 @@ class ContestRepository:
         return rows.first()
 
     async def search(
-        self, mine: uuid.UUID | None, phase: str | None, now: datetime, limit: int, offset: int
+        self,
+        mine: uuid.UUID | None,
+        phase: str | None,
+        now: datetime,
+        limit: int,
+        offset: int,
+        *,
+        viewer: uuid.UUID | None = None,
+        q: str = "",
+        scope: str | None = None,
+        category: str | None = None,
+        community: uuid.UUID | None = None,
+        judging: bool = False,
     ) -> tuple[list[Contest], int]:
-        """Without `mine`, the published contests. With it, the ones this person runs or has entered."""
+        """Without `mine` or `judging`, the published contests the viewer may know of. With `mine`, the
+        ones this person runs or has entered. With `judging`, the ones they are asked to judge."""
         query = select(Contest)
-        if mine is None:
+        if judging:
+            asked = select(ContestJudge.contest_id).where(
+                ContestJudge.user_id == viewer,
+                ContestJudge.status.in_([JudgeStatus.INVITED, JudgeStatus.ACCEPTED]),
+            )
+            query = query.where(Contest.id.in_(asked))
+        elif mine is None:
             active = select(User.id).where(User.status == UserStatus.ACTIVE)
-            query = query.where(Contest.status == ContestStatus.PUBLISHED, Contest.curator_id.in_(active))
+            open_to_viewer = or_(
+                Contest.scope != ContestScope.COMMUNITY,
+                Contest.community_id.in_(public_community_ids()),
+            )
+            if viewer is not None:
+                open_to_viewer = or_(open_to_viewer, Contest.community_id.in_(member_community_ids(viewer)))
+            query = query.where(
+                Contest.status == ContestStatus.PUBLISHED,
+                or_(Contest.curator_id.is_(None), Contest.curator_id.in_(active)),
+                open_to_viewer,
+            )
         else:
             entered = select(ContestEntry.contest_id).where(ContestEntry.author_id == mine)
             query = query.where(
@@ -55,6 +101,15 @@ class ContestRepository:
                     Contest.id.in_(entered) & (Contest.status != ContestStatus.DRAFT),
                 )
             )
+        if q.strip():
+            pattern = f"%{_escape_like(q.strip())}%"
+            query = query.where(Contest.title.ilike(pattern, escape="\\"))
+        if scope:
+            query = query.where(Contest.scope == scope)
+        if category:
+            query = query.where(Contest.category_id == category)
+        if community:
+            query = query.where(Contest.community_id == community)
         if phase == "upcoming":
             query = query.where(or_(Contest.submissions_open_at.is_(None), Contest.submissions_open_at > now))
         elif phase == "submissions":
@@ -221,10 +276,174 @@ class ContestRepository:
         self.session.add(row)
         await self.session.flush()
 
-    async def add(self, row: Contest | ContestEntry) -> None:
+    async def add(
+        self,
+        row: Contest | ContestEntry | ContestJudge | ContestAssignment | ContestScore | ContestQualification,
+    ) -> None:
         self.session.add(row)
         await self.session.flush()
 
     async def remove(self, row: Contest | ContestEntry) -> None:
         await self.session.delete(row)
         await self.session.flush()
+
+    async def running_followers_contests(self, curator_id: uuid.UUID, now: datetime) -> int:
+        found = await self.session.scalar(
+            select(func.count())
+            .select_from(Contest)
+            .where(
+                Contest.curator_id == curator_id,
+                Contest.scope == ContestScope.FOLLOWERS,
+                Contest.status == ContestStatus.PUBLISHED,
+                Contest.voting_close_at > now,
+            )
+        )
+        return found or 0
+
+    async def curated_by(self, curator_id: uuid.UUID, *, lock: bool = False) -> list[Contest]:
+        query = select(Contest).where(Contest.curator_id == curator_id).order_by(Contest.id)
+        return list(await self.session.scalars(query.with_for_update() if lock else query))
+
+    async def of_community(self, community_id: uuid.UUID) -> list[Contest]:
+        """Locked, in one order every time."""
+        query = select(Contest).where(Contest.community_id == community_id).order_by(Contest.id)
+        return list(await self.session.scalars(query.with_for_update()))
+
+    async def participant_counts(self, ids: Sequence[uuid.UUID]) -> dict[uuid.UUID, int]:
+        if not ids:
+            return {}
+        rows = await self.session.execute(
+            select(ContestEntry.contest_id, func.count(ContestEntry.author_id.distinct()))
+            .where(ContestEntry.contest_id.in_(ids))
+            .group_by(ContestEntry.contest_id)
+        )
+        return {contest_id: count for contest_id, count in rows}
+
+    async def is_category(self, category_id: str) -> bool:
+        return await self.session.get(Category, category_id) is not None
+
+    # Audiences
+
+    async def member_ids(self, community_id: uuid.UUID) -> set[uuid.UUID]:
+        rows = await self.session.scalars(
+            select(CommunityMember.user_id).where(
+                CommunityMember.community_id == community_id, CommunityMember.status == MemberStatus.ACTIVE
+            )
+        )
+        return set(rows)
+
+    async def follower_ids(self, author_id: uuid.UUID) -> set[uuid.UUID]:
+        rows = await self.session.scalars(
+            select(Follow.follower_id)
+            .join(User, User.id == Follow.follower_id)
+            .where(Follow.author_id == author_id, User.status == UserStatus.ACTIVE)
+        )
+        return set(rows)
+
+    async def active_user_ids(self) -> set[uuid.UUID]:
+        rows = await self.session.scalars(select(User.id).where(User.status == UserStatus.ACTIVE))
+        return set(rows)
+
+    # Judges and their scores
+
+    async def judges(self, contest_id: uuid.UUID) -> list[ContestJudge]:
+        rows = await self.session.scalars(
+            select(ContestJudge)
+            .where(ContestJudge.contest_id == contest_id)
+            .order_by(ContestJudge.created_at, ContestJudge.user_id)
+        )
+        return list(rows)
+
+    async def judge(self, contest_id: uuid.UUID, user_id: uuid.UUID) -> ContestJudge | None:
+        return await self.session.get(ContestJudge, (contest_id, user_id))
+
+    async def judge_statuses(self, user_id: uuid.UUID, ids: Sequence[uuid.UUID]) -> dict[uuid.UUID, str]:
+        if not ids:
+            return {}
+        rows = await self.session.execute(
+            select(ContestJudge.contest_id, ContestJudge.status).where(
+                ContestJudge.user_id == user_id, ContestJudge.contest_id.in_(ids)
+            )
+        )
+        return {contest_id: status for contest_id, status in rows}
+
+    async def assignments(self, contest_id: uuid.UUID) -> set[tuple[uuid.UUID, uuid.UUID]]:
+        """(entry, judge) pairs."""
+        rows = await self.session.execute(
+            select(ContestAssignment.entry_id, ContestAssignment.judge_id).where(
+                ContestAssignment.contest_id == contest_id
+            )
+        )
+        return {(entry_id, judge_id) for entry_id, judge_id in rows}
+
+    async def unassign(self, contest_id: uuid.UUID, judge_id: uuid.UUID) -> None:
+        await self.session.execute(
+            delete(ContestAssignment).where(
+                ContestAssignment.contest_id == contest_id, ContestAssignment.judge_id == judge_id
+            )
+        )
+
+    async def scores(self, contest_id: uuid.UUID) -> list[ContestScore]:
+        """Every saving, oldest first."""
+        rows = await self.session.scalars(
+            select(ContestScore).where(ContestScore.contest_id == contest_id).order_by(ContestScore.revision)
+        )
+        return list(rows)
+
+    async def jury_contests(self, ids: Sequence[uuid.UUID]) -> set[uuid.UUID]:
+        rows = await self.session.scalars(
+            select(Contest.id).where(Contest.id.in_(ids), Contest.judging == Judging.JURY)
+        )
+        return set(rows)
+
+    # Qualifications
+
+    async def qualification(self, qualification_id: uuid.UUID) -> ContestQualification | None:
+        query = select(ContestQualification).where(ContestQualification.id == qualification_id)
+        rows = await self.session.scalars(query.with_for_update())
+        return rows.first()
+
+    async def qualifications_of(self, user_id: uuid.UUID) -> list[ContestQualification]:
+        rows = await self.session.scalars(
+            select(ContestQualification)
+            .where(ContestQualification.user_id == user_id)
+            .order_by(ContestQualification.created_at.desc())
+        )
+        return list(rows)
+
+    async def qualifications(
+        self, status: QualificationStatus, limit: int, offset: int
+    ) -> tuple[list[ContestQualification], int]:
+        query = select(ContestQualification).where(ContestQualification.status == status)
+        total = await self.session.scalar(select(func.count()).select_from(query.subquery()))
+        rows = await self.session.scalars(
+            query.order_by(ContestQualification.created_at, ContestQualification.id)
+            .limit(limit)
+            .offset(offset)
+        )
+        return list(rows), total or 0
+
+    async def organizer_level(self, user_id: uuid.UUID) -> str | None:
+        return await self.session.scalar(
+            select(ContestQualification.level).where(
+                ContestQualification.user_id == user_id,
+                ContestQualification.kind == QualificationKind.ORGANIZER,
+                ContestQualification.status == QualificationStatus.ACTIVE,
+            )
+        )
+
+    async def may_judge(self, user_id: uuid.UUID, category_id: str | None) -> bool:
+        """An active judge's qualification: for this category, or for any when the contest has none."""
+        query = select(ContestQualification.id).where(
+            ContestQualification.user_id == user_id,
+            ContestQualification.kind == QualificationKind.JUDGE,
+            ContestQualification.status == QualificationStatus.ACTIVE,
+        )
+        if category_id is not None:
+            query = query.where(
+                or_(
+                    ContestQualification.category_id == category_id,
+                    ContestQualification.category_id.is_(None),
+                )
+            )
+        return await self.session.scalar(query.limit(1)) is not None

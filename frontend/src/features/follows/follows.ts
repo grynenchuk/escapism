@@ -15,6 +15,7 @@ export function useSetFollow() {
     onSettled: async (_data, _error, { slug }) => {
       await Promise.all([
         client.invalidateQueries({ queryKey: ['author', slug] }),
+        client.invalidateQueries({ queryKey: ['contest'] }),
         client.invalidateQueries({ queryKey: ['people'] }),
         client.invalidateQueries({ queryKey: ['following'] }),
         client.invalidateQueries({ queryKey: ['followers'] }),

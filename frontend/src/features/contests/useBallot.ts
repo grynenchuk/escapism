@@ -14,12 +14,7 @@ export function useBallot(contest: Contest, list: Entry[], signedIn: boolean) {
   const chosen = choice.slice(0, needed);
 
   return {
-    open:
-      contest.status === 'published' &&
-      contest.phase === 'voting' &&
-      signedIn &&
-      !contest.my_ballot &&
-      needed > 0,
+    open: signedIn && contest.can_vote && needed > 0,
     needed,
     chosen,
     picked: chosen.filter(Boolean).length,

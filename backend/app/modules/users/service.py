@@ -15,6 +15,7 @@ from app.core.errors import Conflict, Forbidden, Invalid, NotFound
 from app.core.text import slugify
 from app.modules.analytics.tracking import KYIV
 from app.modules.audit import service as audit
+from app.modules.contests import participation as contests
 from app.modules.users.models import LegalDocument, Role, User, UserStatus
 from app.modules.users.permissions import (
     ADMIN_ROLES,
@@ -175,6 +176,8 @@ async def delete(session: AsyncSession, user: User, confirmation: str) -> None:
     if Role.SUPER_ADMINISTRATOR in roles_of(user):
         await _assert_not_last_super(repository)
     audit.record(session, user, "user.delete_self", "user", user.id, user.profile.alias)
+    await contests.account_deleted(session, user.id)
+    await session.flush()
     await repository.delete(user)
     await session.commit()
 

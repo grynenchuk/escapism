@@ -18,6 +18,7 @@ class MediaPurpose(StrEnum):
     EVENT_GALLERY = "event_gallery"
     COMMUNITY_AVATAR = "community_avatar"
     COMMUNITY_COVER = "community_cover"
+    STORY = "story"  # pictures and short videos
 
 
 class Media(Base):
@@ -38,7 +39,10 @@ class Media(Base):
 
     __table_args__ = (
         CheckConstraint(one_of("purpose", MediaPurpose), name="purpose"),
-        CheckConstraint("content_type in ('image/jpeg', 'image/png', 'image/webp')", name="content_type"),
+        CheckConstraint(
+            "content_type in ('image/jpeg', 'image/png', 'image/webp', 'video/mp4', 'video/webm')",
+            name="content_type",
+        ),
         Index("ix_media_owner_created", "owner_id", "created_at"),
     )
 

@@ -10,7 +10,7 @@ from datetime import UTC, datetime, timedelta
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.demo_life import LINES, picture
+from app.demo_life import LINES, may_organise, picture
 from app.modules.communities import service as communities
 from app.modules.communities.models import Community, CommunityImageKind, CommunityPrivacy
 from app.modules.communities.schemas import CommunityCreate
@@ -66,6 +66,7 @@ async def _contests(session: AsyncSession, friends: list[User]) -> None:
             submissions_close_at=now + timedelta(days=30),
             voting_close_at=now + timedelta(days=60),
         )
+        await may_organise(session, curator, writers[:5])
         slug = (await contests.create(session, curator, body)).slug
         await contests.publish(session, curator, slug)
         for at, user in enumerate(writers[:5]):

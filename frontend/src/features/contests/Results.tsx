@@ -9,8 +9,10 @@ import { useResults } from './api';
 
 const points = (count: number) => `${String(count)} ${plural(count, 'бал', 'бали', 'балів')}`;
 
-export function ResultsBoard({ slug }: { slug: string }) {
+export function ResultsBoard({ slug, jury = false }: { slug: string; jury?: boolean }) {
   const results = useResults(slug);
+  const score = (value: number) =>
+    jury ? `${value.toLocaleString('uk-UA')} зі 100` : points(value);
   if (results.isPending) return <Skeleton count={3} />;
   if (results.isError)
     return (
@@ -29,15 +31,17 @@ export function ResultsBoard({ slug }: { slug: string }) {
       <h2 id="results" className="text-heading">
         Підсумки
       </h2>
-      <p className="text-quiet">Бюлетенів: {ballots_count}</p>
+      <p className="text-quiet">
+        {jury ? 'Оцінка журі: середнє за критеріями.' : `Бюлетенів: ${String(ballots_count)}`}
+      </p>
       {winners.length ? (
         <ol className="podium">
           {winners.map((row) => (
             <li key={row.entry.id} data-place={row.place}>
               <strong className="font-display text-3xl text-margin">{row.place} місце</strong>
               <span className="font-display text-xl">{row.entry.title}</span>
-              <span className="text-quiet">{row.entry.author.alias}</span>
-              <span className="font-medium">{points(row.points)}</span>
+              <span className="text-quiet">{row.entry.author?.alias}</span>
+              <span className="font-medium">{score(row.points)}</span>
             </li>
           ))}
         </ol>
@@ -52,9 +56,9 @@ export function ResultsBoard({ slug }: { slug: string }) {
             <li key={row.entry.id} className="flex flex-wrap gap-x-4 py-3 wrap-anywhere">
               <span className="w-8 text-quiet">{row.place ?? '—'}</span>
               <span className="min-w-0 flex-1">
-                {row.entry.title} · {row.entry.author.alias}
+                {row.entry.title} · {row.entry.author?.alias}
               </span>
-              <span className="text-quiet">{points(row.points)}</span>
+              <span className="text-quiet">{score(row.points)}</span>
             </li>
           ))}
         </ul>

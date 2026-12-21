@@ -10,9 +10,9 @@ import {
   type LucideIcon,
   MessageCircle,
   PenLine,
-  Plus,
   Share2,
   Star,
+  Check,
 } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router';
@@ -23,12 +23,12 @@ import { UserBadge } from '@/features/economy/Cosmetics';
 import { useMe } from '@/features/auth/session';
 import { ContestBlock } from '@/features/contests/ContestBlock';
 import { Avatar } from '@/features/shell/AppShell';
-import { NewStory } from '@/features/stories/NewStory';
-import { byAuthor, StoryViewer } from '@/features/stories/StoryViewer';
+import { StoryStrip } from '@/features/stories/StoryStrip';
 import { EchoExplorer } from '@/features/workspaces/EchoExplorer';
 import { api, unwrap } from '@/shared/api/client';
 import type { components } from '@/shared/api/schema';
 import { Picture } from '@/shared/components/Picture';
+import { usePersisted } from '@/shared/lib/usePersisted';
 
 import { HomeHub } from './HomeHub';
 import { Leaf } from './Leaf';
@@ -54,12 +54,6 @@ export function ReaderPage() {
     queryKey: ['catalogue', 'latest'],
     queryFn: () => unwrap(api.GET('/api/v1/works', { params: { query: { limit: 12 } } })),
   });
-  const stories = useQuery({
-    queryKey: ['stories'],
-    queryFn: () => unwrap(api.GET('/api/v1/stories', { params: { query: { limit: 30 } } })),
-  });
-  const [viewing, setViewing] = useState<string | null>(null);
-  const [adding, setAdding] = useState(false);
   const works = catalogue.data?.items ?? [];
   const featured = works[0];
   // The work of the day is not repeated in the feed or in the deck.
@@ -87,67 +81,16 @@ export function ReaderPage() {
 
   return (
     <div className="feed-page">
-      <section className="feed-stories" aria-label="Історії">
-        <button
-          type="button"
-          className="feed-story feed-story-new"
-          onClick={() => {
-            setAdding(true);
-          }}
-        >
-          <span className="feed-story-ring">
-            <Plus aria-hidden="true" size={22} />
-          </span>
-          <span>Твоя історія</span>
-        </button>
+      <StoryStrip>
         {canWrite ? (
-          <Link to="/author" className="feed-story feed-story-new">
-            <span className="feed-story-ring">
+          <Link to="/author" className="st-ring is-add">
+            <span>
               <PenLine aria-hidden="true" size={22} />
             </span>
-            <span>Твій допис</span>
+            <small>Твій допис</small>
           </Link>
         ) : null}
-        {byAuthor(stories.data ?? []).map((group) => {
-          const story = group[0];
-          if (!story) return null;
-          return (
-            <button
-              key={story.author.slug}
-              type="button"
-              className="feed-story"
-              aria-label={`Історії автора ${story.author.alias}`}
-              onClick={() => {
-                setViewing(story.id);
-              }}
-            >
-              <span className="feed-story-ring">
-                <Avatar name={story.author.alias} size="lg" appearance={story.author.appearance} />
-              </span>
-              <span>
-                {story.author.alias}
-                <UserBadge appearance={story.author.appearance} size={14} />
-              </span>
-            </button>
-          );
-        })}
-      </section>
-      {adding ? (
-        <NewStory
-          onClose={() => {
-            setAdding(false);
-          }}
-        />
-      ) : null}
-      {viewing ? (
-        <StoryViewer
-          stories={stories.data ?? []}
-          start={viewing}
-          onClose={() => {
-            setViewing(null);
-          }}
-        />
-      ) : null}
+      </StoryStrip>
 
       <div className="rh">
         <div className="rh-main">
@@ -249,10 +192,11 @@ function DayCard({ work }: { work: Work }) {
   );
 }
 
-/** A post in the feed: likes and saves are kept on this device until the backend learns them. */
+/** A post in the feed. Likes and saves are not in the API yet: kept on this device, shared with the work page. */
 function Post({ work }: { work: Work }) {
-  const [liked, setLiked] = useState(false);
-  const [saved, setSaved] = useState(false);
+  const [liked, setLiked] = usePersisted(`escapism.like.${work.slug}`, false);
+  const [saved, setSaved] = usePersisted(`escapism.save.${work.slug}`, false);
+  const [copied, setCopied] = useState(false);
   const text = work.excerpt || work.summary;
   return (
     <article className="rh-post">
@@ -309,11 +253,24 @@ function Post({ work }: { work: Work }) {
             const url = `${window.location.origin}/works/${work.slug}`;
             if (typeof navigator.share === 'function')
               void navigator.share({ title: work.title, url });
-            else void navigator.clipboard.writeText(url);
+            else
+              void navigator.clipboard.writeText(url).then(() => {
+                setCopied(true);
+                window.setTimeout(() => {
+                  setCopied(false);
+                }, 1600);
+              });
           }}
         >
-          <Share2 aria-hidden="true" size={18} />
+          {copied ? (
+            <Check aria-hidden="true" size={18} className="is-done-mark" />
+          ) : (
+            <Share2 aria-hidden="true" size={18} />
+          )}
         </button>
+        <span role="status" className="sr-only">
+          {copied ? 'Посилання скопійовано' : ''}
+        </span>
       </footer>
     </article>
   );

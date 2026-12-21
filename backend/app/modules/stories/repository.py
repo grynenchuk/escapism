@@ -1,15 +1,17 @@
 """Every query and every new or deleted story for the stories module."""
 
 import uuid
+from datetime import datetime
 
-from sqlalchemy import Select, delete, func, select
+from sqlalchemy import Select, delete, func, or_, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import aliased, selectinload
+from sqlalchemy.orm import selectinload
 
+from app.modules.communities.visibility import member_community_ids, public_community_ids
 from app.modules.publications.models import Work
 from app.modules.publications.visibility import public_work_filter
-from app.modules.stories.models import Story, StoryComment, StoryLike
+from app.modules.stories.models import Story, StoryComment, StoryLike, StoryView
 from app.modules.users.models import Profile, User, UserStatus
 
 
@@ -17,40 +19,76 @@ class StoryRepository:
     def __init__(self, session: AsyncSession):
         self.session = session
 
-    def _visible(self) -> Select[tuple[Story]]:
-        """Stories still running, by an active account, about a work the public may read."""
-        owner = aliased(Profile)
-        owner_user = aliased(User)
+    def _visible(self, viewer: uuid.UUID) -> Select[tuple[Story]]:
+        """Stories still running, by an active account. A shared work must be public; a community's
+        story is for those who may read the community."""
         public_works = (
             select(Work.id)
             .join(Profile, Profile.user_id == Work.author_id)
             .join(User, User.id == Work.author_id)
             .where(public_work_filter())
         )
-        return (
-            select(Story)
-            .join(owner, owner.user_id == Story.user_id)
-            .join(owner_user, owner_user.id == Story.user_id)
-            .where(
-                Story.expires_at > func.now(),
-                owner_user.status == UserStatus.ACTIVE,
-                Story.work_id.in_(public_works),
-            )
+        return select(Story).where(
+            Story.expires_at > func.now(),
+            Story.user_id.in_(select(User.id).where(User.status == UserStatus.ACTIVE)),
+            or_(Story.work_id.is_(None), Story.work_id.in_(public_works)),
+            or_(
+                Story.community_id.is_(None),
+                Story.community_id.in_(public_community_ids()),
+                Story.community_id.in_(member_community_ids(viewer)),
+            ),
         )
 
-    async def active(self, limit: int = 50) -> list[Story]:
-        query = (
-            self._visible()
-            .options(selectinload(Story.work).selectinload(Work.tags))
+    async def active(
+        self,
+        viewer: uuid.UUID,
+        limit: int,
+        community_id: uuid.UUID | None = None,
+        author: str | None = None,
+    ) -> list[Story]:
+        query = self._visible(viewer)
+        if community_id is not None:
+            query = query.where(Story.community_id == community_id)
+        if author is not None:
+            # An author's page shows their own stories, not those they made for communities.
+            query = query.where(
+                Story.community_id.is_(None),
+                Story.user_id.in_(select(Profile.user_id).where(Profile.slug == author)),
+            )
+        rows = await self.session.scalars(
+            query.options(selectinload(Story.work).selectinload(Work.tags))
             .order_by(Story.created_at.desc(), Story.id)
             .limit(limit)
         )
-        rows = await self.session.scalars(query)
         return list(rows.unique())
 
-    async def visible(self, story_id: uuid.UUID) -> Story | None:
-        rows = await self.session.scalars(self._visible().where(Story.id == story_id))
+    async def visible(self, viewer: uuid.UUID, story_id: uuid.UUID) -> Story | None:
+        rows = await self.session.scalars(self._visible(viewer).where(Story.id == story_id))
         return rows.unique().first()
+
+    async def shows(self, viewer: uuid.UUID, media_id: uuid.UUID) -> bool:
+        query = self._visible(viewer).where(Story.media_id == media_id).with_only_columns(Story.id)
+        return await self.session.scalar(query) is not None
+
+    async def uses(self, media_id: uuid.UUID) -> bool:
+        return await self.session.scalar(select(Story.id).where(Story.media_id == media_id)) is not None
+
+    async def seen(self, story_ids: list[uuid.UUID], viewer: uuid.UUID) -> set[uuid.UUID]:
+        rows = await self.session.scalars(
+            select(StoryView.story_id).where(StoryView.story_id.in_(story_ids), StoryView.user_id == viewer)
+        )
+        return set(rows)
+
+    async def view(self, story_id: uuid.UUID, user_id: uuid.UUID) -> None:
+        await self.session.execute(
+            insert(StoryView).values(story_id=story_id, user_id=user_id).on_conflict_do_nothing()
+        )
+
+    async def expired_with_media(self, before: datetime, limit: int) -> list[Story]:
+        rows = await self.session.scalars(
+            select(Story).where(Story.expires_at < before, Story.media_id.is_not(None)).limit(limit)
+        )
+        return list(rows.unique())
 
     async def reactions(
         self, story_ids: list[uuid.UUID], viewer: uuid.UUID
@@ -110,21 +148,18 @@ class StoryRepository:
     async def remove_comment(self, comment: StoryComment) -> None:
         await self.session.delete(comment)
 
-    async def owned(self, story_id: uuid.UUID, user_id: uuid.UUID) -> Story | None:
-        rows = await self.session.scalars(select(Story).where(Story.id == story_id, Story.user_id == user_id))
-        return rows.first()
-
-    async def with_work(self, story_id: uuid.UUID) -> Story | None:
-        query = (
+    async def by_id(self, story_id: uuid.UUID) -> Story | None:
+        rows = await self.session.scalars(
             select(Story)
             .where(Story.id == story_id)
             .options(selectinload(Story.work).selectinload(Work.tags))
+            .execution_options(populate_existing=True)
         )
-        rows = await self.session.scalars(query)
-        return rows.first()
+        return rows.unique().first()
 
     def add(self, story: Story) -> None:
         self.session.add(story)
 
     async def remove(self, story: Story) -> None:
         await self.session.delete(story)
+        await self.session.flush()

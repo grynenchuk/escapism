@@ -34,6 +34,8 @@ class Permission(StrEnum):
     ECONOMY_MANAGE = "economy.manage"
     EVENT_MANAGE_ANY = "event.manage_any"
     HONOURS_MANAGE = "honours.manage"
+    CONTEST_OFFICIAL = "contest.official"
+    ORGANIZERS_MANAGE = "organizers.manage"  # who may organise and judge contests
 
 
 P = Permission
@@ -54,6 +56,8 @@ _ADMINISTRATOR = (
         P.ECONOMY_MANAGE,
         P.EVENT_MANAGE_ANY,
         P.HONOURS_MANAGE,
+        P.CONTEST_OFFICIAL,
+        P.ORGANIZERS_MANAGE,
     }
 )
 

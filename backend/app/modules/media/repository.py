@@ -26,10 +26,12 @@ class MediaRepository:
         rows = await self.session.scalars(select(Media).where(Media.id.in_(ids)))
         return list(rows)
 
-    async def uploads_since(self, owner_id: uuid.UUID, since: datetime) -> int:
+    async def uploads_since(self, owner_id: uuid.UUID, since: datetime, *, video: bool = False) -> int:
         """Locks the account, so that uploads arriving together are counted one after another."""
         await self.session.execute(select(User.id).where(User.id == owner_id).with_for_update())
         query = select(func.count()).where(Media.owner_id == owner_id, Media.created_at > since)
+        if video:
+            query = query.where(Media.content_type.startswith("video/"))
         return await self.session.scalar(query) or 0
 
     async def orphans(

@@ -1,0 +1,63 @@
+/* The jury: an invitation, the list of judges and a judge's marks. */
+.jury-invite {
+  display: grid;
+  gap: 0.75rem;
+  padding: 1rem;
+  border: 1px solid var(--margin);
+  border-radius: var(--radius-sm);
+  background: var(--raised);
+}
+
+.jury-list {
+  display: grid;
+  border-top: 1px solid var(--rule);
+}
+
+.jury-list > li {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding-block: 0.5rem;
+  border-bottom: 1px solid var(--rule);
+}
+
+.jury-marks {
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+}
+
+.jury-marks > label {
+  display: grid;
+  gap: 0.25rem;
+  align-content: end;
+}
+
+.jury-marks input {
+  min-height: 2.75rem;
+  width: 100%;
+  padding-inline: 0.75rem;
+  border: 1px solid var(--field);
+  border-radius: var(--radius-sm);
+  background: var(--paper);
+}
+
+.jury-marks > .jury-comment,
+.jury-marks > :not(label) {
+  grid-column: 1 / -1;
+}
+
+.jury-sheet summary {
+  min-height: 2.75rem;
+  cursor: pointer;
+  font-weight: 500;
+}
+
+.jury-sheet li {
+  display: grid;
+  gap: 0.15rem;
+  padding-block: 0.5rem;
+  border-bottom: 1px solid var(--rule);
+}

@@ -11,7 +11,8 @@ import httpx
 from sqlalchemy import func, select, update
 
 from app.modules.awards.models import Award
-from app.modules.contests.models import Contest
+from app.modules.contests.models import Contest, ContestQualification
+from app.modules.contests.repository import ContestRepository
 from app.modules.jobs.models import Job
 from app.modules.users.models import Role, User
 from app.workers.handlers import HANDLERS
@@ -25,8 +26,23 @@ def _at(**delta: float) -> datetime:
     return datetime.now(UTC) + timedelta(**delta)
 
 
-async def contest(client: httpx.AsyncClient, *, publish: bool = True, **values: Any) -> str:
-    """A contest that is taking submissions, or its draft."""
+async def organiser(world: World, client: httpx.AsyncClient, level: str = "senior") -> None:
+    """Confirms this person as an organiser, as an administrator would."""
+    me = (await client.get(f"{API}/me")).json()
+    async with world.database.session() as session:
+        user_id = uuid.UUID(me["id"])
+        if await ContestRepository(session).organizer_level(user_id) is None:
+            row = ContestQualification(
+                user_id=user_id, kind="organizer", level=level, status="active", message="", note=""
+            )
+            session.add(row)
+            await session.commit()
+
+
+async def contest(world: World, client: httpx.AsyncClient, *, publish: bool = True, **values: Any) -> str:
+    """A contest that is taking submissions, or its draft. Unless a scope is given, one from before
+    the scopes: open to every signed-in person."""
+    await organiser(world, client)
     body = {
         "title": "Осінь",
         "description": "Вірш про осінь",
@@ -38,6 +54,10 @@ async def contest(client: httpx.AsyncClient, *, publish: bool = True, **values: 
     response = await client.post(CONTESTS, json=body)
     assert response.status_code == 201, response.text
     slug = str(response.json()["slug"])
+    if "scope" not in values:
+        async with world.database.session() as session:
+            await session.execute(update(Contest).where(Contest.slug == slug).values(scope="public"))
+            await session.commit()
     if publish:
         published = await client.post(f"{CONTESTS}/{slug}/publish")
         assert published.status_code == 200, published.text
@@ -91,14 +111,15 @@ async def test_a_draft_is_its_curators_alone_until_published(world: World) -> No
         assert code(await closed.post(CONTESTS, json={"title": "Х"})) == (403, "profile_private")
 
         await person(world, world.client, "curator@example.com", "Марта")
+        await organiser(world, world.client)
         bad = await world.client.post(CONTESTS, json={"title": "Х", "points_first": 2})
         assert code(bad) == (422, "bad_points")
-        empty = await contest(world.client, publish=False, description="", voting_close_at=None)
+        empty = await contest(world, world.client, publish=False, description="", voting_close_at=None)
         response = await world.client.post(f"{CONTESTS}/{empty}/publish")
         assert code(response) == (422, "incomplete")
         assert set(response.json()["error"]["fields"]) == {"description", "voting_close_at"}
 
-        slug = await contest(world.client, publish=False)
+        slug = await contest(world, world.client, publish=False)
         base = f"{CONTESTS}/{slug}"
         assert (await visitor.get(base)).status_code == 404
         assert (await visitor.get(f"{base}/entries")).status_code == 404
@@ -118,7 +139,7 @@ async def test_a_draft_is_its_curators_alone_until_published(world: World) -> No
 
 async def test_only_the_curator_or_an_administrator_runs_a_contest(world: World) -> None:
     await person(world, world.client, "curator@example.com", "Марта")
-    slug = await contest(world.client)
+    slug = await contest(world, world.client)
     base = f"{CONTESTS}/{slug}"
     async with world.other_client() as other, world.other_client() as admin:
         me = await person(world, other, "other@example.com", "Леся")
@@ -140,7 +161,7 @@ async def test_only_the_curator_or_an_administrator_runs_a_contest(world: World)
 
 async def test_entries_are_changed_until_submissions_close_and_then_only_removed(world: World) -> None:
     await person(world, world.client, "curator@example.com", "Марта")
-    slug = await contest(world.client, max_entries_per_author=2)
+    slug = await contest(world, world.client, max_entries_per_author=2)
     base = f"{CONTESTS}/{slug}"
     async with someone(world, "a@example.com", "Ада") as author, world.other_client() as visitor:
         first = await enter(author, slug, "Перший")
@@ -181,7 +202,7 @@ async def test_entries_are_changed_until_submissions_close_and_then_only_removed
 
 async def test_poems_stay_sealed_until_submissions_close(world: World) -> None:
     await person(world, world.client, "curator@example.com", "Марта")
-    slug = await contest(world.client)
+    slug = await contest(world, world.client)
     url = f"{CONTESTS}/{slug}/entries"
 
     async def titles(client: httpx.AsyncClient) -> list[str]:
@@ -210,7 +231,7 @@ async def test_poems_stay_sealed_until_submissions_close(world: World) -> None:
 
 async def test_a_ballot_is_one_complete_final_and_never_for_oneself(world: World) -> None:
     await person(world, world.client, "curator@example.com", "Марта")
-    slug = await contest(world.client)
+    slug = await contest(world, world.client)
     async with (
         someone(world, "a@example.com", "Ада") as ada,
         someone(world, "b@example.com", "Боян") as boyan,
@@ -246,7 +267,7 @@ async def test_results_stay_hidden_until_voting_ends_and_the_order_is_each_viewe
     world: World,
 ) -> None:
     await person(world, world.client, "curator@example.com", "Марта")
-    slug = await contest(world.client, max_entries_per_author=3)
+    slug = await contest(world, world.client, max_entries_per_author=3)
     base = f"{CONTESTS}/{slug}"
     async with someone(world, "a@example.com", "Ада") as author:
         for title in ("А", "Б", "В"):
@@ -271,7 +292,7 @@ async def test_results_stay_hidden_until_voting_ends_and_the_order_is_each_viewe
 
 async def test_places_ties_removed_entries_and_awards_confirmed_once(world: World) -> None:
     await person(world, world.client, "curator@example.com", "Марта")
-    slug = await contest(world.client, max_entries_per_author=3)
+    slug = await contest(world, world.client, max_entries_per_author=3)
     base = f"{CONTESTS}/{slug}"
     async with (
         someone(world, "a@example.com", "Ада") as ada,
@@ -326,7 +347,7 @@ async def test_places_ties_removed_entries_and_awards_confirmed_once(world: Worl
 
 async def test_the_job_announces_results_and_entries_without_points_have_no_place(world: World) -> None:
     await person(world, world.client, "curator@example.com", "Марта")
-    slug = await contest(world.client, max_entries_per_author=2)
+    slug = await contest(world, world.client, max_entries_per_author=2)
     async with someone(world, "a@example.com", "Ада") as ada, someone(world, "r@example.com", "Р") as one:
         first = await enter(ada, slug, "Один")
         await move_to(world, slug, "voting")
@@ -342,7 +363,7 @@ async def test_the_job_announces_results_and_entries_without_points_have_no_plac
         slug_of_ada = (await ada.get(f"{API}/me")).json()["slug"]
         assert (await one.get(f"{API}/authors/{slug_of_ada}/awards")).json() == []
 
-    empty = await contest(world.client)
+    empty = await contest(world, world.client)
     await enter(world.client, empty, "Тиша")
     await move_to(world, empty, "finished")
     row = (await world.client.get(f"{CONTESTS}/{empty}/results")).json()["items"][0]
@@ -351,7 +372,7 @@ async def test_the_job_announces_results_and_entries_without_points_have_no_plac
 
 async def test_limits_hold_when_requests_arrive_together(world: World) -> None:
     await person(world, world.client, "curator@example.com", "Марта")
-    slug = await contest(world.client, max_participants=1, max_entries_per_author=2)
+    slug = await contest(world, world.client, max_participants=1, max_entries_per_author=2)
     url = f"{CONTESTS}/{slug}/entries"
     async with someone(world, "a@example.com", "Ада") as ada, someone(world, "b@example.com", "Б") as boyan:
         both = await asyncio.gather(

@@ -56,3 +56,8 @@ async def stats(session: AsyncSession, author_id: uuid.UUID, viewer: User | None
     count = await repository.follower_count(author_id)
     followed = viewer is not None and author_id in await repository.followed_among(viewer.id, [author_id])
     return count, followed
+
+
+async def followed(session: AsyncSession, follower_id: uuid.UUID, authors: list[uuid.UUID]) -> set[uuid.UUID]:
+    """Which of these authors the person follows."""
+    return await FollowRepository(session).followed_among(follower_id, authors)

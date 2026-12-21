@@ -159,7 +159,7 @@ function ConfirmForm({
             >
               {data.entries.map((entry) => (
                 <option key={entry.id} value={entry.id}>
-                  {entry.title} · {entry.author.alias}
+                  {entry.title} · {entry.author?.alias}
                 </option>
               ))}
             </SelectField>

@@ -214,3 +214,46 @@
   text-decoration: underline;
   text-underline-offset: 0.2em;
 }
+
+.contest-where {
+  text-align: center;
+  color: var(--ink-quiet);
+}
+
+.contest-where a,
+.contest-why a {
+  color: var(--margin);
+  font-weight: 500;
+  text-decoration: underline;
+}
+
+.contest-why {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  text-align: center;
+}
+
+.contest-terms {
+  display: grid;
+  border-top: 1px solid var(--rule);
+}
+
+.contest-terms details {
+  border-bottom: 1px solid var(--rule);
+}
+
+.contest-terms summary {
+  display: flex;
+  min-height: 2.75rem;
+  cursor: pointer;
+  align-items: center;
+  font-weight: 500;
+}
+
+.contest-terms p {
+  padding-bottom: 0.75rem;
+  white-space: pre-line;
+}

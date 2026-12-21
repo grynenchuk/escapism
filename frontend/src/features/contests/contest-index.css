@@ -65,3 +65,18 @@
   min-height: 2.75rem;
   white-space: nowrap;
 }
+
+.contest-filters {
+  display: grid;
+  gap: 0.5rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+}
+
+.contest-filters select {
+  min-height: 2.75rem;
+  min-width: 0;
+  padding-inline: 0.75rem;
+  border: 1px solid var(--field);
+  border-radius: var(--radius-sm);
+  background: var(--paper);
+}

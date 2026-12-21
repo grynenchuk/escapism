@@ -1,27 +1,21 @@
 import './stories.css';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Heart, MessageCircle, Send, Trash2, X } from 'lucide-react';
-import { type CSSProperties, useEffect, useRef, useState } from 'react';
+import { Heart, MessageCircle, Pencil, Send, Trash2, Users, X } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 
 import { UserBadge } from '@/features/economy/Cosmetics';
-import { Avatar, hue } from '@/features/shell/AppShell';
+import { Avatar } from '@/features/shell/AppShell';
 import { api, unwrap } from '@/shared/api/client';
-import type { components } from '@/shared/api/schema';
 import { coverImage } from '@/shared/lib/coverImage';
 import { usePrefersReducedMotion } from '@/shared/motion';
 import { RichText } from '@/shared/components/RichText';
 
-type Story = components['schemas']['StoryOut'];
-
-/** One ring per author: their stories in the order they were added, newest author first. */
-export function byAuthor(stories: Story[]): Story[][] {
-  const groups = new Map<string, Story[]>();
-  for (const story of stories)
-    groups.set(story.author.slug, [story, ...(groups.get(story.author.slug) ?? [])]);
-  return [...groups.values()];
-}
+import type { Story } from './api';
+import { byOwner, ownerKey, ownerName } from './group';
+import { StoryEditor } from './StoryEditor';
+import { StoryCanvas } from './StoryStage';
 
 /**
  * Stories full screen: a bar per story fills and moves on, a tap on either side goes back or forward,
@@ -44,7 +38,14 @@ export function StoryViewer({
   const [held, setHeld] = useState(false);
   const [typing, setTyping] = useState(false);
   const [talking, setTalking] = useState(false);
-  const order = byAuthor(stories).flat();
+  const [editing, setEditing] = useState(false);
+  // The order is fixed when the viewer opens: marking a story seen must not shuffle it.
+  const [ids] = useState(() => byOwner(stories).flatMap((group) => group.map((item) => item.id)));
+  const order = ids.flatMap((id) => stories.filter((item) => item.id === id));
+  const video = useRef<HTMLVideoElement>(null);
+  const bar = useRef<HTMLElement>(null);
+  const press = useRef<{ x: number; y: number } | null>(null);
+  const swiped = useRef(false);
   const at = order.findIndex((item) => item.id === currentId);
   const story = order[at];
 
@@ -83,14 +84,28 @@ export function StoryViewer({
     },
   });
 
+  const paused = held || typing || talking || editing;
+  const unseen = story && !story.seen ? story.id : null;
+  useEffect(() => {
+    if (!unseen) return;
+    void api
+      .PUT('/api/v1/stories/{story_id}/view', { params: { path: { story_id: unseen } } })
+      .then(() => client.invalidateQueries({ queryKey: ['stories'] }));
+  }, [unseen, client]);
+  useEffect(() => {
+    if (paused) video.current?.pause();
+    // A browser may refuse sound before the person has touched the page.
+    else void Promise.resolve(video.current?.play()).catch(() => undefined);
+  }, [paused, currentId]);
+
   if (!story) return null;
-  const own = order.filter((item) => item.author.slug === story.author.slug);
+  const clip = story.media?.content_type.startsWith('video/') ?? false;
+  const own = order.filter((item) => ownerKey(item) === ownerKey(story));
   const position = own.findIndex((item) => item.id === story.id);
   // Shown at once, before the server answers.
   const pending = like.isPending && like.variables.id === story.id ? like.variables.liked : null;
   const liked = pending ?? story.liked;
   const likes = story.likes + (liked === story.liked ? 0 : liked ? 1 : -1);
-  const paused = held || typing || talking;
 
   return (
     // Arrow keys move between stories; every action also has a button.
@@ -98,8 +113,11 @@ export function StoryViewer({
     <dialog
       ref={ref}
       className="st-viewer"
-      aria-label={`Історія · ${story.author.alias}`}
-      onClose={onClose}
+      aria-label={`Історія · ${ownerName(story)}`}
+      // The editor inside closing must not close the viewer.
+      onClose={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
       onKeyDown={(event) => {
         if (event.target instanceof HTMLInputElement) return;
         if (event.key === 'ArrowRight') show(at + 1);
@@ -107,10 +125,9 @@ export function StoryViewer({
       }}
     >
       <div
-        className={`st-stage ${story.work.cover_url ? 'has-picture' : ''}`}
-        style={{ '--h': hue(story.work.title) } as CSSProperties}
+        className={`st-stage is-${story.background} ${story.work?.cover_url ? 'has-picture' : ''}`}
       >
-        {story.work.cover_url ? (
+        {story.work?.cover_url && !story.media ? (
           <span className="st-backdrop" style={coverImage(story.work.cover_url)} />
         ) : null}
 
@@ -119,26 +136,56 @@ export function StoryViewer({
             <span key={item.id}>
               {index < position ? <i className="is-full" /> : null}
               {index === position ? (
-                <i
-                  key={item.id}
-                  className={still ? 'is-full' : 'is-running'}
-                  style={{ animationPlayState: paused ? 'paused' : 'running' }}
-                  onAnimationEnd={() => {
-                    show(at + 1);
-                  }}
-                />
+                clip ? (
+                  // A video's own clock moves the bar.
+                  <i key={item.id} ref={bar} style={{ transform: 'scaleX(0)' }} />
+                ) : (
+                  <i
+                    key={item.id}
+                    className={still ? 'is-full' : 'is-running'}
+                    style={{ animationPlayState: paused ? 'paused' : 'running' }}
+                    onAnimationEnd={() => {
+                      show(at + 1);
+                    }}
+                  />
+                )
               ) : null}
             </span>
           ))}
         </div>
 
         <header className="st-head">
-          <Link to={`/authors/${story.author.slug}`} className="st-author">
-            <Avatar name={story.author.alias} size="sm" appearance={story.author.appearance} />
-            <strong>{story.author.alias}</strong>
-            <UserBadge appearance={story.author.appearance} size={14} />
-          </Link>
-          {story.mine ? (
+          {story.community ? (
+            <div className="st-author">
+              <Users aria-hidden="true" size={20} />
+              <p>
+                <Link to={`/communities/${story.community.slug}`}>
+                  <strong>{story.community.name}</strong>
+                </Link>
+                <small>
+                  Спільнота · <Link to={`/authors/${story.author.slug}`}>{story.author.alias}</Link>
+                </small>
+              </p>
+            </div>
+          ) : (
+            <Link to={`/authors/${story.author.slug}`} className="st-author">
+              <Avatar name={story.author.alias} size="sm" appearance={story.author.appearance} />
+              <strong>{story.author.alias}</strong>
+              <UserBadge appearance={story.author.appearance} size={14} />
+            </Link>
+          )}
+          {story.can_edit ? (
+            <button
+              type="button"
+              aria-label="Редагувати історію"
+              onClick={() => {
+                setEditing(true);
+              }}
+            >
+              <Pencil aria-hidden="true" size={18} />
+            </button>
+          ) : null}
+          {story.can_delete ? (
             <button
               type="button"
               aria-label="Видалити історію"
@@ -157,11 +204,32 @@ export function StoryViewer({
 
         <div
           className="st-body"
-          onPointerDown={() => {
+          onPointerDown={(event) => {
             setHeld(true);
+            swiped.current = false;
+            press.current = { x: event.clientX, y: event.clientY };
           }}
-          onPointerUp={() => {
+          onPointerUp={(event) => {
             setHeld(false);
+            const from = press.current;
+            if (!from) return;
+            const dx = event.clientX - from.x;
+            const dy = event.clientY - from.y;
+            // Swipe down to leave; sideways to move to the neighbouring ring.
+            if (dy > 90 && dy > Math.abs(dx)) {
+              swiped.current = true;
+              onClose();
+            } else if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy)) {
+              swiped.current = true;
+              show(dx < 0 ? at - position + own.length : Math.max(0, at - position - 1));
+            }
+          }}
+          onClickCapture={(event) => {
+            if (!swiped.current) return;
+            // A swipe that ended over a link or a side is not a tap on it.
+            event.preventDefault();
+            event.stopPropagation();
+            swiped.current = false;
           }}
           onPointerCancel={() => {
             setHeld(false);
@@ -186,15 +254,31 @@ export function StoryViewer({
               show(at + 1);
             }}
           />
-          <Link to={`/works/${story.work.slug}`} className="st-work">
-            <small>{story.work.category?.label ?? 'Твір'}</small>
-            <strong>{story.work.title}</strong>
-            <small>
-              {story.work.author.alias} · {story.work.minutes} хв читання
-            </small>
-            <span>Відкрити твір →</span>
-          </Link>
-          {story.caption ? <p className="st-caption">{story.caption}</p> : null}
+          <StoryCanvas
+            media={story.media}
+            texts={story.texts}
+            video={{
+              ref: video,
+              onTime: (share) => {
+                if (bar.current) bar.current.style.transform = `scaleX(${String(share)})`;
+              },
+              onEnd: () => {
+                show(at + 1);
+              },
+            }}
+          >
+            {story.work ? (
+              <Link to={`/works/${story.work.slug}`} className="st-work">
+                <small>{story.work.category?.label ?? 'Твір'}</small>
+                <strong>{story.work.title}</strong>
+                <small>
+                  {story.work.author.alias} · {story.work.minutes} хв читання
+                </small>
+                <span>Відкрити твір →</span>
+              </Link>
+            ) : null}
+            {story.caption ? <p className="st-caption">{story.caption}</p> : null}
+          </StoryCanvas>
         </div>
 
         {talking ? <Comments storyId={story.id} /> : null}
@@ -234,6 +318,14 @@ export function StoryViewer({
           </button>
         </footer>
       </div>
+      {editing ? (
+        <StoryEditor
+          story={story}
+          onClose={() => {
+            setEditing(false);
+          }}
+        />
+      ) : null}
     </dialog>
   );
 }

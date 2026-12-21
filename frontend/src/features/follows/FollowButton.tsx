@@ -16,23 +16,21 @@ export function FollowButton({
   onGuest?: (() => void) | undefined;
 }) {
   const setFollow = useSetFollow();
+  // Shows what was asked for at once; a refusal brings the old state back.
+  const shown = setFollow.isPending ? setFollow.variables.follow : following;
   return (
     <button
       type="button"
-      className={`follow-button ${following ? 'is-on' : ''} ${compact ? 'is-compact' : ''}`}
-      aria-pressed={following}
+      className={`follow-button ${shown ? 'is-on' : ''} ${compact ? 'is-compact' : ''}`}
+      aria-pressed={shown}
       disabled={setFollow.isPending}
       onClick={() => {
         if (onGuest) onGuest();
         else setFollow.mutate({ slug, follow: !following });
       }}
     >
-      {following ? (
-        <Check aria-hidden="true" size={14} />
-      ) : (
-        <UserPlus aria-hidden="true" size={14} />
-      )}
-      {following ? 'Стежу' : 'Стежити'}
+      {shown ? <Check aria-hidden="true" size={14} /> : <UserPlus aria-hidden="true" size={14} />}
+      {shown ? 'Стежу' : 'Стежити'}
     </button>
   );
 }

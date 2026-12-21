@@ -195,8 +195,8 @@ async def contest(session: AsyncSession, site: str, slug: str) -> Page:
     )
     works = "".join(
         f"<article><h3>{text(entry.title)}</h3>"
-        f"<p>{link(f'/authors/{entry.author.slug}', entry.author.alias)}</p>"
-        f"{paragraphs(entry.body)}</article>"
+        + (f"<p>{link(f'/authors/{entry.author.slug}', entry.author.alias)}</p>" if entry.author else "")
+        + f"{paragraphs(entry.body)}</article>"
         for entry in entries
     )
     return Page(

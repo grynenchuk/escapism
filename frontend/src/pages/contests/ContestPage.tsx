@@ -10,8 +10,17 @@ import { ContestGone } from '@/features/contests/ContestGone';
 import { ContestManage } from '@/features/contests/ContestManage';
 import { Entries } from '@/features/contests/Entries';
 import { EntryForm } from '@/features/contests/EntryForm';
-import { entriesLabel, stateOf, timeLeft } from '@/features/contests/labels';
+import { JudgeInvitation, JuryPanel, ScoreSheet } from '@/features/contests/Jury';
+import { JudgingDesk } from '@/features/contests/JudgingDesk';
+import {
+  entriesLabel,
+  formatDate,
+  SCOPE_LABELS,
+  stateOf,
+  timeLeft,
+} from '@/features/contests/labels';
 import { ResultsBoard } from '@/features/contests/Results';
+import { FollowButton } from '@/features/follows/FollowButton';
 import { ContestHonours } from '@/features/honours/ContestHonours';
 import { Stages } from '@/features/contests/Stages';
 import type { Contest } from '@/features/contests/types';
@@ -34,13 +43,13 @@ function View({ contest }: { contest: Contest }) {
   const [params] = useSearchParams();
   const [adding, setAdding] = useState(params.get('add') === '1');
   const running = contest.status === 'published';
-  const canAdd =
-    Boolean(me) &&
-    running &&
-    contest.phase === 'submissions' &&
-    contest.my_entries_count < contest.max_entries_per_author;
+  const canAdd = !contest.enter_block;
+  const jury = contest.judging === 'jury';
+  // Anonymous judging keeps the poems shut until the results are announced.
+  const hidden = jury && contest.anonymous && !contest.results_announced && !contest.can_manage;
   // A contest cancelled before its poems were opened keeps them closed.
   const readable =
+    !hidden &&
     contest.status !== 'draft' &&
     contest.phase !== 'upcoming' &&
     (running || contest.phase !== 'submissions');
@@ -54,6 +63,7 @@ function View({ contest }: { contest: Contest }) {
         <ArrowLeft aria-hidden="true" size={18} /> Назад до конкурсів
       </Link>
       {contest.can_manage ? <ContestManage contest={contest} /> : null}
+      {contest.judge_status === 'invited' ? <JudgeInvitation contest={contest} /> : null}
       {contest.status === 'cancelled' ? <Notice tone="warning" title="Конкурс скасовано" /> : null}
       {running && contest.phase === 'voting' && me && !me.email_verified ? (
         <Notice tone="warning" title="Щоб голосувати, підтвердь пошту">
@@ -68,6 +78,17 @@ function View({ contest }: { contest: Contest }) {
           kicker={`Конкурс · ${stateOf(contest)}${left ? ` · ${left}` : ''}`}
           title={contest.title}
         />
+        <p className="contest-where">
+          {contest.community ? (
+            <>
+              Конкурс спільноти{' '}
+              <Link to={`/communities/${contest.community.slug}`}>{contest.community.name}</Link>
+            </>
+          ) : (
+            SCOPE_LABELS[contest.scope]
+          )}
+          {contest.category ? ` · ${contest.category.label}` : null}
+        </p>
         <Description text={contest.description || 'Опису поки немає.'} />
         {canAdd && !adding ? (
           <Button
@@ -79,19 +100,36 @@ function View({ contest }: { contest: Contest }) {
             Додати вірш
           </Button>
         ) : null}
+        {running && contest.phase === 'submissions' ? <WhyNot contest={contest} /> : null}
         {contest.status === 'cancelled' ? null : <Stages contest={contest} />}
       </div>
       <dl className="contest-facts">
         <Fact term="Подано">{entriesLabel(contest.entries_count)}</Fact>
-        <Fact term="Бали за місця">{points}</Fact>
+        {jury ? (
+          <Fact term="Оцінює">журі{contest.anonymous ? ', анонімно' : ''}</Fact>
+        ) : (
+          <Fact term="Бали за місця">{points}</Fact>
+        )}
         <Fact term="Від автора">до {contest.max_entries_per_author}</Fact>
         {contest.max_participants ? (
-          <Fact term="Учасників">не більше {contest.max_participants}</Fact>
+          <Fact term="Місць">
+            {contest.participants_count} з {contest.max_participants} зайнято
+          </Fact>
         ) : null}
-        <Fact term="Куратор">
-          <Link to={`/authors/${contest.curator.slug}`}>{contest.curator.alias}</Link>
+        {contest.held_at ? <Fact term="Проведення">{formatDate(contest.held_at)}</Fact> : null}
+        {contest.results_visibility === 'participants' ? (
+          <Fact term="Результати">лише для учасників</Fact>
+        ) : null}
+        <Fact term="Організатор">
+          {contest.curator ? (
+            <Link to={`/authors/${contest.curator.slug}`}>{contest.curator.alias}</Link>
+          ) : (
+            'обліковий запис видалено'
+          )}
         </Fact>
       </dl>
+
+      <Terms contest={contest} />
 
       {canAdd && adding ? (
         <EntryForm
@@ -103,10 +141,19 @@ function View({ contest }: { contest: Contest }) {
       ) : null}
       {running && contest.phase === 'finished' ? (
         <>
-          <ResultsBoard slug={contest.slug} />
+          <ResultsBoard slug={contest.slug} jury={jury} />
+          {jury && me ? <ScoreSheet contest={contest} /> : null}
           <ContestHonours slug={contest.slug} canManage={contest.can_manage} />
         </>
       ) : null}
+      {jury && contest.judge_status === 'accepted' && running ? (
+        contest.phase === 'voting' || contest.phase === 'finished' ? (
+          <JudgingDesk contest={contest} />
+        ) : (
+          <Notice title="Ти в журі">Роботи відкриються тобі після кінця прийому.</Notice>
+        )
+      ) : null}
+      {jury ? <JuryPanel contest={contest} /> : null}
       {readable ? (
         <section aria-labelledby="poems" className="grid min-w-0 gap-3">
           <h2 id="poems" className="contest-heading">
@@ -116,6 +163,62 @@ function View({ contest }: { contest: Contest }) {
         </section>
       ) : null}
     </article>
+  );
+}
+
+/** Says why the viewer cannot send a poem, and what would change that. */
+function WhyNot({ contest }: { contest: Contest }) {
+  const block = contest.enter_block;
+  if (!block || block === 'closed' || block === 'organizer') return null;
+  return (
+    <div className="contest-why" role="status">
+      {block === 'sign_in' ? (
+        <Link to="/sign-in">Увійди, щоб взяти участь</Link>
+      ) : block === 'not_following' && contest.curator ? (
+        <>
+          <span>Участь лише для підписників організатора.</span>
+          <FollowButton slug={contest.curator.slug} following={false} />
+        </>
+      ) : block === 'not_member' && contest.community ? (
+        <>
+          <span>Участь лише для учасників спільноти.</span>
+          <Link to={`/communities/${contest.community.slug}`}>До спільноти</Link>
+        </>
+      ) : block === 'full' ? (
+        <span>Усі місця вже зайняті.</span>
+      ) : block === 'limit_reached' ? (
+        <span>Твою участь прийнято.</span>
+      ) : block === 'judge' ? (
+        <span>Ти в журі, тому не подаєш робіт.</span>
+      ) : null}
+    </div>
+  );
+}
+
+function Terms({ contest }: { contest: Contest }) {
+  const sections = [
+    ['Правила участі', contest.rules],
+    ['Вимоги до робіт', contest.requirements],
+    ['Номінації', contest.nominations.join('\n')],
+    [
+      'Критерії оцінювання',
+      contest.judging === 'jury'
+        ? contest.criteria
+            .map((c) => `${c.name} — до ${String(c.max)} балів, вага ${String(c.weight)}`)
+            .join('\n')
+        : '',
+    ],
+  ].filter(([, text]) => text);
+  if (!sections.length) return null;
+  return (
+    <div className="contest-terms">
+      {sections.map(([title, text]) => (
+        <details key={title}>
+          <summary>{title}</summary>
+          <p>{text}</p>
+        </details>
+      ))}
+    </div>
   );
 }
 

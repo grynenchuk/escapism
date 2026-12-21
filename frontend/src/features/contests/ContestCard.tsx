@@ -3,7 +3,7 @@ import './contest-card.css';
 
 import { Link } from 'react-router';
 
-import { entriesLabel, stateOf, timeLeft } from './labels';
+import { entriesLabel, SCOPE_LABELS, stateOf, timeLeft } from './labels';
 import type { Contest } from './types';
 
 export const CONTEST_GRID =
@@ -12,13 +12,13 @@ export const CONTEST_GRID =
 /** What there is to do in a contest now, and where. */
 function actionOf(contest: Contest, path: string): { to: string; label: string; urgent: boolean } {
   if (contest.status === 'published') {
-    if (
-      contest.phase === 'submissions' &&
-      contest.my_entries_count < contest.max_entries_per_author
-    )
+    if (contest.judge_status === 'invited')
+      return { to: path, label: 'Відповісти на запрошення', urgent: true };
+    if (contest.judge_status === 'accepted' && contest.phase === 'voting')
+      return { to: path, label: 'Оцінити роботи', urgent: true };
+    if (contest.phase === 'submissions' && !contest.enter_block)
       return { to: `${path}?add=1`, label: 'Додати вірш', urgent: true };
-    if (contest.phase === 'voting' && !contest.my_ballot)
-      return { to: path, label: 'Читати й голосувати', urgent: true };
+    if (contest.can_vote) return { to: path, label: 'Читати й голосувати', urgent: true };
     if (contest.phase === 'voting') return { to: path, label: 'Читати вірші', urgent: false };
     if (contest.phase === 'finished') return { to: path, label: 'Підсумки', urgent: false };
   }
@@ -37,6 +37,9 @@ export function ContestCard({ contest }: { contest: Contest }) {
       >
         <p className="contest-card-status">
           <span className="contest-status-label">{stateOf(contest)}</span>
+          <span className="contest-scope" data-scope={contest.scope}>
+            {contest.community?.name ?? SCOPE_LABELS[contest.scope]}
+          </span>
           {left ? <span className="contest-countdown">{left}</span> : null}
         </p>
         <h3 className="contest-card-title">
@@ -47,8 +50,13 @@ export function ContestCard({ contest }: { contest: Contest }) {
         </p>
         <p className="contest-card-meta">
           <span>
-            {entriesLabel(contest.entries_count)} ·{' '}
-            <Link to={`/authors/${contest.curator.slug}`}>{contest.curator.alias}</Link>
+            {entriesLabel(contest.entries_count)}
+            {contest.curator ? (
+              <>
+                {' · '}
+                <Link to={`/authors/${contest.curator.slug}`}>{contest.curator.alias}</Link>
+              </>
+            ) : null}
           </span>
           <Link
             to={action.to}

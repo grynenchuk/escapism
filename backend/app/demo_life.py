@@ -17,7 +17,8 @@ from app.modules.communities import service as communities
 from app.modules.communities.models import Community, CommunityImage, CommunityImageKind
 from app.modules.communities.schemas import CommunityCreate
 from app.modules.contests import service as contests
-from app.modules.contests.models import Contest, ContestEntry
+from app.modules.contests.models import Contest, ContestEntry, ContestQualification
+from app.modules.contests.repository import ContestRepository
 from app.modules.contests.schemas import Ballot, ConfirmResults, ContestCreate, EntryCreate
 from app.modules.events import service as events
 from app.modules.events import team
@@ -30,6 +31,7 @@ from app.modules.events.models import (
     TeamRole,
 )
 from app.modules.events.schemas import EventCreate, TeamInvitation
+from app.modules.follows import service as follows
 from app.modules.media import service as media
 from app.modules.publications import covers
 from app.modules.publications.models import Work
@@ -215,6 +217,26 @@ CONTESTS = [
 ]
 
 
+async def may_organise(session: AsyncSession, curator: User, entrants: list[User]) -> None:
+    """What the rules ask for a followers' contest: a confirmed organiser, and entrants who follow."""
+    repository = ContestRepository(session)
+    if await repository.organizer_level(curator.id) is None:
+        session.add(
+            ContestQualification(
+                user_id=curator.id,
+                kind="organizer",
+                level="senior",
+                status="active",
+                message="",
+                note="Тестові дані",
+            )
+        )
+        await session.commit()
+    for user in entrants:
+        if user.id != curator.id:
+            await follows.follow(session, user, curator.profile.slug)
+
+
 async def _contests(session: AsyncSession, curator: User, authors: list[User], voters: list[User]) -> None:
     for number, (title, description, stage) in enumerate(CONTESTS):
         if await session.scalar(select(Contest.id).where(Contest.title == title)) is not None:
@@ -227,6 +249,7 @@ async def _contests(session: AsyncSession, curator: User, authors: list[User], v
             submissions_close_at=now + timedelta(days=5 + number),
             voting_close_at=now + timedelta(days=12 + number),
         )
+        await may_organise(session, curator, authors[:5])
         slug = (await contests.create(session, curator, body)).slug
         await contests.publish(session, curator, slug)
         for at, user in enumerate(authors[:5]):

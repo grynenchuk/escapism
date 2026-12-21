@@ -23,6 +23,7 @@ import { EVENT_GRID, EventCard } from '@/features/events/EventCard';
 import { PersonPicker } from '@/features/people/PersonPicker';
 import { SpaceFeed } from '@/features/social/SpaceFeed';
 import { Avatar } from '@/features/shell/AppShell';
+import { StoryStrip } from '@/features/stories/StoryStrip';
 import { ApiError } from '@/shared/api/errors';
 import { Button, ButtonLink } from '@/shared/components/Button';
 import { Cover } from '@/shared/components/Cover';
@@ -144,6 +145,8 @@ function View({ community }: { community: Community }) {
       {/* What waits for an answer comes first, whichever tab is open. */}
       {moderates ? <Members community={community} status="pending" /> : null}
       {manages ? <CoHosting community={community} /> : null}
+
+      {hidden ? null : <StoryStrip community={community} canAdd={moderates} />}
 
       <div className="cd-body">
         <About community={community} tags={tags} />

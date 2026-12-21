@@ -15,6 +15,7 @@ from sqlalchemy.orm import InstrumentedAttribute
 
 from app.core.errors import Conflict, NotFound
 from app.core.images import check_image, image_size
+from app.core.videos import check_video
 from app.modules.jobs.service import enqueue
 from app.modules.media.models import Media, MediaPurpose
 from app.modules.media.repository import MediaRepository
@@ -26,6 +27,7 @@ CLEANUP_JOB = "media.cleanup"
 # How long an upload may wait to be attached to something.
 GRACE = timedelta(hours=24)
 DAILY_UPLOADS = 60
+DAILY_VIDEOS = 10
 CLEANUP_BATCH = 500
 
 Reader = Callable[[AsyncSession, User | None, uuid.UUID], Awaitable[bool]]
@@ -39,10 +41,11 @@ def register_reader(purpose: MediaPurpose, reader: Reader) -> None:
 async def store(
     session: AsyncSession, owner: uuid.UUID, purpose: MediaPurpose, declared: str, data: bytes
 ) -> Media:
-    """Checks and keeps a picture, in the caller's transaction."""
-    content_type = check_image(data, declared)
+    """Checks and keeps a picture (a story may also keep a video), in the caller's transaction."""
+    video = purpose == MediaPurpose.STORY and declared.startswith("video/")
+    content_type = check_video(data, declared) if video else check_image(data, declared)
     media_id = uuid.uuid4()
-    width, height = image_size(data) or (None, None)
+    width, height = (None, None) if video else image_size(data) or (None, None)
     media = Media(
         id=media_id,
         owner_id=owner,
@@ -76,13 +79,24 @@ async def find(session: AsyncSession, ids: Sequence[uuid.UUID]) -> list[Media]:
     return await MediaRepository(session).many(ids)
 
 
-async def upload(session: AsyncSession, user: User, declared: str, data: bytes) -> MediaOut:
-    """A picture for a post, not yet shown anywhere."""
+async def upload(
+    session: AsyncSession,
+    user: User,
+    declared: str,
+    data: bytes,
+    purpose: MediaPurpose = MediaPurpose.POST,
+) -> MediaOut:
+    """A picture for a post, or a picture or video for a story, not yet shown anywhere."""
     repository = MediaRepository(session)
     now = datetime.now(UTC)
     if await repository.uploads_since(user.id, now - timedelta(days=1)) >= DAILY_UPLOADS:
         raise Conflict("Забагато зображень за добу. Спробуй завтра.", "limit_reached")
-    media = await store(session, user.id, MediaPurpose.POST, declared, data)
+    if (
+        declared.startswith("video/")
+        and await repository.uploads_since(user.id, now - timedelta(days=1), video=True) >= DAILY_VIDEOS
+    ):
+        raise Conflict("Забагато відео за добу. Спробуй завтра.", "limit_reached")
+    media = await store(session, user.id, purpose, declared, data)
     # One clean-up a day is enough, and it comes after the grace period of this upload.
     await enqueue(session, CLEANUP_JOB, {}, f"{CLEANUP_JOB}:{now.date()}", GRACE + timedelta(hours=1))
     await session.commit()
@@ -102,12 +116,13 @@ async def read(session: AsyncSession, viewer: User | None, media_id: uuid.UUID) 
 async def delete(session: AsyncSession, user: User, media_id: uuid.UUID) -> None:
     """Takes back an upload that is not shown anywhere."""
     media = await MediaRepository(session).get(media_id)
-    if media is None or media.owner_id != user.id or media.purpose != MediaPurpose.POST:
+    loose = (MediaPurpose.POST, MediaPurpose.STORY)
+    if media is None or media.owner_id != user.id or media.purpose not in loose:
         raise NotFound("Зображення не знайдено.")
     try:
         await discard(session, [media])
     except IntegrityError as error:
-        raise Conflict("Це зображення вже в дописі.", "in_use") from error
+        raise Conflict("Цей файл уже опубліковано.", "in_use") from error
     await session.commit()
 
 

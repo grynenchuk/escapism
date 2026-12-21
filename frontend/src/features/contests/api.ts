@@ -2,14 +2,31 @@ import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tansta
 
 import { api, unwrap } from '@/shared/api/client';
 
-import type { Ballot, ContestChange, ContestInput, ContestPhase, Entry, EntryInput } from './types';
+import type {
+  Ballot,
+  ContestChange,
+  ContestInput,
+  ContestPhase,
+  ContestScope,
+  Entry,
+  EntryInput,
+  ScoreInput,
+} from './types';
 
 export const PAGE_SIZE = 12;
 // The most entries the API gives at once.
 const ENTRY_PAGE = 200;
 
 export function useContests(
-  filters: { phase?: ContestPhase; mine?: boolean } = {},
+  filters: {
+    phase?: ContestPhase;
+    mine?: boolean;
+    judging?: boolean;
+    q?: string;
+    scope?: ContestScope;
+    category?: string;
+    community?: string;
+  } = {},
   limit = PAGE_SIZE,
 ) {
   return useInfiniteQuery({
@@ -151,5 +168,102 @@ export function useVote(slug: string) {
     mutationFn: (body: Ballot) =>
       unwrap(api.PUT('/api/v1/contests/{slug}/ballot', { params: { path: { slug } }, body })),
     onSettled: refresh,
+  });
+}
+
+export function useCategories() {
+  return useQuery({
+    queryKey: ['categories'],
+    queryFn: () => unwrap(api.GET('/api/v1/categories')),
+  });
+}
+
+export function useContestAccess(enabled = true) {
+  return useQuery({
+    queryKey: ['contest-access'],
+    queryFn: () => unwrap(api.GET('/api/v1/me/contest-access')),
+    enabled,
+  });
+}
+
+export function useRequestQualification() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (body: {
+      kind: 'organizer' | 'judge';
+      category_id: string | null;
+      message: string;
+    }) => unwrap(api.POST('/api/v1/me/contest-qualifications', { body })),
+    onSuccess: () => client.invalidateQueries({ queryKey: ['contest-access'] }),
+  });
+}
+
+export function useJudges(slug: string) {
+  return useQuery({
+    queryKey: ['judges', slug],
+    queryFn: () =>
+      unwrap(api.GET('/api/v1/contests/{slug}/judges', { params: { path: { slug } } })),
+  });
+}
+
+/** Invite, take away, or answer an invitation. */
+export function useJuryChange(slug: string) {
+  const refresh = useRefresh(slug);
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async (change: { invite: string } | { remove: string } | { accept: boolean }) => {
+      if ('invite' in change)
+        await unwrap(
+          api.POST('/api/v1/contests/{slug}/judges', {
+            params: { path: { slug } },
+            body: { user: change.invite },
+          }),
+        );
+      else if ('remove' in change)
+        await unwrap(
+          api.DELETE('/api/v1/contests/{slug}/judges/{judge}', {
+            params: { path: { slug, judge: change.remove } },
+          }),
+        );
+      else
+        await unwrap(
+          api.PUT('/api/v1/contests/{slug}/judges/me', {
+            params: { path: { slug } },
+            body: change,
+          }),
+        );
+    },
+    onSettled: () =>
+      Promise.all([refresh(), client.invalidateQueries({ queryKey: ['judges', slug] })]),
+  });
+}
+
+export function useJudgingQueue(slug: string) {
+  return useQuery({
+    queryKey: ['judging', slug],
+    queryFn: () =>
+      unwrap(api.GET('/api/v1/contests/{slug}/judging', { params: { path: { slug } } })),
+  });
+}
+
+export function useScore(slug: string, entryId: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (body: ScoreInput) =>
+      unwrap(
+        api.PUT('/api/v1/contests/{slug}/judging/{entry_id}', {
+          params: { path: { slug, entry_id: entryId } },
+          body,
+        }),
+      ),
+    onSuccess: () => client.invalidateQueries({ queryKey: ['judging', slug] }),
+  });
+}
+
+export function useScoreSheet(slug: string) {
+  return useQuery({
+    queryKey: ['scores', slug],
+    queryFn: () =>
+      unwrap(api.GET('/api/v1/contests/{slug}/scores', { params: { path: { slug } } })),
   });
 }

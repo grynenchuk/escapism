@@ -143,6 +143,14 @@ class NotificationKind(StrEnum):
     EVENT_CHANGED = "event_changed"  # its time or place
     EVENT_CANCELLED = "event_cancelled"
     CONTEST_RESULTS = "contest_results"
+    CONTEST_PUBLISHED = "contest_published"
+    CONTEST_CLOSING = "contest_closing"  # entries close within a day
+    CONTEST_JOINED = "contest_joined"
+    CONTEST_FULL = "contest_full"
+    CONTEST_CHANGED = "contest_changed"
+    CONTEST_CANCELLED = "contest_cancelled"
+    CONTEST_JUDGE_INVITE = "contest_judge_invite"
+    CONTEST_JUDGING = "contest_judging"  # entries are ready for the jury
     DUEL_CHALLENGE = "duel_challenge"
     DUEL_UPDATE = "duel_update"  # accepted, declined or decided
 
@@ -157,6 +165,9 @@ class NotificationCategory(StrEnum):
     INVITATIONS = "invitations"
     EVENT_UPDATES = "event_updates"
     CONTEST_RESULTS = "contest_results"
+    CONTEST_NEWS = "contest_news"
+    CONTEST_UPDATES = "contest_updates"
+    JUDGING = "judging"
     DUELS = "duels"
 
 
@@ -181,6 +192,14 @@ CATEGORY_OF = {
     NotificationKind.EVENT_CHANGED: NotificationCategory.EVENT_UPDATES,
     NotificationKind.EVENT_CANCELLED: NotificationCategory.EVENT_UPDATES,
     NotificationKind.CONTEST_RESULTS: NotificationCategory.CONTEST_RESULTS,
+    NotificationKind.CONTEST_PUBLISHED: NotificationCategory.CONTEST_NEWS,
+    NotificationKind.CONTEST_CLOSING: NotificationCategory.CONTEST_NEWS,
+    NotificationKind.CONTEST_JOINED: NotificationCategory.CONTEST_UPDATES,
+    NotificationKind.CONTEST_FULL: NotificationCategory.CONTEST_UPDATES,
+    NotificationKind.CONTEST_CHANGED: NotificationCategory.CONTEST_UPDATES,
+    NotificationKind.CONTEST_CANCELLED: NotificationCategory.CONTEST_UPDATES,
+    NotificationKind.CONTEST_JUDGE_INVITE: NotificationCategory.JUDGING,
+    NotificationKind.CONTEST_JUDGING: NotificationCategory.JUDGING,
     NotificationKind.DUEL_CHALLENGE: NotificationCategory.DUELS,
     NotificationKind.DUEL_UPDATE: NotificationCategory.DUELS,
 }

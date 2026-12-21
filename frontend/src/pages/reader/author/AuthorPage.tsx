@@ -20,6 +20,7 @@ import { type CSSProperties, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 
 import { AwardsBadges } from '@/features/contests/AwardsBadges';
+import { QualificationLine } from '@/features/contests/QualificationLine';
 import { useMe } from '@/features/auth/session';
 import { FollowButton } from '@/features/follows/FollowButton';
 import { HonoursSections } from '@/features/honours/HonoursSections';
@@ -27,6 +28,7 @@ import { ProfileSummary } from '@/features/honours/ProfileSummary';
 import { useDesigns } from '@/features/economy/api';
 import { coverStyle, dress, UserBadge } from '@/features/economy/Cosmetics';
 import { hue, initials } from '@/features/shell/AppShell';
+import { useStories } from '@/features/stories/api';
 import { StoryViewer } from '@/features/stories/StoryViewer';
 import { FeedList } from '@/features/social/FeedList';
 import { useAuthorPosts, useOpenConversation } from '@/features/social/social';
@@ -79,12 +81,8 @@ export function AuthorPage() {
   const openChat = useOpenConversation();
   const [copied, setCopied] = useState(false);
   const [viewing, setViewing] = useState<string | null>(null);
-  // Stories are for signed-in readers; the same list the home page shows, narrowed to this author.
-  const stories = useQuery({
-    queryKey: ['stories', 'profile'],
-    queryFn: () => unwrap(api.GET('/api/v1/stories', { params: { query: { limit: 50 } } })),
-    enabled: Boolean(me),
-  });
+  // Their own stories; those they made for communities are shown by the community.
+  const stories = useStories({ author: slug }, Boolean(me));
   const tabParam = params.get('tab');
   const tab: Tab = TABS.find(([id]) => id === tabParam)?.[0] ?? 'works';
   const query = useQuery({
@@ -157,7 +155,7 @@ export function AuthorPage() {
   const worn = author.appearance['cover'];
   const cover = coverStyle(worn ? designs?.get(worn) : undefined);
 
-  const own = (stories.data ?? []).filter((story) => story.author.slug === slug);
+  const own = stories.data ?? [];
   const portrait = (
     <span className={`ap-avatar ${dressed.className}`} style={dressed.style} aria-hidden="true">
       {dressed.Icon ? <dressed.Icon size="55%" /> : initials(author.alias)}
@@ -205,6 +203,7 @@ export function AuthorPage() {
               <UserBadge appearance={author.appearance} size={24} />
             </h1>
             <p className="ap-handle">@{author.slug}</p>
+            <QualificationLine slug={slug} />
           </div>
           <div className="ap-actions">
             {isOwnPage ? (

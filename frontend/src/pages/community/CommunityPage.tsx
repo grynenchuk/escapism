@@ -2,7 +2,7 @@ import './community.css';
 
 import { useQuery } from '@tanstack/react-query';
 import { MapPin, Plus } from 'lucide-react';
-import { type CSSProperties, useState } from 'react';
+import type { CSSProperties } from 'react';
 import { Link } from 'react-router';
 
 import { useCommunities } from '@/features/communities/api';
@@ -13,8 +13,7 @@ import { dayAndMonth } from '@/features/events/time';
 import { UserBadge } from '@/features/economy/Cosmetics';
 import { Avatar, hue } from '@/features/shell/AppShell';
 import { type Post, useDiscussions } from '@/features/social/social';
-import { NewStory } from '@/features/stories/NewStory';
-import { byAuthor, StoryViewer } from '@/features/stories/StoryViewer';
+import { StoryStrip } from '@/features/stories/StoryStrip';
 import { api, unwrap } from '@/shared/api/client';
 import type { components } from '@/shared/api/schema';
 import { Empty, Listing } from '@/shared/components/Listing';
@@ -54,18 +53,12 @@ function subjectOf(post: Post): string {
 }
 
 export function CommunityPage() {
-  const [composerOpen, setComposerOpen] = useState(false);
-  const [viewing, setViewing] = useState<string | null>(null);
   const communities = useCommunities();
   const events = useEvents({ phase: 'upcoming' }, 4);
   const upcoming = events.data?.pages[0]?.items ?? [];
   const catalogue = useQuery({
     queryKey: ['catalogue', 'latest'],
     queryFn: () => unwrap(api.GET('/api/v1/works', { params: { query: { limit: 12 } } })),
-  });
-  const stories = useQuery({
-    queryKey: ['stories'],
-    queryFn: () => unwrap(api.GET('/api/v1/stories', { params: { query: { limit: 30 } } })),
   });
   const discussions = useDiscussions();
   const talks = discussions.data?.pages[0]?.items.slice(0, 5) ?? [];
@@ -118,77 +111,8 @@ export function CommunityPage() {
             <p>Поділися твором на 24 години</p>
           </div>
         </header>
-        <div className="cm-story-list">
-          <button
-            type="button"
-            className="cm-story-add"
-            onClick={() => {
-              setComposerOpen(true);
-            }}
-          >
-            <span className="cm-story-ring is-add">
-              <Plus aria-hidden="true" size={22} />
-            </span>
-            <small>Твоя історія</small>
-          </button>
-          {byAuthor(stories.data ?? []).map((group) => {
-            const story = group[0];
-            if (!story) return null;
-            return (
-              <button
-                key={story.author.slug}
-                type="button"
-                className="cm-story-item"
-                onClick={() => {
-                  setViewing(story.id);
-                }}
-                aria-label={`Історії автора ${story.author.alias}`}
-              >
-                <span
-                  className="cm-story-ring"
-                  style={{ '--h': hue(story.author.alias) } as CSSProperties}
-                >
-                  <Avatar
-                    name={story.author.alias}
-                    size="lg"
-                    appearance={story.author.appearance}
-                  />
-                </span>
-                <small>
-                  {story.author.alias}
-                  <UserBadge appearance={story.author.appearance} size={14} />
-                </small>
-              </button>
-            );
-          })}
-          {stories.isError ? (
-            <span className="cm-story-error">Історії не завантажились.</span>
-          ) : null}
-          {stories.isPending ? (
-            <span className="cm-story-loading">Завантажуємо історії…</span>
-          ) : null}
-          {!stories.isPending && stories.data?.length === 0 ? (
-            <span className="cm-story-empty">Тут з’являться історії про улюблені твори.</span>
-          ) : null}
-        </div>
+        <StoryStrip />
       </section>
-
-      {composerOpen ? (
-        <NewStory
-          onClose={() => {
-            setComposerOpen(false);
-          }}
-        />
-      ) : null}
-      {viewing ? (
-        <StoryViewer
-          stories={stories.data ?? []}
-          start={viewing}
-          onClose={() => {
-            setViewing(null);
-          }}
-        />
-      ) : null}
 
       <section aria-labelledby="clubs-title" data-reveal>
         <header className="cm-head">

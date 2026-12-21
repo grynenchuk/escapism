@@ -36,28 +36,13 @@ import { ErrorState } from '@/shared/components/ErrorState';
 import { Loader } from '@/shared/components/Loader';
 import { coverImage } from '@/shared/lib/coverImage';
 import { smooth } from '@/shared/lib/smooth';
+import { usePersisted } from '@/shared/lib/usePersisted';
 import { RichText } from '@/shared/components/RichText';
 
 /*
  * Reading a work. Likes and saves are not in the API yet and are kept on this device. The discussion
  * under the text is real: comments, replies and likes, and a reader can select lines to discuss them.
  */
-
-function usePersisted<T>(key: string, initial: T) {
-  const [value, setValue] = useState<T>(() => {
-    try {
-      const raw = localStorage.getItem(key);
-      return raw ? (JSON.parse(raw) as T) : initial;
-    } catch {
-      return initial;
-    }
-  });
-  const set = (next: T) => {
-    setValue(next);
-    localStorage.setItem(key, JSON.stringify(next));
-  };
-  return [value, set] as const;
-}
 
 /** Runs an action for a signed-in reader; a guest is asked to join instead. `why` finishes "Зареєструйся, щоб …". */
 type Gate = (why: string, run: () => void) => void;

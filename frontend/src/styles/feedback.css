@@ -1,0 +1,111 @@
+/*
+ * Movement that answers something a person did: a press, an opened menu, a refusal, a finished step.
+ * Page blocks stay still (calm.css). Only `scale`, `translate` and `opacity` move, so nothing reflows.
+ * "Reduce motion" is honoured for all of it in index.css, and again below for what starts invisible.
+ */
+
+/* A control gives a little under the finger. Weightless, so a control with its own movement keeps it. */
+:where(button) {
+  transition: scale var(--dur-fast) var(--ease-out);
+}
+:root button:not(:disabled, .st-tap):active {
+  scale: 0.97;
+}
+
+/* Small controls take a 44px touch without looking any bigger (Fitts). */
+@media (pointer: coarse), (max-width: 47.99rem) {
+  :root
+    :is(
+      .sp-action,
+      .sp-reaction,
+      .follow-button,
+      .feed-more-link,
+      .hub-link,
+      .rh-day-author,
+      .rh-post-author
+    ) {
+    position: relative;
+  }
+  :root
+    :is(
+      .sp-action,
+      .sp-reaction,
+      .follow-button,
+      .feed-more-link,
+      .hub-link,
+      .rh-day-author,
+      .rh-post-author
+    )::after {
+    content: '';
+    position: absolute;
+    inset: 50% 0 auto;
+    height: 2.75rem;
+    translate: 0 -50%;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* What a button opens grows out of the side it was opened from. */
+  :root .ib-pop {
+    transform-origin: top right;
+    animation: grow-in var(--dur-base) var(--ease-out);
+  }
+  :root .sp-reaction-picker {
+    transform-origin: left center;
+    animation: grow-in var(--dur-fast) var(--ease-out);
+  }
+  :root .msg-emoji {
+    transform-origin: bottom left;
+    animation: grow-in var(--dur-fast) var(--ease-out);
+  }
+  @media (min-width: 40rem) {
+    :root .mx-menu {
+      transform-origin: top left;
+      animation: grow-in var(--dur-fast) var(--ease-out);
+    }
+  }
+
+  /* Dialogs that had no entrance of their own. */
+  :root :is(.st-sheet, .st-editor, .st-viewer)[open] {
+    animation: grow-in var(--dur-base) var(--ease-out);
+  }
+
+  /* A refused form says no once. The message itself carries the meaning. */
+  :root .is-refused {
+    animation: refuse 0.35s var(--ease-in-out);
+  }
+
+  /* The mark of a finished step arrives with a small overshoot. */
+  :root .is-done-mark {
+    animation: done-mark var(--dur-slow) cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+}
+
+@keyframes grow-in {
+  from {
+    opacity: 0;
+    scale: 0.95;
+  }
+}
+
+@keyframes refuse {
+  20% {
+    translate: -8px;
+  }
+  40% {
+    translate: 8px;
+  }
+  60% {
+    translate: -4px;
+  }
+  80% {
+    translate: 4px;
+  }
+}
+
+@keyframes done-mark {
+  from {
+    opacity: 0;
+    scale: 0.5;
+  }
+}

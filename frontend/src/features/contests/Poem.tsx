@@ -68,7 +68,9 @@ export function Poem({
         folded={long && !open}
         author={
           <>
-            <Link to={`/authors/${entry.author.slug}`}>{entry.author.alias}</Link>
+            {entry.author ? (
+              <Link to={`/authors/${entry.author.slug}`}>{entry.author.alias}</Link>
+            ) : null}
             {entry.mine ? ' · твій вірш' : null}
           </>
         }

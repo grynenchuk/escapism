@@ -28,3 +28,71 @@
     max-width: 100%;
   }
 }
+
+.contest-steps {
+  display: flex;
+  overflow-x: auto;
+  gap: 0.25rem;
+  border-bottom: 1px solid var(--rule);
+}
+
+.contest-steps button {
+  min-height: 2.75rem;
+  padding-inline: 0.85rem;
+  border-bottom: 2px solid transparent;
+  color: var(--ink-quiet);
+  white-space: nowrap;
+}
+
+.contest-steps button[aria-current] {
+  border-bottom-color: var(--margin);
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.contest-criterion {
+  display: grid;
+  gap: 0.5rem;
+  grid-template-columns: minmax(0, 1fr) 4.5rem 4.5rem auto;
+}
+
+.contest-criterion input {
+  min-height: 2.75rem;
+  min-width: 0;
+  padding-inline: 0.75rem;
+  border: 1px solid var(--field);
+  border-radius: var(--radius-sm);
+  background: var(--paper);
+}
+
+.contest-preview {
+  display: grid;
+  min-width: 0;
+  gap: 1rem;
+  overflow-wrap: anywhere;
+}
+
+.contest-preview h3 {
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+}
+
+.contest-preview dl > div {
+  display: grid;
+  gap: 0 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  padding-block: 0.35rem;
+  border-bottom: 1px solid var(--rule);
+}
+
+.contest-preview dt {
+  color: var(--ink-quiet);
+}
+
+.contest-preview h4 {
+  font-weight: 600;
+}
+
+.contest-preview p {
+  white-space: pre-line;
+}

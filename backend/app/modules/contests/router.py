@@ -8,10 +8,13 @@ from fastapi import APIRouter, Query, Response, status
 from app.api.dependencies import OptionalUserDep, SessionDep, UserDep
 from app.api.schemas import Page
 from app.modules.awards.schemas import AwardOut
-from app.modules.contests import service
+from app.modules.contests import qualifications, service
+from app.modules.contests.models import ContestScope, QualificationStatus
 from app.modules.contests.schemas import (
+    AssignedEntry,
     Ballot,
     ConfirmResults,
+    ContestAccess,
     ContestCreate,
     ContestOut,
     ContestPhase,
@@ -21,7 +24,17 @@ from app.modules.contests.schemas import (
     EntryOut,
     EntryRemoval,
     EntryUpdate,
+    JudgeAnswer,
+    JudgeInvite,
+    JudgeOut,
+    QualificationDecision,
+    QualificationGrant,
+    QualificationOut,
+    QualificationRequest,
+    QualificationRevocation,
     ResultsOut,
+    ScoreInput,
+    SheetRow,
 )
 
 router = APIRouter(tags=["contests"])
@@ -35,10 +48,27 @@ async def contests(
     viewer: OptionalUserDep,
     phase: ContestPhase | None = None,
     mine: bool = False,
+    judging: bool = False,
+    q: Annotated[str, Query(max_length=100)] = "",
+    scope: ContestScope | None = None,
+    category: Annotated[str | None, Query(max_length=90)] = None,
+    community: Annotated[str | None, Query(max_length=100)] = None,
     limit: Annotated[int, Query(ge=1, le=100)] = 24,
     offset: Offset = 0,
 ) -> Page[ContestOut]:
-    items, total = await service.listing(session, viewer, phase=phase, mine=mine, limit=limit, offset=offset)
+    items, total = await service.listing(
+        session,
+        viewer,
+        phase=phase,
+        mine=mine,
+        limit=limit,
+        offset=offset,
+        q=q,
+        scope=scope,
+        category=category,
+        community=community,
+        judging=judging,
+    )
     return Page(items=items, total=total)
 
 
@@ -129,3 +159,104 @@ async def confirm_results(slug: str, body: ConfirmResults, user: UserDep, sessio
 @router.get("/contests/{slug}/awards")
 async def contest_awards(slug: str, session: SessionDep, viewer: OptionalUserDep) -> list[AwardOut]:
     return await service.official(session, viewer, slug)
+
+
+# The jury
+
+
+@router.get("/contests/{slug}/judges")
+async def contest_judges(slug: str, session: SessionDep, viewer: OptionalUserDep) -> list[JudgeOut]:
+    return await service.judges(session, viewer, slug)
+
+
+@router.post("/contests/{slug}/judges", status_code=status.HTTP_204_NO_CONTENT)
+async def invite_judge(slug: str, body: JudgeInvite, user: UserDep, session: SessionDep) -> Response:
+    await service.invite_judge(session, user, slug, body.user)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.put("/contests/{slug}/judges/me", status_code=status.HTTP_204_NO_CONTENT)
+async def answer_invitation(slug: str, body: JudgeAnswer, user: UserDep, session: SessionDep) -> Response:
+    await service.answer_invitation(session, user, slug, body.accept)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.delete("/contests/{slug}/judges/{judge}", status_code=status.HTTP_204_NO_CONTENT)
+async def remove_judge(slug: str, judge: str, user: UserDep, session: SessionDep) -> Response:
+    await service.remove_judge(session, user, slug, judge)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.get("/contests/{slug}/judging")
+async def judging_queue(slug: str, user: UserDep, session: SessionDep) -> list[AssignedEntry]:
+    return await service.judging_queue(session, user, slug)
+
+
+@router.put("/contests/{slug}/judging/{entry_id}")
+async def score_entry(
+    slug: str, entry_id: uuid.UUID, body: ScoreInput, user: UserDep, session: SessionDep
+) -> AssignedEntry:
+    return await service.score_entry(session, user, slug, entry_id, body)
+
+
+@router.get("/contests/{slug}/scores")
+async def score_sheet(slug: str, user: UserDep, session: SessionDep) -> list[SheetRow]:
+    return await service.score_sheet(session, user, slug)
+
+
+# Qualifications
+
+
+@router.get("/me/contest-access")
+async def contest_access(user: UserDep, session: SessionDep) -> ContestAccess:
+    return await qualifications.access(session, user)
+
+
+@router.post("/me/contest-qualifications", status_code=status.HTTP_201_CREATED)
+async def request_qualification(
+    body: QualificationRequest, user: UserDep, session: SessionDep
+) -> QualificationOut:
+    return await qualifications.request(session, user, body)
+
+
+@router.get("/authors/{slug}/contest-qualifications")
+async def author_qualifications(slug: str, session: SessionDep) -> list[QualificationOut]:
+    return await qualifications.public(session, slug)
+
+
+@router.get("/admin/contest-qualifications", tags=["administration"])
+async def all_qualifications(
+    user: UserDep,
+    session: SessionDep,
+    state: QualificationStatus = QualificationStatus.PENDING,
+    limit: Annotated[int, Query(ge=1, le=100)] = 50,
+    offset: Offset = 0,
+) -> Page[QualificationOut]:
+    items, total = await qualifications.listing(session, user, state, limit, offset)
+    return Page(items=items, total=total)
+
+
+@router.post("/admin/contest-qualifications", tags=["administration"], status_code=status.HTTP_201_CREATED)
+async def grant_qualification(
+    body: QualificationGrant, user: UserDep, session: SessionDep
+) -> QualificationOut:
+    return await qualifications.grant(session, user, body)
+
+
+@router.put("/admin/contest-qualifications/{qualification_id}", tags=["administration"])
+async def decide_qualification(
+    qualification_id: uuid.UUID, body: QualificationDecision, user: UserDep, session: SessionDep
+) -> QualificationOut:
+    return await qualifications.decide(session, user, qualification_id, body)
+
+
+@router.delete(
+    "/admin/contest-qualifications/{qualification_id}",
+    tags=["administration"],
+    status_code=status.HTTP_204_NO_CONTENT,
+)
+async def revoke_qualification(
+    qualification_id: uuid.UUID, body: QualificationRevocation, user: UserDep, session: SessionDep
+) -> Response:
+    await qualifications.revoke(session, user, qualification_id, body.note)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)

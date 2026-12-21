@@ -98,3 +98,19 @@
 .contest-card-action[data-urgent] {
   color: var(--margin);
 }
+
+.contest-scope {
+  overflow: hidden;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-pill);
+  padding: 0.05rem 0.55rem;
+  color: var(--ink-quiet);
+  font-size: 0.8rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.contest-scope[data-scope='official'] {
+  border-color: var(--margin);
+  color: var(--margin);
+}

@@ -3302,10 +3302,44 @@
             "required": false,
             "schema": {
               "type": "integer",
-              "maximum": 50,
+              "maximum": 100,
               "minimum": 1,
               "default": 30,
               "title": "Limit"
+            }
+          },
+          {
+            "name": "community",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 110
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Community"
+            }
+          },
+          {
+            "name": "author",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 110
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Author"
             }
           }
         ],
@@ -3376,13 +3410,167 @@
         }
       }
     },
+    "/api/v1/stories/media": {
+      "post": {
+        "tags": [
+          "community"
+        ],
+        "summary": "Upload Story File",
+        "description": "The body is the file itself: JPEG, PNG or WEBP up to 900 KB, MP4 or WebM up to 15 MB.",
+        "operationId": "upload_story_file_api_v1_stories_media_post",
+        "requestBody": {
+          "content": {
+            "image/jpeg": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            },
+            "image/png": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            },
+            "image/webp": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            },
+            "video/mp4": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            },
+            "video/webm": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/stories/{story_id}": {
+      "patch": {
+        "tags": [
+          "community"
+        ],
+        "summary": "Update Story",
+        "operationId": "update_story_api_v1_stories__story_id__patch",
+        "parameters": [
+          {
+            "name": "story_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Story Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StoryUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoryOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        }
+      },
       "delete": {
         "tags": [
           "community"
         ],
         "summary": "Delete Story",
         "operationId": "delete_story_api_v1_stories__story_id__delete",
+        "parameters": [
+          {
+            "name": "story_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Story Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        }
+      }
+    },
+    "/api/v1/stories/{story_id}/view": {
+      "put": {
+        "tags": [
+          "community"
+        ],
+        "summary": "View Story",
+        "operationId": "view_story_api_v1_stories__story_id__view_put",
         "parameters": [
           {
             "name": "story_id",
@@ -8651,6 +8839,77 @@
             }
           },
           {
+            "name": "judging",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Judging"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 100,
+              "default": "",
+              "title": "Q"
+            }
+          },
+          {
+            "name": "scope",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/ContestScope"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Scope"
+            }
+          },
+          {
+            "name": "category",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 90
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Category"
+            }
+          },
+          {
+            "name": "community",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 100
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Community"
+            }
+          },
+          {
             "name": "limit",
             "in": "query",
             "required": false,
@@ -9396,6 +9655,661 @@
                 }
               }
             }
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        }
+      }
+    },
+    "/api/v1/contests/{slug}/judges": {
+      "get": {
+        "tags": [
+          "contests"
+        ],
+        "summary": "Contest Judges",
+        "operationId": "contest_judges_api_v1_contests__slug__judges_get",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/JudgeOut"
+                  },
+                  "title": "Response Contest Judges Api V1 Contests  Slug  Judges Get"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "contests"
+        ],
+        "summary": "Invite Judge",
+        "operationId": "invite_judge_api_v1_contests__slug__judges_post",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JudgeInvite"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        }
+      }
+    },
+    "/api/v1/contests/{slug}/judges/me": {
+      "put": {
+        "tags": [
+          "contests"
+        ],
+        "summary": "Answer Invitation",
+        "operationId": "answer_invitation_api_v1_contests__slug__judges_me_put",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JudgeAnswer"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        }
+      }
+    },
+    "/api/v1/contests/{slug}/judges/{judge}": {
+      "delete": {
+        "tags": [
+          "contests"
+        ],
+        "summary": "Remove Judge",
+        "operationId": "remove_judge_api_v1_contests__slug__judges__judge__delete",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          },
+          {
+            "name": "judge",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Judge"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        }
+      }
+    },
+    "/api/v1/contests/{slug}/judging": {
+      "get": {
+        "tags": [
+          "contests"
+        ],
+        "summary": "Judging Queue",
+        "operationId": "judging_queue_api_v1_contests__slug__judging_get",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AssignedEntry"
+                  },
+                  "title": "Response Judging Queue Api V1 Contests  Slug  Judging Get"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        }
+      }
+    },
+    "/api/v1/contests/{slug}/judging/{entry_id}": {
+      "put": {
+        "tags": [
+          "contests"
+        ],
+        "summary": "Score Entry",
+        "operationId": "score_entry_api_v1_contests__slug__judging__entry_id__put",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          },
+          {
+            "name": "entry_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Entry Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScoreInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssignedEntry"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        }
+      }
+    },
+    "/api/v1/contests/{slug}/scores": {
+      "get": {
+        "tags": [
+          "contests"
+        ],
+        "summary": "Score Sheet",
+        "operationId": "score_sheet_api_v1_contests__slug__scores_get",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SheetRow"
+                  },
+                  "title": "Response Score Sheet Api V1 Contests  Slug  Scores Get"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        }
+      }
+    },
+    "/api/v1/me/contest-access": {
+      "get": {
+        "tags": [
+          "contests"
+        ],
+        "summary": "Contest Access",
+        "operationId": "contest_access_api_v1_me_contest_access_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContestAccess"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/contest-qualifications": {
+      "post": {
+        "tags": [
+          "contests"
+        ],
+        "summary": "Request Qualification",
+        "operationId": "request_qualification_api_v1_me_contest_qualifications_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QualificationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QualificationOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/authors/{slug}/contest-qualifications": {
+      "get": {
+        "tags": [
+          "contests"
+        ],
+        "summary": "Author Qualifications",
+        "operationId": "author_qualifications_api_v1_authors__slug__contest_qualifications_get",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/QualificationOut"
+                  },
+                  "title": "Response Author Qualifications Api V1 Authors  Slug  Contest Qualifications Get"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/contest-qualifications": {
+      "get": {
+        "tags": [
+          "contests",
+          "administration"
+        ],
+        "summary": "All Qualifications",
+        "operationId": "all_qualifications_api_v1_admin_contest_qualifications_get",
+        "parameters": [
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/QualificationStatus",
+              "default": "pending"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_QualificationOut_"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "contests",
+          "administration"
+        ],
+        "summary": "Grant Qualification",
+        "operationId": "grant_qualification_api_v1_admin_contest_qualifications_post",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QualificationGrant"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QualificationOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/contest-qualifications/{qualification_id}": {
+      "put": {
+        "tags": [
+          "contests",
+          "administration"
+        ],
+        "summary": "Decide Qualification",
+        "operationId": "decide_qualification_api_v1_admin_contest_qualifications__qualification_id__put",
+        "parameters": [
+          {
+            "name": "qualification_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Qualification Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QualificationDecision"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QualificationOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "contests",
+          "administration"
+        ],
+        "summary": "Revoke Qualification",
+        "operationId": "revoke_qualification_api_v1_admin_contest_qualifications__qualification_id__delete",
+        "parameters": [
+          {
+            "name": "qualification_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Qualification Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QualificationRevocation"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
           },
           "default": {
             "content": {
@@ -13537,6 +14451,30 @@
         ],
         "title": "AppearanceOut"
       },
+      "AssignedEntry": {
+        "properties": {
+          "entry": {
+            "$ref": "#/components/schemas/EntryOut"
+          },
+          "score": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ScoreOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "entry",
+          "score"
+        ],
+        "title": "AssignedEntry"
+      },
       "Audience": {
         "properties": {
           "period": {
@@ -14385,6 +15323,25 @@
           "work_count"
         ],
         "title": "CategoryOut"
+      },
+      "CategoryRef": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "label"
+        ],
+        "title": "CategoryRef"
       },
       "CategoryUpdate": {
         "properties": {
@@ -15269,6 +16226,31 @@
         ],
         "title": "CommunityPrivacy"
       },
+      "CommunityRef": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "slug",
+          "name"
+        ],
+        "title": "CommunityRef"
+      },
       "CommunityUpdate": {
         "properties": {
           "name": {
@@ -15377,6 +16359,26 @@
         "title": "CommunityUpdate",
         "description": "A field that is left out, or null, stays as it is."
       },
+      "Competence": {
+        "properties": {
+          "category": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CategoryRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "category"
+        ],
+        "title": "Competence"
+      },
       "Condition": {
         "properties": {
           "metric": {
@@ -15428,6 +16430,70 @@
           "decisions"
         ],
         "title": "ConfirmResults"
+      },
+      "ContestAccess": {
+        "properties": {
+          "organizer_level": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/QualificationLevel"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "communities": {
+            "items": {
+              "$ref": "#/components/schemas/CommunityRef"
+            },
+            "type": "array",
+            "title": "Communities"
+          },
+          "followers": {
+            "type": "boolean",
+            "title": "Followers"
+          },
+          "official": {
+            "type": "boolean",
+            "title": "Official"
+          },
+          "followers_running": {
+            "type": "integer",
+            "title": "Followers Running"
+          },
+          "followers_limit": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Followers Limit"
+          },
+          "qualifications": {
+            "items": {
+              "$ref": "#/components/schemas/QualificationOut"
+            },
+            "type": "array",
+            "title": "Qualifications"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "organizer_level",
+          "communities",
+          "followers",
+          "official",
+          "followers_running",
+          "followers_limit",
+          "qualifications"
+        ],
+        "title": "ContestAccess",
+        "description": "What the signed-in person may organise, and why."
       },
       "ContestCreate": {
         "properties": {
@@ -15519,6 +16585,121 @@
               }
             ],
             "title": "Max Participants"
+          },
+          "scope": {
+            "type": "string",
+            "enum": [
+              "community",
+              "followers",
+              "official"
+            ],
+            "title": "Scope",
+            "default": "followers"
+          },
+          "community_slug": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 90,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Community Slug"
+          },
+          "category_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 90
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category Id"
+          },
+          "rules": {
+            "type": "string",
+            "maxLength": 10000,
+            "title": "Rules",
+            "default": ""
+          },
+          "requirements": {
+            "type": "string",
+            "maxLength": 5000,
+            "title": "Requirements",
+            "default": ""
+          },
+          "nominations": {
+            "items": {
+              "type": "string",
+              "maxLength": 120,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Nominations"
+          },
+          "judging": {
+            "$ref": "#/components/schemas/Judging",
+            "default": "readers"
+          },
+          "criteria": {
+            "items": {
+              "$ref": "#/components/schemas/Criterion"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Criteria"
+          },
+          "judges_per_entry": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 20.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Judges Per Entry"
+          },
+          "anonymous": {
+            "type": "boolean",
+            "title": "Anonymous",
+            "default": true
+          },
+          "held_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Held At"
+          },
+          "results_announce_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Results Announce At"
+          },
+          "results_visibility": {
+            "$ref": "#/components/schemas/ResultsVisibility",
+            "default": "public"
           }
         },
         "additionalProperties": false,
@@ -15562,12 +16743,120 @@
             "title": "Phase"
           },
           "curator": {
-            "$ref": "#/components/schemas/AuthorOut"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AuthorOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "curator_id": {
-            "type": "string",
-            "format": "uuid",
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Curator Id"
+          },
+          "scope": {
+            "$ref": "#/components/schemas/ContestScope"
+          },
+          "community": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CommunityRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "category": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CategoryRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "rules": {
+            "type": "string",
+            "title": "Rules"
+          },
+          "requirements": {
+            "type": "string",
+            "title": "Requirements"
+          },
+          "nominations": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Nominations"
+          },
+          "judging": {
+            "$ref": "#/components/schemas/Judging"
+          },
+          "criteria": {
+            "items": {
+              "$ref": "#/components/schemas/Criterion"
+            },
+            "type": "array",
+            "title": "Criteria"
+          },
+          "judges_per_entry": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Judges Per Entry"
+          },
+          "anonymous": {
+            "type": "boolean",
+            "title": "Anonymous"
+          },
+          "held_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Held At"
+          },
+          "results_announce_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Results Announce At"
+          },
+          "results_visibility": {
+            "$ref": "#/components/schemas/ResultsVisibility"
+          },
+          "results_announced": {
+            "type": "boolean",
+            "title": "Results Announced"
           },
           "submissions_open_at": {
             "anyOf": [
@@ -15654,6 +16943,45 @@
             "type": "boolean",
             "title": "Can Manage"
           },
+          "participants_count": {
+            "type": "integer",
+            "title": "Participants Count"
+          },
+          "enter_block": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "closed",
+                  "sign_in",
+                  "judge",
+                  "organizer",
+                  "not_member",
+                  "not_following",
+                  "limit_reached",
+                  "full"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Enter Block"
+          },
+          "can_vote": {
+            "type": "boolean",
+            "title": "Can Vote"
+          },
+          "judge_status": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/JudgeStatus"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "results_confirmed_at": {
             "anyOf": [
               {
@@ -15688,6 +17016,20 @@
           "phase",
           "curator",
           "curator_id",
+          "scope",
+          "community",
+          "category",
+          "rules",
+          "requirements",
+          "nominations",
+          "judging",
+          "criteria",
+          "judges_per_entry",
+          "anonymous",
+          "held_at",
+          "results_announce_at",
+          "results_visibility",
+          "results_announced",
           "submissions_open_at",
           "submissions_close_at",
           "voting_close_at",
@@ -15700,6 +17042,10 @@
           "my_entries_count",
           "my_ballot",
           "can_manage",
+          "participants_count",
+          "enter_block",
+          "can_vote",
+          "judge_status",
           "results_confirmed_at",
           "created_at",
           "updated_at"
@@ -15761,6 +17107,17 @@
           "ballots"
         ],
         "title": "ContestRow"
+      },
+      "ContestScope": {
+        "type": "string",
+        "enum": [
+          "community",
+          "followers",
+          "official",
+          "public"
+        ],
+        "title": "ContestScope",
+        "description": "Who may enter."
       },
       "ContestStatus": {
         "type": "string",
@@ -15898,6 +17255,171 @@
               }
             ],
             "title": "Max Participants"
+          },
+          "scope": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "community",
+                  "followers",
+                  "official"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scope"
+          },
+          "community_slug": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 90,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Community Slug"
+          },
+          "category_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 90
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category Id"
+          },
+          "rules": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 10000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rules"
+          },
+          "requirements": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 5000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Requirements"
+          },
+          "nominations": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string",
+                  "maxLength": 120,
+                  "minLength": 1
+                },
+                "type": "array",
+                "maxItems": 20
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nominations"
+          },
+          "judging": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Judging"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "criteria": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/Criterion"
+                },
+                "type": "array",
+                "maxItems": 10
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Criteria"
+          },
+          "judges_per_entry": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 20.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Judges Per Entry"
+          },
+          "anonymous": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Anonymous"
+          },
+          "held_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Held At"
+          },
+          "results_announce_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Results Announce At"
+          },
+          "results_visibility": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ResultsVisibility"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "curator_slug": {
             "anyOf": [
@@ -16108,6 +17630,36 @@
           "password"
         ],
         "title": "Credentials"
+      },
+      "Criterion": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "max": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 1.0,
+            "title": "Max",
+            "default": 10
+          },
+          "weight": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 1.0,
+            "title": "Weight",
+            "default": 1
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "Criterion"
       },
       "Dashboard": {
         "properties": {
@@ -16736,7 +18288,14 @@
             "title": "Body"
           },
           "author": {
-            "$ref": "#/components/schemas/AuthorOut"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AuthorOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "status": {
             "$ref": "#/components/schemas/EntryStatus"
@@ -16794,7 +18353,8 @@
         "type": "string",
         "enum": [
           "active",
-          "removed"
+          "removed",
+          "ineligible"
         ],
         "title": "EntryStatus"
       },
@@ -18473,6 +20033,103 @@
         ],
         "title": "JobRow"
       },
+      "JudgeAnswer": {
+        "properties": {
+          "accept": {
+            "type": "boolean",
+            "title": "Accept"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "accept"
+        ],
+        "title": "JudgeAnswer"
+      },
+      "JudgeInvite": {
+        "properties": {
+          "user": {
+            "type": "string",
+            "maxLength": 90,
+            "minLength": 1,
+            "title": "User"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "user"
+        ],
+        "title": "JudgeInvite"
+      },
+      "JudgeOut": {
+        "properties": {
+          "judge": {
+            "$ref": "#/components/schemas/AuthorOut"
+          },
+          "status": {
+            "$ref": "#/components/schemas/JudgeStatus"
+          },
+          "competences": {
+            "items": {
+              "$ref": "#/components/schemas/Competence"
+            },
+            "type": "array",
+            "title": "Competences"
+          },
+          "assigned": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assigned"
+          },
+          "scored": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scored"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "judge",
+          "status",
+          "competences",
+          "assigned",
+          "scored"
+        ],
+        "title": "JudgeOut"
+      },
+      "JudgeStatus": {
+        "type": "string",
+        "enum": [
+          "invited",
+          "accepted",
+          "declined",
+          "removed"
+        ],
+        "title": "JudgeStatus"
+      },
+      "Judging": {
+        "type": "string",
+        "enum": [
+          "readers",
+          "jury"
+        ],
+        "title": "Judging"
+      },
       "Live": {
         "properties": {
           "status": {
@@ -19117,6 +20774,9 @@
           "invitations",
           "event_updates",
           "contest_results",
+          "contest_news",
+          "contest_updates",
+          "judging",
           "duels"
         ],
         "title": "NotificationCategory",
@@ -19135,6 +20795,14 @@
           "event_changed",
           "event_cancelled",
           "contest_results",
+          "contest_published",
+          "contest_closing",
+          "contest_joined",
+          "contest_full",
+          "contest_changed",
+          "contest_cancelled",
+          "contest_judge_invite",
+          "contest_judging",
           "duel_challenge",
           "duel_update"
         ],
@@ -19640,6 +21308,27 @@
         ],
         "title": "Page[ParticipantOut]"
       },
+      "Page_QualificationOut_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/QualificationOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total"
+        ],
+        "title": "Page[QualificationOut]"
+      },
       "Page_TeamLogOut_": {
         "properties": {
           "items": {
@@ -19956,7 +21645,9 @@
           "jobs.manage",
           "economy.manage",
           "event.manage_any",
-          "honours.manage"
+          "honours.manage",
+          "contest.official",
+          "organizers.manage"
         ],
         "title": "Permission"
       },
@@ -20727,6 +22418,235 @@
         ],
         "title": "PurchaseOut"
       },
+      "QualificationDecision": {
+        "properties": {
+          "approve": {
+            "type": "boolean",
+            "title": "Approve"
+          },
+          "level": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/QualificationLevel"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 500,
+            "title": "Note",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "approve"
+        ],
+        "title": "QualificationDecision"
+      },
+      "QualificationGrant": {
+        "properties": {
+          "user": {
+            "type": "string",
+            "maxLength": 90,
+            "minLength": 1,
+            "title": "User"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/QualificationKind"
+          },
+          "level": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/QualificationLevel"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "category_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 90
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category Id"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 500,
+            "title": "Note",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "user",
+          "kind"
+        ],
+        "title": "QualificationGrant"
+      },
+      "QualificationKind": {
+        "type": "string",
+        "enum": [
+          "organizer",
+          "judge"
+        ],
+        "title": "QualificationKind"
+      },
+      "QualificationLevel": {
+        "type": "string",
+        "enum": [
+          "basic",
+          "senior"
+        ],
+        "title": "QualificationLevel"
+      },
+      "QualificationOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "user": {
+            "$ref": "#/components/schemas/AuthorOut"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/QualificationKind"
+          },
+          "level": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/QualificationLevel"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "category": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CategoryRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "$ref": "#/components/schemas/QualificationStatus"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "note": {
+            "type": "string",
+            "title": "Note"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "decided_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decided At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "user",
+          "kind",
+          "level",
+          "category",
+          "status",
+          "message",
+          "note",
+          "created_at",
+          "decided_at"
+        ],
+        "title": "QualificationOut"
+      },
+      "QualificationRequest": {
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/QualificationKind"
+          },
+          "category_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 90
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category Id"
+          },
+          "message": {
+            "type": "string",
+            "maxLength": 1000,
+            "title": "Message",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind"
+        ],
+        "title": "QualificationRequest"
+      },
+      "QualificationRevocation": {
+        "properties": {
+          "note": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 3,
+            "title": "Note"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "note"
+        ],
+        "title": "QualificationRevocation"
+      },
+      "QualificationStatus": {
+        "type": "string",
+        "enum": [
+          "pending",
+          "active",
+          "rejected",
+          "revoked"
+        ],
+        "title": "QualificationStatus"
+      },
       "QuoteOut": {
         "properties": {
           "id": {
@@ -21044,7 +22964,7 @@
             "title": "Place"
           },
           "points": {
-            "type": "integer",
+            "type": "number",
             "title": "Points"
           },
           "first_places": {
@@ -21091,6 +23011,14 @@
           "items"
         ],
         "title": "ResultsOut"
+      },
+      "ResultsVisibility": {
+        "type": "string",
+        "enum": [
+          "public",
+          "participants"
+        ],
+        "title": "ResultsVisibility"
       },
       "Retention": {
         "properties": {
@@ -21292,6 +23220,85 @@
         ],
         "title": "RuleOut"
       },
+      "ScoreInput": {
+        "properties": {
+          "marks": {
+            "items": {
+              "type": "integer",
+              "maximum": 100.0,
+              "minimum": 0.0
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Marks"
+          },
+          "comment": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Comment",
+            "default": ""
+          },
+          "recused": {
+            "type": "boolean",
+            "title": "Recused",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "ScoreInput",
+        "description": "One mark per criterion, in their order. With `recused`, the judge steps back from this poem."
+      },
+      "ScoreOut": {
+        "properties": {
+          "marks": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Marks"
+          },
+          "total": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total"
+          },
+          "comment": {
+            "type": "string",
+            "title": "Comment"
+          },
+          "recused": {
+            "type": "boolean",
+            "title": "Recused"
+          },
+          "revision": {
+            "type": "integer",
+            "title": "Revision"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "marks",
+          "total",
+          "comment",
+          "recused",
+          "revision",
+          "created_at"
+        ],
+        "title": "ScoreOut"
+      },
       "SessionOut": {
         "properties": {
           "id": {
@@ -21327,6 +23334,60 @@
           "current"
         ],
         "title": "SessionOut"
+      },
+      "SheetRow": {
+        "properties": {
+          "entry_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Entry Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "scores": {
+            "items": {
+              "$ref": "#/components/schemas/SheetScore"
+            },
+            "type": "array",
+            "title": "Scores"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "entry_id",
+          "title",
+          "scores"
+        ],
+        "title": "SheetRow"
+      },
+      "SheetScore": {
+        "properties": {
+          "judge": {
+            "type": "string",
+            "title": "Judge"
+          },
+          "latest": {
+            "$ref": "#/components/schemas/ScoreOut"
+          },
+          "history": {
+            "items": {
+              "$ref": "#/components/schemas/ScoreOut"
+            },
+            "type": "array",
+            "title": "History"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "judge",
+          "latest",
+          "history"
+        ],
+        "title": "SheetScore"
       },
       "ShopOut": {
         "properties": {
@@ -21537,27 +23598,120 @@
         ],
         "title": "StoryCommentOut"
       },
+      "StoryCommunity": {
+        "properties": {
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "slug",
+          "name"
+        ],
+        "title": "StoryCommunity"
+      },
       "StoryCreate": {
         "properties": {
+          "community_slug": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 110,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Community Slug"
+          },
           "work_slug": {
-            "type": "string",
-            "maxLength": 110,
-            "minLength": 1,
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 110,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Work Slug"
+          },
+          "media_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Media Id"
           },
           "caption": {
             "type": "string",
             "maxLength": 240,
             "title": "Caption",
             "default": ""
+          },
+          "texts": {
+            "items": {
+              "$ref": "#/components/schemas/StoryText"
+            },
+            "type": "array",
+            "maxItems": 8,
+            "title": "Texts"
+          },
+          "background": {
+            "type": "string",
+            "enum": [
+              "plum",
+              "ink",
+              "sea",
+              "sun",
+              "rose"
+            ],
+            "title": "Background",
+            "default": "plum"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "StoryCreate"
+      },
+      "StoryMedia": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "url": {
+            "type": "string",
+            "title": "Url"
+          },
+          "content_type": {
+            "type": "string",
+            "title": "Content Type"
           }
         },
         "additionalProperties": false,
         "type": "object",
         "required": [
-          "work_slug"
+          "id",
+          "url",
+          "content_type"
         ],
-        "title": "StoryCreate"
+        "title": "StoryMedia"
       },
       "StoryOut": {
         "properties": {
@@ -21570,6 +23724,24 @@
             "type": "string",
             "title": "Caption"
           },
+          "texts": {
+            "items": {
+              "$ref": "#/components/schemas/StoryText"
+            },
+            "type": "array",
+            "title": "Texts"
+          },
+          "background": {
+            "type": "string",
+            "enum": [
+              "plum",
+              "ink",
+              "sea",
+              "sun",
+              "rose"
+            ],
+            "title": "Background"
+          },
           "created_at": {
             "type": "string",
             "format": "date-time",
@@ -21580,15 +23752,62 @@
             "format": "date-time",
             "title": "Expires At"
           },
+          "edited_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Edited At"
+          },
           "author": {
             "$ref": "#/components/schemas/AuthorOut"
           },
-          "work": {
-            "$ref": "#/components/schemas/WorkCard"
+          "community": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StoryCommunity"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
-          "mine": {
+          "work": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WorkCard"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "media": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StoryMedia"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "can_edit": {
             "type": "boolean",
-            "title": "Mine"
+            "title": "Can Edit"
+          },
+          "can_delete": {
+            "type": "boolean",
+            "title": "Can Delete"
+          },
+          "seen": {
+            "type": "boolean",
+            "title": "Seen"
           },
           "likes": {
             "type": "integer",
@@ -21608,16 +23827,153 @@
         "required": [
           "id",
           "caption",
+          "texts",
+          "background",
           "created_at",
           "expires_at",
+          "edited_at",
           "author",
+          "community",
           "work",
-          "mine",
+          "media",
+          "can_edit",
+          "can_delete",
+          "seen",
           "likes",
           "liked",
           "comments"
         ],
         "title": "StoryOut"
+      },
+      "StoryText": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Text"
+          },
+          "x": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "X",
+            "default": 50
+          },
+          "y": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Y",
+            "default": 50
+          },
+          "size": {
+            "type": "string",
+            "enum": [
+              "small",
+              "medium",
+              "large"
+            ],
+            "title": "Size",
+            "default": "medium"
+          },
+          "color": {
+            "type": "string",
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "title": "Color",
+            "default": "#ffffff"
+          },
+          "plate": {
+            "type": "boolean",
+            "title": "Plate",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "title": "StoryText",
+        "description": "One line of text over a story; `x` and `y` are its centre, in per cent of the story."
+      },
+      "StoryUpdate": {
+        "properties": {
+          "work_slug": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 110,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Work Slug"
+          },
+          "media_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Media Id"
+          },
+          "caption": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 240
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Caption"
+          },
+          "texts": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/StoryText"
+                },
+                "type": "array",
+                "maxItems": 8
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Texts"
+          },
+          "background": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "plum",
+                  "ink",
+                  "sea",
+                  "sun",
+                  "rose"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Background"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "StoryUpdate",
+        "description": "A field that is left out stays as it is. Null takes the work or the file away."
       },
       "Suspension": {
         "properties": {

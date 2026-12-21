@@ -10,6 +10,7 @@ import { Notice } from '@/shared/components/Notice';
 import { SheetRow } from '@/shared/components/Sheet';
 
 import { AccountCover } from './AccountCover';
+import { ContestRightsSection } from './sections/ContestRightsSection';
 import { EmailSection } from './sections/EmailSection';
 import { LeaveSection } from './sections/LeaveSection';
 import { NotificationsSection } from './sections/NotificationsSection';
@@ -54,6 +55,9 @@ export function AccountPage() {
         </div>
         <div className="account-wide" id="notifications">
           <NotificationsSection />
+        </div>
+        <div className="account-wide">
+          <ContestRightsSection />
         </div>
         <div className="account-wide">
           <LeaveSection me={me} />

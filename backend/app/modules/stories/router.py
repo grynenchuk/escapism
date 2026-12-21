@@ -1,43 +1,108 @@
-"""Community story feed and publishing actions."""
+"""The story feed, and making, changing and removing stories."""
 
 import uuid
-from typing import Annotated
+from typing import Annotated, Any
 
 from fastapi import APIRouter, Query, Request, Response, status
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api import rate_limit
+from app.api.body import IMAGE_BODY, read_body
 from app.api.dependencies import RedisDep, SessionDep, UserDep
+from app.core import videos
+from app.core.images import MAX_IMAGE
+from app.modules.media import service as media
+from app.modules.media.models import MediaPurpose
+from app.modules.media.schemas import MediaOut
 from app.modules.stories import service
-from app.modules.stories.schemas import StoryCommentCreate, StoryCommentOut, StoryCreate, StoryOut
+from app.modules.stories.models import Story
+from app.modules.stories.schemas import (
+    StoryCommentCreate,
+    StoryCommentOut,
+    StoryCreate,
+    StoryOut,
+    StoryUpdate,
+)
+from app.modules.users.models import User
 
 router = APIRouter()
+
+FILE_BODY: dict[str, Any] = {
+    "requestBody": {
+        "required": True,
+        "content": {
+            **IMAGE_BODY["requestBody"]["content"],
+            **{name: {"schema": {"type": "string", "format": "binary"}} for name in videos.TYPES},
+        },
+    }
+}
+
+
+async def _out(session: AsyncSession, user: User, rows: list[Story]) -> list[StoryOut]:
+    likes, liked, comments = await service.reactions(session, user, rows)
+    editable, removable = await service.rights(session, user, rows)
+    names = await service.community_names(session, rows)
+    seen = await service.seen(session, user, rows)
+    return [
+        StoryOut.of(
+            row,
+            community=names.get(row.community_id) if row.community_id else None,
+            can_edit=row.id in editable,
+            can_delete=row.id in removable,
+            seen=row.id in seen,
+            likes=likes.get(row.id, 0),
+            liked=row.id in liked,
+            comments=comments.get(row.id, 0),
+        )
+        for row in rows
+    ]
 
 
 @router.get("/stories", tags=["community"])
 async def stories(
     session: SessionDep,
     user: UserDep,
-    limit: Annotated[int, Query(ge=1, le=50)] = 30,
+    limit: Annotated[int, Query(ge=1, le=100)] = 30,
+    community: Annotated[str | None, Query(max_length=110)] = None,
+    author: Annotated[str | None, Query(max_length=110)] = None,
 ) -> list[StoryOut]:
-    rows = await service.active(session, limit)
-    likes, liked, comments = await service.reactions(session, user, rows)
-    return [
-        StoryOut.of(
-            row, row.user_id == user.id, likes.get(row.id, 0), row.id in liked, comments.get(row.id, 0)
-        )
-        for row in rows
-    ]
+    return await _out(session, user, await service.active(session, user, limit, community, author))
+
+
+@router.post(
+    "/stories/media", status_code=status.HTTP_201_CREATED, tags=["community"], openapi_extra=FILE_BODY
+)
+async def upload_story_file(request: Request, user: UserDep, session: SessionDep) -> MediaOut:
+    """The body is the file itself: JPEG, PNG or WEBP up to 900 KB, MP4 or WebM up to 15 MB."""
+    declared = request.headers.get("content-type", "")
+    limit = videos.MAX_VIDEO if declared.startswith("video/") else MAX_IMAGE
+    data = await read_body(request, limit)
+    return await media.upload(session, user, declared, data, MediaPurpose.STORY)
 
 
 @router.post("/stories", status_code=status.HTTP_201_CREATED, tags=["community"])
 async def create_story(body: StoryCreate, user: UserDep, session: SessionDep) -> StoryOut:
-    row = await service.create(session, user, body.work_slug, body.caption)
-    return StoryOut.of(row, True)
+    row = await service.create(session, user, body)
+    return (await _out(session, user, [row]))[0]
+
+
+@router.patch("/stories/{story_id}", tags=["community"])
+async def update_story(
+    story_id: uuid.UUID, body: StoryUpdate, user: UserDep, session: SessionDep
+) -> StoryOut:
+    row = await service.update(session, user, story_id, body)
+    return (await _out(session, user, [row]))[0]
 
 
 @router.delete("/stories/{story_id}", status_code=status.HTTP_204_NO_CONTENT, tags=["community"])
 async def delete_story(story_id: uuid.UUID, user: UserDep, session: SessionDep) -> Response:
     await service.delete(session, user, story_id)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.put("/stories/{story_id}/view", status_code=status.HTTP_204_NO_CONTENT, tags=["community"])
+async def view_story(story_id: uuid.UUID, user: UserDep, session: SessionDep) -> Response:
+    await service.view(session, user, story_id)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 

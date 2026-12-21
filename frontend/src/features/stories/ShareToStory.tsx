@@ -66,7 +66,11 @@ function ShareSheet({ work, onClose }: { work: Work; onClose: () => void }) {
   const [caption, setCaption] = useState('');
   const share = useMutation({
     mutationFn: () =>
-      unwrap(api.POST('/api/v1/stories', { body: { work_slug: work.slug, caption } })),
+      unwrap(
+        api.POST('/api/v1/stories', {
+          body: { work_slug: work.slug, caption, background: 'plum' },
+        }),
+      ),
     onSuccess: () => client.invalidateQueries({ queryKey: ['stories'] }),
   });
   useEffect(() => {
@@ -83,7 +87,7 @@ function ShareSheet({ work, onClose }: { work: Work; onClose: () => void }) {
       {share.isSuccess ? (
         <div className="st-done" role="status">
           <Check aria-hidden="true" size={32} />
-          <p>Історію видно у спільноті 24 години.</p>
+          <p>Це твоя особиста історія: її видно 24 години.</p>
           <Link to="/community" className="st-primary">
             Переглянути
           </Link>

@@ -29,6 +29,8 @@ from app.modules.communities.schemas import (
     MemberUpdate,
     image_url,
 )
+from app.modules.communities.visibility import hosted_community_ids, member_community_ids
+from app.modules.contests import participation as contests
 from app.modules.media import service as media_service
 from app.modules.media.models import MediaPurpose
 from app.modules.publications import service as publications
@@ -156,6 +158,7 @@ async def delete(session: AsyncSession, user: User, slug: str) -> None:
         if community.owner_id != user.id:
             raise Forbidden()
     audit.record(session, user, "community.delete", "community", community.id, community.name)
+    await contests.community_deleted(session, user.id, community.id)
     await repository.remove(community)
     await session.commit()
 
@@ -175,6 +178,8 @@ async def join(session: AsyncSession, user: User, slug: str) -> CommunityOut:
         raise Forbidden("Тебе заблоковано в цій спільноті.", "blocked")
     elif mine.status == MemberStatus.INVITED:
         mine.status = MemberStatus.ACTIVE
+    await session.flush()
+    await contests.member_returned(session, community.id, user.id)
     await session.commit()
     return await get(session, user, slug)
 
@@ -186,6 +191,7 @@ async def leave(session: AsyncSession, user: User, slug: str) -> None:
         raise Conflict("Власник не може вийти зі своєї спільноти.", "owner_cannot_leave")
     if mine is not None and mine.status != MemberStatus.BLOCKED:
         await CommunityRepository(session).remove(mine)
+        await contests.member_left(session, community.id, user.id, forced=False)
         await session.commit()
 
 
@@ -274,6 +280,11 @@ async def update_member(
         if member.status != MemberStatus.ACTIVE:
             raise Invalid("Роль отримує тільки активний учасник.", "not_active")
         member.role = body.role
+    await session.flush()
+    if body.status == "blocked":
+        await contests.member_left(session, member.community_id, member.user_id, forced=True)
+    elif body.status == "active":
+        await contests.member_returned(session, member.community_id, member.user_id)
     await session.commit()
     return MemberOut.of(member, profile)
 
@@ -282,7 +293,10 @@ async def remove_member(session: AsyncSession, actor: User, slug: str, user_slug
     """Removes a member, refuses a request, takes back an invitation or lifts a block."""
     _, member, _ = await _target(session, actor, slug, user_slug)
     await retract(session, member.user_id, f"community_invite:{member.community_id}")
+    community_id, user_id, was_in = member.community_id, member.user_id, member.status == MemberStatus.ACTIVE
     await CommunityRepository(session).remove(member)
+    if was_in:
+        await contests.member_left(session, community_id, user_id, forced=True)
     await session.commit()
 
 
@@ -409,3 +423,25 @@ async def readable(session: AsyncSession, viewer: User | None, slug: str) -> uui
 async def names(session: AsyncSession, ids: set[uuid.UUID]) -> dict[uuid.UUID, tuple[str, str]]:
     """Slug and name. The caller shows them only beside something the viewer may already read."""
     return await CommunityRepository(session).names(ids)
+
+
+async def hosted(session: AsyncSession, user_id: uuid.UUID) -> list[tuple[uuid.UUID, str, str]]:
+    """Id, slug and name of the communities this person owns or administers."""
+    ids = set(await session.scalars(hosted_community_ids(user_id)))
+    found = await CommunityRepository(session).names(ids) if ids else {}
+    return sorted(((key, slug, name) for key, (slug, name) in found.items()), key=lambda row: row[2])
+
+
+async def joined_ids(session: AsyncSession, user_id: uuid.UUID) -> set[uuid.UUID]:
+    return set(await session.scalars(member_community_ids(user_id)))
+
+
+async def may_read(session: AsyncSession, viewer: User | None, community_id: uuid.UUID) -> bool:
+    """A public community, or one the viewer belongs to."""
+    repository = CommunityRepository(session)
+    community = await repository.by_id(community_id)
+    if community is None:
+        return False
+    if community.privacy == CommunityPrivacy.PUBLIC:
+        return True
+    return viewer is not None and rank_in(await repository.membership(community_id, viewer.id)) >= 0

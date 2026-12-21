@@ -11,8 +11,14 @@ from sqlalchemy.orm import aliased
 from sqlalchemy.sql.elements import ColumnElement
 
 from app.modules.communities.models import Community
-from app.modules.communities.visibility import invited_or_member_ids
-from app.modules.contests.models import Contest, ContestStatus
+from app.modules.communities.visibility import invited_or_member_ids, public_community_ids
+from app.modules.contests.models import (
+    Contest,
+    ContestJudge,
+    ContestScope,
+    ContestStatus,
+    JudgeStatus,
+)
 from app.modules.duels.models import Duel
 from app.modules.events.models import Event
 from app.modules.events.visibility import open_event_ids
@@ -43,7 +49,20 @@ def _visible(user: User) -> ColumnElement[bool]:
     """What this person may be shown now. Whoever has lost the way to a post, a community or an event
     must not learn of it from here."""
     posts = visible_posts(user).with_only_columns(Post.id)
-    contests = select(Contest.id).where(Contest.status != ContestStatus.DRAFT)
+    asked = select(ContestJudge.contest_id).where(
+        ContestJudge.user_id == user.id,
+        ContestJudge.status.in_([JudgeStatus.INVITED, JudgeStatus.ACCEPTED]),
+    )
+    # A judge is asked while the contest is still a draft.
+    open_contest = and_(
+        Contest.status != ContestStatus.DRAFT,
+        or_(
+            Contest.scope != ContestScope.COMMUNITY,
+            Contest.community_id.in_(public_community_ids()),
+            Contest.community_id.in_(invited_or_member_ids(user.id)),
+        ),
+    )
+    contests = select(Contest.id).where(or_(Contest.id.in_(asked), open_contest))
     active = select(User.id).where(User.status == UserStatus.ACTIVE)
     return and_(
         Notification.user_id == user.id,

@@ -9,11 +9,17 @@ const until = (iso: string | null) => (iso ? `до ${formatDate(iso)}` : 'стр
 /** The way of a contest in three steps, with the current one marked. */
 export function Stages({ contest }: { contest: Contest }) {
   const now = ORDER.indexOf(contest.phase);
+  const jury = contest.judging === 'jury';
   const opens = contest.submissions_open_at ? `з ${formatDate(contest.submissions_open_at)} ` : '';
   const steps = [
     ['Прийом віршів', `${opens}${until(contest.submissions_close_at)}`],
-    ['Читання й голосування', until(contest.voting_close_at)],
-    ['Підсумки', 'переможців визначають читачі'],
+    [jury ? 'Суддівство' : 'Читання й голосування', until(contest.voting_close_at)],
+    [
+      'Підсумки',
+      contest.results_announce_at
+        ? formatDate(contest.results_announce_at)
+        : `переможців ${jury ? 'визначає журі' : 'визначають читачі'}`,
+    ],
   ];
   return (
     <ol className="stages" aria-label="Етапи конкурсу">
