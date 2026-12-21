@@ -1,43 +1,21 @@
-/*
- * "Чим зайнятись зараз", set like a strip of the public home: three columns between hairline rules, a
- * numbered note above each, Alegreya headings, the margin red only for the action. No cards or glow.
- */
+/* Beside the feed: small cards that stand in a row on a wide strip and in a column in the margin. */
 
 .hub {
   display: grid;
-  border-block: 1px solid var(--rule);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: 1rem;
 }
-@media (min-width: 48rem) {
-  .hub {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
-
 .hub-card {
   position: relative;
   display: flex;
+  min-width: 0;
   flex-direction: column;
   gap: 0.85rem;
-  padding: 1.5rem 0;
+  border: 1px solid var(--rule);
+  border-radius: 1.1rem;
+  background: var(--paper);
+  padding: 1.25rem;
   color: var(--ink);
-}
-.hub-card + .hub-card {
-  border-top: 1px solid var(--rule);
-}
-@media (min-width: 48rem) {
-  .hub-card {
-    padding: 1.75rem;
-  }
-  .hub-card:first-child {
-    padding-left: 0;
-  }
-  .hub-card:last-child {
-    padding-right: 0;
-  }
-  .hub-card + .hub-card {
-    border-top: 0;
-    border-left: 1px solid var(--rule);
-  }
 }
 .hub-card h2 {
   font-family: var(--font-display);
@@ -50,20 +28,8 @@
   align-items: baseline;
   gap: 0.6rem;
   color: var(--margin);
-  font-size: 0.7rem;
-  font-weight: 500;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-}
-.hub-kicker > * {
-  white-space: nowrap;
-}
-.hub-kicker b {
-  font-family: var(--font-display);
-  font-size: 1.1rem;
-  font-weight: 500;
-  letter-spacing: 0;
-  text-transform: none;
+  font-size: 0.82rem;
+  font-weight: 600;
 }
 .hub-link {
   display: inline-flex;
@@ -237,7 +203,7 @@ a.hub-card:hover .hub-deck-card:first-child {
 .hub-line blockquote::before {
   content: '«';
   position: absolute;
-  top: -2.4rem;
+  top: -2.6rem;
   right: 0;
   color: var(--margin);
   font-size: 6rem;

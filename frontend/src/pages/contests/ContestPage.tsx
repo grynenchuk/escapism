@@ -50,7 +50,7 @@ function View({ contest }: { contest: Contest }) {
   ];
 
   return (
-    <article className="mx-auto grid w-full max-w-(--page-wide) min-w-0 gap-6 wrap-anywhere">
+    <article className="contest-page mx-auto grid w-full max-w-(--page-wide) min-w-0 gap-6 wrap-anywhere">
       <title>{`${contest.title} — Escapism`}</title>
       <Masthead
         kicker={`Конкурс · ${stateOf(contest)}${left ? ` · ${left}` : ''}`}
@@ -77,51 +77,42 @@ function View({ contest }: { contest: Contest }) {
         </Notice>
       ) : null}
 
-      <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-        <div className="grid min-w-0 gap-6">
-          <p className="max-w-prose font-reading text-reading whitespace-pre-line">
-            {contest.description || 'Опису поки немає.'}
-          </p>
-          {canAdd && adding ? (
-            <EntryForm
-              contest={contest}
-              onDone={() => {
-                setAdding(false);
-              }}
-            />
-          ) : null}
-          {running && contest.phase === 'finished' ? <ResultsBoard slug={contest.slug} /> : null}
-          {contest.status === 'draft' || (running && contest.phase === 'upcoming') ? null : (
-            <section aria-labelledby="poems" className="grid min-w-0 gap-4">
-              <h2 id="poems" className="text-heading">
-                Вірші
-              </h2>
-              <Entries contest={contest} signedIn={Boolean(me)} />
-            </section>
-          )}
+      <p className="contest-epigraph">{contest.description || 'Опису поки немає.'}</p>
+
+      <dl className="contest-colophon">
+        {facts.map(([term, value]) => (
+          <div key={term}>
+            <dt>{term}</dt>
+            <dd>{value}</dd>
+          </div>
+        ))}
+        <div>
+          <dt>Куратор</dt>
+          <dd>
+            <Link to={`/authors/${contest.curator.slug}`} className="hover:text-margin">
+              {contest.curator.alias}
+            </Link>
+          </dd>
         </div>
-        <aside className="grid content-start gap-4 rounded-sm border border-rule p-5">
-          <dl className="grid gap-3">
-            {facts.map(([term, value]) => (
-              <div key={term}>
-                <dt className="text-sm text-quiet">{term}</dt>
-                <dd className="font-medium">{value}</dd>
-              </div>
-            ))}
-            <div>
-              <dt className="text-sm text-quiet">Куратор</dt>
-              <dd>
-                <Link
-                  to={`/authors/${contest.curator.slug}`}
-                  className="font-medium hover:text-margin"
-                >
-                  {contest.curator.alias}
-                </Link>
-              </dd>
-            </div>
-          </dl>
-        </aside>
-      </div>
+      </dl>
+
+      {canAdd && adding ? (
+        <EntryForm
+          contest={contest}
+          onDone={() => {
+            setAdding(false);
+          }}
+        />
+      ) : null}
+      {running && contest.phase === 'finished' ? <ResultsBoard slug={contest.slug} /> : null}
+      {contest.status === 'draft' || (running && contest.phase === 'upcoming') ? null : (
+        <section aria-labelledby="poems" className="grid min-w-0 gap-4">
+          <h2 id="poems" className="contest-heading">
+            Вірші
+          </h2>
+          <Entries contest={contest} signedIn={Boolean(me)} />
+        </section>
+      )}
     </article>
   );
 }

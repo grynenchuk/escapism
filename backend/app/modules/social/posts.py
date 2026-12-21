@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 
 from sqlalchemy import Select, delete, func, or_, select
+from sqlalchemy import update as sql_update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -25,7 +26,6 @@ from app.modules.media.models import MediaPurpose
 from app.modules.media.schemas import MediaOut
 from app.modules.publications import service as publications
 from app.modules.publications.schemas import AuthorOut, WorkCard
-from app.modules.social import service
 from app.modules.social.models import (
     Notification,
     NotificationKind,
@@ -38,6 +38,7 @@ from app.modules.social.models import (
     PostTag,
     ReactionKind,
 )
+from app.modules.social.notify import notify
 from app.modules.social.schemas import (
     FeedPage,
     PostCommunity,
@@ -503,7 +504,43 @@ async def _index(session: AsyncSession, post: Post, media: Sequence[uuid.UUID] |
 
 
 async def _announce_reply(session: AsyncSession, post: Post, parent: Post) -> None:
-    await service.notify(session, parent.user_id, post.user_id, NotificationKind.REPLY, post.id)
+    await notify(
+        session,
+        [parent.user_id],
+        post.user_id,
+        NotificationKind.REPLY,
+        group=f"reply:{parent.id}",
+        post_id=post.id,
+    )
+
+
+async def _tell_mentioned(session: AsyncSession, post: Post, answered: uuid.UUID | None) -> None:
+    """Keeps mention notifications in step with the post. Each person is told once; a draft tells nobody,
+    and a scheduled post tells when it comes out. `answered` already hears of the reply itself."""
+    ours = (Notification.post_id == post.id, Notification.kind == NotificationKind.MENTION)
+    mentioned: set[uuid.UUID] = set()
+    if post.published_at is not None:
+        rows = await session.scalars(select(PostMention.user_id).where(PostMention.post_id == post.id))
+        mentioned = set(rows) - {answered}
+    await session.execute(delete(Notification).where(*ours, Notification.user_id.not_in(mentioned)))
+    if post.published_at is None:
+        return
+    now = datetime.now(UTC)
+    when = max(post.published_at, now)
+    # Those still waiting follow a changed schedule.
+    await session.execute(
+        sql_update(Notification).where(*ours, Notification.created_at > now).values(created_at=when)
+    )
+    told = set(await session.scalars(select(Notification.user_id).where(*ours)))
+    await notify(
+        session,
+        mentioned - told,
+        post.user_id,
+        NotificationKind.MENTION,
+        group=f"mention:{post.id}",
+        post_id=post.id,
+        at=when,
+    )
 
 
 async def create(session: AsyncSession, user: User, body: PostCreate) -> PostOut:
@@ -565,6 +602,7 @@ async def create(session: AsyncSession, user: User, body: PostCreate) -> PostOut
     await _index(session, post, body.media_ids)
     if parent is not None:
         await _announce_reply(session, post, parent)
+    await _tell_mentioned(session, post, parent.user_id if parent else None)
     if post.status == PostStatus.PUBLISHED and len(text) >= rewards.COMMENT_MIN_LENGTH:
         await rewards.award(session, user.id, "comment", str(post.id))
     await session.commit()
@@ -601,6 +639,10 @@ async def update(session: AsyncSession, user: User, post_id: uuid.UUID, body: Po
         publish_at = body.publish_at or post.published_at
         _schedule(post, body.status or post.status, publish_at)
     await _index(session, post, media)
+    answered = None
+    if post.parent_id is not None:
+        answered = await session.scalar(select(Post.user_id).where(Post.id == post.parent_id))
+    await _tell_mentioned(session, post, answered)
     await session.commit()
     session.expire(post, ["media"])
     return await _one(session, user, post_id)
@@ -642,7 +684,9 @@ async def react(session: AsyncSession, user: User, post_id: uuid.UUID, kind: Rea
         .returning(PostLike.post_id)
     )
     if result.first() is not None:
-        await service.notify(session, post.user_id, user.id, NotificationKind.LIKE, post.id)
+        await notify(
+            session, [post.user_id], user.id, NotificationKind.LIKE, group=f"like:{post.id}", post_id=post.id
+        )
         if post.user_id != user.id:
             await rewards.award(session, post.user_id, "like_received", f"{post.id}:{user.id}")
     elif kind is not None:

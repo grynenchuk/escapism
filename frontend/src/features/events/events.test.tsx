@@ -239,7 +239,12 @@ describe('events', () => {
   });
 
   it('publishes a draft from its preview and shows what is missing', async () => {
-    const draft: EventItem = { ...EVENT, status: 'draft', can_manage: true };
+    const draft: EventItem = {
+      ...EVENT,
+      status: 'draft',
+      can_manage: true,
+      my_permissions: ['event.edit', 'event.publish'],
+    };
     let attempts = 0;
     server({
       'GET /api/v1/events/winter': () => json(200, draft),
@@ -388,7 +393,12 @@ describe('communities', () => {
 
 describe('registration and favourites', () => {
   it('lets the organiser approve an application', async () => {
-    const own = { ...EVENT, can_manage: true, registration_mode: 'approval' as const };
+    const own: EventItem = {
+      ...EVENT,
+      can_manage: true,
+      my_permissions: ['participants.manage'],
+      registration_mode: 'approval',
+    };
     const api = server({
       'GET /api/v1/events/winter': () => json(200, own),
       'GET /api/v1/events/winter/participants': () =>

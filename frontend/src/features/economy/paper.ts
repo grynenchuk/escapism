@@ -19,7 +19,7 @@ type Point = [number, number];
 const LENGTH = 720;
 /** How far, in pixels, an edge may eat into the sheet. */
 const DEPTH = { straight: 0, torn: 20, deckle: 7, burnt: 15 } as const;
-const CHAR = 72;
+const CHAR = 96;
 
 /** The same numbers for the same seed, so a sheet looks the same every time. */
 function random(seed: number): () => number {
@@ -77,7 +77,7 @@ const TURN: Record<Side, (depth: number) => string> = {
 function strip(side: Side, reach: number, drawing: string, length = LENGTH): string {
   const depth = reach + 1;
   const [w, h] = side === 'top' || side === 'bottom' ? [length, depth] : [depth, length];
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${String(w)}" height="${String(h)}"><clipPath id="c"><rect x="-99" width="999" height="99"/></clipPath><g clip-path="url(#c)" transform="${TURN[side](depth)} translate(0 1)">${drawing}</g></svg>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${String(w)}" height="${String(h)}"><clipPath id="c"><rect x="-99" width="999" height="999"/></clipPath><g clip-path="url(#c)" transform="${TURN[side](depth)} translate(0 1)">${drawing}</g></svg>`;
   return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
 }
 
@@ -88,7 +88,7 @@ function scorch(line: string): string {
   const stroke = (colour: string, width: number, opacity: number, blur: number) =>
     `<path d="M${line}" fill="none" stroke="${colour}" stroke-width="${String(width)}" opacity="${String(opacity)}"${blur ? ` filter="url(#b${String(blur)})"` : ''}/>`;
   const blur = (by: number) =>
-    `<filter id="b${String(by)}" x="-10%" y="-200%" width="120%" height="600%"><feGaussianBlur stdDeviation="${String(by)}"/></filter>`;
+    `<filter id="b${String(by)}" filterUnits="userSpaceOnUse" x="-150" y="-90" width="1020" height="240"><feGaussianBlur stdDeviation="${String(by)}"/></filter>`;
   return (
     blur(14) +
     blur(5) +

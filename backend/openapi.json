@@ -3827,8 +3827,36 @@
           "social"
         ],
         "summary": "Notifications",
+        "description": "Gathered, newest first. For the next page pass the last `created_at` as `before`.",
         "operationId": "notifications_api_v1_notifications_get",
         "parameters": [
+          {
+            "name": "before",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Before"
+            }
+          },
+          {
+            "name": "unread",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Unread"
+            }
+          },
           {
             "name": "limit",
             "in": "query",
@@ -3866,6 +3894,76 @@
               }
             },
             "description": "Default Response"
+          }
+        }
+      }
+    },
+    "/api/v1/me/notification-preferences": {
+      "get": {
+        "tags": [
+          "social"
+        ],
+        "summary": "Notification Preferences",
+        "operationId": "notification_preferences_api_v1_me_notification_preferences_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationPreferences"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "social"
+        ],
+        "summary": "Set Notification Preferences",
+        "operationId": "set_notification_preferences_api_v1_me_notification_preferences_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NotificationPreferences"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationPreferences"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         }
       }
@@ -11974,12 +12072,33 @@
         ],
         "title": "MyRole"
       },
+      "NotificationCategory": {
+        "type": "string",
+        "enum": [
+          "mentions",
+          "replies",
+          "reactions",
+          "follows",
+          "invitations",
+          "event_updates",
+          "contest_results"
+        ],
+        "title": "NotificationCategory",
+        "description": "What a person switches on and off."
+      },
       "NotificationKind": {
         "type": "string",
         "enum": [
           "like",
           "reply",
-          "follow"
+          "follow",
+          "mention",
+          "community_invite",
+          "event_invite",
+          "team_invite",
+          "event_changed",
+          "event_cancelled",
+          "contest_results"
         ],
         "title": "NotificationKind"
       },
@@ -12049,6 +12168,24 @@
               }
             ],
             "title": "Work Title"
+          },
+          "group_key": {
+            "type": "string",
+            "title": "Group Key"
+          },
+          "actors": {
+            "items": {
+              "$ref": "#/components/schemas/AuthorOut"
+            },
+            "type": "array",
+            "title": "Actors"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          },
+          "target": {
+            "$ref": "#/components/schemas/NotificationTarget"
           }
         },
         "additionalProperties": false,
@@ -12062,9 +12199,118 @@
           "post_id",
           "snippet",
           "work_slug",
-          "work_title"
+          "work_title",
+          "group_key",
+          "actors",
+          "count",
+          "target"
         ],
         "title": "NotificationOut"
+      },
+      "NotificationPreferenceOut": {
+        "properties": {
+          "category": {
+            "$ref": "#/components/schemas/NotificationCategory"
+          },
+          "channel": {
+            "type": "string",
+            "const": "in_app",
+            "title": "Channel",
+            "default": "in_app"
+          },
+          "frequency": {
+            "type": "string",
+            "enum": [
+              "instant",
+              "off"
+            ],
+            "title": "Frequency"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "category",
+          "frequency"
+        ],
+        "title": "NotificationPreferenceOut"
+      },
+      "NotificationPreferences": {
+        "properties": {
+          "preferences": {
+            "items": {
+              "$ref": "#/components/schemas/NotificationPreferenceOut"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Preferences"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "preferences"
+        ],
+        "title": "NotificationPreferences"
+      },
+      "NotificationTarget": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "post",
+              "profile",
+              "community",
+              "event",
+              "contest"
+            ],
+            "title": "Type"
+          },
+          "id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
+          "slug": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Slug"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "type",
+          "id",
+          "slug",
+          "title"
+        ],
+        "title": "NotificationTarget",
+        "description": "What a gathered notification is about, and where it leads."
       },
       "OneTimeToken": {
         "properties": {

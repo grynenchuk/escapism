@@ -1002,3 +1002,205 @@
 .sp-focused {
   scroll-margin-top: 5rem;
 }
+
+/* ---- Posts of communities and events ---- */
+.sp-space {
+  display: grid;
+  min-width: 0;
+  gap: 1rem;
+  align-content: start;
+}
+.sp-space .sp-tabs {
+  position: static;
+}
+.sp-composer-extras {
+  display: flex;
+  padding-top: 0.5rem;
+}
+.sp-composer-extras > input {
+  width: 100%;
+  min-width: 0;
+  min-height: 2.75rem;
+  border: 1px solid var(--field);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 1rem;
+  padding-inline: 0.75rem;
+}
+/* The tools stand on one line with the button, as light as the page: the words come first. */
+.sp-composer.is-space .sp-composer-main {
+  padding: 0.85rem 1rem 0.6rem;
+}
+.sp-composer.is-space .sp-composer-bar {
+  display: flex;
+  flex-wrap: wrap;
+  margin-top: 0.5rem;
+  border-top: 1px solid var(--rule);
+  padding-top: 0.5rem;
+}
+.sp-composer-tools {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.15rem;
+  margin-inline-start: -0.6rem;
+}
+.sp-composer-tool,
+.sp-composer-check,
+.sp-composer-tools > select {
+  display: inline-flex;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--ink-quiet);
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.92rem;
+  padding-inline: 0.6rem;
+}
+.sp-composer-tools > select {
+  max-width: 8rem;
+  /* 16px: no zoom on iOS. */
+  font-size: 1rem;
+}
+.sp-composer-tools > select option {
+  background: var(--paper);
+  color: var(--ink);
+}
+.sp-composer-tool:hover,
+.sp-composer-check:hover,
+.sp-composer-tools > select:hover,
+.sp-composer-tool[aria-expanded='true'] {
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
+  color: var(--ink);
+}
+.sp-composer-tool:focus-within {
+  outline: 2px solid var(--margin);
+}
+/* A sheet from the shop: the tooth of the paper under the words and the tools alike. */
+:root[data-paper] .sp-composer-main.writing-paper {
+  background-image: var(--surface);
+}
+.sp-composer-pictures,
+.sp-post-media {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 7rem), 1fr));
+  gap: 0.5rem;
+  margin: 0.5rem 0;
+}
+.sp-composer-pictures li {
+  position: relative;
+}
+.sp-composer-pictures img,
+.sp-post-media img {
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: var(--radius-sm);
+  object-fit: cover;
+}
+.sp-composer-pictures button {
+  position: absolute;
+  top: 0.25rem;
+  right: 0.25rem;
+  display: grid;
+  width: 2rem;
+  height: 2rem;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: var(--paper);
+  color: var(--ink);
+  cursor: pointer;
+}
+.sp-post-marks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0;
+  color: var(--ink-quiet);
+  font-size: 0.82rem;
+}
+.sp-post-marks strong {
+  color: var(--margin);
+}
+.sp-post-title {
+  margin: 0.25rem 0;
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+}
+.sp-post-link {
+  display: block;
+  overflow-wrap: anywhere;
+  color: var(--margin);
+  text-decoration: underline;
+}
+.sp-reactions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+}
+.sp-reaction,
+.sp-reaction-picker button {
+  min-width: 2.75rem;
+  min-height: 2.25rem;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  background: var(--paper);
+  color: var(--ink);
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.9rem;
+  padding-inline: 0.5rem;
+}
+.sp-reaction[aria-pressed='true'],
+.sp-reaction-picker [aria-pressed='true'] {
+  border-color: var(--margin);
+  background: color-mix(in srgb, var(--margin) 10%, var(--paper));
+}
+/* A soft rose glow at night instead of a hard outline. */
+.sp-reaction[aria-pressed='true'],
+.sp-reaction-picker [aria-pressed='true'] {
+  border-color: light-dark(var(--margin), color-mix(in srgb, var(--margin) 55%, transparent));
+  background: light-dark(
+    color-mix(in srgb, var(--margin) 10%, var(--paper)),
+    color-mix(in srgb, var(--margin) 20%, transparent)
+  );
+}
+.sp-reaction-picker {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+.sp-drafts h3 {
+  margin: 0 0 0.25rem;
+  font-size: 0.95rem;
+}
+.sp-drafts li {
+  display: grid;
+  gap: 0.4rem;
+  border-bottom: 1px solid var(--rule);
+  padding-block: 0.6rem;
+}
+.sp-drafts p {
+  margin: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+.sp-drafts textarea {
+  width: 100%;
+  border: 1px solid var(--field);
+  border-radius: var(--radius-sm);
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  padding: 0.5rem;
+}

@@ -21,7 +21,8 @@ import type {
 } from '@/features/events/types';
 import { ApiError } from '@/shared/api/errors';
 import { Button, ButtonLink } from '@/shared/components/Button';
-import { SelectField, TextArea } from '@/shared/components/Field';
+import { FormFoot, FormSection, SelectField, TextArea } from '@/shared/components/Field';
+import '@/shared/components/manuscript.css';
 import { Empty } from '@/shared/components/Listing';
 import { Loader } from '@/shared/components/Loader';
 import { Masthead } from '@/shared/components/Masthead';
@@ -120,14 +121,14 @@ function Form({ event, initialCommunity = '' }: { event?: EventItem; initialComm
   const busy = save.isPending || publish.isPending;
 
   return (
-    <div className="mx-auto grid w-full max-w-(--page-wide) min-w-0 gap-8">
+    <div className="manuscript mx-auto grid w-full max-w-(--page-wide) min-w-0 gap-8">
       <title>{`${event ? 'Редагування події' : 'Нова подія'} · Escapism`}</title>
       <Masthead
         kicker="Події"
         title={event ? 'Редагувати подію' : 'Нова подія'}
         lead={
           isDraft
-            ? 'Спочатку це чернетка: її бачите лише ви, доки не опублікуєте.'
+            ? 'Спочатку це чернетка: її бачиш лише ти, доки не опублікуєш.'
             : 'Подію опубліковано: зміни побачать одразу.'
         }
         actions={
@@ -139,234 +140,247 @@ function Form({ event, initialCommunity = '' }: { event?: EventItem; initialComm
         }
       />
       <form
-        className="grid max-w-2xl gap-4"
+        className="grid min-w-0 gap-8"
         onSubmit={(submitted: SyntheticEvent) => {
           submitted.preventDefault();
           submit('stay');
         }}
       >
-        <TextField
-          label="Назва"
-          required
-          maxLength={180}
-          error={error('title')}
-          {...text('title')}
-        />
-        <TextField
-          label="Коротко про подію"
-          hint="До 240 знаків: це видно в списку."
-          maxLength={240}
-          error={error('summary')}
-          {...text('summary')}
-        />
-        <TextArea
-          label="Опис"
-          maxLength={10000}
-          error={error('description')}
-          {...text('description')}
-        />
-        <div className="grid gap-4 sm:grid-cols-2">
+        <FormSection title="Про подію" text="Це бачать у списку подій і вгорі її сторінки.">
+          <TextField
+            label="Назва"
+            required
+            maxLength={180}
+            error={error('title')}
+            {...text('title')}
+          />
+          <TextField
+            label="Коротко про подію"
+            hint="До 240 знаків: це видно в списку."
+            maxLength={240}
+            error={error('summary')}
+            {...text('summary')}
+          />
+          <TextArea
+            label="Опис"
+            maxLength={10000}
+            error={error('description')}
+            {...text('description')}
+          />
+          <div className="grid gap-4 sm:grid-cols-2">
+            <SelectField
+              label="Тип"
+              value={draft.type}
+              error={error('type')}
+              onChange={(change) => {
+                set('type', change.target.value as EventType);
+              }}
+            >
+              {Object.entries(TYPE_LABELS).map(([id, label]) => (
+                <option key={id} value={id}>
+                  {label}
+                </option>
+              ))}
+            </SelectField>
+            <TextField
+              label="Напрям"
+              maxLength={60}
+              error={error('category')}
+              {...text('category')}
+            />
+          </div>
+          <TextField label="Мітки" hint="Через кому." error={error('tags')} {...text('tags')} />
+        </FormSection>
+        <FormSection title="Час і місце">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <TextField
+              label="Початок"
+              type="datetime-local"
+              error={error('starts_at')}
+              {...text('starts')}
+            />
+            <TextField
+              label="Кінець"
+              type="datetime-local"
+              error={error('ends_at')}
+              {...text('ends')}
+            />
+          </div>
+          <SelectField label="Часовий пояс" error={error('timezone')} {...text('timezone')}>
+            {zones(draft.timezone).map((zone) => (
+              <option key={zone} value={zone}>
+                {zone}
+              </option>
+            ))}
+          </SelectField>
+
           <SelectField
-            label="Тип"
-            value={draft.type}
-            error={error('type')}
+            label="Формат"
+            value={draft.format}
+            error={error('format')}
             onChange={(change) => {
-              set('type', change.target.value as EventType);
+              set('format', change.target.value as EventFormat);
             }}
           >
-            {Object.entries(TYPE_LABELS).map(([id, label]) => (
+            {Object.entries(FORMAT_LABELS).map(([id, label]) => (
               <option key={id} value={id}>
                 {label}
               </option>
             ))}
           </SelectField>
-          <TextField
-            label="Напрям"
-            maxLength={60}
-            error={error('category')}
-            {...text('category')}
+          {draft.format !== 'online' ? (
+            <TextField
+              label="Місце"
+              maxLength={300}
+              error={error('location')}
+              {...text('location')}
+            />
+          ) : null}
+          {draft.format !== 'offline' ? (
+            <TextField
+              label="Посилання для участі онлайн"
+              type="url"
+              inputMode="url"
+              placeholder="https://"
+              error={error('online_url')}
+              {...text('online_url')}
+            />
+          ) : null}
+        </FormSection>
+        <FormSection title="Участь" text="Скільки людей, за яких умов і коли можна записатись.">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <TextField
+              label="Кількість місць"
+              hint="Порожньо: без обмежень."
+              type="number"
+              min={1}
+              step={1}
+              inputMode="numeric"
+              error={error('capacity')}
+              {...text('capacity')}
+            />
+            <TextField
+              label="Вартість, грн"
+              hint="Лише показується: оплати на сайті немає."
+              type="number"
+              min={0}
+              step="0.01"
+              inputMode="decimal"
+              error={error('price_minor')}
+              {...text('price')}
+            />
+          </div>
+          <TextArea
+            label="Умови участі"
+            maxLength={5000}
+            error={error('terms')}
+            {...text('terms')}
           />
-        </div>
-        <TextField label="Мітки" hint="Через кому." error={error('tags')} {...text('tags')} />
 
-        <div className="grid gap-4 sm:grid-cols-2">
-          <TextField
-            label="Початок"
-            type="datetime-local"
-            error={error('starts_at')}
-            {...text('starts')}
-          />
-          <TextField
-            label="Кінець"
-            type="datetime-local"
-            error={error('ends_at')}
-            {...text('ends')}
-          />
-        </div>
-        <SelectField label="Часовий пояс" error={error('timezone')} {...text('timezone')}>
-          {zones(draft.timezone).map((zone) => (
-            <option key={zone} value={zone}>
-              {zone}
-            </option>
-          ))}
-        </SelectField>
-
-        <SelectField
-          label="Формат"
-          value={draft.format}
-          error={error('format')}
-          onChange={(change) => {
-            set('format', change.target.value as EventFormat);
-          }}
-        >
-          {Object.entries(FORMAT_LABELS).map(([id, label]) => (
-            <option key={id} value={id}>
-              {label}
-            </option>
-          ))}
-        </SelectField>
-        {draft.format !== 'online' ? (
-          <TextField
-            label="Місце"
-            maxLength={300}
-            error={error('location')}
-            {...text('location')}
-          />
-        ) : null}
-        {draft.format !== 'offline' ? (
-          <TextField
-            label="Посилання для участі онлайн"
-            type="url"
-            inputMode="url"
-            placeholder="https://"
-            error={error('online_url')}
-            {...text('online_url')}
-          />
-        ) : null}
-
-        <div className="grid gap-4 sm:grid-cols-2">
-          <TextField
-            label="Кількість місць"
-            hint="Порожньо: без обмежень."
-            type="number"
-            min={1}
-            step={1}
-            inputMode="numeric"
-            error={error('capacity')}
-            {...text('capacity')}
-          />
-          <TextField
-            label="Вартість, грн"
-            hint="Лише показується: оплати на сайті немає."
-            type="number"
-            min={0}
-            step="0.01"
-            inputMode="decimal"
-            error={error('price_minor')}
-            {...text('price')}
-          />
-        </div>
-        <TextArea label="Умови участі" maxLength={5000} error={error('terms')} {...text('terms')} />
-
-        <SelectField
-          label="Запис на участь"
-          value={draft.registration_mode}
-          error={error('registration_mode')}
-          onChange={(change) => {
-            set('registration_mode', change.target.value as RegistrationMode);
-          }}
-        >
-          {Object.entries(REGISTRATION_LABELS).map(([id, label]) => (
-            <option key={id} value={id}>
-              {label}
-            </option>
-          ))}
-        </SelectField>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <TextField
-            label="Запис відкривається"
-            hint="Порожньо: одразу."
-            type="datetime-local"
-            error={error('registration_opens_at')}
-            {...text('opens')}
-          />
-          <TextField
-            label="Запис закривається"
-            hint="Порожньо: не закривається."
-            type="datetime-local"
-            error={error('registration_closes_at')}
-            {...text('closes')}
-          />
-        </div>
-
-        {event ? (
-          event.community ? (
-            <p className="text-quiet">Спільнота: {event.community.name}</p>
-          ) : null
-        ) : (
           <SelectField
-            label="Спільнота"
-            hint="Подію в спільноті створюють її власник та адміністратори."
-            error={error('community_id')}
-            {...text('community_id')}
+            label="Запис на участь"
+            value={draft.registration_mode}
+            error={error('registration_mode')}
+            onChange={(change) => {
+              set('registration_mode', change.target.value as RegistrationMode);
+            }}
           >
-            <option value="">Без спільноти</option>
-            {hosts.map((item) => (
-              <option key={item.id} value={item.id}>
-                {item.name}
-              </option>
-            ))}
-          </SelectField>
-        )}
-        <SelectField
-          label="Хто бачить"
-          value={draft.privacy}
-          error={error('privacy')}
-          onChange={(change) => {
-            set('privacy', change.target.value as EventPrivacy);
-          }}
-        >
-          {Object.entries(PRIVACY_LABELS)
-            .filter(([id]) => id !== 'community' || draft.community_id)
-            .map(([id, label]) => (
+            {Object.entries(REGISTRATION_LABELS).map(([id, label]) => (
               <option key={id} value={id}>
                 {label}
               </option>
             ))}
-        </SelectField>
+          </SelectField>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <TextField
+              label="Запис відкривається"
+              hint="Порожньо: одразу."
+              type="datetime-local"
+              error={error('registration_opens_at')}
+              {...text('opens')}
+            />
+            <TextField
+              label="Запис закривається"
+              hint="Порожньо: не закривається."
+              type="datetime-local"
+              error={error('registration_closes_at')}
+              {...text('closes')}
+            />
+          </div>
+        </FormSection>
+        <FormSection title="Доступ">
+          {event ? (
+            event.community ? (
+              <p className="text-quiet">Спільнота: {event.community.name}</p>
+            ) : null
+          ) : (
+            <SelectField
+              label="Спільнота"
+              hint="Подію в спільноті створюють її власник та адміністратори."
+              error={error('community_id')}
+              {...text('community_id')}
+            >
+              <option value="">Без спільноти</option>
+              {hosts.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.name}
+                </option>
+              ))}
+            </SelectField>
+          )}
+          <SelectField
+            label="Хто бачить"
+            value={draft.privacy}
+            error={error('privacy')}
+            onChange={(change) => {
+              set('privacy', change.target.value as EventPrivacy);
+            }}
+          >
+            {Object.entries(PRIVACY_LABELS)
+              .filter(([id]) => id !== 'community' || draft.community_id)
+              .map(([id, label]) => (
+                <option key={id} value={id}>
+                  {label}
+                </option>
+              ))}
+          </SelectField>
+        </FormSection>
+        <FormFoot>
+          {failed ? <Notice tone="error" title={failed.message} /> : null}
+          {Object.keys(local).length ? (
+            <Notice tone="error" title="Перевір позначені поля." />
+          ) : null}
+          {saved ? <Notice tone="success" title="Збережено" /> : null}
 
-        {failed ? <Notice tone="error" title={failed.message} /> : null}
-        {Object.keys(local).length ? <Notice tone="error" title="Перевір позначені поля." /> : null}
-        {saved ? <Notice tone="success" title="Збережено" /> : null}
-
-        <div className="flex flex-wrap gap-2">
-          <Button type="submit" busy={busy} look={isDraft ? 'secondary' : 'primary'}>
-            {isDraft ? 'Зберегти чернетку' : 'Зберегти зміни'}
-          </Button>
-          {isDraft ? (
-            <>
-              <Button
-                look="secondary"
-                disabled={busy}
-                onClick={() => {
-                  submit('preview');
-                }}
-              >
-                Переглянути
-              </Button>
-              {event ? (
+          <div className="flex flex-wrap gap-2">
+            <Button type="submit" busy={busy} look={isDraft ? 'secondary' : 'primary'}>
+              {isDraft ? 'Зберегти чернетку' : 'Зберегти зміни'}
+            </Button>
+            {isDraft ? (
+              <>
                 <Button
+                  look="secondary"
                   disabled={busy}
                   onClick={() => {
-                    submit('publish');
+                    submit('preview');
                   }}
                 >
-                  Опублікувати
+                  Переглянути
                 </Button>
-              ) : null}
-            </>
-          ) : null}
-        </div>
+                {event ? (
+                  <Button
+                    disabled={busy}
+                    onClick={() => {
+                      submit('publish');
+                    }}
+                  >
+                    Опублікувати
+                  </Button>
+                ) : null}
+              </>
+            ) : null}
+          </div>
+        </FormFoot>
       </form>
 
       {event ? (

@@ -12,6 +12,7 @@ import { SheetRow } from '@/shared/components/Sheet';
 import { AccountCover } from './AccountCover';
 import { EmailSection } from './sections/EmailSection';
 import { LeaveSection } from './sections/LeaveSection';
+import { NotificationsSection } from './sections/NotificationsSection';
 import { PasswordSection } from './sections/PasswordSection';
 import { type Draft, ProfileSection } from './sections/ProfileSection';
 import { SessionsSection } from './sections/SessionsSection';
@@ -50,6 +51,9 @@ export function AccountPage() {
         <div className="account-column">
           <EmailSection me={me} />
           <SessionsSection />
+        </div>
+        <div className="account-wide" id="notifications">
+          <NotificationsSection />
         </div>
         <div className="account-wide">
           <LeaveSection me={me} />

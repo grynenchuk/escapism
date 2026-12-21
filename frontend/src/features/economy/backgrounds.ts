@@ -26,13 +26,18 @@ export interface Backdrop {
   motion?: Motion | undefined;
   /** How much paper lies over the picture, in percent: enough to keep text readable, no more. */
   veil: number;
+  /** How far out of focus the picture is, in pixels. */
+  blur?: number;
 }
 
 /*
- * One veil per kind, and never a second one. Smooth light and fine patterns are already faint, so they
- * need little paper; drawings and photographs can hold black or white and need much more.
+ * One veil per kind, and never a second one. Pages stand on a sheet of plain paper of their own
+ * (styles/backdrop.css), so the picture shows only around them; the veil keeps it a quiet setting.
  */
-export const VEIL = { texture: 0, gradient: 10, mesh: 45, art: 88, image: 88 } as const;
+const VEIL = { texture: 0, gradient: 0, mesh: 35, art: 72, image: 72 } as const;
+
+/** Enough to melt hard edges, such as lit windows, and still tell what is drawn. */
+const SOFT = 5;
 
 const encode = (body: string, box: string, fit: string) =>
   `url("data:image/svg+xml,${encodeURIComponent(
@@ -285,8 +290,8 @@ export function backdrop(value: BackgroundValue, imageUrl: string | null): Backd
     };
   }
   if (value.kind === 'texture') {
-    const line = tint('var(--field)', 22);
-    const faint = tint('var(--field)', 14);
+    const line = tint('var(--field)', 18);
+    const faint = tint('var(--field)', 11);
     const patterns: Record<string, Omit<Backdrop, 'veil'>> = {
       dots: { image: `radial-gradient(${line} 1px, transparent 1.5px)`, size: '22px 22px' },
       lines: {
@@ -332,10 +337,11 @@ export function backdrop(value: BackgroundValue, imageUrl: string | null): Backd
       overlaySize: particles?.size,
       motion: moving ? (particles?.motion ?? 'drift') : undefined,
       veil: VEIL.art,
+      blur: SOFT,
     };
   }
   if (value.kind === 'image' && imageUrl) {
-    return { image: `url("${imageUrl}")`, size: 'cover', veil: VEIL.image };
+    return { image: `url("${imageUrl}")`, size: 'cover', veil: VEIL.image, blur: SOFT };
   }
   return null;
 }

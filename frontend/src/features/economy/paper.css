@@ -101,12 +101,19 @@
     linear-gradient(#000 0 0), var(--bite-top, none), var(--bite-bottom, none),
     var(--bite-left, none), var(--bite-right, none);
   mask-position:
-    0 0,
+    50% 50%,
     0 -1px,
     0 calc(100% + 1px),
     -1px 0,
     calc(100% + 1px) 0;
-  mask-repeat: repeat, repeat-x, repeat-x, repeat-y, repeat-y;
+  /* A hair smaller than the box: the outer pixel, which the strips leave alone, is never drawn. */
+  mask-size:
+    calc(100% - 3px) calc(100% - 3px),
+    auto,
+    auto,
+    auto,
+    auto;
+  mask-repeat: no-repeat, repeat-x, repeat-x, repeat-y, repeat-y;
   /* The sheet, less everything its sides have lost. */
   mask-composite: subtract, add, add, add;
 }

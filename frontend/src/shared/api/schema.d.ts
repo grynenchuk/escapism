@@ -1130,9 +1130,30 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Notifications */
+        /**
+         * Notifications
+         * @description Gathered, newest first. For the next page pass the last `created_at` as `before`.
+         */
         get: operations["notifications_api_v1_notifications_get"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/notification-preferences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Notification Preferences */
+        get: operations["notification_preferences_api_v1_me_notification_preferences_get"];
+        /** Set Notification Preferences */
+        put: operations["set_notification_preferences_api_v1_me_notification_preferences_put"];
         post?: never;
         delete?: never;
         options?: never;
@@ -3533,10 +3554,16 @@ export interface components {
             status: components["schemas"]["TeamStatus"];
         };
         /**
+         * NotificationCategory
+         * @description What a person switches on and off.
+         * @enum {string}
+         */
+        NotificationCategory: "mentions" | "replies" | "reactions" | "follows" | "invitations" | "event_updates" | "contest_results";
+        /**
          * NotificationKind
          * @enum {string}
          */
-        NotificationKind: "like" | "reply" | "follow";
+        NotificationKind: "like" | "reply" | "follow" | "mention" | "community_invite" | "event_invite" | "team_invite" | "event_changed" | "event_cancelled" | "contest_results";
         /** NotificationOut */
         NotificationOut: {
             /**
@@ -3561,6 +3588,50 @@ export interface components {
             work_slug: string | null;
             /** Work Title */
             work_title: string | null;
+            /** Group Key */
+            group_key: string;
+            /** Actors */
+            actors: components["schemas"]["AuthorOut"][];
+            /** Count */
+            count: number;
+            target: components["schemas"]["NotificationTarget"];
+        };
+        /** NotificationPreferenceOut */
+        NotificationPreferenceOut: {
+            category: components["schemas"]["NotificationCategory"];
+            /**
+             * Channel
+             * @default in_app
+             * @constant
+             */
+            channel: "in_app";
+            /**
+             * Frequency
+             * @enum {string}
+             */
+            frequency: "instant" | "off";
+        };
+        /** NotificationPreferences */
+        NotificationPreferences: {
+            /** Preferences */
+            preferences: components["schemas"]["NotificationPreferenceOut"][];
+        };
+        /**
+         * NotificationTarget
+         * @description What a gathered notification is about, and where it leads.
+         */
+        NotificationTarget: {
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "post" | "profile" | "community" | "event" | "contest";
+            /** Id */
+            id: string | null;
+            /** Slug */
+            slug: string | null;
+            /** Title */
+            title: string | null;
         };
         /** OneTimeToken */
         OneTimeToken: {
@@ -6952,6 +7023,8 @@ export interface operations {
     notifications_api_v1_notifications_get: {
         parameters: {
             query?: {
+                before?: string | null;
+                unread?: boolean;
                 limit?: number;
             };
             header?: never;
@@ -6967,6 +7040,68 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["NotificationOut"][];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    notification_preferences_api_v1_me_notification_preferences_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationPreferences"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    set_notification_preferences_api_v1_me_notification_preferences_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NotificationPreferences"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationPreferences"];
                 };
             };
             /** @description Default Response */

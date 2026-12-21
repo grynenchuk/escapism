@@ -1,3 +1,5 @@
+import './community-detail.css';
+
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 
@@ -14,8 +16,11 @@ import { Emblem, JoinButton, membersLabel } from '@/features/communities/Communi
 import { CommunityForm } from '@/features/communities/CommunityForm';
 import type { Community, Member, MemberStatus, MemberUpdate } from '@/features/communities/types';
 import { useEvents } from '@/features/events/api';
+import { useEventInvitations, useTeamAction } from '@/features/events/team';
+import type { EventItem } from '@/features/events/types';
 import { EVENT_GRID, EventCard } from '@/features/events/EventCard';
 import { PersonPicker } from '@/features/people/PersonPicker';
+import { SpaceFeed } from '@/features/social/SpaceFeed';
 import { Avatar } from '@/features/shell/AppShell';
 import { ApiError } from '@/shared/api/errors';
 import { Button, ButtonLink } from '@/shared/components/Button';
@@ -25,6 +30,7 @@ import { ImageSlot } from '@/shared/components/ImageSlot';
 import { Empty, Listing } from '@/shared/components/Listing';
 import { Loader, Skeleton } from '@/shared/components/Loader';
 import { Notice } from '@/shared/components/Notice';
+import { type Tab, Tabs } from '@/shared/components/Tabs';
 
 export function CommunityDetailPage() {
   const { slug = '' } = useParams();
@@ -58,25 +64,120 @@ function View({ community }: { community: Community }) {
   const moderates = manages || role === 'moderator';
   const owner = community.my_role === 'owner';
   const hidden = community.privacy !== 'public' && !active;
-  const events = useEvents({ community: community.slug });
+  const { category } = community;
+  // The rubric over the name already says the category; the summary often opens the description.
+  const tags = community.tags.filter((tag) => tag.toLowerCase() !== category.toLowerCase());
+  const tabs: Tab[] = [];
+  if (!hidden)
+    tabs.push({
+      id: 'posts',
+      label: 'Дописи',
+      content: (
+        <SpaceFeed
+          space={{ kind: 'community', slug: community.slug }}
+          canWrite={active}
+          canAnnounce={moderates}
+          closedNote="Писати тут можуть учасники спільноти."
+        />
+      ),
+    });
+  tabs.push({
+    id: 'events',
+    label: 'Події',
+    content: <Events community={community} hidden={hidden} manages={manages} />,
+  });
+  if (!hidden)
+    tabs.push({
+      id: 'members',
+      label: 'Учасники',
+      content: (
+        <>
+          <Members community={community} status="active" />
+          {moderates ? <Members community={community} status="blocked" /> : null}
+        </>
+      ),
+    });
+  if (manages)
+    tabs.push({
+      id: 'manage',
+      label: 'Керування',
+      content: (
+        <>
+          <Invitations community={community} />
+          <Settings community={community} owner={owner} />
+        </>
+      ),
+    });
   return (
-    <div className="mx-auto grid w-full max-w-(--page-wide) min-w-0 gap-8 wrap-anywhere">
+    <div className="mx-auto grid w-full max-w-(--page-wide) min-w-0 gap-6 wrap-anywhere">
       <title>{`${community.name} — Escapism`}</title>
-      <Cover src={community.cover_url} name={community.name} className="hero" eager>
-        <p className="hero-kicker">{community.category || 'Спільнота'}</p>
-        <h1>{community.name}</h1>
-        <p className="hero-facts">
-          <span>{membersLabel(community.members_count)}</span>
-          <span>{PRIVACY[community.privacy]}</span>
-        </p>
-      </Cover>
-      <div className="flex flex-wrap items-start gap-4 border-b border-rule pb-6">
-        <Emblem community={community} className="ms-4 -mt-14 size-20" />
-        <div className="grid min-w-0 flex-1 basis-60 gap-3">
-          <p className="max-w-prose font-reading text-quiet">{community.summary}</p>
-          {community.tags.length ? (
+      <header className="cd-head">
+        <Cover src={community.cover_url} name={community.name} className="cd-cover" eager />
+        <div className="cd-who">
+          <Emblem community={community} className="cd-emblem" />
+          <div className="cd-name">
+            <h1>{community.name}</h1>
+            <p>
+              {category ? <span>{category}</span> : null}
+              <span>{membersLabel(community.members_count)}</span>
+              <span>{PRIVACY[community.privacy]}</span>
+            </p>
+          </div>
+          <div className="cd-actions">
+            <JoinButton community={community} />
+          </div>
+        </div>
+      </header>
+
+      {/* What waits for an answer comes first, whichever tab is open. */}
+      {moderates ? <Members community={community} status="pending" /> : null}
+      {manages ? <CoHosting community={community} /> : null}
+
+      <div className="cd-body">
+        <About community={community} tags={tags} />
+        <Tabs label="Розділи спільноти" tabs={tabs} />
+      </div>
+    </div>
+  );
+}
+
+/** What the community is and how it lives: beside the tabs on a wide screen, folded above on a phone. */
+function About({ community, tags }: { community: Community; tags: string[] }) {
+  const [open, setOpen] = useState(false);
+  const summary = community.summary.trim();
+  const description = community.description.trim();
+  // Descriptions often begin with the summary itself; it is not said twice.
+  const rest = description.startsWith(summary)
+    ? description.slice(summary.length).trim()
+    : description;
+  const more = Boolean(rest || community.rules || tags.length);
+  return (
+    <aside aria-label="Про спільноту" className="cd-about" data-open={open || undefined}>
+      <p className="cd-summary">{summary || 'Опису поки немає.'}</p>
+      {more ? (
+        <button
+          type="button"
+          className="cd-about-toggle"
+          aria-expanded={open}
+          onClick={() => {
+            setOpen(!open);
+          }}
+        >
+          {open ? 'Згорнути' : community.rules ? 'Опис і правила' : 'Докладніше'}
+        </button>
+      ) : null}
+      {more ? (
+        <div className="cd-about-more">
+          {rest ? <p className="whitespace-pre-line">{rest}</p> : null}
+          {community.rules ? (
+            <section>
+              <h2>Правила</h2>
+              <p className="whitespace-pre-line">{community.rules}</p>
+            </section>
+          ) : null}
+          {tags.length ? (
             <ul aria-label="Мітки" className="flex flex-wrap gap-2 text-sm text-quiet">
-              {community.tags.map((tag) => (
+              {tags.map((tag) => (
                 <li key={tag} className="rounded-full bg-raised px-3 py-1">
                   {tag}
                 </li>
@@ -84,47 +185,94 @@ function View({ community }: { community: Community }) {
             </ul>
           ) : null}
         </div>
-        <div className="flex flex-wrap items-center gap-3">
-          <JoinButton community={community} />
-          {manages ? (
-            <ButtonLink to={`/events/new?community=${community.slug}`}>Створити подію</ButtonLink>
-          ) : null}
-        </div>
-      </div>
-      {community.description ? (
-        <p className="max-w-prose whitespace-pre-line">{community.description}</p>
       ) : null}
+    </aside>
+  );
+}
 
-      {community.rules ? (
-        <section className="grid gap-2">
-          <h2 className="text-heading">Правила</h2>
-          <p className="max-w-prose whitespace-pre-line">{community.rules}</p>
-        </section>
-      ) : null}
-
-      <section aria-labelledby="community-events" className="grid gap-4">
-        <h2 id="community-events" className="text-heading">
-          Події
-        </h2>
-        <Listing
-          query={events}
-          className={EVENT_GRID}
-          empty={
-            <Empty title="Подій поки немає">
-              {hidden ? <p>Події для своїх побачать лише учасники.</p> : null}
-            </Empty>
-          }
+function Events({
+  community,
+  hidden,
+  manages,
+}: {
+  community: Community;
+  hidden: boolean;
+  manages: boolean;
+}) {
+  const events = useEvents({ community: community.slug });
+  return (
+    <>
+      {manages ? (
+        <ButtonLink
+          to={`/events/new?community=${community.slug}`}
+          look="secondary"
+          className="justify-self-start"
         >
-          {(event) => <EventCard key={event.id} event={event} />}
-        </Listing>
-      </section>
+          Створити подію
+        </ButtonLink>
+      ) : null}
+      <Listing
+        query={events}
+        className={EVENT_GRID}
+        empty={
+          <Empty title="Подій поки немає">
+            {hidden ? <p>Події для своїх побачать лише учасники.</p> : null}
+          </Empty>
+        }
+      >
+        {(event) => <EventCard key={event.id} event={event} />}
+      </Listing>
+    </>
+  );
+}
 
-      {hidden ? null : <Members community={community} status="active" />}
-      {moderates ? <Members community={community} status="pending" /> : null}
-      {manages ? <Invitations community={community} /> : null}
-      {moderates ? <Members community={community} status="blocked" /> : null}
-      {manages ? <Settings community={community} owner={owner} /> : null}
-    </div>
+/** Events that ask this community to run them too. */
+function CoHosting({ community }: { community: Community }) {
+  const invitations = useEventInvitations(community.slug);
+  if (!invitations.data?.length) return null;
+  return (
+    <section aria-label="Запрошення на події" className="grid gap-3">
+      <h2 className="text-heading">Запрошення на події</h2>
+      <ul className="grid max-w-2xl divide-y divide-rule">
+        {invitations.data.map((event) => (
+          <CoHostingRow key={event.id} community={community.slug} event={event} />
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function CoHostingRow({ community, event }: { community: string; event: EventItem }) {
+  const action = useTeamAction(event.slug);
+  const answer = (add: boolean) => {
+    action.mutate({ type: 'community', community, add });
+  };
+  return (
+    <li className="flex flex-wrap items-center gap-2 py-2">
+      <Link to={`/events/${event.slug}`} className="min-w-0 flex-1 font-medium hover:text-margin">
+        {event.title}
+      </Link>
+      <Button
+        disabled={action.isPending}
+        aria-label={`Прийняти: ${event.title}`}
+        onClick={() => {
+          answer(true);
+        }}
+      >
+        Прийняти
+      </Button>
+      <Button
+        look="quiet"
+        disabled={action.isPending}
+        aria-label={`Відхилити: ${event.title}`}
+        onClick={() => {
+          answer(false);
+        }}
+      >
+        Відхилити
+      </Button>
+      {action.isError ? <Notice tone="error" title={action.error.message} /> : null}
+    </li>
   );
 }
 
@@ -279,7 +427,7 @@ function Settings({ community, owner }: { community: Community; owner: boolean }
   const navigate = useNavigate();
   const { name, summary, description, category, privacy, tags, rules, language } = community;
   return (
-    <section aria-labelledby="community-settings" className="grid gap-3 border-t border-rule pt-6">
+    <section aria-labelledby="community-settings" className="grid gap-3">
       <h2 id="community-settings" className="text-heading">
         Керування
       </h2>

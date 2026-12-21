@@ -14,12 +14,18 @@ export function ThreadItem({
   guest,
   gate,
   showSubject = false,
+  inSpace = false,
+  readOnly = false,
 }: {
   post: Post;
   guest: boolean;
   gate: () => void;
   showSubject?: boolean;
+  inSpace?: boolean;
+  /** The viewer may read but not answer: replies unfold without a field. */
+  readOnly?: boolean;
 }) {
+  const long = Boolean(post.community ?? post.event);
   const [open, setOpen] = useState(false);
   const [answering, setAnswering] = useState(false);
   const thread = useThread(open ? post.id : '');
@@ -29,13 +35,14 @@ export function ThreadItem({
       return;
     }
     setOpen(true);
-    setAnswering(true);
+    setAnswering(!readOnly);
   };
   return (
     <>
       <PostItem
         post={post}
         showSubject={showSubject}
+        inSpace={inSpace}
         threadDown={open && Boolean(thread.data?.replies.length)}
         onReply={reply}
       />
@@ -58,12 +65,13 @@ export function ThreadItem({
             <p className="sp-section-label">Завантажуємо…</p>
           ) : null}
           {thread.data?.replies.map((item) => (
-            <PostItem key={item.id} post={item} onReply={reply} />
+            <PostItem key={item.id} post={item} onReply={reply} inSpace={inSpace} />
           ))}
           {answering ? (
             <Composer
               parentId={post.id}
               replyTo={post.author.alias}
+              long={long}
               onDone={() => {
                 setAnswering(false);
               }}

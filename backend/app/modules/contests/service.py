@@ -32,6 +32,8 @@ from app.modules.contests.schemas import (
 )
 from app.modules.jobs.service import enqueue
 from app.modules.publications import service as publications
+from app.modules.social.models import NotificationKind
+from app.modules.social.notify import notify
 from app.modules.users import service as users
 from app.modules.users.models import User
 from app.modules.users.permissions import Permission, permissions_of
@@ -427,6 +429,14 @@ async def issue_awards(session: AsyncSession, contest_id: uuid.UUID) -> str:
     for entry, place, points in winners:
         await repository.add_award_once(contest, entry, place, points)
     contest.results_at = datetime.now(UTC)
+    await notify(
+        session,
+        {entry.author_id for entry, *_ in standings},
+        contest.curator_id,
+        NotificationKind.CONTEST_RESULTS,
+        group=f"contest_results:{contest.id}",
+        contest_id=contest.id,
+    )
     return f"awards: {len(winners)}"
 
 

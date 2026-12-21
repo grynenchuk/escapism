@@ -1,4 +1,4 @@
-"""Notifications and private conversations. Posts are in `posts`."""
+"""Profile counts and private conversations. Posts are in `posts`, notifications in `inbox`."""
 
 import uuid
 from datetime import UTC, datetime
@@ -6,37 +6,24 @@ from datetime import UTC, datetime
 from sqlalchemy import func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
-from sqlalchemy.sql.elements import ColumnElement
 
 from app.core.errors import Forbidden, Invalid, NotFound
 from app.modules.follows.models import Follow
 from app.modules.publications import service as publications
 from app.modules.publications.schemas import AuthorOut
+from app.modules.social import inbox
 from app.modules.social.models import (
     Conversation,
     ConversationMember,
     Message,
-    Notification,
     NotificationKind,
     Post,
 )
-from app.modules.social.schemas import ConversationOut, CountsOut, MessageOut, NotificationOut
-from app.modules.social.visibility import is_context_free, is_published, visible_posts
-from app.modules.users.models import Profile, User, UserStatus
+from app.modules.social.notify import notify
+from app.modules.social.schemas import ConversationOut, CountsOut, MessageOut
+from app.modules.social.visibility import is_context_free, is_published
+from app.modules.users.models import Profile, User
 from app.modules.wallet import rewards
-
-
-async def notify(
-    session: AsyncSession,
-    user_id: uuid.UUID,
-    actor_id: uuid.UUID,
-    kind: NotificationKind,
-    post_id: uuid.UUID | None,
-) -> None:
-    """Nobody is told of what they did themselves. The caller commits."""
-    if user_id == actor_id:
-        return
-    session.add(Notification(user_id=user_id, actor_id=actor_id, kind=kind, post_id=post_id))
 
 
 async def profile_stats(session: AsyncSession, user_id: uuid.UUID) -> tuple[int, int]:
@@ -57,59 +44,13 @@ async def profile_stats(session: AsyncSession, user_id: uuid.UUID) -> tuple[int,
 
 async def notify_follow(session: AsyncSession, author_id: uuid.UUID, follower_id: uuid.UUID) -> None:
     """Called by the follows module for a new follow; the caller commits."""
-    await notify(session, author_id, follower_id, NotificationKind.FOLLOW, None)
+    await notify(session, [author_id], follower_id, NotificationKind.FOLLOW, group="follow")
     # Keyed by the follower: following again after unfollowing pays nothing.
     await rewards.award(session, author_id, "follower", str(follower_id))
 
 
-def _still_readable(user: User) -> ColumnElement[bool]:
-    """A notification must not quote a post the reader can no longer open."""
-    readable = visible_posts(user).with_only_columns(Post.id)
-    return or_(Notification.post_id.is_(None), Notification.post_id.in_(readable))
-
-
-async def notifications(session: AsyncSession, user: User, limit: int) -> list[NotificationOut]:
-    owner = aliased(User)
-    rows = (
-        await session.scalars(
-            select(Notification)
-            .join(owner, owner.id == Notification.actor_id)
-            .where(Notification.user_id == user.id, owner.status == UserStatus.ACTIVE, _still_readable(user))
-            .order_by(Notification.created_at.desc())
-            .limit(limit)
-        )
-    ).unique()
-    return [
-        NotificationOut(
-            id=row.id,
-            kind=NotificationKind(row.kind),
-            actor=AuthorOut.of(row.actor),
-            created_at=row.created_at,
-            read=row.read_at is not None,
-            post_id=row.post_id,
-            snippet=row.post.body[:140] if row.post is not None else None,
-            work_slug=row.post.work.slug if row.post is not None and row.post.work is not None else None,
-            work_title=row.post.work.title if row.post is not None and row.post.work is not None else None,
-        )
-        for row in rows
-    ]
-
-
-async def read_notifications(session: AsyncSession, user: User, ids: list[uuid.UUID] | None) -> None:
-    """Marks the given notifications read, or all of them when no ids are given."""
-    statement = update(Notification).where(Notification.user_id == user.id, Notification.read_at.is_(None))
-    if ids is not None:
-        statement = statement.where(Notification.id.in_(ids))
-    await session.execute(statement.values(read_at=func.now()))
-    await session.commit()
-
-
 async def counts(session: AsyncSession, user: User) -> CountsOut:
-    notes = await session.scalar(
-        select(func.count())
-        .select_from(Notification)
-        .where(Notification.user_id == user.id, Notification.read_at.is_(None), _still_readable(user))
-    )
+    notes = await inbox.unread_count(session, user)
     mine = aliased(ConversationMember)
     unread = await session.scalar(
         select(func.count())
@@ -120,7 +61,7 @@ async def counts(session: AsyncSession, user: User) -> CountsOut:
             or_(mine.last_read_at.is_(None), Message.created_at > mine.last_read_at),
         )
     )
-    return CountsOut(notifications=notes or 0, messages=unread or 0)
+    return CountsOut(notifications=notes, messages=unread or 0)
 
 
 # ---------------------------------------------------------------- conversations

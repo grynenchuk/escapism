@@ -10,38 +10,267 @@
   border-top-color: var(--margin);
 }
 
-.poem {
+/* The contest page reads like a small anthology: an epigraph, a colophon, then the poems as leaves. */
+.contest-page .masthead {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+.contest-page .masthead-title {
   display: grid;
-  gap: 0.75rem;
+  justify-items: center;
+}
+.contest-page .masthead-aside {
+  margin: 0;
+}
+.contest-page .masthead h1 {
+  font-style: italic;
+}
+.contest-page .masthead::after,
+.contest-heading::after {
+  content: '❦';
+  color: var(--margin);
+  font-family: var(--font-display);
+  font-size: 1.6rem;
+  font-style: normal;
+  line-height: 1;
+}
+.contest-epigraph {
+  max-width: 40rem;
+  margin: 0 auto;
+  font-family: var(--font-reading);
+  font-size: 1.2rem;
+  font-style: italic;
+  line-height: 1.75;
+  text-align: center;
+  white-space: pre-line;
+}
+.contest-colophon {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 1rem 2.5rem;
+  margin: 0;
+  padding-block: 1.25rem;
+  border-block: 3px double var(--rule);
+  text-align: center;
+}
+.contest-colophon dt {
+  color: var(--ink-quiet);
+  font-size: 0.75rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.contest-colophon dd {
+  margin: 0.2rem 0 0;
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+}
+.contest-heading {
+  display: grid;
+  justify-items: center;
+  gap: 0.25rem;
+  margin: 0.5rem 0 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.8rem, 3vw, 2.4rem);
+  font-style: italic;
+  font-weight: 500;
+}
+
+.poems {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr));
+  gap: 1.5rem;
+  counter-reset: poem;
+}
+.poem {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
   min-width: 0;
-  padding: clamp(1rem, 3vw, 1.75rem);
+  padding: clamp(2rem, 3vw, 2.75rem) clamp(1.25rem, 3vw, 2.25rem);
   border: 1px solid var(--rule);
   border-radius: var(--radius-sm);
-  background: var(--paper);
+  background:
+    radial-gradient(
+      120% 70% at 50% 0%,
+      color-mix(in srgb, var(--margin) 9%, transparent),
+      transparent 70%
+    ),
+    var(--raised);
+  box-shadow: 0 24px 40px -32px color-mix(in srgb, var(--ink) 55%, transparent);
   overflow-wrap: anywhere;
+  text-align: center;
+  counter-increment: poem;
+}
+/* The thin inner frame of a printed leaf. */
+.poem::after {
+  position: absolute;
+  inset: 0.5rem;
+  border: 1px solid color-mix(in srgb, var(--margin) 25%, transparent);
+  content: '';
+  pointer-events: none;
+}
+.poem::before {
+  color: var(--margin);
+  content: counter(poem, upper-roman);
+  font-family: var(--font-display);
+  letter-spacing: 0.2em;
+}
+.poem > * {
+  position: relative;
+  z-index: 1;
+}
+.poem h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.7rem;
+  font-style: italic;
+  font-weight: 500;
+  line-height: 1.2;
+}
+.poem-author {
+  margin: 0.35rem 0 0;
+  color: var(--ink-quiet);
+  font-size: 0.8rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
 }
 .poem[data-chosen] {
   border-color: var(--margin);
   box-shadow: 0 0 0 1px var(--margin);
 }
+/* The lines stay ragged on the right, as verse is set; the block of them stands in the middle. */
 .poem-body {
+  max-width: 100%;
   margin: 0;
+  flex: 1;
   font-family: var(--font-reading);
   font-size: var(--text-reading);
-  line-height: 1.7;
+  line-height: 1.9;
+  text-align: left;
   white-space: pre-line;
 }
+li:has(> .poem-sheet) {
+  display: grid;
+  grid-column: 1 / -1;
+  justify-items: center;
+}
+.contest-page > .poem-sheet {
+  justify-self: center;
+}
+/* Writing a poem for a contest: one sheet, the title set as a title, the text as it will be read. */
+.poem-sheet {
+  display: grid;
+  width: 100%;
+  max-width: 48rem;
+  min-width: 0;
+  gap: 1.25rem;
+  padding: clamp(1.1rem, 4vw, 2.25rem);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-md);
+  background-color: var(--paper);
+}
+:root[data-paper] .poem-sheet {
+  background-image: var(--surface);
+}
+.poem-sheet-head h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 500;
+}
+.poem-sheet-head p,
+.poem-sheet-foot > span {
+  margin: 0.2rem 0 0;
+  color: var(--ink-quiet);
+  font-size: 0.9rem;
+}
+.poem-sheet-field {
+  display: grid;
+  gap: 0.35rem;
+}
+.poem-sheet-field label {
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+.poem-sheet-field :is(input, textarea) {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid var(--field);
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--ink) 3%, transparent);
+  color: var(--ink);
+}
+.poem-sheet-field :is(input, textarea)::placeholder {
+  color: var(--ink-quiet);
+}
+.poem-sheet-field :is(input, textarea):focus-visible {
+  border-color: var(--margin);
+  outline: 1px solid var(--margin);
+}
+.poem-sheet-title {
+  min-height: 3.25rem;
+  padding: 0.4rem 0.9rem;
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+}
+.poem-sheet-body {
+  /* Grows with the poem, then scrolls inside the window. */
+  field-sizing: content;
+  min-height: 17rem;
+  max-height: 70dvh;
+  resize: vertical;
+  padding: 0.9rem;
+  font-family: var(--font-reading);
+  font-size: 1.1rem;
+  line-height: 1.75;
+}
+.poem-sheet-field .poem-sheet-error {
+  margin: 0;
+  color: var(--margin);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+.poem-sheet-field [aria-invalid] {
+  border: 2px solid var(--margin);
+}
+.poem-sheet-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+}
+.poem-sheet-foot > span {
+  flex: 1 1 8rem;
+  margin: 0;
+}
+@media (max-width: 30rem) {
+  .poem-sheet-foot > span {
+    flex-basis: 100%;
+  }
+  .poem-sheet-foot > button {
+    flex: 1;
+  }
+}
+
 .places {
   display: flex;
   flex-wrap: wrap;
+  justify-content: center;
   gap: 0.5rem;
 }
 .places button {
   min-width: 5.5rem;
   min-height: 2.75rem;
   border: 1px solid var(--field);
-  border-radius: var(--radius-sm);
-  font-weight: 600;
+  border-radius: var(--radius-pill);
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-style: italic;
 }
 .places button[aria-pressed='true'] {
   border-color: var(--margin);
@@ -52,14 +281,16 @@
   position: sticky;
   inset-block-end: calc(env(safe-area-inset-bottom) + 4.5rem);
   z-index: 5;
+  justify-self: center;
+  width: min(100%, 32rem);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
-  padding: 0.85rem 1rem;
+  padding: 0.7rem 1.5rem;
   border: 1px solid var(--field);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-pill);
   background: var(--paper);
   box-shadow: 0 12px 32px -20px color-mix(in srgb, var(--ink) 60%, transparent);
 }

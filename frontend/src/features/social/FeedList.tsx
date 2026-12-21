@@ -37,6 +37,8 @@ export function FeedList({
   empty,
   filter,
   threads = false,
+  inSpace = false,
+  readOnly = false,
 }: {
   query: UseInfiniteQueryResult<InfiniteData<FeedPage>>;
   empty: ReactNode;
@@ -44,6 +46,9 @@ export function FeedList({
   filter?: ((post: Post) => boolean) | undefined;
   /** As in Threads: replies are not unfolded in the list, each post opens on its own page. */
   threads?: boolean;
+  /** The list is on the page of its community or event. */
+  inSpace?: boolean;
+  readOnly?: boolean;
 }) {
   const loaded = query.data?.pages.flatMap((page) => page.items) ?? [];
   const posts = filter ? loaded.filter(filter) : loaded;
@@ -71,7 +76,9 @@ export function FeedList({
           <ThreadItem
             key={post.id}
             post={post}
-            showSubject
+            showSubject={!inSpace}
+            inSpace={inSpace}
+            readOnly={readOnly}
             guest={guest}
             gate={() => void navigate('/sign-in')}
           />

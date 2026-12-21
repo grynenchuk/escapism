@@ -1,14 +1,27 @@
-import { BookOpen, X } from 'lucide-react';
+import { BookOpen, ImagePlus, Link2, X } from 'lucide-react';
 import { useId, useRef, useState } from 'react';
 
 import { useMe } from '@/features/auth/session';
 import { UserBadge } from '@/features/economy/Cosmetics';
 import { Avatar } from '@/features/shell/AppShell';
 import { ApiError } from '@/shared/api/errors';
+import { IMAGE_TYPES, shrinkImage } from '@/shared/lib/shrinkImage';
 
-import { useCreatePost } from './social';
+import {
+  type Media,
+  type PostInput,
+  type Space,
+  useCreatePost,
+  useDeleteMedia,
+  useUploadMedia,
+} from './social';
 
 const LIMIT = 1000;
+/** Inside a community or an event a post may be longer. */
+const LONG_LIMIT = 5000;
+const MOST_PICTURES = 10;
+
+type Mode = 'published' | 'draft' | 'scheduled';
 
 /**
  * Writing a post or a reply. The field grows with the text, Ctrl/⌘+Enter publishes, and the counter
@@ -27,6 +40,9 @@ export function Composer({
   onClearQuote,
   withTopic = false,
   submitLabel,
+  space,
+  canAnnounce = false,
+  long = false,
 }: {
   parentId?: string;
   replyTo?: string;
@@ -44,19 +60,72 @@ export function Composer({
   /** Ask for a topic: a discussion of a literary subject rather than one work. */
   withTopic?: boolean;
   submitLabel?: string;
+  /** A new post of a community or an event: pictures, a link, drafts and a later time. */
+  space?: Space | undefined;
+  /** The writer may make the post an announcement. */
+  canAnnounce?: boolean;
+  /** A reply inside a community or an event. */
+  long?: boolean;
 }) {
   const me = useMe().data;
   const create = useCreatePost();
   const [text, setText] = useState('');
   const [topic, setTopic] = useState('');
+  const [title, setTitle] = useState('');
+  const [link, setLink] = useState('');
+  const [linking, setLinking] = useState(false);
+  const [announce, setAnnounce] = useState(false);
+  const [mode, setMode] = useState<Mode>('published');
+  const [when, setWhen] = useState('');
+  const [pictures, setPictures] = useState<Media[]>([]);
+  const [problem, setProblem] = useState('');
+  const [sending, setSending] = useState(false);
+  const upload = useUploadMedia();
+  const drop = useDeleteMedia();
   const field = useRef<HTMLTextAreaElement>(null);
   const id = useId();
-  const left = LIMIT - text.length;
+  const limit = space || long ? LONG_LIMIT : LIMIT;
+  const left = limit - text.length;
+  // A picture or a link is enough for a post of a community or an event.
+  const something =
+    text.trim().length > 0 ||
+    (space !== undefined && (pictures.length > 0 || link.trim().length > 0));
   const ready =
-    text.trim().length > 0 &&
+    something &&
     left >= 0 &&
     !create.isPending &&
+    !sending &&
+    (mode !== 'scheduled' || when !== '') &&
     (!withTopic || topic.trim().length > 0);
+
+  const attach = async (files: File[]) => {
+    setProblem('');
+    setSending(true);
+    try {
+      // One at a time: the pictures keep the order they were picked in.
+      for (const file of files.slice(0, MOST_PICTURES - pictures.length)) {
+        const media = await upload.mutateAsync(await shrinkImage(file));
+        setPictures((now) => [...now, media]);
+      }
+    } catch (error) {
+      setProblem(error instanceof Error ? error.message : 'Зображення не прийнято.');
+    } finally {
+      setSending(false);
+    }
+  };
+
+  const placed = (): Partial<PostInput> =>
+    space
+      ? {
+          [space.kind]: space.slug,
+          kind: announce ? 'announcement' : 'post',
+          status: mode,
+          ...(announce && title.trim() ? { title: title.trim() } : {}),
+          ...(link.trim() ? { link_url: link.trim() } : {}),
+          ...(pictures.length ? { media_ids: pictures.map((picture) => picture.id) } : {}),
+          ...(mode === 'scheduled' ? { publish_at: new Date(when).toISOString() } : {}),
+        }
+      : {};
 
   const grow = () => {
     const el = field.current;
@@ -74,11 +143,19 @@ export function Composer({
         ...(work ? { work_slug: work.slug } : workSlug ? { work_slug: workSlug } : {}),
         ...(quote ? { quote } : {}),
         ...(withTopic ? { topic: topic.trim() } : {}),
+        ...placed(),
       },
       {
         onSuccess: () => {
           setText('');
           setTopic('');
+          setTitle('');
+          setLink('');
+          setLinking(false);
+          setAnnounce(false);
+          setMode('published');
+          setWhen('');
+          setPictures([]);
           onClearQuote?.();
           requestAnimationFrame(grow);
           onDone?.();
@@ -97,14 +174,15 @@ export function Composer({
 
   return (
     <form
-      className="sp-composer"
+      className={`sp-composer ${space ? 'is-space' : ''}`}
       onSubmit={(event) => {
         event.preventDefault();
         submit();
       }}
     >
       <Avatar name={me.alias} appearance={me.appearance} />
-      <div className="sp-composer-main">
+      {/* The chosen writing paper is the whole sheet, tools included, not a strip under the words. */}
+      <div className="sp-composer-main writing-paper">
         <span className="sp-composer-name">
           {me.alias}
           <UserBadge appearance={me.appearance} />
@@ -136,18 +214,29 @@ export function Composer({
             ) : null}
           </div>
         ) : null}
+        {announce ? (
+          <input
+            className="sp-composer-topic"
+            aria-label="Заголовок оголошення"
+            placeholder="Заголовок (необовʼязково)"
+            value={title}
+            maxLength={200}
+            onChange={(event) => {
+              setTitle(event.target.value);
+            }}
+          />
+        ) : null}
         <label htmlFor={id} className="sr-only">
-          {replyTo ? `Відповідь для ${replyTo}` : 'Коментар'}
+          {replyTo ? `Відповідь для ${replyTo}` : space ? 'Допис' : 'Коментар'}
         </label>
         <textarea
           id={id}
           ref={field}
-          className="writing-paper"
-          rows={1}
+          rows={space ? 2 : 1}
           value={text}
           // eslint-disable-next-line jsx-a11y/no-autofocus
           autoFocus={autoFocus}
-          maxLength={LIMIT + 200}
+          maxLength={limit + 200}
           placeholder={
             placeholder ?? (replyTo ? `Відповісти ${replyTo}…` : 'Твоє враження від тексту…')
           }
@@ -173,12 +262,115 @@ export function Composer({
             ) : null}
           </div>
         ) : null}
-        {error ? (
+        {pictures.length ? (
+          <ul className="sp-composer-pictures">
+            {pictures.map((picture, at) => (
+              <li key={picture.id}>
+                <img src={picture.thumb_url} alt={`Зображення ${String(at + 1)}`} />
+                <button
+                  type="button"
+                  aria-label={`Прибрати зображення ${String(at + 1)}`}
+                  onClick={() => {
+                    drop.mutate(picture.id);
+                    setPictures((now) => now.filter((item) => item.id !== picture.id));
+                  }}
+                >
+                  <X aria-hidden="true" size={16} />
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+        {space && linking ? (
+          <div className="sp-composer-extras">
+            <input
+              type="url"
+              aria-label="Посилання"
+              placeholder="https://…"
+              // eslint-disable-next-line jsx-a11y/no-autofocus
+              autoFocus
+              value={link}
+              onChange={(event) => {
+                setLink(event.target.value);
+              }}
+            />
+          </div>
+        ) : null}
+        {space && mode === 'scheduled' ? (
+          <div className="sp-composer-extras">
+            <input
+              type="datetime-local"
+              aria-label="Час публікації"
+              value={when}
+              onChange={(event) => {
+                setWhen(event.target.value);
+              }}
+            />
+          </div>
+        ) : null}
+        {error || problem ? (
           <p className="sp-composer-error" role="alert">
-            {error}
+            {error || problem}
           </p>
         ) : null}
         <div className="sp-composer-bar">
+          {space ? (
+            <div className="sp-composer-tools">
+              <label className="sp-composer-tool" title="Додати зображення">
+                <ImagePlus aria-hidden="true" size={19} />
+                <span className={sending ? '' : 'sr-only'}>
+                  {sending ? 'Завантажуємо…' : 'Додати зображення'}
+                </span>
+                <input
+                  type="file"
+                  className="sr-only"
+                  accept={IMAGE_TYPES.join(',')}
+                  multiple
+                  disabled={sending || pictures.length >= MOST_PICTURES}
+                  onChange={(event) => {
+                    void attach([...(event.target.files ?? [])]);
+                    event.target.value = '';
+                  }}
+                />
+              </label>
+              <button
+                type="button"
+                className="sp-composer-tool"
+                title="Додати посилання"
+                aria-label="Посилання до допису"
+                aria-expanded={linking}
+                onClick={() => {
+                  setLinking(!linking);
+                  setLink('');
+                }}
+              >
+                <Link2 aria-hidden="true" size={19} />
+              </button>
+              {canAnnounce ? (
+                <label className="sp-composer-check">
+                  <input
+                    type="checkbox"
+                    checked={announce}
+                    onChange={(event) => {
+                      setAnnounce(event.target.checked);
+                    }}
+                  />
+                  Оголошення
+                </label>
+              ) : null}
+              <select
+                aria-label="Коли опублікувати"
+                value={mode}
+                onChange={(event) => {
+                  setMode(event.target.value as Mode);
+                }}
+              >
+                <option value="published">Зараз</option>
+                <option value="scheduled">Пізніше</option>
+                <option value="draft">Чернетка</option>
+              </select>
+            </div>
+          ) : null}
           {left < 100 ? (
             <span className={`sp-composer-left ${left < 0 ? 'is-over' : ''}`} aria-live="polite">
               {left}
@@ -187,7 +379,11 @@ export function Composer({
           <button type="submit" className="sp-button" disabled={!ready}>
             {create.isPending
               ? 'Надсилаємо…'
-              : (submitLabel ?? (replyTo ? 'Відповісти' : 'Надіслати'))}
+              : mode === 'draft'
+                ? 'Зберегти чернетку'
+                : mode === 'scheduled'
+                  ? 'Запланувати'
+                  : (submitLabel ?? (replyTo ? 'Відповісти' : 'Надіслати'))}
           </button>
         </div>
       </div>

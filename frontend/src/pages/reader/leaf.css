@@ -1,0 +1,52 @@
+/* The face of a work: a picture, or its opening lines on a leaf of its own colour. */
+.leaf {
+  position: relative;
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  background:
+    radial-gradient(110% 90% at 100% 0%, hsl(calc(var(--h) + 35) 55% 58% / 0.55), transparent 62%),
+    linear-gradient(150deg, hsl(var(--h) 34% 36%), hsl(calc(var(--h) + 25) 40% 19%));
+  color: #fdf6ec;
+  container-type: size;
+}
+.leaf > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: scale 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.leaf-lines {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-content: center;
+  padding: clamp(1rem, 7cqw, 2.25rem);
+}
+.leaf-lines::before {
+  content: '«';
+  position: absolute;
+  top: -0.32em;
+  right: 0.12em;
+  font-family: var(--font-display);
+  font-size: 9rem;
+  line-height: 1;
+  opacity: 0.14;
+}
+.leaf-lines > span {
+  display: -webkit-box;
+  overflow: hidden;
+  font-family: var(--font-display);
+  font-size: clamp(1.1rem, 6cqw, 1.7rem);
+  font-style: italic;
+  line-height: 1.32;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+}
+:is(a, article):hover > .leaf > img {
+  scale: 1.04;
+}

@@ -10,7 +10,13 @@ from app.api.schemas import In
 from app.modules.events.schemas import WebAddress
 from app.modules.media.schemas import MediaOut
 from app.modules.publications.schemas import AuthorOut, WorkCard
-from app.modules.social.models import NotificationKind, PostKind, PostStatus, ReactionKind
+from app.modules.social.models import (
+    NotificationCategory,
+    NotificationKind,
+    PostKind,
+    PostStatus,
+    ReactionKind,
+)
 
 
 class PostCreate(In):
@@ -110,6 +116,25 @@ class ThreadOut(In):
     replies: list[PostOut]
 
 
+class NotificationTarget(In):
+    """What a gathered notification is about, and where it leads."""
+
+    type: Literal["post", "profile", "community", "event", "contest"]
+    id: uuid.UUID | None
+    slug: str | None
+    title: str | None
+
+
+class NotificationPreferenceOut(In):
+    category: NotificationCategory
+    channel: Literal["in_app"] = "in_app"
+    frequency: Literal["instant", "off"]
+
+
+class NotificationPreferences(In):
+    preferences: list[NotificationPreferenceOut] = Field(max_length=20)
+
+
 class NotificationOut(In):
     id: uuid.UUID
     kind: NotificationKind
@@ -122,6 +147,11 @@ class NotificationOut(In):
     # The work the post discusses, so the notification can lead there.
     work_slug: str | None
     work_title: str | None
+    # Notifications about one matter are one entry: the latest few people, and how many in all.
+    group_key: str
+    actors: list[AuthorOut]
+    count: int
+    target: NotificationTarget
 
 
 class CountsOut(In):

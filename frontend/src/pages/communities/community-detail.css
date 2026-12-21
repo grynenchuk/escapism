@@ -1,0 +1,126 @@
+/* The page of one community: a low cover, the name beside the emblem, then the tabs and a column about it. */
+.cd-cover {
+  height: clamp(7.5rem, 17vw, 15rem);
+  border-radius: var(--radius-md);
+}
+.cd-who {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: end;
+  gap: 0.75rem 1.1rem;
+  padding-inline: clamp(0.5rem, 2vw, 1.75rem);
+}
+.cd-emblem {
+  width: clamp(4.75rem, 9vw, 7.5rem);
+  height: clamp(4.75rem, 9vw, 7.5rem);
+  margin-top: calc(clamp(4.75rem, 9vw, 7.5rem) * -0.5);
+}
+.cd-name {
+  padding-top: 0.75rem;
+}
+.cd-name h1 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.65rem, 1.2rem + 1.8vw, 2.75rem);
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  line-height: 1.08;
+}
+.cd-name p {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.1rem 1.1rem;
+  margin: 0.35rem 0 0;
+  color: var(--ink-quiet);
+  font-size: 0.92rem;
+}
+.cd-name p > span:first-child:not(:only-child) {
+  color: var(--margin);
+  font-weight: 600;
+}
+.cd-actions {
+  grid-column: 1 / -1;
+}
+.cd-actions > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+}
+@media (min-width: 48rem) {
+  .cd-who {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+  .cd-actions {
+    grid-column: auto;
+  }
+}
+
+.cd-body {
+  display: grid;
+  min-width: 0;
+  align-items: start;
+  gap: 1.25rem;
+}
+.cd-about {
+  display: grid;
+  min-width: 0;
+  gap: 0.5rem;
+  line-height: 1.6;
+}
+.cd-about p {
+  margin: 0;
+}
+.cd-summary {
+  font-family: var(--font-reading);
+  font-size: 1.05rem;
+}
+.cd-about h2 {
+  margin: 0 0 0.25rem;
+  font-size: 0.95rem;
+  font-weight: 650;
+}
+.cd-about-toggle {
+  min-height: 2.75rem;
+  justify-self: start;
+  border: 0;
+  background: none;
+  padding: 0;
+  color: var(--margin);
+  cursor: pointer;
+  font: inherit;
+  font-weight: 600;
+}
+.cd-about-more {
+  display: none;
+  gap: 1.1rem;
+}
+.cd-about[data-open] .cd-about-more {
+  display: grid;
+}
+@media (min-width: 64rem) {
+  .cd-body {
+    grid-template-columns: minmax(0, 1fr) minmax(17rem, 22rem);
+    gap: clamp(2rem, 4vw, 4rem);
+  }
+  .cd-about {
+    position: sticky;
+    top: calc(var(--sp-sticky-top, 0px) + 1rem);
+    order: 2;
+    gap: 1.1rem;
+    border: 1px solid var(--rule);
+    border-radius: var(--radius-md);
+    padding: 1.35rem;
+  }
+  .cd-about-toggle {
+    display: none;
+  }
+  .cd-about-more {
+    display: grid;
+  }
+}
+
+/* A line of text longer than this is hard to follow, however wide the monitor. */
+.cd-body .sp-post-body {
+  max-width: 46rem;
+}

@@ -128,6 +128,8 @@ export function applyLook(look: Look): void {
     const transition = document.startViewTransition(() => {
       paintLook(look, drawn);
     });
+    // Cut short by a newer change or a hidden tab: the look itself is already on.
+    transition.ready.catch(() => undefined);
     void transition.finished.finally(() => delete root.dataset['lookFade']);
   } else {
     paintLook(look, drawn);
@@ -151,11 +153,13 @@ function paintLook(look: Look, drawn: ReturnType<typeof backdrop>): void {
     root.style.setProperty('--backdrop-image', drawn.image);
     root.style.setProperty('--backdrop-size', drawn.size);
     root.style.setProperty('--backdrop-veil', `${String(drawn.veil)}%`);
+    root.style.setProperty('--backdrop-blur', `${String(drawn.blur ?? 0)}px`);
     root.dataset['backdrop'] = '';
   } else {
     root.style.removeProperty('--backdrop-image');
     root.style.removeProperty('--backdrop-size');
     root.style.removeProperty('--backdrop-veil');
+    root.style.removeProperty('--backdrop-blur');
     delete root.dataset['backdrop'];
   }
   if (drawn?.overlay) {

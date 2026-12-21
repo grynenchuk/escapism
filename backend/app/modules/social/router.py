@@ -9,7 +9,7 @@ from pydantic import Field
 
 from app.api.dependencies import OptionalUserDep, SessionDep, UserDep
 from app.api.schemas import In
-from app.modules.social import posts, service
+from app.modules.social import inbox, posts, service
 from app.modules.social.models import PostKind, PostStatus
 from app.modules.social.schemas import (
     ConversationOpen,
@@ -19,6 +19,7 @@ from app.modules.social.schemas import (
     MessageCreate,
     MessageOut,
     NotificationOut,
+    NotificationPreferences,
     PostCreate,
     PostOut,
     PostUpdate,
@@ -181,9 +182,26 @@ async def counts(user: UserDep, session: SessionDep) -> CountsOut:
 
 @router.get("/notifications", tags=["social"])
 async def notifications(
-    user: UserDep, session: SessionDep, limit: Annotated[int, Query(ge=1, le=100)] = 60
+    user: UserDep,
+    session: SessionDep,
+    before: Before = None,
+    unread: bool = False,
+    limit: Annotated[int, Query(ge=1, le=100)] = 60,
 ) -> list[NotificationOut]:
-    return await service.notifications(session, user, limit)
+    """Gathered, newest first. For the next page pass the last `created_at` as `before`."""
+    return await inbox.notifications(session, user, before=before, unread_only=unread, limit=limit)
+
+
+@router.get("/me/notification-preferences", tags=["social"])
+async def notification_preferences(user: UserDep, session: SessionDep) -> NotificationPreferences:
+    return await inbox.preferences(session, user)
+
+
+@router.put("/me/notification-preferences", tags=["social"])
+async def set_notification_preferences(
+    body: NotificationPreferences, user: UserDep, session: SessionDep
+) -> NotificationPreferences:
+    return await inbox.set_preferences(session, user, body)
 
 
 class ReadNotifications(In):
@@ -193,7 +211,7 @@ class ReadNotifications(In):
 
 @router.post("/notifications/read", status_code=status.HTTP_204_NO_CONTENT, tags=["social"])
 async def read_notifications(body: ReadNotifications, user: UserDep, session: SessionDep) -> Response:
-    await service.read_notifications(session, user, body.ids)
+    await inbox.mark_read(session, user, body.ids)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 

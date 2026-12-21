@@ -7,7 +7,8 @@ import { changesOf, type Draft, draftOf, inputOf, problems } from '@/features/co
 import type { Contest } from '@/features/contests/types';
 import { ApiError } from '@/shared/api/errors';
 import { Button, ButtonLink } from '@/shared/components/Button';
-import { SelectField, TextArea } from '@/shared/components/Field';
+import { FormFoot, FormSection, SelectField, TextArea } from '@/shared/components/Field';
+import '@/shared/components/manuscript.css';
 import { Empty } from '@/shared/components/Listing';
 import { Loader } from '@/shared/components/Loader';
 import { Masthead } from '@/shared/components/Masthead';
@@ -66,7 +67,7 @@ function Form({ contest }: { contest?: Contest }) {
   };
 
   return (
-    <div className="mx-auto grid w-full max-w-3xl min-w-0 gap-8">
+    <div className="manuscript mx-auto grid w-full max-w-(--page-wide) min-w-0 gap-8">
       <title>{`${contest ? 'Редагування конкурсу' : 'Новий конкурс'} · Escapism`}</title>
       <Masthead
         kicker="Конкурси"
@@ -77,11 +78,12 @@ function Form({ contest }: { contest?: Contest }) {
             : 'Конкурс опубліковано: строки можна лише подовжити.'
         }
       />
-      <form noValidate onSubmit={submit} className="grid gap-5">
-        <TextField label="Назва" maxLength={180} {...field('title')} />
-        <TextArea label="Опис і умови" rows={8} maxLength={10_000} {...field('description')} />
-        <fieldset className="grid min-w-0 gap-4 sm:grid-cols-2">
-          <legend className="mb-3 text-heading">Строки</legend>
+      <form noValidate onSubmit={submit} className="grid min-w-0 gap-8">
+        <FormSection title="Про конкурс" text="Назва й умови: з них починається читання.">
+          <TextField label="Назва" maxLength={180} {...field('title')} />
+          <TextArea label="Опис і умови" rows={8} maxLength={10_000} {...field('description')} />
+        </FormSection>
+        <FormSection title="Строки" text="Коли приймати вірші й доки голосувати.">
           <TextField
             label="Початок прийому"
             type="datetime-local"
@@ -97,37 +99,38 @@ function Form({ contest }: { contest?: Contest }) {
             type="datetime-local"
             {...field('voting_close_at')}
           />
-        </fieldset>
-        <fieldset className="grid min-w-0 gap-4 sm:grid-cols-3" disabled={locked}>
-          <legend className="mb-3 text-heading">Бали й ліміти</legend>
-          {locked ? (
-            <p className="text-quiet sm:col-span-3">Після першої заявки вони не змінюються.</p>
-          ) : null}
-          <TextField label="Балів за 1 місце" type="number" min={1} {...field('points_first')} />
-          <TextField label="Балів за 2 місце" type="number" min={1} {...field('points_second')} />
-          <TextField label="Балів за 3 місце" type="number" min={1} {...field('points_third')} />
-          <SelectField label="Віршів від автора" {...field('max_entries_per_author')}>
-            <option value="1">1</option>
-            <option value="2">2</option>
-            <option value="3">3</option>
-          </SelectField>
-          <TextField
-            label="Ліміт учасників"
-            hint="Порожньо — без обмежень."
-            type="number"
-            min={1}
-            {...field('max_participants')}
-          />
-        </fieldset>
-        {failed ? <Notice tone="error" title={failed.message} /> : null}
-        <div className="flex flex-wrap gap-3">
-          <Button type="submit" busy={create.isPending || update.isPending}>
-            {contest ? 'Зберегти' : 'Створити чернетку'}
-          </Button>
-          <ButtonLink to={contest ? `/contests/${contest.slug}` : '/contests'} look="quiet">
-            Скасувати
-          </ButtonLink>
-        </div>
+        </FormSection>
+        <FormSection title="Бали й ліміти" text="Чого варте кожне місце.">
+          {locked ? <p className="text-quiet">Після першої заявки вони не змінюються.</p> : null}
+          <fieldset className="contents" disabled={locked}>
+            <TextField label="Балів за 1 місце" type="number" min={1} {...field('points_first')} />
+            <TextField label="Балів за 2 місце" type="number" min={1} {...field('points_second')} />
+            <TextField label="Балів за 3 місце" type="number" min={1} {...field('points_third')} />
+            <SelectField label="Віршів від автора" {...field('max_entries_per_author')}>
+              <option value="1">1</option>
+              <option value="2">2</option>
+              <option value="3">3</option>
+            </SelectField>
+            <TextField
+              label="Ліміт учасників"
+              hint="Порожньо — без обмежень."
+              type="number"
+              min={1}
+              {...field('max_participants')}
+            />
+          </fieldset>
+        </FormSection>
+        <FormFoot>
+          {failed ? <Notice tone="error" title={failed.message} /> : null}
+          <div className="flex flex-wrap gap-3">
+            <Button type="submit" busy={create.isPending || update.isPending}>
+              {contest ? 'Зберегти' : 'Створити чернетку'}
+            </Button>
+            <ButtonLink to={contest ? `/contests/${contest.slug}` : '/contests'} look="quiet">
+              Скасувати
+            </ButtonLink>
+          </div>
+        </FormFoot>
       </form>
     </div>
   );

@@ -21,6 +21,19 @@ export type Thread = components['schemas']['ThreadOut'];
 export type Notification = components['schemas']['NotificationOut'];
 export type Conversation = components['schemas']['ConversationOut'];
 export type ChatMessage = components['schemas']['MessageOut'];
+export type Media = components['schemas']['MediaOut'];
+export type ReactionKind = components['schemas']['ReactionKind'];
+export type PostInput = components['schemas']['PostCreate'];
+export type PostChange = components['schemas']['PostUpdate'];
+
+/** A community or an event: the places that have posts of their own. */
+export interface Space {
+  kind: 'community' | 'event';
+  slug: string;
+}
+
+/** Every cached list that holds posts. */
+const LISTS = [['feed'], ['author-posts'], ['work-discussion'], ['discussions'], ['space-posts']];
 
 /* ---------------------------------------------------------------- feed and posts */
 
@@ -90,7 +103,7 @@ function patchPost(
   change: (post: Post) => Post,
 ) {
   const apply = (post: Post) => (post.id === id ? change(post) : post);
-  for (const key of [['feed'], ['author-posts'], ['work-discussion'], ['discussions']]) {
+  for (const key of LISTS) {
     client.setQueriesData<InfiniteData<FeedPage>>({ queryKey: key }, (data) =>
       data
         ? {
@@ -139,20 +152,16 @@ export function useLike() {
 export function useCreatePost() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (body: {
-      body: string;
-      parent_id?: string;
-      work_slug?: string;
-      quote?: string;
-      topic?: string;
-    }) =>
-      unwrap(api.POST('/api/v1/posts', { body: { ...body, kind: 'post', status: 'published' } })),
+    mutationFn: (body: Partial<PostInput> & { body: string }) =>
+      unwrap(api.POST('/api/v1/posts', { body: { kind: 'post', status: 'published', ...body } })),
     onSuccess: async (post) => {
       if (post.parent_id)
         patchPost(client, post.parent_id, (p) => ({ ...p, reply_count: p.reply_count + 1 }));
       await Promise.all([
         client.invalidateQueries({ queryKey: ['feed'] }),
         client.invalidateQueries({ queryKey: ['discussions'] }),
+        client.invalidateQueries({ queryKey: ['space-posts'] }),
+        client.invalidateQueries({ queryKey: ['my-posts'] }),
         post.work
           ? client.invalidateQueries({ queryKey: ['work-discussion', post.work.slug] })
           : null,
@@ -161,6 +170,130 @@ export function useCreatePost() {
         post.parent_id ? client.invalidateQueries({ queryKey: ['thread'] }) : null,
       ]);
     },
+  });
+}
+
+/* ---------------------------------------------------------------- communities and events */
+
+/** Posts of one community or event: pinned first, then the newest. */
+export function useSpacePosts(space: Space, kind?: PostInput['kind']) {
+  return useInfiniteQuery({
+    queryKey: ['space-posts', space.kind, space.slug, kind ?? 'all'],
+    queryFn: ({ pageParam }) => {
+      const params = {
+        path: { slug: space.slug },
+        query: {
+          limit: 20,
+          ...(kind ? { kind } : {}),
+          ...(pageParam ? { before: pageParam } : {}),
+        },
+      };
+      return unwrap(
+        space.kind === 'community'
+          ? api.GET('/api/v1/communities/{slug}/posts', { params })
+          : api.GET('/api/v1/events/{slug}/posts', { params }),
+      );
+    },
+    initialPageParam: '',
+    getNextPageParam: (last) => last.next ?? undefined,
+  });
+}
+
+/** One's own posts that are not out yet. */
+export function useUnpublished(status: 'draft' | 'scheduled') {
+  return useQuery({
+    queryKey: ['my-posts', status],
+    queryFn: () =>
+      unwrap(api.GET('/api/v1/me/posts', { params: { query: { status, limit: 50 } } })),
+  });
+}
+
+export function useEditPost() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, change }: { id: string; change: PostChange }) =>
+      unwrap(
+        api.PATCH('/api/v1/posts/{post_id}', { params: { path: { post_id: id } }, body: change }),
+      ),
+    onSuccess: async () => {
+      await Promise.all(
+        [['space-posts'], ['my-posts'], ['thread']].map((queryKey) =>
+          client.invalidateQueries({ queryKey }),
+        ),
+      );
+    },
+  });
+}
+
+/** Puts, changes or (with `null`) takes back one's reaction. */
+export function useReact() {
+  const client = useQueryClient();
+  const apply = (id: string, kind: ReactionKind | null) => {
+    patchPost(client, id, (post) => {
+      const counts = { ...post.reactions };
+      const old = post.my_reaction;
+      if (old) counts[old] = (counts[old] ?? 1) - 1;
+      if (kind) counts[kind] = (counts[kind] ?? 0) + 1;
+      const reactions = Object.fromEntries(Object.entries(counts).filter(([, count]) => count > 0));
+      return {
+        ...post,
+        reactions,
+        my_reaction: kind,
+        liked: kind !== null,
+        like_count: Object.values(reactions).reduce((sum, count) => sum + count, 0),
+      };
+    });
+  };
+  return useMutation({
+    mutationFn: ({ id, kind }: { id: string; kind: ReactionKind | null }) => {
+      const params = { params: { path: { post_id: id } } };
+      return kind
+        ? unwrap(api.PUT('/api/v1/posts/{post_id}/reaction', { ...params, body: { kind } }))
+        : unwrap(api.DELETE('/api/v1/posts/{post_id}/reaction', params));
+    },
+    onMutate: ({ id, kind }) => {
+      apply(id, kind);
+    },
+    // The server has the truth about what was there before.
+    onError: async () => {
+      await Promise.all(
+        [['space-posts'], ['thread']].map((queryKey) => client.invalidateQueries({ queryKey })),
+      );
+    },
+  });
+}
+
+export function usePinPost() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, pin }: { id: string; pin: boolean }) => {
+      const params = { params: { path: { post_id: id } } };
+      return pin
+        ? unwrap(api.PUT('/api/v1/posts/{post_id}/pin', params))
+        : unwrap(api.DELETE('/api/v1/posts/{post_id}/pin', params));
+    },
+    onSuccess: () => client.invalidateQueries({ queryKey: ['space-posts'] }),
+  });
+}
+
+export function useUploadMedia() {
+  return useMutation({
+    mutationFn: (file: File) =>
+      unwrap(
+        api.POST('/api/v1/media', {
+          // The body is the file itself, not JSON.
+          body: file as unknown as string,
+          bodySerializer: (body) => body,
+          headers: { 'Content-Type': file.type },
+        }),
+      ),
+  });
+}
+
+export function useDeleteMedia() {
+  return useMutation({
+    mutationFn: (media_id: string) =>
+      unwrap(api.DELETE('/api/v1/media/{media_id}', { params: { path: { media_id } } })),
   });
 }
 
@@ -174,6 +307,8 @@ export function useDeletePost() {
         client.invalidateQueries({ queryKey: ['feed'] }),
         client.invalidateQueries({ queryKey: ['discussions'] }),
         client.invalidateQueries({ queryKey: ['work-discussion'] }),
+        client.invalidateQueries({ queryKey: ['space-posts'] }),
+        client.invalidateQueries({ queryKey: ['my-posts'] }),
         client.invalidateQueries({ queryKey: ['author-posts'] }),
         client.invalidateQueries({ queryKey: ['thread'] }),
         client.invalidateQueries({ queryKey: ['author'] }),
@@ -196,58 +331,83 @@ export function useCounts() {
   return { notifications: query.data?.notifications ?? 0, messages: query.data?.messages ?? 0 };
 }
 
-export function useNotifications() {
-  return useQuery({
-    queryKey: ['notifications'],
-    queryFn: () => unwrap(api.GET('/api/v1/notifications', { params: { query: { limit: 80 } } })),
+const NOTES_PAGE = 30;
+
+/** Newest first, already gathered by the server: one entry per matter, new and read apart. */
+export function useNotifications(unread = false) {
+  return useInfiniteQuery({
+    queryKey: ['notifications', unread],
+    queryFn: ({ pageParam }) =>
+      unwrap(
+        api.GET('/api/v1/notifications', {
+          params: {
+            query: {
+              limit: NOTES_PAGE,
+              ...(unread ? { unread } : {}),
+              ...(pageParam ? { before: pageParam } : {}),
+            },
+          },
+        }),
+      ),
+    initialPageParam: '',
+    getNextPageParam: (last) =>
+      last.length < NOTES_PAGE ? undefined : last[last.length - 1]?.created_at,
     refetchInterval: 60_000,
   });
 }
 
+/** Marks entries (and all gathered with them) as read, or everything when no ids are given. */
 export function useReadNotifications() {
   const client = useQueryClient();
   return useMutation({
     mutationFn: (ids?: string[]) =>
       unwrap(api.POST('/api/v1/notifications/read', { body: ids ? { ids } : {} })),
     onMutate: (ids) => {
-      client.setQueryData<Notification[]>(['notifications'], (data) =>
-        data?.map((note) => (!ids || ids.includes(note.id) ? { ...note, read: true } : note)),
+      client.setQueriesData<InfiniteData<Notification[]>>(
+        { queryKey: ['notifications'] },
+        (data) =>
+          data
+            ? {
+                ...data,
+                pages: data.pages.map((page) =>
+                  page.map((note) =>
+                    !ids || ids.includes(note.id) ? { ...note, read: true } : note,
+                  ),
+                ),
+              }
+            : data,
       );
     },
-    onSettled: () => client.invalidateQueries({ queryKey: ['counts'] }),
+    onSettled: () =>
+      Promise.all(
+        [['counts'], ['notifications']].map((queryKey) => client.invalidateQueries({ queryKey })),
+      ),
   });
 }
 
-/** Notifications of one kind about one post (or follows) on the same day, shown as one row. */
-export interface NoteGroup {
-  key: string;
-  kind: Notification['kind'];
-  notes: Notification[];
-  read: boolean;
-  latest: string;
+export type NotificationPreference = components['schemas']['NotificationPreferenceOut'];
+
+const PREFERENCES = ['notification-preferences'];
+
+export function useNotificationPreferences() {
+  return useQuery({
+    queryKey: PREFERENCES,
+    queryFn: () => unwrap(api.GET('/api/v1/me/notification-preferences')),
+  });
 }
 
-export function groupNotifications(notes: Notification[]): NoteGroup[] {
-  const groups = new Map<string, NoteGroup>();
-  for (const note of notes) {
-    const day = note.created_at.slice(0, 10);
-    // Replies are kept apart: each one has its own text worth reading.
-    const key = note.kind === 'reply' ? note.id : `${note.kind}|${note.post_id ?? ''}|${day}`;
-    const group = groups.get(key);
-    if (group) {
-      group.notes.push(note);
-      group.read &&= note.read;
-    } else {
-      groups.set(key, {
-        key,
-        kind: note.kind,
-        notes: [note],
-        read: note.read,
-        latest: note.created_at,
-      });
-    }
-  }
-  return [...groups.values()];
+/** Changes the named categories; the rest stay as they were. */
+export function useSetNotificationPreference() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (preference: NotificationPreference) =>
+      unwrap(
+        api.PUT('/api/v1/me/notification-preferences', { body: { preferences: [preference] } }),
+      ),
+    onSuccess: (data) => {
+      client.setQueryData(PREFERENCES, data);
+    },
+  });
 }
 
 /* ---------------------------------------------------------------- conversations */

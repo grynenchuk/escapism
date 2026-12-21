@@ -1,56 +1,56 @@
 import './community.css';
 
 import { useQuery } from '@tanstack/react-query';
-import { CalendarDays, Feather, Flame, MapPin, MessagesSquare, Plus, Library } from 'lucide-react';
+import { MapPin, Plus } from 'lucide-react';
 import { type CSSProperties, useState } from 'react';
 import { Link } from 'react-router';
 
 import { useCommunities } from '@/features/communities/api';
-import { COMMUNITY_GRID, CommunityCard } from '@/features/communities/CommunityCard';
+import { CommunityCard } from '@/features/communities/CommunityCard';
 import { useEvents } from '@/features/events/api';
 import { place } from '@/features/events/labels';
 import { dayAndMonth } from '@/features/events/time';
 import { UserBadge } from '@/features/economy/Cosmetics';
 import { Avatar, hue } from '@/features/shell/AppShell';
+import { type Post, useDiscussions } from '@/features/social/social';
 import { NewStory } from '@/features/stories/NewStory';
 import { byAuthor, StoryViewer } from '@/features/stories/StoryViewer';
 import { api, unwrap } from '@/shared/api/client';
+import type { components } from '@/shared/api/schema';
 import { Empty, Listing } from '@/shared/components/Listing';
 import { Skeleton } from '@/shared/components/Loader';
 import { Masthead } from '@/shared/components/Masthead';
+import { plural } from '@/shared/lib/plural';
 
 /*
- * Stories, communities and events come from the API. The discussions block is still sample content.
+ * The evening room of Escapism: a line from someone's text at the door, then stories, clubs, talks, the
+ * bill of events and the voices of authors. Everything here comes from the API.
  */
 
-const TOPICS = [
-  {
-    title: 'Що читаємо взимку? Ваші списки',
-    club: 'Літературна кав’ярня',
-    replies: 42,
-    hot: true,
-    who: 'Ірина Сад',
-  },
-  {
-    title: 'Як не кинути роман на третьому розділі',
-    club: 'Майстерня прози',
-    replies: 31,
-    hot: true,
-    who: 'Остап Лист',
-  },
-  {
-    title: 'Сучасна поезія: хто ваш відкриття року?',
-    club: 'Клуб верлібру',
-    replies: 18,
-    who: 'Тарас Бук',
-  },
-  {
-    title: 'Мапа світу: малюєте до чи після тексту?',
-    club: 'Світотворці',
-    replies: 12,
-    who: 'Марта Вітер',
-  },
-];
+type Work = components['schemas']['WorkCard'];
+
+const LONGEST = 150;
+
+/** The opening of a text as one saying. The API may cut it mid-word: it ends on a sentence or a word. */
+function lineOf(work: Work): string {
+  const text = work.excerpt.replace(/\s+/g, ' ').trim();
+  if (text.length <= LONGEST && /[.?!»]$/.test(text)) return text;
+  const start = text.slice(0, LONGEST);
+  const stop = Math.max(...['. ', '? ', '! '].map((end) => start.lastIndexOf(end)));
+  if (stop > 25) return start.slice(0, stop + 1);
+  return `${start.slice(0, start.lastIndexOf(' ')).replace(/[\s,;:—–-]+$/, '')}…`;
+}
+
+/** The same line for everyone all day long, another one tomorrow. */
+function ofTheDay(works: Work[]): Work | undefined {
+  const spoken = works.filter((work) => work.excerpt.trim());
+  return spoken[Math.floor(Date.now() / 86_400_000) % spoken.length];
+}
+
+/** What a talk is about: its topic, the quoted lines or the first words of the post. */
+function subjectOf(post: Post): string {
+  return post.title ?? post.topic ?? post.quote ?? post.body;
+}
 
 export function CommunityPage() {
   const [composerOpen, setComposerOpen] = useState(false);
@@ -66,14 +66,23 @@ export function CommunityPage() {
     queryKey: ['stories'],
     queryFn: () => unwrap(api.GET('/api/v1/stories', { params: { query: { limit: 30 } } })),
   });
-  const authors = [
+  const discussions = useDiscussions();
+  const talks = discussions.data?.pages[0]?.items.slice(0, 5) ?? [];
+  const works = catalogue.data?.items ?? [];
+  const epigraph = ofTheDay(works);
+  // One voice per author: their newest text that has a line to show.
+  const voices = [
     ...new Map(
-      (catalogue.data?.items ?? []).map((work) => [work.author.slug, work.author]),
+      works
+        .filter((work) => work.excerpt.trim() && work.id !== epigraph?.id)
+        .reverse()
+        .map((work) => [work.author.slug, work]),
     ).values(),
-  ];
+  ].reverse();
 
   return (
     <div className="cm">
+      <title>Спільнота · Escapism</title>
       <Masthead
         kicker="Спільнота"
         title={
@@ -83,6 +92,23 @@ export function CommunityPage() {
         }
         lead="Спільноти за інтересами, обговорення й літературні вечори. Знаходь своїх людей."
       />
+
+      {epigraph ? (
+        <figure className="cm-epigraph" style={{ '--h': hue(epigraph.slug) } as CSSProperties}>
+          <blockquote>
+            <p>{lineOf(epigraph)}</p>
+          </blockquote>
+          <figcaption>
+            <span>Рядок дня</span>
+            <Link to={`/works/${epigraph.slug}`}>
+              {epigraph.author.alias}, «{epigraph.title}»
+            </Link>
+          </figcaption>
+        </figure>
+      ) : catalogue.isPending ? (
+        // Keeps its place, so that nothing below moves when the line arrives.
+        <div className="cm-epigraph" aria-hidden="true" style={{ '--h': 270 } as CSSProperties} />
+      ) : null}
 
       <section className="cm-stories" aria-labelledby="stories-title" data-reveal>
         <header className="cm-head">
@@ -165,17 +191,20 @@ export function CommunityPage() {
 
       <section aria-labelledby="clubs-title" data-reveal>
         <header className="cm-head">
-          <h2 id="clubs-title">Спільноти</h2>
+          <div>
+            <h2 id="clubs-title">Спільноти</h2>
+            <p>Кола, де читають одне одного</p>
+          </div>
           <Link to="/communities/new" className="cm-ghost">
             <Plus aria-hidden="true" size={15} /> Створити
           </Link>
         </header>
         <Listing
           query={communities}
-          className={COMMUNITY_GRID}
+          className="cm-clubs"
           empty={
             <Empty title="Спільнот поки немає">
-              <p>Створіть першу й покличте людей.</p>
+              <p>Створи першу й поклич людей.</p>
             </Empty>
           }
         >
@@ -184,37 +213,61 @@ export function CommunityPage() {
       </section>
 
       <div className="cm-grid">
-        <section className="cm-panel" aria-labelledby="topics-title" data-reveal>
+        <section aria-labelledby="topics-title" data-reveal>
           <header className="cm-head">
-            <h2 id="topics-title">
-              <MessagesSquare aria-hidden="true" size={18} /> Обговорення
-            </h2>
-            <p className="cm-sample">Зразок</p>
+            <div>
+              <h2 id="topics-title">Розмови</h2>
+              <p>Про що говорять просто зараз</p>
+            </div>
+            <Link to="/discussions" className="cm-ghost">
+              Усі обговорення
+            </Link>
           </header>
-          <ul className="cm-topics">
-            {TOPICS.map((topic) => (
-              <li key={topic.title}>
-                <Avatar name={topic.who} size="sm" />
-                <span>
-                  <strong>
-                    {topic.hot ? <Flame aria-hidden="true" size={14} className="cm-hot" /> : null}
-                    {topic.title}
-                  </strong>
+          {discussions.isPending ? <Skeleton variant="line" label="Завантажуємо розмови…" /> : null}
+          {discussions.isError ? (
+            <p className="cm-story-error" role="alert">
+              Розмови не завантажились.{' '}
+              <button
+                type="button"
+                className="underline"
+                onClick={() => void discussions.refetch()}
+              >
+                Спробувати ще раз
+              </button>
+            </p>
+          ) : null}
+          {discussions.data && !talks.length ? (
+            <p className="cm-quiet">
+              Поки тихо. <Link to="/discussions?new=1">Почни першу розмову</Link>
+            </p>
+          ) : null}
+          <ul className="cm-talks">
+            {talks.map((post) => (
+              <li key={post.id}>
+                <Avatar name={post.author.alias} appearance={post.author.appearance} />
+                <div>
+                  <Link to={`/posts/${post.id}`} className="cm-talk-title">
+                    {subjectOf(post)}
+                  </Link>
                   <small>
-                    {topic.who} · {topic.club}
+                    {post.author.alias}
+                    {post.work ? ` про «${post.work.title}»` : ''}
+                    {post.reply_count
+                      ? ` · ${String(post.reply_count)} ${plural(post.reply_count, 'відповідь', 'відповіді', 'відповідей')}`
+                      : ''}
                   </small>
-                </span>
-                <span className="cm-replies">{topic.replies}</span>
+                </div>
               </li>
             ))}
           </ul>
         </section>
 
-        <section className="cm-panel" aria-labelledby="events-title" data-reveal>
+        <section aria-labelledby="events-title" data-reveal>
           <header className="cm-head">
-            <h2 id="events-title">
-              <CalendarDays aria-hidden="true" size={18} /> Події
-            </h2>
+            <div>
+              <h2 id="events-title">Афіша</h2>
+              <p>Найближчі літературні вечори</p>
+            </div>
             <Link to="/events" className="cm-ghost">
               Усі події
             </Link>
@@ -229,7 +282,7 @@ export function CommunityPage() {
             </p>
           ) : null}
           {events.data && !upcoming.length ? (
-            <p className="cm-sample">Найближчих подій немає.</p>
+            <p className="cm-quiet">Найближчих подій немає.</p>
           ) : null}
           <ul className="cm-events">
             {upcoming.map((event) => {
@@ -255,24 +308,28 @@ export function CommunityPage() {
         </section>
       </div>
 
-      {authors.length ? (
-        <section className="cm-panel" aria-labelledby="authors-title" data-reveal>
+      {voices.length ? (
+        <section aria-labelledby="authors-title" data-reveal>
           <header className="cm-head">
-            <h2 id="authors-title">
-              <Feather aria-hidden="true" size={18} /> Автори Escapism
-            </h2>
+            <div>
+              <h2 id="authors-title">Голоси Escapism</h2>
+              <p>Автори, почуті з першого рядка</p>
+            </div>
             <Link to="/read" className="cm-ghost">
-              <Library aria-hidden="true" size={15} /> Усі твори
+              Усі твори
             </Link>
           </header>
-          <ul className="cm-authors">
-            {authors.map((author, at) => (
-              <li key={author.slug} style={{ '--i': at } as CSSProperties}>
-                <Link to={`/authors/${author.slug}`}>
-                  <Avatar name={author.alias} size="lg" appearance={author.appearance} />
+          <ul className="cm-voices">
+            {voices.map((work) => (
+              <li key={work.id}>
+                <Link to={`/works/${work.slug}`} className="cm-voice-line">
+                  {lineOf(work)}
+                </Link>
+                <Link to={`/authors/${work.author.slug}`} className="cm-voice-author">
+                  <Avatar name={work.author.alias} size="sm" appearance={work.author.appearance} />
                   <span>
-                    {author.alias}
-                    <UserBadge appearance={author.appearance} size={14} />
+                    {work.author.alias}
+                    <UserBadge appearance={work.author.appearance} size={14} />
                   </span>
                 </Link>
               </li>

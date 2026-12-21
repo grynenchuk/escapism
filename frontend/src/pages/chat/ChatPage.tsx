@@ -217,6 +217,7 @@ export function ChatPage() {
                       <div className="chat-reactions">
                         {Object.entries(message.reactions).map(([emoji, who]) => (
                           <button
+                            data-kind={emoji}
                             key={emoji}
                             type="button"
                             className={who.includes(me) ? 'is-on' : ''}
@@ -280,6 +281,7 @@ export function ChatPage() {
                       <span className="chat-picker" role="menu">
                         {REACTIONS.map((emoji) => (
                           <button
+                            data-kind={emoji}
                             key={emoji}
                             type="button"
                             role="menuitem"

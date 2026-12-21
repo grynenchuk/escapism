@@ -27,7 +27,7 @@
 @media (min-width: 56rem) {
   .chat {
     grid-template-columns: 14rem minmax(0, 1fr);
-    height: min(calc(100dvh - 7rem), 56rem);
+    height: min(calc(100dvh - 8.5rem), 56rem);
   }
 }
 
@@ -336,6 +336,54 @@
   border-color: color-mix(in srgb, var(--palette-rose, #e8c9c7) 75%, var(--rule));
   background: color-mix(in srgb, var(--palette-rose, #e8c9c7) 42%, var(--paper));
   color: var(--like);
+}
+/* At night the pastels turn to mud, so each reaction glows softly in a colour of its own. */
+.chat-reactions button {
+  --tone: var(--margin);
+}
+.chat-reactions button[data-kind='fire'] {
+  --tone: #f0a070;
+}
+.chat-reactions button[data-kind='laugh'] {
+  --tone: var(--warning);
+}
+.chat-reactions button[data-kind='bravo'] {
+  --tone: #92bbf0;
+}
+.chat-reactions button[data-kind='book'] {
+  --tone: var(--success);
+}
+:root .chat-reactions button {
+  border-color: light-dark(
+    color-mix(in srgb, var(--palette-olive, #a29c7f) 25%, var(--rule)),
+    color-mix(in srgb, var(--tone) 22%, transparent)
+  );
+  background: light-dark(
+    color-mix(in srgb, var(--palette-blue, #c6d1df) 18%, var(--paper)),
+    color-mix(in srgb, var(--tone) 9%, transparent)
+  );
+  color: light-dark(var(--ink-quiet), color-mix(in srgb, var(--tone) 70%, var(--ink)));
+}
+:root .chat-reactions button:hover {
+  border-color: light-dark(
+    color-mix(in srgb, var(--palette-olive, #a29c7f) 65%, var(--rule)),
+    color-mix(in srgb, var(--tone) 50%, transparent)
+  );
+  background: light-dark(
+    color-mix(in srgb, var(--palette-rose, #e8c9c7) 30%, var(--paper)),
+    color-mix(in srgb, var(--tone) 17%, transparent)
+  );
+}
+:root .chat-reactions button.is-on {
+  border-color: light-dark(
+    color-mix(in srgb, var(--palette-rose, #e8c9c7) 75%, var(--rule)),
+    color-mix(in srgb, var(--tone) 55%, transparent)
+  );
+  background: light-dark(
+    color-mix(in srgb, var(--palette-rose, #e8c9c7) 42%, var(--paper)),
+    color-mix(in srgb, var(--tone) 20%, transparent)
+  );
+  color: light-dark(var(--like), var(--tone));
 }
 .chat-reactions button.is-on svg {
   fill: currentColor;

@@ -21,9 +21,12 @@ import {
   PRIVACY_LABELS,
   TYPE_LABELS,
 } from '@/features/events/labels';
+import { Team, TeamInvitationBanner } from '@/features/events/TeamPanel';
+import { may } from '@/features/events/team';
 import { formatWhen } from '@/features/events/time';
 import type { EventItem, Participation } from '@/features/events/types';
 import { PersonPicker } from '@/features/people/PersonPicker';
+import { SpaceFeed } from '@/features/social/SpaceFeed';
 import { Avatar } from '@/features/shell/AppShell';
 import { Button, ButtonLink } from '@/shared/components/Button';
 import { Cover } from '@/shared/components/Cover';
@@ -76,7 +79,43 @@ function tabsFor(event: EventItem, signedIn: boolean): Tab[] {
       label: event.type === 'conference' || exhibition ? 'Гості' : 'Учасники',
       content: <Participants event={event} />,
     });
+  const staff =
+    event.my_roles.some((role) => role.status === 'accepted') || event.my_permissions.length > 0;
+  if (event.features.includes('discussion') && event.status !== 'draft')
+    tabs.push({
+      id: 'discussion',
+      label: 'Обговорення',
+      content: <Discussion event={event} signedIn={signedIn} staff={staff} />,
+    });
+  if (signedIn && (staff || event.co_communities.length > 0))
+    tabs.push({ id: 'team', label: 'Команда', content: <Team event={event} /> });
   return tabs;
+}
+
+/** Participants (with a place or in the queue) and the team write; an archived event is closed. */
+function Discussion({
+  event,
+  signedIn,
+  staff,
+}: {
+  event: EventItem;
+  signedIn: boolean;
+  staff: boolean;
+}) {
+  const open = event.status !== 'archived';
+  const takesPart = event.my_status === 'going' || event.my_status === 'waitlist' || staff;
+  return (
+    <SpaceFeed
+      space={{ kind: 'event', slug: event.slug }}
+      canWrite={signedIn && open && takesPart}
+      canAnnounce={open && may(event, 'announce')}
+      closedNote={
+        open
+          ? 'Писати тут можуть учасники події та її команда.'
+          : 'Подія в архіві: нових дописів тут немає.'
+      }
+    />
+  );
 }
 
 function View({ event }: { event: EventItem }) {
@@ -105,7 +144,12 @@ function View({ event }: { event: EventItem }) {
         <p className="max-w-prose font-reading text-quiet">{event.summary}</p>
         <Participation event={event} />
       </div>
-      {event.can_manage ? <Manage event={event} /> : null}
+      <TeamInvitationBanner event={event} />
+      {(['event.edit', 'event.publish', 'event.cancel', 'event.delete'] as const).some((name) =>
+        may(event, name),
+      ) ? (
+        <Manage event={event} />
+      ) : null}
       {event.status === 'archived' ? <Notice title="Подія в архіві" /> : null}
       {event.status === 'cancelled' ? <Notice tone="warning" title="Подію скасовано" /> : null}
 
@@ -361,7 +405,7 @@ function Manage({ event }: { event: EventItem }) {
         </p>
       ) : null}
       <div className="flex flex-wrap gap-2">
-        {draft ? (
+        {draft && may(event, 'event.publish') ? (
           <Button
             busy={action.isPending && action.variables === 'publish'}
             onClick={() => {
@@ -371,7 +415,7 @@ function Manage({ event }: { event: EventItem }) {
             Опублікувати
           </Button>
         ) : null}
-        {event.status !== 'cancelled' && event.status !== 'archived' ? (
+        {may(event, 'event.edit') && event.status !== 'cancelled' && event.status !== 'archived' ? (
           <ButtonLink to={`/events/${event.slug}/edit`} look="secondary">
             Редагувати
           </ButtonLink>
@@ -402,7 +446,9 @@ function Manage({ event }: { event: EventItem }) {
           </>
         ) : (
           <>
-            {event.status === 'published' && event.phase !== 'completed' ? (
+            {may(event, 'event.cancel') &&
+            event.status === 'published' &&
+            event.phase !== 'completed' ? (
               <Button
                 look="quiet"
                 onClick={() => {
@@ -412,8 +458,9 @@ function Manage({ event }: { event: EventItem }) {
                 Скасувати подію
               </Button>
             ) : null}
-            {event.status === 'cancelled' ||
-            (event.status === 'published' && event.phase === 'completed') ? (
+            {may(event, 'event.cancel') &&
+            (event.status === 'cancelled' ||
+              (event.status === 'published' && event.phase === 'completed')) ? (
               <Button
                 look="quiet"
                 onClick={() => {
@@ -423,14 +470,16 @@ function Manage({ event }: { event: EventItem }) {
                 В архів
               </Button>
             ) : null}
-            <Button
-              look="quiet"
-              onClick={() => {
-                setConfirming('delete');
-              }}
-            >
-              Видалити
-            </Button>
+            {may(event, 'event.delete') ? (
+              <Button
+                look="quiet"
+                onClick={() => {
+                  setConfirming('delete');
+                }}
+              >
+                Видалити
+              </Button>
+            ) : null}
           </>
         )}
       </div>
@@ -449,7 +498,7 @@ const PARTICIPANT_NOTE: Record<Participation, string> = {
 function Participants({ event }: { event: EventItem }) {
   const list = useParticipants(event.slug, true);
   const change = useChangeParticipant(event.slug);
-  const manages = event.can_manage && event.status === 'published';
+  const manages = may(event, 'participants.manage') && event.status === 'published';
   return (
     <div className="grid gap-3">
       {manages ? (

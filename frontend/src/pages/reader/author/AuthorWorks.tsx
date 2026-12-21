@@ -1,22 +1,22 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { LayoutGrid, List, Pin } from 'lucide-react';
-import type { CSSProperties } from 'react';
+import { BookOpen, LayoutGrid, List, Pin } from 'lucide-react';
 import { useEffect, useEffectEvent, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 
-import { hue } from '@/features/shell/AppShell';
 import { SearchField } from '@/shared/components/SearchField';
 import { api, unwrap } from '@/shared/api/client';
 import { ErrorState } from '@/shared/components/ErrorState';
 import { Skeleton } from '@/shared/components/Loader';
 import type { components } from '@/shared/api/schema';
 
+import { Leaf } from '../Leaf';
 import { WorkCard } from '../WorkCard';
 
 type Category = components['schemas']['CategoryOut'];
 type Page = components['schemas']['AuthorPage']['works'];
 
 const PAGE_SIZE = 12;
+const SEARCH_FROM = 6;
 const FORMAT_LABEL = { post: 'Допис', article: 'Стаття', book: 'Книжка' } as const;
 const DATE = new Intl.DateTimeFormat('uk-UA', { day: 'numeric', month: 'long', year: 'numeric' });
 
@@ -101,90 +101,100 @@ export function AuthorWorks({
   }, [term, q]);
 
   if (initial.total === 0 && !filtered) {
-    return <p className="author-empty">Автор поки не має опублікованих творів.</p>;
+    return (
+      <div className="sp-empty">
+        <BookOpen aria-hidden="true" size={36} />
+        <p>Автор поки не має опублікованих творів.</p>
+      </div>
+    );
   }
 
   return (
     <section className="author-works" aria-labelledby="author-works-title">
-      <div className="author-works-head">
-        <h2 id="author-works-title">Твори</h2>
-        <div className="segmented" role="group" aria-label="Вигляд сторінки">
-          <button
-            type="button"
-            aria-pressed={view === 'tiles'}
-            onClick={() => {
-              update({ view: '' });
-            }}
-          >
-            <LayoutGrid aria-hidden="true" size={16} /> Плитка
-          </button>
-          <button
-            type="button"
-            aria-pressed={view === 'feed'}
-            onClick={() => {
-              update({ view: 'feed' });
-            }}
-          >
-            <List aria-hidden="true" size={16} /> Стрічка
-          </button>
-        </div>
-      </div>
-
-      <form
-        className="author-search"
-        role="search"
-        onSubmit={(event) => {
-          event.preventDefault();
-          update({ q: term.trim() });
-        }}
-      >
-        <SearchField
-          label="Пошук серед творів автора"
-          placeholder="Пошук серед творів"
-          value={term}
-          onChange={setTerm}
-        />
-      </form>
-
-      <div className="author-controls">
-        {categories.length > 0 ? (
-          <div className="author-rubrics" role="group" aria-label="Рубрики">
-            <button
-              type="button"
-              aria-pressed={!rubric}
-              onClick={() => {
-                update({ rubric: '' });
-              }}
-            >
-              Усі
-            </button>
-            {categories.map((category) => (
+      <h2 id="author-works-title" className="sr-only">
+        Твори
+      </h2>
+      {/* A handful of works is seen at a glance: the tools come once there is something to sift. */}
+      {initial.total > 1 || filtered ? (
+        <div className="author-controls">
+          {categories.length > 1 ? (
+            <div className="author-rubrics" role="group" aria-label="Рубрики">
               <button
-                key={category.id}
                 type="button"
-                aria-pressed={rubric === category.id}
+                aria-pressed={!rubric}
                 onClick={() => {
-                  update({ rubric: category.id });
+                  update({ rubric: '' });
                 }}
               >
-                {category.label} <span>{category.work_count}</span>
+                Усі
               </button>
-            ))}
+              {categories.map((category) => (
+                <button
+                  key={category.id}
+                  type="button"
+                  aria-pressed={rubric === category.id}
+                  onClick={() => {
+                    update({ rubric: category.id });
+                  }}
+                >
+                  {category.label} <span>{category.work_count}</span>
+                </button>
+              ))}
+            </div>
+          ) : null}
+          <div className="author-tools">
+            <label className="author-sort">
+              <span className="sr-only">Сортування</span>
+              <select
+                value={sort}
+                onChange={(event) => {
+                  update({ sort: event.target.value === 'oldest' ? 'oldest' : '' });
+                }}
+              >
+                <option value="newest">Спочатку нові</option>
+                <option value="oldest">Спочатку старі</option>
+              </select>
+            </label>
+            <div className="author-views" role="group" aria-label="Вигляд сторінки">
+              <button
+                type="button"
+                aria-pressed={view === 'tiles'}
+                onClick={() => {
+                  update({ view: '' });
+                }}
+              >
+                <LayoutGrid aria-hidden="true" size={16} /> <span>Плитка</span>
+              </button>
+              <button
+                type="button"
+                aria-pressed={view === 'feed'}
+                onClick={() => {
+                  update({ view: 'feed' });
+                }}
+              >
+                <List aria-hidden="true" size={16} /> <span>Стрічка</span>
+              </button>
+            </div>
           </div>
-        ) : null}
-        <label className="author-sort">
-          <span>Сортування</span>
-          <select
-            value={sort}
-            onChange={(event) => {
-              update({ sort: event.target.value === 'oldest' ? 'oldest' : '' });
-            }}
-          >
-            <option value="newest">Спочатку нові</option>
-            <option value="oldest">Спочатку старі</option>
-          </select>
-        </label>
-      </div>
+        </div>
+      ) : null}
+      {initial.total > SEARCH_FROM || q ? (
+        <form
+          className="author-search"
+          role="search"
+          onSubmit={(event) => {
+            event.preventDefault();
+            update({ q: term.trim() });
+          }}
+        >
+          <SearchField
+            label="Пошук серед творів автора"
+            placeholder="Пошук серед творів"
+            value={term}
+            onChange={setTerm}
+          />
+        </form>
+      ) : null}
 
       {works.isError && !page ? (
         <ErrorState compact title="Твори не завантажились" onRetry={() => void works.refetch()} />
@@ -221,23 +231,22 @@ export function AuthorWorks({
                   to={`/works/${work.slug}`}
                   // With nothing filtered out, the newest work opens the shelf, set larger.
                   className={`author-tile ${at === 0 && !filtered ? 'is-featured' : ''}`}
-                  style={{ '--h': hue(work.slug) } as CSSProperties}
                 >
-                  {work.cover_url ? (
-                    <img className="work-card-picture" src={work.cover_url} alt="" loading="lazy" />
-                  ) : null}
-                  {work.pinned ? <Pin aria-label="Закріплено" role="img" size={14} /> : null}
-                  <span className="author-tile-kicker">
-                    {at === 0 && !filtered ? 'Найновіше · ' : ''}
-                    {work.category?.label ?? FORMAT_LABEL[work.format]}
+                  <Leaf work={work} className="author-tile-leaf" />
+                  <span className="author-tile-text">
+                    <span className="author-tile-kicker">
+                      {work.pinned ? <Pin aria-label="Закріплено" role="img" size={13} /> : null}
+                      {at === 0 && !filtered && !work.pinned ? 'Найновіше · ' : ''}
+                      {work.category?.label ?? FORMAT_LABEL[work.format]}
+                    </span>
+                    <span className="author-tile-title">{work.title}</span>
+                    {work.summary || work.excerpt ? (
+                      <span className="author-tile-opening">{work.summary || work.excerpt}</span>
+                    ) : null}
+                    <small>
+                      {DATE.format(new Date(work.published_at))} · {work.minutes} хв читання
+                    </small>
                   </span>
-                  <span className="author-tile-title">{work.title}</span>
-                  {work.excerpt || work.summary ? (
-                    <span className="author-tile-opening">{work.excerpt || work.summary}</span>
-                  ) : null}
-                  <small>
-                    {DATE.format(new Date(work.published_at))} · {work.minutes} хв
-                  </small>
                 </Link>
               ))
             : page.items.map((work) => (

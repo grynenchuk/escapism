@@ -1,7 +1,7 @@
 /*
  * A background from the shop. The picture sits behind everything under a single veil of paper, whose
- * strength (--backdrop-veil) is chosen per kind of picture in features/economy/backgrounds.ts. Pages do
- * not paint plates of their own over it, so it is visible everywhere and equally strong.
+ * strength (--backdrop-veil) is chosen per kind of picture in features/economy/backgrounds.ts. The page
+ * itself lies over it on a sheet of plain paper: the picture frames the text and never runs through it.
  */
 @keyframes backdrop-drift {
   from {
@@ -44,6 +44,8 @@ html[data-backdrop] body::after {
   pointer-events: none;
 }
 html[data-backdrop] body::before {
+  /* Past the edges, where the blur would let the page show through. */
+  inset: -1rem;
   --veil: color-mix(in srgb, var(--paper) var(--backdrop-veil, 88%), transparent);
   background-image: linear-gradient(var(--veil), var(--veil)), var(--backdrop-image);
   background-position:
@@ -52,6 +54,8 @@ html[data-backdrop] body::before {
   background-size:
     100% 100%,
     var(--backdrop-size);
+  /* Drawings and photographs go out of focus: a mood behind the page, not a picture to look at. */
+  filter: blur(var(--backdrop-blur, 0));
 }
 /* Petals, raindrops, bubbles or stars: faint, so that they never compete with a line of text. */
 html[data-backdrop] body::after {
@@ -60,9 +64,41 @@ html[data-backdrop] body::after {
   opacity: 0.35;
 }
 
-/* Page frames paint their own paper and would cover the picture. */
-html[data-backdrop] :is(.feed, .sheet) {
+/*
+ * The app frame would cover the picture with its own paper. The plain frame (sign-in, one-time links)
+ * keeps it: its text has no sheet to stand on.
+ */
+html[data-backdrop] .feed {
   background: transparent;
+}
+
+/*
+ * The sheet is painted with a spread shadow, inside the gutters every page already has (shell.css): the
+ * background arrives after the page, and nothing may move when it does.
+ */
+html[data-backdrop] .shell .shell-content {
+  --sheet-reach: 0.4rem;
+  border-radius: 0.75rem;
+  background: var(--paper);
+  box-shadow:
+    0 0 0 var(--sheet-reach) var(--paper),
+    0 0 0 calc(var(--sheet-reach) + 1px) var(--rule);
+}
+html[data-backdrop] .feed.shell :is(.feed-rail, .feed-tabs) {
+  background: var(--paper);
+}
+html[data-backdrop] .feed.shell .feed-top::before {
+  background: color-mix(in srgb, var(--paper) 94%, transparent);
+}
+@media (min-width: 40rem) {
+  html[data-backdrop] .shell .shell-content {
+    --sheet-reach: 0.75rem;
+  }
+}
+@media (min-width: 64rem) {
+  html[data-backdrop] .shell .shell-content {
+    --sheet-reach: 1rem;
+  }
 }
 
 @media (prefers-reduced-motion: no-preference) {

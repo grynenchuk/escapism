@@ -7,14 +7,12 @@ import { ArrowLeft, Bell, CheckCheck, MessageCircle, Pencil, Send, X } from 'luc
 import { type CSSProperties, Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 
-import { ConversationRow, KIND, NoteGroupRow } from '@/features/inbox/InboxParts';
+import { ConversationRow, KIND, NoteRow } from '@/features/inbox/InboxParts';
 import { Avatar } from '@/features/shell/AppShell';
 import {
   type ChatMessage,
   clock,
   dayLabel,
-  groupNotifications,
-  type NoteGroup,
   useConversation,
   useConversations,
   useMessages,
@@ -24,6 +22,8 @@ import {
   useReadNotifications,
   useSendMessage,
   useEditMessage,
+  type Notification,
+  useCounts,
 } from '@/features/social/social';
 import { api, unwrap } from '@/shared/api/client';
 import { ErrorState } from '@/shared/components/ErrorState';
@@ -34,26 +34,36 @@ import { Masthead } from '@/shared/components/Masthead';
 
 /* ---------------------------------------------------------------- notifications */
 
-function bucket(group: NoteGroup): string {
-  const hours = (Date.now() - Date.parse(group.latest)) / 3_600_000;
+type Kind = Notification['kind'];
+
+function bucket(note: Notification): string {
+  const hours = (Date.now() - Date.parse(note.created_at)) / 3_600_000;
   if (hours < 24) return 'Сьогодні';
   if (hours < 24 * 7) return 'Цього тижня';
   return 'Раніше';
 }
 
-const KIND_LABELS: Record<NoteGroup['kind'], string> = {
+const KIND_LABELS: Record<Kind, string> = {
   like: 'Вподобання',
   reply: 'Відповіді',
   follow: 'Нові читачі',
+  mention: 'Згадки',
+  community_invite: 'Спільноти',
+  event_invite: 'Запрошення на події',
+  team_invite: 'Команди подій',
+  event_changed: 'Зміни в подіях',
+  event_cancelled: 'Скасовані події',
+  contest_results: 'Конкурси',
 };
 
 export function NotificationsPage() {
-  const notes = useNotifications();
   const read = useReadNotifications();
   // Filters live in the address, so coming back from a post or a profile finds them as they were.
   const [params, setParams] = useSearchParams();
   const onlyUnread = params.get('unread') === '1';
-  const kind = (params.get('kind') as NoteGroup['kind'] | null) ?? null;
+  const kind = params.get('kind') as Kind | null;
+  const notes = useNotifications(onlyUnread);
+  const unreadCount = useCounts().notifications;
   const setFilter = (key: string, value: string | null) => {
     const next = new URLSearchParams(params);
     if (value) next.set(key, value);
@@ -63,14 +73,11 @@ export function NotificationsPage() {
   const setOnlyUnread = (value: boolean) => {
     setFilter('unread', value ? '1' : null);
   };
-  const setKind = (value: NoteGroup['kind'] | null) => {
+  const setKind = (value: Kind | null) => {
     setFilter('kind', value);
   };
-  const all = groupNotifications(notes.data ?? []);
-  const groups = all.filter(
-    (group) => (!onlyUnread || !group.read) && (!kind || group.kind === kind),
-  );
-  const unreadCount = (notes.data ?? []).filter((note) => !note.read).length;
+  const all = notes.data?.pages.flat() ?? [];
+  const shown = kind ? all.filter((note) => note.kind === kind) : all;
 
   return (
     <div className="nt-page">
@@ -134,7 +141,7 @@ export function NotificationsPage() {
               onRetry={() => void notes.refetch()}
             />
           ) : null}
-          {notes.data && !groups.length ? (
+          {notes.data && !shown.length ? (
             <div className="sp-empty">
               <Bell aria-hidden="true" size={40} />
               <strong>{onlyUnread || kind ? 'Тут порожньо' : 'Поки що тихо'}</strong>
@@ -150,25 +157,39 @@ export function NotificationsPage() {
               )}
             </div>
           ) : null}
-          {groups.map((group, index) => {
-            const label = bucket(group);
-            const previous = groups[index - 1];
+          {shown.map((note, index) => {
+            const label = bucket(note);
+            const previous = shown[index - 1];
             const heading = previous && bucket(previous) === label ? null : label;
             return (
-              <Fragment key={group.key}>
+              <Fragment key={note.id}>
                 {heading ? <p className="sp-section-label">{heading}</p> : null}
-                <NoteGroupRow group={group} />
+                <NoteRow note={note} />
               </Fragment>
             );
           })}
+          {notes.hasNextPage ? (
+            <div className="sp-more">
+              <button
+                type="button"
+                className="sp-button is-quiet"
+                disabled={notes.isFetchingNextPage}
+                onClick={() => void notes.fetchNextPage()}
+              >
+                {notes.isFetchingNextPage ? 'Завантажуємо…' : 'Показати ще'}
+              </button>
+            </div>
+          ) : null}
         </section>
 
         <aside className="nt-aside" aria-label="Огляд подій">
           <h2 className="nt-aside-title">За типом</h2>
           <div className="nt-kinds" role="group" aria-label="Показати тип подій">
-            {(Object.keys(KIND_LABELS) as NoteGroup['kind'][]).map((id) => {
+            {(Object.keys(KIND_LABELS) as Kind[]).map((id) => {
               const Icon = KIND[id].icon;
-              const count = all.filter((group) => group.kind === id).length;
+              const count = all.filter((note) => note.kind === id).length;
+              // Only the kinds there is something of, besides the three that are always offered.
+              if (!count && !['like', 'reply', 'follow'].includes(id)) return null;
               return (
                 <button
                   key={id}
@@ -189,6 +210,9 @@ export function NotificationsPage() {
               );
             })}
           </div>
+          <Link to="/account#notifications" className="sp-button is-quiet">
+            Налаштувати сповіщення
+          </Link>
         </aside>
       </div>
     </div>

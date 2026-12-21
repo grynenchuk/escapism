@@ -44,6 +44,8 @@ from app.modules.events.schemas import (
 from app.modules.media import service as media_service
 from app.modules.media.models import MediaPurpose
 from app.modules.publications import service as publications
+from app.modules.social.models import NotificationKind
+from app.modules.social.notify import notify, retract
 from app.modules.users import service as users
 from app.modules.users.models import User
 from app.modules.users.permissions import Permission, permissions_of
@@ -297,6 +299,9 @@ def _check_complete(event: Event) -> None:
         raise _community_required()
 
 
+TIME_AND_PLACE = ("starts_at", "ends_at", "timezone", "format", "location", "online_url")
+
+
 async def create(session: AsyncSession, user: User, body: EventCreate) -> EventOut:
     communities.require_public_profile(user)
     if body.community_id is not None:
@@ -344,6 +349,9 @@ async def update(session: AsyncSession, user: User, slug: str, body: EventUpdate
     if touched and privacy == EventPrivacy.COMMUNITY and community_id is None:
         raise _community_required()
 
+    # What those who are coming must hear about.
+    rescheduled = any(name in changes and changes[name] != getattr(event, name) for name in TIME_AND_PLACE)
+
     repository = EventRepository(session)
     if (capacity := changes.get("capacity")) is not None:
         going = (await repository.counts([event.id])).get((event.id, ParticipantStatus.GOING), 0)
@@ -357,8 +365,19 @@ async def update(session: AsyncSession, user: User, slug: str, body: EventUpdate
         _check_complete(event)
     await session.flush()
     await _settle(session, event)
+    if rescheduled and event.status == EventStatus.PUBLISHED:
+        await _tell(session, event, user, NotificationKind.EVENT_CHANGED)
     await session.commit()
     return await _view(session, slug, user)
+
+
+async def _tell(session: AsyncSession, event: Event, actor: User, kind: NotificationKind) -> None:
+    """Everyone on the list of participants, and the team."""
+    repository = EventRepository(session)
+    people = {row.user_id for row in await repository.participants_in_order(event.id)}
+    people |= {row.user_id for row in await repository.team(event.id) if row.status == TeamStatus.ACCEPTED}
+    people.add(event.organizer_id)
+    await notify(session, people, actor.id, kind, group=f"{kind}:{event.id}", event_id=event.id)
 
 
 async def publish(session: AsyncSession, user: User, slug: str) -> EventOut:
@@ -384,6 +403,7 @@ async def cancel(session: AsyncSession, user: User, slug: str) -> EventOut:
         raise Conflict("Скасувати можна тільки опубліковану подію.", "not_published")
     event.status = EventStatus.CANCELLED
     audit.record(session, user, "event.cancel", "event", event.id, event.title)
+    await _tell(session, event, user, NotificationKind.EVENT_CANCELLED)
     await session.commit()
     return await _view(session, slug, user)
 
@@ -538,6 +558,14 @@ async def invite(session: AsyncSession, user: User, slug: str, user_slug: str) -
             joined_at=datetime.now(UTC),
         )
         await repository.add(participant)
+        await notify(
+            session,
+            [profile.user_id],
+            user.id,
+            NotificationKind.EVENT_INVITE,
+            group=f"event_invite:{event.id}",
+            event_id=event.id,
+        )
     else:
         participant = found[0]
         if participant.status == ParticipantStatus.PENDING:
@@ -574,6 +602,7 @@ async def remove_participant(session: AsyncSession, user: User, slug: str, user_
     found = await repository.participant_by_slug(event.id, user_slug)
     if found is None:
         raise NotFound("Учасника не знайдено.")
+    await retract(session, found[0].user_id, f"event_invite:{event.id}")
     await repository.remove(found[0])
     await _settle(session, event)
     await session.commit()

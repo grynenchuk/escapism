@@ -1,11 +1,10 @@
 /*
- * Catalogue (/read): an editorial index, not a grid of boxes. A calm masthead, a sticky rubric bar,
- * the newest work set as a lead, then the rest as a typographic list divided by hairlines.
+ * Catalogue (/read): the title and the search on one line, a sticky row of rubrics, then the works as
+ * cards over the whole width. The newest work leads, set across the page.
  * Scoped to `.cat` so the older reader styles cannot leak in.
  */
 
 .cat {
-  --cat-measure: 46rem;
   --cat-gap: clamp(1rem, 3vw, 2rem);
   width: min(100%, var(--page-wide));
   margin-inline: auto;
@@ -13,38 +12,20 @@
   overflow-x: clip;
   padding-bottom: calc(2rem + env(safe-area-inset-bottom));
 }
-/* ---- Masthead ---- */
+
+/* ---- Title and search ---- */
 .cat-head {
   display: grid;
-  gap: 1.25rem;
-  padding-block: clamp(1rem, 4vw, 3rem) clamp(1.25rem, 3vw, 2rem);
-}
-.cat-kicker {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  margin: 0;
-  color: var(--margin);
-  font-size: 0.72rem;
-  font-weight: 650;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-}
-.cat-kicker::before {
-  content: '';
-  width: 1.5rem;
-  height: 1px;
-  background: currentColor;
+  gap: 1rem;
+  padding-block: clamp(1rem, 3vw, 2rem) 1.25rem;
 }
 .cat-head h1 {
-  max-width: 14ch;
   margin: 0;
   font-family: var(--font-display);
-  font-size: clamp(2.4rem, 7vw, 5rem);
+  font-size: clamp(2rem, 1.4rem + 2.4vw, 3.4rem);
   font-weight: 500;
-  letter-spacing: -0.015em;
-  line-height: 0.98;
-  text-wrap: balance;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
 }
 .cat-head h1 em {
   /* The italic leans into the next word; a hair of room keeps "своєму темпі" two words. */
@@ -52,27 +33,21 @@
   color: var(--margin);
   font-style: italic;
 }
-.cat-lead {
-  max-width: 36rem;
-  margin: 0;
-  color: var(--ink-quiet);
-  font-size: clamp(1rem, 1.6vw, 1.1rem);
-  line-height: 1.55;
-}
-
-/* ---- Search ---- */
-.cat-search {
-  max-width: 40rem;
-}
 .cat-search .search-field {
-  height: 3.35rem;
+  height: 3.1rem;
+}
+@media (min-width: 56rem) {
+  .cat-head {
+    grid-template-columns: minmax(0, 1fr) minmax(20rem, 32rem);
+    align-items: center;
+  }
 }
 
 /* ---- Rubrics: sticky, one row, swipeable ---- */
 .cat-rubrics {
   position: sticky;
   z-index: 5;
-  top: var(--cat-sticky-top, 0px);
+  top: var(--sp-sticky-top, 0px);
   margin-inline: calc(var(--cat-gap) * -1);
   border-bottom: 1px solid var(--rule);
   /* Keep scrolled catalogue rows from showing through the sticky tabs. */
@@ -167,203 +142,222 @@
   opacity: 0.45;
 }
 
-/* ---- One work ---- */
+/* ---- Works ---- */
 .cat-list {
   display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 18.5rem), 1fr));
+  gap: clamp(1rem, 1.8vw, 1.75rem);
   margin: 0;
-  padding: 0;
+  padding: 0.5rem 0 0;
   list-style: none;
 }
-.cat-item {
+.cat-card {
   position: relative;
-  display: grid;
-  grid-template-columns: 2.5rem minmax(0, 1fr);
-  gap: 0 0.9rem;
-  border-bottom: 1px solid var(--rule);
-  padding-block: clamp(1.1rem, 2.4vw, 1.6rem);
-}
-.cat-item::before {
-  content: '';
-  position: absolute;
-  inset: 0 calc(var(--cat-gap) * -0.5);
-  z-index: -1;
-  border-radius: 1rem;
-  background: var(--raised);
-  opacity: 0;
-  transition: opacity var(--motion-fast);
-}
-.cat-item:hover::before,
-.cat-item:focus-within::before {
-  opacity: 0.7;
-}
-
-.cat-avatar {
-  display: grid;
-  width: 2.5rem;
-  height: 2.5rem;
-  place-items: center;
-  border-radius: 999px;
-  background: hsl(var(--hue, 350) 45% 92%);
-  color: hsl(var(--hue, 350) 45% 30%);
-  font-family: var(--font-display);
-  font-size: 1.1rem;
-  font-weight: 600;
-  text-decoration: none;
-}
-[data-theme='dark'] .cat-avatar {
-  background: hsl(var(--hue, 350) 30% 24%);
-  color: hsl(var(--hue, 350) 60% 86%);
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) .cat-avatar {
-    background: hsl(var(--hue, 350) 30% 24%);
-    color: hsl(var(--hue, 350) 60% 86%);
-  }
-}
-
-.cat-byline {
   display: flex;
   min-width: 0;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-md);
+  background: var(--paper);
+  transition:
+    border-color var(--motion-base),
+    box-shadow var(--motion-base);
+}
+.cat-card-leaf {
+  flex: none;
+  height: 11.5rem;
+}
+.cat-card-text {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 1rem 1.1rem 0.75rem;
+}
+.cat-card-kicker {
+  display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0.15rem 0.5rem;
-  font-size: 0.9rem;
-  line-height: 1.3;
+  align-items: center;
+  gap: 0.25rem 0.35rem;
+  margin: 0;
+  color: var(--margin);
+  font-size: 0.82rem;
+  font-weight: 600;
 }
-.cat-byline a {
-  color: var(--ink);
-  font-weight: 650;
-  text-decoration: none;
-}
-.cat-byline a:hover {
-  text-decoration: underline;
-  text-decoration-color: var(--margin);
-}
-.cat-byline span {
+.cat-card-kicker > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin-inline-start: auto;
   color: var(--ink-quiet);
+  font-weight: 450;
 }
-
 .cat-title {
-  margin: 0.35rem 0 0;
+  margin: 0;
   font-family: var(--font-display);
-  font-size: clamp(1.3rem, 2.4vw, 1.6rem);
+  font-size: 1.4rem;
   font-weight: 500;
-  line-height: 1.15;
-  text-wrap: balance;
+  line-height: 1.18;
+  overflow-wrap: anywhere;
 }
 .cat-title a {
   color: var(--ink);
-  text-decoration: none;
+  text-decoration: underline transparent 1px;
+  text-underline-offset: 0.16em;
+  transition: text-decoration-color var(--motion-fast);
 }
-/* The title link covers the whole row: one big target, other links sit above it. */
+.cat-card:hover .cat-title a {
+  text-decoration-color: var(--margin);
+}
+/* The title link covers the whole card: one big target, the author and the button sit above it. */
 .cat-title a::after {
   content: '';
   position: absolute;
   inset: 0;
 }
-.cat-title a:focus-visible {
+.cat .cat-title a:focus-visible {
   outline: none;
 }
-.cat-item:has(.cat-title a:focus-visible)::before {
-  opacity: 1;
-  outline: 2px solid var(--margin);
-}
-.cat-byline a,
-.cat-avatar,
-.cat-actions :is(a, button) {
-  position: relative;
-  z-index: 1;
-}
-
-.cat-opening {
-  display: -webkit-box;
-  max-width: var(--cat-measure);
-  overflow: hidden;
-  margin: 0.5rem 0 0;
-  color: color-mix(in srgb, var(--ink) 78%, var(--paper));
-  font-family: var(--font-reading);
-  font-size: 1rem;
-  line-height: 1.65;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
-}
-
-.cat-meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.35rem 1rem;
-  margin-top: 0.85rem;
-  color: var(--ink-quiet);
-  font-size: 0.82rem;
-}
-.cat-meta > span {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-}
-.cat-tag {
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--margin) 10%, transparent);
-  padding: 0.15rem 0.6rem;
-  color: var(--margin);
-  font-weight: 600;
-}
-.cat-actions {
-  display: flex;
-  margin-inline-start: auto;
-  gap: 0.25rem;
-}
-.cat-actions :is(a, button) {
-  box-sizing: border-box;
-  display: inline-flex;
-  min-height: 2.75rem;
-  align-items: center;
-  gap: 0.4rem;
-  border-radius: 999px;
-  padding-inline: 0.75rem;
-  color: var(--ink-quiet);
-  font-weight: 550;
-  text-decoration: none;
-  transition:
-    background-color var(--motion-fast),
-    color var(--motion-fast);
-}
-.cat-actions :is(a, button):hover {
-  background: var(--paper);
-  color: var(--ink);
-}
-.cat-actions :is(a, button):active {
-  background: color-mix(in srgb, var(--margin) 14%, var(--paper));
-  color: var(--margin);
-}
-.cat-actions :is(a, button):focus-visible {
+.cat-card:has(.cat-title a:focus-visible) {
   outline: 2px solid var(--margin);
   outline-offset: 2px;
 }
-
-/* The newest work leads, set larger, like the first story of an issue. */
-.cat-item.is-lead {
-  padding-block: clamp(1.5rem, 3.5vw, 2.5rem);
+.cat-opening {
+  display: -webkit-box;
+  overflow: hidden;
+  margin: 0;
+  color: color-mix(in srgb, var(--ink) 78%, var(--paper));
+  font-family: var(--font-reading);
+  font-size: 0.98rem;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
 }
-.cat-item.is-lead .cat-title {
-  font-size: clamp(1.8rem, 4.2vw, 2.75rem);
-  line-height: 1.05;
+.cat-card:has(.leaf-lines) .cat-opening[data-echo] {
+  display: none;
 }
-.cat-item.is-lead .cat-opening {
-  font-size: clamp(1.02rem, 1.5vw, 1.15rem);
-  -webkit-line-clamp: 5;
+.cat-card-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-top: auto;
+  padding-top: 0.35rem;
 }
-
-/* Two columns of the list on wide screens, the lead across both. */
-@media (min-width: 64rem) {
-  .cat-list {
-    grid-template-columns: 1fr 1fr;
-    column-gap: calc(var(--cat-gap) * 1.5);
+.cat-author,
+.cat-share > * {
+  position: relative;
+  z-index: 1;
+}
+.cat-author {
+  display: flex;
+  min-width: 0;
+  min-height: 2.75rem;
+  align-items: center;
+  gap: 0.6rem;
+  color: var(--ink);
+  text-decoration: none;
+}
+.cat-author > span:last-child {
+  display: grid;
+  min-width: 0;
+  line-height: 1.25;
+}
+.cat-author strong {
+  overflow: hidden;
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cat-author:hover strong {
+  color: var(--margin);
+}
+.cat-author time {
+  color: var(--ink-quiet);
+  font-size: 0.8rem;
+}
+.cat-share button,
+.cat-share a {
+  display: grid;
+  width: 2.75rem;
+  height: 2.75rem;
+  place-items: center;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: none;
+  color: var(--ink-quiet);
+  cursor: pointer;
+}
+.cat-share :is(a, button):hover {
+  background: var(--raised);
+  color: var(--ink);
+}
+@media (hover: hover) {
+  .cat-card:hover {
+    border-color: var(--field);
+    box-shadow: 0 18px 36px -26px color-mix(in srgb, var(--ink) 45%, transparent);
   }
-  .cat-item.is-lead {
+}
+
+/* The newest work: across the page, its face beside the text. */
+@media (min-width: 48rem) {
+  .cat-card.is-lead {
     grid-column: 1 / -1;
+    flex-direction: row;
   }
+  .cat-card.is-lead .cat-card-leaf {
+    width: 44%;
+    height: auto;
+    min-height: 19rem;
+  }
+  .cat-card.is-lead .cat-card-text {
+    justify-content: center;
+    gap: 0.85rem;
+    padding: clamp(1.25rem, 3vw, 3rem);
+  }
+  .cat-card.is-lead .cat-title {
+    font-size: clamp(1.8rem, 1.2rem + 1.8vw, 2.9rem);
+    line-height: 1.08;
+  }
+  .cat-card.is-lead .cat-opening {
+    max-width: 44rem;
+    font-size: 1.08rem;
+    -webkit-line-clamp: 4;
+  }
+  .cat-card.is-lead .cat-card-kicker > span {
+    margin-inline-start: 0.75rem;
+  }
+  .cat-card.is-lead .cat-card-foot {
+    margin-top: 0;
+  }
+}
+/* On a phone the cards run narrower faces, so that two fit one screen. */
+@media (max-width: 40rem) {
+  .cat-card-leaf {
+    height: 9rem;
+  }
+}
+
+.cat-more {
+  display: block;
+  min-height: 2.9rem;
+  margin: 1.75rem auto 0;
+  border: 1px solid var(--field);
+  border-radius: var(--radius-pill);
+  background: none;
+  padding-inline: 1.75rem;
+  color: var(--ink);
+  cursor: pointer;
+  font: inherit;
+  font-weight: 600;
+}
+.cat-more:hover {
+  border-color: var(--ink);
+  background: var(--raised);
 }
 
 /* ---- Empty / error ---- */
@@ -414,74 +408,6 @@
 
 .cat-reading {
   padding-top: 1rem;
-}
-
-@media (max-width: 40rem) {
-  .cat-item {
-    grid-template-columns: 2.25rem minmax(0, 1fr);
-    gap: 0 0.7rem;
-  }
-  .cat-avatar {
-    width: 2.25rem;
-    height: 2.25rem;
-    font-size: 1rem;
-  }
-  .cat-actions {
-    box-sizing: border-box;
-    margin-inline-start: -0.75rem;
-    width: 100%;
-    gap: 0.5rem;
-  }
-  .cat-actions :is(a, button) {
-    flex: 1 1 0;
-    justify-content: center;
-    min-width: 0;
-    padding-inline: 0.4rem;
-    white-space: nowrap;
-  }
-  .cat-actions :is(a, button).cat-read {
-    margin-inline-start: 0;
-  }
-}
-
-/* A calm catalogue index: one lead followed by a single, scannable reading column. */
-.cat-head {
-  grid-template-columns: minmax(0, 1fr);
-  gap: 1rem;
-  padding-block: clamp(1.5rem, 4vw, 3rem) 1.5rem;
-}
-
-.cat-head h1 {
-  max-width: 15ch;
-  font-size: clamp(2.75rem, 5.5vw, 4.75rem);
-  letter-spacing: -0.035em;
-}
-
-.cat-lead {
-  justify-self: start;
-  max-width: 40rem;
-  font-size: 1rem;
-}
-
-.cat-list {
-  grid-template-columns: minmax(0, 1fr);
-}
-
-.cat-item,
-.cat-item:nth-child(n) {
-  grid-column: 1;
-  margin-top: 0;
-}
-
-.cat-item::before {
-  display: none;
-}
-
-.cat-item:hover .cat-title a,
-.cat-item:focus-within .cat-title a {
-  text-decoration: underline;
-  text-decoration-color: var(--margin);
-  text-underline-offset: 0.16em;
 }
 
 /* Arrival, as on the home page: the margin line draws itself and the title is inked in word by word. */

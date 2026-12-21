@@ -31,6 +31,8 @@ from app.modules.communities.schemas import (
 from app.modules.media import service as media_service
 from app.modules.media.models import MediaPurpose
 from app.modules.publications import service as publications
+from app.modules.social.models import NotificationKind
+from app.modules.social.notify import notify, retract
 from app.modules.users.models import Profile, User
 from app.modules.users.permissions import Permission, permissions_of
 
@@ -217,6 +219,15 @@ async def invite(session: AsyncSession, actor: User, slug: str, user_slug: str) 
         raise Conflict("Спершу зніми блокування.", "blocked")
     if member.status == MemberStatus.PENDING:
         member.status = MemberStatus.ACTIVE
+    if member.status == MemberStatus.INVITED:
+        await notify(
+            session,
+            [profile.user_id],
+            actor.id,
+            NotificationKind.COMMUNITY_INVITE,
+            group=f"community_invite:{community.id}",
+            community_id=community.id,
+        )
     await session.commit()
     return MemberOut.of(member, profile)
 
@@ -260,6 +271,7 @@ async def update_member(
 async def remove_member(session: AsyncSession, actor: User, slug: str, user_slug: str) -> None:
     """Removes a member, refuses a request, takes back an invitation or lifts a block."""
     _, member, _ = await _target(session, actor, slug, user_slug)
+    await retract(session, member.user_id, f"community_invite:{member.community_id}")
     await CommunityRepository(session).remove(member)
     await session.commit()
 

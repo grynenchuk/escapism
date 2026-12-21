@@ -1,0 +1,163 @@
+/*
+ * The creation forms read like pages of a manuscript: numbered chapters with a note in the margin,
+ * answers written on ruled lines instead of boxes. Used by the contest, event and community forms.
+ */
+.manuscript {
+  counter-reset: chapter;
+}
+.manuscript .masthead {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+.manuscript .masthead-title {
+  display: grid;
+  justify-items: center;
+}
+.manuscript .masthead h1 {
+  font-style: italic;
+}
+.manuscript .masthead-aside {
+  margin: 0;
+}
+.manuscript .masthead::after {
+  content: '❦';
+  color: var(--margin);
+  font-family: var(--font-display);
+  font-size: 1.6rem;
+  line-height: 1;
+}
+
+/* ---- A chapter ---- */
+.manuscript .form-section {
+  position: relative;
+  gap: 1.5rem;
+  padding: clamp(1.25rem, 3vw, 2.75rem);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-sm);
+  background:
+    radial-gradient(
+      90% 60% at 0% 0%,
+      color-mix(in srgb, var(--margin) 8%, transparent),
+      transparent 70%
+    ),
+    var(--raised);
+  counter-increment: chapter;
+}
+.manuscript .form-section > :first-child {
+  justify-items: center;
+  text-align: center;
+}
+.manuscript .form-section > :first-child::before {
+  color: var(--margin);
+  content: counter(chapter, upper-roman);
+  font-family: var(--font-display);
+  font-size: 2.6rem;
+  font-style: italic;
+  line-height: 1;
+}
+.manuscript .form-section h2 {
+  font-size: 1.6rem;
+  font-style: italic;
+}
+
+/* Fields stand side by side as far as the page allows; long texts take the whole line. */
+.manuscript .form-section > :last-child {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+  align-content: start;
+  align-items: start;
+  gap: 1.75rem 2.5rem;
+}
+.manuscript .form-section > :last-child > div[class*='grid-cols'],
+.manuscript .form-section fieldset {
+  display: contents;
+}
+.manuscript .form-section > :last-child > :is(div:has(textarea), p) {
+  grid-column: 1 / -1;
+}
+
+@media (min-width: 64rem) {
+  .manuscript .form-section {
+    grid-template-columns: minmax(0, 14rem) minmax(0, 1fr);
+    gap: 3rem;
+  }
+  /* The margin line of a school notebook between the note and the writing. */
+  .manuscript .form-section > :first-child {
+    border-right: 1px solid color-mix(in srgb, var(--margin) 35%, transparent);
+    padding-right: 2rem;
+  }
+}
+
+/* ---- Writing on the line ---- */
+.manuscript label {
+  color: var(--ink-quiet);
+  font-size: 0.75rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+:root .manuscript :is(input, select, textarea) {
+  border: 0;
+  border-bottom: 1px solid var(--field);
+  border-radius: 0;
+  background-color: transparent;
+  padding-inline: 0.15rem;
+  font-family: var(--font-reading);
+  font-size: 1.1rem;
+}
+:root .manuscript :is(input, select, textarea):focus-visible {
+  border-bottom-color: var(--margin);
+  box-shadow: 0 2px 0 var(--margin);
+  outline: 0;
+}
+:root .manuscript [aria-invalid] {
+  border-bottom: 2px solid var(--margin);
+}
+.manuscript select option {
+  background: var(--paper);
+  color: var(--ink);
+}
+/* Ruled paper: the lines scroll with the text. */
+:root .manuscript textarea {
+  --line: 2.1rem;
+  min-height: calc(var(--line) * 5);
+  border-bottom: 0;
+  background-image: repeating-linear-gradient(
+    transparent 0 calc(var(--line) - 1px),
+    var(--rule) calc(var(--line) - 1px) var(--line)
+  );
+  background-attachment: local;
+  font-style: italic;
+  line-height: var(--line);
+  padding-block: 0;
+}
+
+/* The title is written large, as on a first page. */
+:root .manuscript .form-section:first-of-type > :last-child > div:first-child {
+  grid-column: 1 / -1;
+}
+:root .manuscript .form-section:first-of-type > :last-child > div:first-child input {
+  font-family: var(--font-display);
+  font-size: clamp(1.7rem, 1.2rem + 1.6vw, 2.6rem);
+  font-style: italic;
+  text-align: center;
+}
+
+/* ---- Signing off ---- */
+.manuscript .form-foot {
+  display: block;
+  border-top: 3px double var(--rule);
+}
+.manuscript .form-foot > div {
+  justify-items: center;
+}
+.manuscript .form-foot > div > * {
+  justify-self: center;
+}
+.manuscript .form-foot :is(a, button) {
+  border-radius: var(--radius-pill);
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+  font-style: italic;
+  padding-inline: 1.75rem;
+}

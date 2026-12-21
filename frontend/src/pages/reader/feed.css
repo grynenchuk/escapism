@@ -234,91 +234,6 @@
   color: var(--f-gold);
 }
 
-/* Hero */
-
-.feed-hero {
-  position: relative;
-  isolation: isolate;
-  display: grid;
-  gap: 1.25rem;
-  padding: 1.75rem 1.25rem 1.25rem;
-  border-radius: var(--f-radius);
-  overflow: hidden;
-  background:
-    radial-gradient(60% 80% at 85% 20%, var(--f-glow), transparent 70%),
-    radial-gradient(
-      40% 60% at 10% 100%,
-      color-mix(in srgb, var(--ink) 8%, transparent),
-      transparent 70%
-    ),
-    linear-gradient(160deg, var(--f-card-2), var(--f-card));
-  border: 1px solid var(--f-line);
-}
-
-/* A window of warm light behind the words. */
-.feed-hero::before {
-  content: '';
-  position: absolute;
-  inset: -20% -10% auto auto;
-  z-index: -1;
-  width: 70%;
-  aspect-ratio: 1;
-  background:
-    repeating-linear-gradient(90deg, transparent 0 46%, rgb(0 0 0 / 0.05) 46% 50%),
-    repeating-linear-gradient(0deg, transparent 0 46%, rgb(0 0 0 / 0.05) 46% 50%),
-    radial-gradient(closest-side, var(--f-glow), transparent);
-  filter: blur(1px);
-  animation: feed-breathe 9s ease-in-out infinite alternate;
-}
-
-@keyframes feed-breathe {
-  to {
-    transform: translate(-4%, 6%) scale(1.06);
-    opacity: 0.75;
-  }
-}
-
-.feed-hello {
-  font-family: var(--font-display);
-  font-size: 1.15rem;
-  color: var(--f-quiet);
-}
-
-.feed-hero h1 {
-  margin-top: 0.4rem;
-  font-family: var(--font-display);
-  font-size: clamp(2.3rem, 1.4rem + 4.5vw, 4.6rem);
-  font-weight: 500;
-  line-height: 1;
-  letter-spacing: -0.01em;
-}
-.feed-hero h1 em {
-  font-style: normal;
-  background: linear-gradient(
-    90deg,
-    var(--margin),
-    color-mix(in srgb, var(--margin) 60%, var(--ink))
-  );
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
-
-.feed-lead {
-  max-width: 30rem;
-  margin-top: 0.9rem;
-  color: var(--f-quiet);
-  font-size: 1.02rem;
-}
-
-.feed-hero-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.75rem 1.25rem;
-  margin-top: 1.4rem;
-}
-
 .feed-pill {
   display: inline-flex;
   align-items: center;
@@ -343,16 +258,6 @@
   transform: scale(0.97);
 }
 
-.feed-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  color: var(--f-gold) !important;
-  text-decoration: underline !important;
-  text-underline-offset: 4px;
-  font-size: 0.92rem;
-}
-
 .feed-ghost {
   display: inline-flex;
   align-items: center;
@@ -367,41 +272,6 @@
 }
 .feed-ghost:hover {
   border-color: var(--f-gold);
-}
-
-/* Work of the day */
-
-.feed-day {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 5.5rem;
-  gap: 1rem;
-  padding: 1.1rem;
-  border: 1px solid var(--f-line);
-  border-radius: 1rem;
-  background: color-mix(in srgb, var(--f-card) 75%, transparent);
-  backdrop-filter: blur(10px);
-}
-.feed-day-label {
-  display: flex;
-  align-items: center;
-  gap: 0.45rem;
-  color: var(--f-gold);
-  font-size: 0.85rem;
-  font-weight: 600;
-}
-.feed-day h2 {
-  margin-top: 0.6rem;
-  font-family: var(--font-display);
-  font-size: 1.3rem;
-  line-height: 1.2;
-}
-.feed-day-author {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  margin-top: 0.6rem;
-  color: var(--f-quiet);
-  font-size: 0.85rem;
 }
 
 /* A book cover drawn in CSS, its colour taken from the title. */
@@ -439,27 +309,6 @@
   overflow: hidden;
 }
 
-/* Panels */
-
-.feed-panel {
-  padding: 1.1rem;
-  border: 1px solid var(--f-line);
-  border-radius: var(--f-radius);
-  background: var(--f-card);
-}
-
-.feed-panel-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 1rem;
-  margin-bottom: 1rem;
-}
-.feed-panel-head h2 {
-  font-family: var(--font-display);
-  font-size: 1.35rem;
-  font-weight: 500;
-}
 .feed-more-link {
   display: inline-flex;
   align-items: center;
@@ -471,251 +320,6 @@
 }
 .feed-more-link:hover {
   color: var(--f-gold) !important;
-}
-
-.feed-quiet {
-  color: var(--f-quiet);
-  font-size: 0.9rem;
-}
-
-.feed-grid,
-.feed-tiles {
-  display: grid;
-  gap: 1rem;
-}
-
-/* Posts */
-
-.feed-posts {
-  display: grid;
-  gap: 0.85rem;
-}
-
-.feed-post {
-  border: 1px solid var(--f-line);
-  border-radius: 1rem;
-  background: var(--f-bg);
-  overflow: hidden;
-  transition:
-    border-color 0.2s,
-    transform 0.2s;
-}
-.feed-post:hover {
-  border-color: color-mix(in srgb, var(--f-gold) 50%, var(--f-line));
-}
-
-.feed-post-head {
-  display: flex;
-  align-items: center;
-  gap: 0.65rem;
-  padding: 0.85rem 0.9rem 0;
-}
-.feed-post-head > div {
-  display: grid;
-  min-width: 0;
-}
-.feed-post-author {
-  font-weight: 600;
-  font-size: 0.9rem;
-}
-.feed-post-meta {
-  color: var(--f-quiet);
-  font-size: 0.75rem;
-}
-.feed-tag {
-  margin-inline-start: auto;
-  padding: 0.25rem 0.7rem;
-  border-radius: 999px;
-  background: var(--f-gold-soft);
-  color: var(--f-gold);
-  font-size: 0.72rem;
-  font-weight: 600;
-}
-
-.feed-post-body {
-  display: block;
-  padding: 0.7rem 0.9rem 0.4rem;
-}
-.feed-post-body h3 {
-  font-family: var(--font-display);
-  font-size: 1.2rem;
-  font-weight: 500;
-  line-height: 1.25;
-}
-.feed-post-body p {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
-  overflow: hidden;
-  margin-top: 0.35rem;
-  color: var(--f-quiet);
-  font-family: var(--font-reading);
-  font-size: 0.92rem;
-  line-height: 1.55;
-}
-.feed-post-time {
-  display: inline-block;
-  margin-top: 0.5rem;
-  color: var(--f-quiet);
-  font-size: 0.72rem;
-}
-
-/* The first post is the big recommended one, set on a warm "photo" of light. */
-.feed-post-big .feed-post-body {
-  margin: 0.75rem 0.9rem 0;
-  padding: 3.5rem 1rem 1rem;
-  border-radius: 0.8rem;
-  background:
-    linear-gradient(to top, rgb(18 23 34 / 0.9), rgb(18 23 34 / 0.2)),
-    radial-gradient(
-      50% 70% at 75% 30%,
-      color-mix(in srgb, var(--margin) 55%, transparent),
-      transparent
-    ),
-    linear-gradient(135deg, #2a3550, #121722);
-  color: #e3e8f1;
-}
-.feed-post-big .feed-post-body h3 {
-  font-size: 1.55rem;
-}
-.feed-post-big .feed-post-body p,
-.feed-post-big .feed-post-time {
-  color: #a0abc0;
-}
-
-.feed-post-actions {
-  display: flex;
-  align-items: center;
-  gap: 0.15rem;
-  padding: 0.35rem 0.45rem 0.45rem;
-}
-.feed-post-actions > * {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  min-height: 2.6rem;
-  padding: 0 0.6rem;
-  border-radius: 999px;
-  color: var(--f-quiet) !important;
-  font-size: 0.8rem;
-  transition:
-    background 0.15s,
-    color 0.15s;
-}
-.feed-post-actions > *:hover {
-  background: var(--f-card-2);
-  color: var(--f-ink) !important;
-}
-.feed-post-actions > *:last-child {
-  margin-inline-start: auto;
-}
-.feed-post-actions .is-on {
-  color: var(--f-gold) !important;
-}
-.feed-post-actions .is-on svg {
-  fill: currentColor;
-  animation: feed-pop 0.35s ease;
-}
-/* On phones the actions are icons only, like any feed. */
-.feed-post-actions span {
-  display: none;
-}
-
-@keyframes feed-pop {
-  50% {
-    transform: scale(1.35);
-  }
-}
-
-/* Literary echoes, restyled to sit in a warm panel. */
-.feed-echo .echo-section {
-  margin: 0;
-  padding: 0;
-  border: 0;
-  background: none;
-}
-.feed-echo .echo-heading h2 {
-  font-family: var(--font-display);
-}
-
-/* Archive tiles */
-
-.feed-archive {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.6rem;
-}
-.feed-archive-tile {
-  display: grid;
-  justify-items: center;
-  gap: 0.35rem;
-  padding: 0.9rem 0.5rem;
-  border: 1px solid var(--f-line);
-  border-radius: 0.9rem;
-  background: var(--f-bg);
-  color: var(--f-gold);
-  text-align: center;
-}
-.feed-archive-tile span {
-  color: var(--f-ink);
-  font-size: 0.85rem;
-  line-height: 1.25;
-}
-.feed-archive-tile small {
-  color: var(--f-quiet);
-  font-size: 0.7rem;
-}
-
-.feed-studio {
-  background:
-    radial-gradient(70% 90% at 100% 100%, var(--f-glow), transparent),
-    linear-gradient(135deg, var(--f-card-2), var(--f-card));
-}
-.feed-studio-body {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-  margin-bottom: 1.1rem;
-  color: var(--f-gold);
-}
-.feed-studio-body p {
-  color: var(--f-ink);
-  line-height: 1.45;
-}
-
-.feed-faces {
-  display: flex;
-  margin-bottom: 0.8rem;
-}
-.feed-faces > * {
-  margin-inline-start: -0.55rem;
-  border: 2px solid var(--f-card);
-}
-.feed-faces > *:first-child {
-  margin-inline-start: 0;
-}
-.feed-more {
-  background: var(--f-card-2);
-  color: var(--f-ink);
-}
-
-/* Loading */
-
-.feed-skeletons {
-  display: grid;
-  gap: 0.85rem;
-}
-.feed-skeletons span {
-  height: 7rem;
-  border-radius: 1rem;
-  background: linear-gradient(90deg, var(--f-card) 0%, var(--f-card-2) 50%, var(--f-card) 100%);
-  background-size: 200% 100%;
-  animation: feed-shimmer 1.3s linear infinite;
-}
-@keyframes feed-shimmer {
-  to {
-    background-position: -200% 0;
-  }
 }
 
 /* Bottom tab bar (phones and tablets) */
@@ -783,21 +387,6 @@
   .feed-brand-compact {
     margin-inline-end: 0.5rem;
   }
-  .feed-hero {
-    padding: 2.5rem 2rem 2rem;
-  }
-  .feed-post-actions span {
-    display: inline;
-  }
-  .feed-archive {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-  .feed-tiles {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .feed-tiles > :first-child {
-    grid-column: 1 / -1;
-  }
 }
 
 /* Desktop: rail on the left, panels in a grid, no tab bar. */
@@ -848,181 +437,15 @@
     margin-inline: 0;
     padding-inline: 0;
   }
-
-  .feed-hero {
-    grid-template-columns: minmax(0, 1fr) 22rem;
-    align-items: center;
-    min-height: 24rem;
-    padding: 3rem;
-  }
-
-  .feed-grid {
-    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
-    align-items: start;
-  }
-
-  .feed-posts {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .feed-post-big {
-    grid-column: 1 / -1;
-  }
   /* Half-width posts are too narrow for labels: icons only, like on phones. */
-  .feed-post:not(.feed-post-big) .feed-post-actions span:not(.feed-heart) {
-    display: none;
-  }
   /* The echo map is shorter than the stream: it stays in view while the posts scroll by. */
-  .feed-echo {
-    position: sticky;
-    top: 5.5rem;
-  }
-
-  .feed-tiles {
-    grid-template-columns: 1.3fr 1fr 1fr;
-  }
-  .feed-tiles > :first-child {
-    grid-column: auto;
-  }
 }
 
-/* ---- Motion for the personal home ---- */
-
-/* Letters of the alphabet drift through the hero like dust in lamplight. */
-.feed-glyphs {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  overflow: hidden;
-  pointer-events: none;
-}
-.feed-glyphs > span {
-  position: absolute;
-  bottom: -2rem;
-  left: calc(4% + var(--i) * 9.5%);
-  color: color-mix(in srgb, var(--margin) 22%, transparent);
-  font-family: var(--font-display);
-  font-size: calc(1.1rem + (var(--i) * 0.37rem) - (var(--i) * var(--i) * 0.03rem));
-  animation: feed-glyph calc(11s + var(--i) * 1.3s) linear infinite;
-  animation-delay: calc(var(--i) * -1.9s);
-}
-@keyframes feed-glyph {
-  0% {
-    transform: translateY(0) rotate(0);
-    opacity: 0;
-  }
-  15% {
-    opacity: 1;
-  }
-  85% {
-    opacity: 0.9;
-  }
-  100% {
-    transform: translateY(-26rem) rotate(40deg);
-    opacity: 0;
-  }
-}
-
-.feed-wave {
-  display: inline-block;
-  transform-origin: 70% 80%;
-  animation: feed-wave 2.4s ease-in-out 0.6s 2;
-}
-@keyframes feed-wave {
-  0%,
-  60%,
-  100% {
-    transform: rotate(0);
-  }
-  10%,
-  30% {
-    transform: rotate(16deg);
-  }
-  20%,
-  40% {
-    transform: rotate(-8deg);
-  }
-}
-
-.feed-word {
-  display: inline-block;
-  animation: feed-word 0.7s var(--motion-base) both;
-  animation-delay: calc(0.1s + var(--i) * 0.12s);
-}
 @keyframes feed-word {
   from {
     opacity: 0;
     transform: translateY(0.45em) rotate(2deg);
     filter: blur(6px);
-  }
-}
-
-.feed-rotor {
-  display: inline-block;
-  overflow: hidden;
-  vertical-align: bottom;
-  padding-bottom: 0.12em;
-}
-.feed-rotor em {
-  display: inline-block;
-  animation: feed-rotor 0.6s var(--motion-base) both;
-}
-@keyframes feed-rotor {
-  from {
-    opacity: 0;
-    transform: translateY(80%) skewY(6deg);
-  }
-}
-
-.feed-hero-copy > .feed-lead,
-.feed-hero-copy > .feed-hero-actions {
-  animation: feed-word 0.7s 0.55s var(--motion-base) both;
-}
-.feed-day {
-  animation: feed-day 0.8s 0.35s var(--motion-base) both;
-}
-@keyframes feed-day {
-  from {
-    opacity: 0;
-    transform: translateX(24px) rotate(1deg);
-  }
-}
-
-/* The cover follows the pointer and floats when left alone. */
-.feed-cover-stage {
-  display: block;
-  perspective: 600px;
-}
-.feed-cover-stage > .feed-cover {
-  transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) rotate(3deg);
-  transition: transform 0.25s ease-out;
-  animation: feed-float 5s ease-in-out infinite;
-}
-.feed-cover-stage > .feed-cover::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background: linear-gradient(
-    115deg,
-    transparent 35%,
-    rgb(255 255 255 / 0.28) 50%,
-    transparent 65%
-  );
-  background-size: 250% 100%;
-  animation: feed-sheen 4.5s ease-in-out infinite;
-}
-@keyframes feed-float {
-  50% {
-    translate: 0 -6px;
-  }
-}
-@keyframes feed-sheen {
-  0%,
-  60% {
-    background-position: 120% 0;
-  }
-  100% {
-    background-position: -40% 0;
   }
 }
 
@@ -1082,44 +505,6 @@
   }
 }
 
-.feed-archive-tile[data-reveal]:nth-child(2) {
-  --i: 1;
-}
-.feed-archive-tile[data-reveal]:nth-child(3) {
-  --i: 2;
-}
-.feed-archive-tile[data-reveal]:nth-child(4) {
-  --i: 3;
-}
-
-.feed-post {
-  transition:
-    opacity 0.6s ease,
-    transform 0.7s var(--motion-base),
-    box-shadow 0.2s,
-    border-color 0.2s;
-}
-.feed-post:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 16px 30px -22px color-mix(in srgb, var(--ink) 60%, transparent);
-}
-
-/* A heart that jumps when liked. */
-.feed-heart {
-  display: inline-grid;
-}
-.feed-post-actions .is-on .feed-heart {
-  animation: feed-heart 0.45s var(--motion-base);
-}
-@keyframes feed-heart {
-  40% {
-    transform: scale(1.45) rotate(-10deg);
-  }
-  70% {
-    transform: scale(0.9);
-  }
-}
-
 .feed-pill {
   position: relative;
   overflow: hidden;
@@ -1150,26 +535,6 @@
   }
 }
 
-.feed-archive-link {
-  display: contents;
-}
-.feed-archive-tile {
-  cursor: pointer;
-  transition:
-    transform 0.2s,
-    border-color 0.2s;
-}
-.feed-archive-tile:hover {
-  border-color: var(--margin);
-}
-.feed-archive-tile:hover {
-  transform: translateY(-3px);
-}
-.feed-archive-tile:has(a:focus-visible) {
-  outline: 2px solid var(--margin);
-  outline-offset: 2px;
-}
-
 /* ---- Calmer home: even spacing between blocks, motion only where it means something ---- */
 
 .feed-page {
@@ -1183,21 +548,11 @@
     gap: 2rem;
   }
 }
-.feed-page .feed-grid,
-.feed-page .feed-tiles {
-  gap: 1.5rem;
-}
 
 /* Continuous motion is switched off: it competed with the text. */
 .feed-story:not(.feed-story-new) .feed-story-ring::before,
-.feed-story-new .feed-story-ring svg,
-.feed-cover-stage > .feed-cover,
-.feed-cover-stage > .feed-cover::after,
-.feed-hero::before {
+.feed-story-new .feed-story-ring svg {
   animation: none;
-}
-.feed-cover-stage > .feed-cover::after {
-  display: none;
 }
 .feed-pill::after {
   display: none;

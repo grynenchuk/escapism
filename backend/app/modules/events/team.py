@@ -20,6 +20,8 @@ from app.modules.events.permissions import OWNER_RANK, RANK, SCOPED_ROLES, Event
 from app.modules.events.repository import EventRepository
 from app.modules.events.schemas import EventOut, TeamChange, TeamInvitation, TeamLogOut, TeamMemberOut
 from app.modules.publications import service as publications
+from app.modules.social.models import NotificationKind
+from app.modules.social.notify import notify, retract
 from app.modules.users import service as users
 from app.modules.users.models import User
 
@@ -120,6 +122,14 @@ async def invite(session: AsyncSession, user: User, slug: str, body: TeamInvitat
     if new:
         await EventRepository(session).add(row)
     _log(session, user, event, "event.team_invite", who=body.user_slug, role=body.role)
+    await notify(
+        session,
+        [profile.user_id],
+        user.id,
+        NotificationKind.TEAM_INVITE,
+        group=f"team_invite:{event.id}",
+        event_id=event.id,
+    )
     await session.commit()
     return await _line(session, event, body.user_slug, body.role)
 
@@ -150,6 +160,9 @@ async def remove(session: AsyncSession, user: User, slug: str, user_slug: str, r
     if user.profile.slug != user_slug:
         _require_over(role, _rank(roles, permissions), permissions)
     row = await _row(session, event, user_slug, role)
+    others = await _roles(session, event, row.user_id)
+    if not any(r.role != role and r.status == TeamStatus.INVITED for r in others):
+        await retract(session, row.user_id, f"team_invite:{event.id}")
     await EventRepository(session).remove(row)
     _log(session, user, event, "event.team_remove", who=user_slug, role=role)
     await session.commit()

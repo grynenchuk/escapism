@@ -136,6 +136,70 @@ class NotificationKind(StrEnum):
     LIKE = "like"
     REPLY = "reply"
     FOLLOW = "follow"
+    MENTION = "mention"
+    COMMUNITY_INVITE = "community_invite"
+    EVENT_INVITE = "event_invite"
+    TEAM_INVITE = "team_invite"
+    EVENT_CHANGED = "event_changed"  # its time or place
+    EVENT_CANCELLED = "event_cancelled"
+    CONTEST_RESULTS = "contest_results"
+
+
+class NotificationCategory(StrEnum):
+    """What a person switches on and off."""
+
+    MENTIONS = "mentions"
+    REPLIES = "replies"
+    REACTIONS = "reactions"
+    FOLLOWS = "follows"
+    INVITATIONS = "invitations"
+    EVENT_UPDATES = "event_updates"
+    CONTEST_RESULTS = "contest_results"
+
+
+class NotificationChannel(StrEnum):
+    IN_APP = "in_app"  # letters and push come later
+
+
+class NotificationFrequency(StrEnum):
+    INSTANT = "instant"
+    DAILY = "daily"  # for letters, once there are digests
+    OFF = "off"
+
+
+CATEGORY_OF = {
+    NotificationKind.LIKE: NotificationCategory.REACTIONS,
+    NotificationKind.REPLY: NotificationCategory.REPLIES,
+    NotificationKind.FOLLOW: NotificationCategory.FOLLOWS,
+    NotificationKind.MENTION: NotificationCategory.MENTIONS,
+    NotificationKind.COMMUNITY_INVITE: NotificationCategory.INVITATIONS,
+    NotificationKind.EVENT_INVITE: NotificationCategory.INVITATIONS,
+    NotificationKind.TEAM_INVITE: NotificationCategory.INVITATIONS,
+    NotificationKind.EVENT_CHANGED: NotificationCategory.EVENT_UPDATES,
+    NotificationKind.EVENT_CANCELLED: NotificationCategory.EVENT_UPDATES,
+    NotificationKind.CONTEST_RESULTS: NotificationCategory.CONTEST_RESULTS,
+}
+
+
+def category_of(kind: NotificationKind) -> NotificationCategory:
+    return CATEGORY_OF[kind]
+
+
+class NotificationPreference(Base):
+    """A row only where someone chose; without one a notification is on."""
+
+    __tablename__ = "notification_preferences"
+
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    category: Mapped[str] = mapped_column(String(20), primary_key=True)
+    channel: Mapped[str] = mapped_column(String(10), primary_key=True)
+    frequency: Mapped[str] = mapped_column(String(10))
+
+    __table_args__ = (
+        CheckConstraint(one_of("category", NotificationCategory), name="category"),
+        CheckConstraint(one_of("channel", NotificationChannel), name="channel"),
+        CheckConstraint(one_of("frequency", NotificationFrequency), name="frequency"),
+    )
 
 
 class Notification(Base):
@@ -144,8 +208,13 @@ class Notification(Base):
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
     user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
     actor_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
-    kind: Mapped[str] = mapped_column(String(12))
+    kind: Mapped[str] = mapped_column(String(40))
     post_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("posts.id", ondelete="CASCADE"))
+    community_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("communities.id", ondelete="CASCADE"))
+    event_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("events.id", ondelete="CASCADE"))
+    contest_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("contests.id", ondelete="CASCADE"))
+    # What notifications are gathered by: the same key means the same matter.
+    group_key: Mapped[str] = mapped_column(String(80))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
@@ -158,6 +227,7 @@ class Notification(Base):
         CheckConstraint(one_of("kind", NotificationKind), name="kind"),
         CheckConstraint("user_id <> actor_id", name="not_self"),
         Index("ix_notifications_user_created", "user_id", "created_at"),
+        Index("ix_notifications_user_group", "user_id", "group_key"),
     )
 
 

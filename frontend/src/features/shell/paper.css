@@ -25,31 +25,6 @@
   color: var(--margin) !important;
 }
 
-/* Hero and work of the day: paper, a hairline above and below. */
-.feed.shell .feed-hero {
-  border: 0;
-  border-block: 1px solid var(--rule);
-  border-radius: 0;
-  background: none;
-  box-shadow: none;
-}
-.feed.shell .feed-hero::before,
-.feed.shell .feed-hero::after {
-  display: none;
-}
-.feed.shell .feed-hello {
-  color: var(--margin);
-  font-size: 0.75rem;
-  font-weight: 500;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-}
-.feed.shell .feed-day {
-  border-radius: 2px;
-  border-color: var(--rule);
-  background: var(--paper);
-  box-shadow: none;
-}
 .feed.shell .feed-cover {
   border-radius: 1px 3px 3px 1px;
 }
@@ -75,40 +50,6 @@
   background: var(--raised);
 }
 
-/* Panels become strips: no box, a rule on top. */
-.feed.shell .feed-panel {
-  padding: 1.25rem 0 0;
-  border: 0;
-  border-top: 1px solid var(--rule);
-  border-radius: 0;
-  background: none;
-}
-.feed.shell .feed-panel-head h2 {
-  font-size: clamp(1.4rem, 1.1rem + 1vw, 1.9rem);
-}
-
-/* Posts: separated by hairlines, lifted by nothing. */
-.feed.shell .feed-post {
-  border-radius: 0;
-  border: 0;
-  border-bottom: 1px solid var(--rule);
-  background: none;
-  box-shadow: none;
-}
-.feed.shell .feed-post:hover {
-  box-shadow: none;
-  transform: none;
-}
-.feed.shell .feed-post-body h3 {
-  font-family: var(--font-display);
-}
-.feed.shell .feed-post-body p {
-  font-family: var(--font-reading);
-}
-.feed.shell .feed-tag {
-  border-radius: 2px;
-}
-
 /* Inputs and badges. */
 .feed.shell .feed-tab-accent svg,
 .feed.shell .feed-badge {
@@ -121,63 +62,11 @@
   background: none;
 }
 
-/* The recommended post: a large italic title on paper, a margin-red rule instead of a dark "photo". */
-.feed.shell .feed-post-big .feed-post-body {
-  margin: 0.75rem 0 0;
-  padding: 0.25rem 0 0.5rem 1rem;
-  border-left: 2px solid var(--margin);
-  border-radius: 0;
-  background: none;
-  color: var(--ink);
-}
-.feed.shell .feed-post-big .feed-post-body h3 {
-  font-size: clamp(1.7rem, 1.3rem + 1.4vw, 2.4rem);
-  font-style: italic;
-  font-weight: 500;
-}
-.feed.shell .feed-post-big .feed-post-body p,
-.feed.shell .feed-post-big .feed-post-time {
-  color: var(--ink-quiet);
-}
-
 /* Keep the frame quiet so the reading itself provides the page's visual rhythm. */
 .feed.shell {
   --f-line: color-mix(in srgb, var(--ink) 15%, var(--paper));
 }
 
-.feed.shell .feed-main {
-  gap: 0.75rem;
-}
-
 .feed.shell .feed-page {
   gap: clamp(1.75rem, 3vw, 3rem);
-}
-
-.feed.shell .feed-hero {
-  gap: clamp(1rem, 2vw, 1.75rem);
-  padding-block: clamp(1.5rem, 3vw, 2.75rem);
-}
-
-.feed.shell .feed-hero h1 {
-  font-size: clamp(2.6rem, 5vw, 5rem);
-  letter-spacing: -0.035em;
-  line-height: 0.98;
-}
-
-.feed.shell .feed-grid {
-  gap: clamp(1.5rem, 3vw, 3rem);
-}
-
-.feed.shell .feed-posts {
-  gap: 0;
-}
-
-.feed.shell .feed-post {
-  border-bottom-color: var(--f-line);
-  border-radius: 0;
-  background: none;
-}
-
-.feed.shell .feed-post:hover {
-  transform: none;
 }

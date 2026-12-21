@@ -21,14 +21,22 @@ import { Loader } from '@/shared/components/Loader';
 import { Notice } from '@/shared/components/Notice';
 import { Masthead } from '@/shared/components/Masthead';
 
-const SPIN_MS = 5200;
-const TURNS = 6;
+/** A spin by the button. */
+const BUTTON_SPIN = { turns: 6, ms: 5200 };
 const SIZE = 400;
 const CENTRE = SIZE / 2;
 const RADIUS = 184;
 const BULBS = 24;
 /** How far the wheel must be turned by hand to count as a spin, so that a stray touch costs nothing. */
 const PULL = 45;
+/** A hand that rests this long before letting go gives the wheel no push. */
+const REST_MS = 90;
+
+/** How long and how far the wheel runs after a push of `speed` degrees per millisecond. */
+export function thrown(speed: number): { turns: number; ms: number } {
+  const push = Math.min(Math.abs(speed), 2.5);
+  return { turns: Math.round(3 + push * 4.4), ms: Math.round(3400 + push * 1850) };
+}
 
 /** Each segment's colours, by prize code: from the outer edge inwards. */
 const PAINT: Record<string, [string, string]> = {
@@ -103,7 +111,14 @@ function Fortune({ wheel, balance }: { wheel: Wheel; balance: number }) {
   const timer = useRef(0);
   // How far the hand has turned the wheel; null while nobody holds it.
   const [drag, setDrag] = useState<number | null>(null);
-  const held = useRef<{ pointer: number; at: number; turn: number } | null>(null);
+  const held = useRef<{
+    pointer: number;
+    at: number;
+    turn: number;
+    time: number;
+    speed: number;
+  } | null>(null);
+  const [spinMs, setSpinMs] = useState(BUTTON_SPIN.ms);
   const { segments, cost } = wheel;
   const step = 360 / segments.length;
   const left = Math.max(0, wheel.daily_limit - wheel.spins_today);
@@ -117,8 +132,10 @@ function Fortune({ wheel, balance }: { wheel: Wheel; balance: number }) {
     [],
   );
 
-  const go = (direction: 1 | -1 = 1) => {
+  // The push only changes how the wheel runs: where it stops is the server's decision.
+  const go = (direction: 1 | -1 = 1, { turns, ms } = BUTTON_SPIN) => {
     setResult(null);
+    setSpinMs(ms);
     spin.mutate(crypto.randomUUID(), {
       onSuccess: (won) => {
         const finish = () => {
@@ -134,15 +151,15 @@ function Fortune({ wheel, balance }: { wheel: Wheel; balance: number }) {
         // It keeps going the way it was pushed, from wherever the hand left it.
         setTurned((now) =>
           direction > 0
-            ? Math.floor(now / 360) * 360 + TURNS * 360 + target
-            : Math.ceil(now / 360) * 360 - (TURNS + 1) * 360 + target,
+            ? Math.floor(now / 360) * 360 + turns * 360 + target
+            : Math.ceil(now / 360) * 360 - (turns + 1) * 360 + target,
         );
         if (!canAnimate()) {
           finish();
           return;
         }
         setSpinning(true);
-        timer.current = window.setTimeout(finish, SPIN_MS);
+        timer.current = window.setTimeout(finish, ms);
       },
     });
   };
@@ -150,7 +167,13 @@ function Fortune({ wheel, balance }: { wheel: Wheel; balance: number }) {
   const grab = (event: PointerEvent<HTMLDivElement>) => {
     if (!ready || event.button !== 0) return;
     event.currentTarget.setPointerCapture(event.pointerId);
-    held.current = { pointer: event.pointerId, at: bearing(event), turn: 0 };
+    held.current = {
+      pointer: event.pointerId,
+      at: bearing(event),
+      turn: 0,
+      time: event.timeStamp,
+      speed: 0,
+    };
     setResult(null);
     setDrag(0);
   };
@@ -159,8 +182,13 @@ function Fortune({ wheel, balance }: { wheel: Wheel; balance: number }) {
     if (hold?.pointer !== event.pointerId) return;
     const at = bearing(event);
     // The shortest way between two bearings, so crossing 180 degrees is not a full turn back.
-    hold.turn += ((at - hold.at + 540) % 360) - 180;
+    const moved = ((at - hold.at + 540) % 360) - 180;
+    const passed = Math.max(1, event.timeStamp - hold.time);
+    hold.turn += moved;
     hold.at = at;
+    hold.time = event.timeStamp;
+    // Smoothed, so one jumpy sample does not decide the throw.
+    hold.speed = hold.speed * 0.4 + (moved / passed) * 0.6;
     setDrag(hold.turn);
   };
   const release = (event: PointerEvent<HTMLDivElement>) => {
@@ -171,7 +199,8 @@ function Fortune({ wheel, balance }: { wheel: Wheel; balance: number }) {
     // Cancelled by the system, or barely moved: the wheel springs back and nothing is spent.
     if (event.type === 'pointercancel' || Math.abs(hold.turn) < PULL || !ready) return;
     setTurned((now) => now + hold.turn);
-    go(hold.turn > 0 ? 1 : -1);
+    const speed = event.timeStamp - hold.time > REST_MS ? 0 : hold.speed;
+    go(hold.turn > 0 ? 1 : -1, thrown(speed));
   };
 
   const jackpot = result?.code === 'wheel_jackpot';
@@ -254,7 +283,7 @@ function Fortune({ wheel, balance }: { wheel: Wheel; balance: number }) {
               style={{
                 rotate: `${String(turned + (drag ?? 0))}deg`,
                 transitionDuration:
-                  drag !== null || !canAnimate() ? '0ms' : `${String(spinning ? SPIN_MS : 300)}ms`,
+                  drag !== null || !canAnimate() ? '0ms' : `${String(spinning ? spinMs : 300)}ms`,
               }}
             >
               {segments.map((segment, at) => {
@@ -352,7 +381,9 @@ function Fortune({ wheel, balance }: { wheel: Wheel; balance: number }) {
             {left === 0 ? 'Оберти на сьогодні скінчились' : `Крутити за ${sparks(cost)}`}
           </Button>
           {ready ? (
-            <p className="whl-left">Або розкрути колесо мишкою чи пальцем — ціна та сама.</p>
+            <p className="whl-left">
+              Або розкрути колесо мишкою чи пальцем: що сильніший розмах, то довше крутиться.
+            </p>
           ) : null}
           <p className="whl-left">
             Сьогодні залишилось {left} {plural(left, 'оберт', 'оберти', 'обертів')} з{' '}

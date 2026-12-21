@@ -1,0 +1,63 @@
+/*
+ * Calm movement inside the app: a page and its blocks only fade in, in place and quickly. Nothing slides,
+ * jumps, zooms under the pointer or keeps moving beside a text. What a person buys and turns on in the
+ * shop (animated backgrounds, frames, effects) and the wheel keep their own movement.
+ */
+
+@keyframes calm-in {
+  /* Never from nothing: on a slow device the page can be read at once. */
+  from {
+    opacity: 0.5;
+  }
+}
+
+/* A new page. No fill after the end: it would break sticky and fixed children. */
+@media (prefers-reduced-motion: no-preference) {
+  :root .shell .shell-content > * {
+    animation: calm-in 0.22s ease-out;
+  }
+}
+
+/* Blocks met while scrolling. */
+html[data-reveal-ready] .shell [data-reveal] {
+  translate: none;
+  transition: opacity 0.3s ease;
+  transition-delay: 0s;
+}
+
+/* Parts of a page arrive together with it instead of one after another, and then stay still. */
+:root
+  .shell
+  .shell-content
+  :is(
+    .home-rise,
+    .home-word,
+    .cat-rubrics,
+    .reader-page,
+    .catalogue-swap,
+    .chat-msg,
+    .hub-chat-list li,
+    .wk-hero,
+    .wk-cover,
+    .studio-stat.is-hot svg,
+    .studio-empty svg
+  ) {
+  animation: none;
+}
+
+/* Under the pointer a card changes its border and shadow, but stays where it is. */
+:root .shell :is(.tile, .cat-card, .author-tile, .eco-card, .eco-chip):is(:hover, :focus-within) {
+  translate: none;
+  transform: none;
+}
+:root .shell .shell-content :is(.leaf, .cover) > img {
+  scale: none;
+}
+
+/* The frame itself is still: no shine on the balance, no pulsing dots. */
+:root .shell .eco-chip-sheen::after,
+:root .shell .eco-chip .eco-spark,
+:root .shell .eco-chip.is-waiting .eco-chip-dot,
+:root .shell .shell-dot {
+  animation: none;
+}

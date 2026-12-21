@@ -62,3 +62,15 @@ run the command again to bring them back.
 
 It also fills communities, events, contests (one taking entries, one voting, one finished with awards) and
 their posts, with generated placeholder pictures (`backend/app/demo_life.py`).
+
+## Left to try by hand
+
+`backend/app/demo_open.py` leaves these untouched by the reader and the test author:
+
+- contests «Весняна проба пера» (enter a text) and «Нічне місто» (cast a ballot);
+- events «Відкрита зустріч читачів» (sign up), «Камерна майстерня» (join the queue), «Клуб критиків» (ask to
+  join), «Вечір за запрошенням» (the author accepts an invitation);
+- communities «Поетичні п’ятниці» (join), «Кімната редакторів» (ask to join), «Товариство перекладачів» (the
+  author accepts an invitation).
+
+The author also has a pending invitation to the team of «Відкрита зустріч читачів».

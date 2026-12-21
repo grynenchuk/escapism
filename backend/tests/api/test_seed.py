@@ -84,17 +84,29 @@ async def test_the_test_activity_fills_every_part_and_is_written_once(world: Wor
         await client.post("/api/v1/auth/login", json={"email": author.email, "password": author.password})
         assert len((await client.get("/api/v1/conversations")).json()) == 3
         assert (await client.get("/api/v1/me/counts")).json()["notifications"] > 0
-        assert len((await client.get("/api/v1/notifications")).json()) >= 8
+        notes = (await client.get("/api/v1/notifications")).json()
+        assert sum(note["count"] for note in notes) >= 8
         works = (await client.get(f"/api/v1/authors/{author.slug}")).json()["works"]["items"]
         assert [work["pinned"] for work in works] == [True, True, False]
         stories = (await client.get("/api/v1/stories")).json()
         assert len(stories) == 3
         assert any(story["likes"] == 3 and story["comments"] == 2 for story in stories)
         assert len((await client.get("/api/v1/feed")).json()["items"]) >= 3
-        assert (await client.get("/api/v1/communities")).json()["total"] == 4
-        assert (await client.get("/api/v1/events")).json()["total"] == 5
+        assert (await client.get("/api/v1/communities")).json()["total"] == 6
+        assert (await client.get("/api/v1/events")).json()["total"] == 9
         contests = (await client.get("/api/v1/contests")).json()["items"]
-        assert sorted(contest["phase"] for contest in contests) == ["finished", "submissions", "voting"]
+        assert sorted(contest["phase"] for contest in contests) == [
+            "finished",
+            "submissions",
+            "submissions",
+            "voting",
+            "voting",
+        ]
         finished = next(contest["slug"] for contest in contests if contest["phase"] == "finished")
         results = (await client.get(f"/api/v1/contests/{finished}/results")).json()
         assert results["ballots_count"] == 8 and results["items"][0]["place"] == 1
+        # Something is left to do by hand: a ballot the author has not cast yet.
+        waiting = next(c["slug"] for c in contests if c["title"] == "Нічне місто")
+        entries = (await client.get(f"/api/v1/contests/{waiting}/entries")).json()["items"]
+        ballot = dict(zip(("first", "second", "third"), [e["id"] for e in entries], strict=False))
+        assert (await client.put(f"/api/v1/contests/{waiting}/ballot", json=ballot)).status_code == 200

@@ -2,15 +2,25 @@ import { UserBadge } from '@/features/economy/Cosmetics';
 import '@/features/social/social.css';
 import './inbox-parts.css';
 
-import { Bell, CheckCheck, Heart, type LucideIcon, MessageCircle, UserPlus } from 'lucide-react';
+import {
+  AtSign,
+  Bell,
+  CalendarDays,
+  CheckCheck,
+  Heart,
+  type LucideIcon,
+  MessageCircle,
+  Trophy,
+  UserPlus,
+  Users,
+} from 'lucide-react';
 import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 
 import { Avatar } from '@/features/shell/AppShell';
 import {
   type Conversation,
-  groupNotifications,
-  type NoteGroup,
+  type Notification,
   since,
   useConversations,
   useCounts,
@@ -24,62 +34,90 @@ import { smooth } from '@/shared/lib/smooth';
  * popups themselves. On phones the top-bar buttons open the full pages instead of a squeezed popup.
  */
 
-export const KIND: Record<NoteGroup['kind'], { icon: LucideIcon; tone: string }> = {
+type Kind = Notification['kind'];
+
+export const KIND: Record<Kind, { icon: LucideIcon; tone: string }> = {
   like: { icon: Heart, tone: 'hsl(350 65% 52%)' },
   reply: { icon: MessageCircle, tone: 'hsl(215 60% 50%)' },
   follow: { icon: UserPlus, tone: 'hsl(150 45% 38%)' },
+  mention: { icon: AtSign, tone: 'hsl(215 60% 50%)' },
+  community_invite: { icon: Users, tone: 'hsl(150 45% 38%)' },
+  event_invite: { icon: CalendarDays, tone: 'hsl(265 45% 52%)' },
+  team_invite: { icon: Users, tone: 'hsl(265 45% 52%)' },
+  event_changed: { icon: CalendarDays, tone: 'hsl(35 70% 42%)' },
+  event_cancelled: { icon: CalendarDays, tone: 'hsl(350 65% 52%)' },
+  contest_results: { icon: Trophy, tone: 'hsl(35 70% 42%)' },
 };
 
-function names(group: NoteGroup): ReactNode {
-  const people = [...new Map(group.notes.map((note) => [note.actor.slug, note.actor])).values()];
-  const first = people[0];
-  if (!first) return null;
+/** What happened, said of one person and of several. */
+const VERBS: Record<Kind, [string, string]> = {
+  like: ['реагує на твій допис', 'реагують на твій допис'],
+  reply: ['відповідає тобі', 'відповідають тобі'],
+  follow: ['стежить за тобою', 'стежать за тобою'],
+  mention: ['згадує тебе', 'згадують тебе'],
+  community_invite: ['запрошує тебе в спільноту', 'запрошують тебе в спільноту'],
+  event_invite: ['запрошує тебе на подію', 'запрошують тебе на подію'],
+  team_invite: ['запрошує тебе в команду події', 'запрошують тебе в команду події'],
+  event_changed: ['змінює подію', 'змінюють подію'],
+  event_cancelled: ['скасовує подію', 'скасовують подію'],
+  contest_results: ['підбиває підсумки конкурсу', 'підбивають підсумки конкурсу'],
+};
+
+/** These are about a post; the community or event it sits in is only where that happened. */
+const ABOUT_POST: Kind[] = ['like', 'reply', 'mention'];
+
+function names(note: Notification): ReactNode {
+  const first = note.actors[0] ?? note.actor;
   const who = (
     <strong>
       {first.alias}
       <UserBadge appearance={first.appearance} size={14} />
     </strong>
   );
-  if (people.length === 1) return who;
-  const rest = people.length - 1;
+  const rest = note.count - 1;
+  if (rest < 1) return who;
+  const few = rest % 10 >= 1 && rest % 10 <= 4 && (rest % 100 < 11 || rest % 100 > 14);
   return (
     <>
-      {who} та ще {rest} {rest === 1 ? 'людина' : rest < 5 ? 'людини' : 'людей'}
+      {who} та ще {rest}{' '}
+      {rest % 10 === 1 && rest % 100 !== 11 ? 'людина' : few ? 'людини' : 'людей'}
     </>
   );
 }
 
-function verbOf(group: NoteGroup): string {
-  const single = new Set(group.notes.map((note) => note.actor.slug)).size === 1;
-  if (group.kind === 'reply') return 'відповідає на твій коментар';
-  if (group.kind === 'like') return single ? 'вподобує твій коментар' : 'вподобали твій коментар';
-  return single ? 'стежить за тобою' : 'стежать за тобою';
+function subjectOf(note: Notification): string {
+  const { type, title } = note.target;
+  if (!title || type === 'profile' || type === 'post') return '';
+  // Inside a community or an event, say where the post is.
+  if (ABOUT_POST.includes(note.kind))
+    return type === 'community' ? ` у спільноті «${title}»` : ` у події «${title}»`;
+  return ` «${title}»`;
 }
 
-/** Where a notification leads: the post it is about, or the person who followed. */
-export function targetOf(group: NoteGroup): string {
-  const first = group.notes[0];
-  if (!first) return '/notifications';
-  if (group.kind === 'follow') return `/authors/${first.actor.slug}`;
-  return first.post_id ? `/posts/${first.post_id}` : '/notifications';
+/** Where a notification leads: the post it is about, or the community, event, contest or person. */
+export function targetOf(note: Notification): string {
+  if (note.post_id && ABOUT_POST.includes(note.kind)) return `/posts/${note.post_id}`;
+  if (note.kind === 'follow') return `/authors/${note.actor.slug}`;
+  const { type, slug } = note.target;
+  if (slug && type === 'community') return `/communities/${slug}`;
+  if (slug && type === 'event') return `/events/${slug}`;
+  if (slug && type === 'contest') return `/contests/${slug}`;
+  if (slug && type === 'profile') return `/authors/${slug}`;
+  return note.post_id ? `/posts/${note.post_id}` : '/notifications';
 }
 
-export function NoteGroupRow({ group, onOpen }: { group: NoteGroup; onOpen?: () => void }) {
+export function NoteRow({ note, onOpen }: { note: Notification; onOpen?: () => void }) {
   const read = useReadNotifications();
-  const kind = KIND[group.kind];
+  const kind = KIND[note.kind];
   const Icon = kind.icon;
-  const faces = [
-    ...new Map(group.notes.map((note) => [note.actor.slug, note.actor])).values(),
-  ].slice(0, 2);
-  const snippet = group.notes[0]?.snippet;
-  const workTitle = group.notes[0]?.work_title;
+  const faces = (note.actors.length ? note.actors : [note.actor]).slice(0, 2);
   return (
     <Link
-      to={targetOf(group)}
-      className={`sp-row ${group.read ? '' : 'is-unread'}`}
+      to={targetOf(note)}
+      className={`sp-row ${note.read ? '' : 'is-unread'}`}
       style={{ '--tone': kind.tone } as CSSProperties}
       onClick={() => {
-        if (!group.read) read.mutate(group.notes.map((note) => note.id));
+        if (!note.read) read.mutate([note.id]);
         onOpen?.();
       }}
     >
@@ -93,14 +131,15 @@ export function NoteGroupRow({ group, onOpen }: { group: NoteGroup; onOpen?: () 
       </span>
       <span className="sp-row-text">
         <span>
-          {names(group)} {verbOf(group)}
-          {workTitle ? <> до «{workTitle}»</> : null}
+          {names(note)} {VERBS[note.kind][note.count > 1 ? 1 : 0]}
+          {subjectOf(note)}
+          {note.work_title ? <> до «{note.work_title}»</> : null}
         </span>
-        {snippet ? <small>«{snippet}»</small> : null}
+        {note.snippet ? <small>«{note.snippet}»</small> : null}
       </span>
       <span className="sp-row-meta">
-        <time dateTime={group.latest}>{since(group.latest)}</time>
-        {group.read ? null : <span className="sp-dot" aria-label="Непрочитане" />}
+        <time dateTime={note.created_at}>{since(note.created_at)}</time>
+        {note.read ? null : <span className="sp-dot" aria-label="Непрочитане" />}
       </span>
     </Link>
   );
@@ -239,8 +278,8 @@ export function NotificationsPopover() {
 function NotificationsPanel({ close }: { close: () => void }) {
   const notes = useNotifications();
   const read = useReadNotifications();
-  const groups = groupNotifications(notes.data ?? []).slice(0, 12);
-  const unread = groups.some((group) => !group.read);
+  const entries = (notes.data?.pages[0] ?? []).slice(0, 12);
+  const unread = useCounts().notifications > 0;
   return (
     <>
       <header className="ib-pop-head">
@@ -257,14 +296,14 @@ function NotificationsPanel({ close }: { close: () => void }) {
       </header>
       <div className="ib-pop-list">
         {notes.isPending ? <p className="sp-empty">Завантажуємо…</p> : null}
-        {notes.data && !groups.length ? (
+        {notes.data && !entries.length ? (
           <div className="sp-empty">
             <Bell aria-hidden="true" size={32} />
             <p>Тут з’являться вподобання, відповіді й нові підписники.</p>
           </div>
         ) : null}
-        {groups.map((group) => (
-          <NoteGroupRow key={group.key} group={group} onOpen={close} />
+        {entries.map((note) => (
+          <NoteRow key={note.id} note={note} onOpen={close} />
         ))}
       </div>
       <footer className="ib-pop-foot">

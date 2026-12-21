@@ -74,7 +74,23 @@
  * add their own on top of it.
  */
 .feed.shell .feed-main {
-  gap: 0.75rem;
+  gap: 1rem;
+}
+@media (min-width: 40rem) {
+  .feed.shell .feed-main {
+    gap: 1.25rem;
+  }
+}
+/* Wide gutters: this is where a chosen background shows. */
+@media (min-width: 64rem) {
+  .feed.shell .feed-main {
+    gap: 1.75rem;
+    padding-inline: 3rem;
+  }
+  .feed.shell .feed-top {
+    margin-inline: -3rem;
+    padding-inline: 3rem;
+  }
 }
 .shell .shell-content :is(.cat-head, .dp-head, .nt-head, .sp-head, .reader-page) {
   padding-top: 0.25rem;

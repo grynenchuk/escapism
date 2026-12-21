@@ -1,9 +1,45 @@
-import { type ComponentProps, useId } from 'react';
+import { type ComponentProps, type ReactNode, useId } from 'react';
 
 // The multi-line and choice siblings of TextField, with the same label, hint and error.
 
 const BOX =
   'w-full min-w-0 rounded-sm border border-field bg-paper px-3 py-2 text-base aria-invalid:border-2 aria-invalid:border-margin';
+
+/** One step of a long form: what it is about on the left, its fields beside it on wide screens. */
+export function FormSection({
+  title,
+  text,
+  children,
+}: {
+  title: string;
+  text?: string;
+  children: ReactNode;
+}) {
+  const id = useId();
+  return (
+    <section
+      aria-labelledby={id}
+      className="form-section grid min-w-0 gap-4 border-t border-rule pt-6 lg:grid-cols-[minmax(0,16rem)_minmax(0,44rem)] lg:gap-10"
+    >
+      <div className="grid content-start gap-1">
+        <h2 id={id} className="font-display text-xl font-medium">
+          {title}
+        </h2>
+        {text ? <p className="text-sm text-quiet">{text}</p> : null}
+      </div>
+      <div className="grid min-w-0 gap-4">{children}</div>
+    </section>
+  );
+}
+
+/** The buttons of a sectioned form, on the line of its fields. */
+export function FormFoot({ children }: { children: ReactNode }) {
+  return (
+    <div className="form-foot grid gap-4 border-t border-rule pt-6 lg:grid-cols-[minmax(0,16rem)_minmax(0,44rem)] lg:gap-10">
+      <div className="grid min-w-0 justify-items-start gap-4 lg:col-start-2">{children}</div>
+    </div>
+  );
+}
 
 interface Extra {
   label: string;

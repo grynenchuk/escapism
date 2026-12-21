@@ -12,3 +12,11 @@ def member_community_ids(user_id: uuid.UUID) -> Select[tuple[uuid.UUID]]:
     return select(CommunityMember.community_id).where(
         CommunityMember.user_id == user_id, CommunityMember.status == MemberStatus.ACTIVE
     )
+
+
+def invited_or_member_ids(user_id: uuid.UUID) -> Select[tuple[uuid.UUID]]:
+    """Communities whose name this person may be told: theirs, and those that ask them in."""
+    return select(CommunityMember.community_id).where(
+        CommunityMember.user_id == user_id,
+        CommunityMember.status.in_([MemberStatus.ACTIVE, MemberStatus.INVITED]),
+    )

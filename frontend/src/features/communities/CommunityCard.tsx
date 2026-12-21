@@ -10,9 +10,6 @@ import { plural } from '@/shared/lib/plural';
 import { useMembership } from './api';
 import type { Community } from './types';
 
-export const COMMUNITY_GRID =
-  'grid gap-3 grid-cols-[repeat(auto-fill,minmax(min(100%,15rem),1fr))]';
-
 export function membersLabel(count: number): string {
   return `${String(count)} ${plural(count, 'учасник', 'учасники', 'учасників')}`;
 }
@@ -87,37 +84,41 @@ export function JoinButton({ community }: { community: Community }) {
   );
 }
 
+/** A club as a book cover: its name on the picture, its summary as an epigraph under it. */
 export function CommunityCard({ community }: { community: Community }) {
+  const mine = community.my_status === 'active';
   return (
     <li className="min-w-0">
-      <div className="tile">
-        <Cover src={community.cover_url} name={community.name} className="aspect-[5/2]" />
-        <div className="flex min-w-0 flex-1 flex-col gap-2 p-4 wrap-anywhere">
-          <Emblem community={community} className="-mt-11 size-14" />
-          {community.category ? (
-            <span className="text-xs font-semibold tracking-wider text-margin uppercase">
-              {community.category}
-            </span>
-          ) : null}
-          <Link
-            to={`/communities/${community.slug}`}
-            className="font-display text-xl leading-tight font-semibold hover:text-margin"
-          >
-            {community.name}
-          </Link>
-          <p className="line-clamp-3 text-sm text-quiet">{community.summary}</p>
-          <p className="mt-auto flex flex-wrap items-center gap-3 border-t border-rule pt-3 text-sm text-quiet">
-            <span className="flex items-center gap-1">
+      <div className="club">
+        <Cover src={community.cover_url} name={community.name} className="club-cover" />
+        <div className="club-title">
+          {community.category ? <small>{community.category}</small> : null}
+          <h3 className="club-name">
+            <Link to={`/communities/${community.slug}`}>{community.name}</Link>
+          </h3>
+        </div>
+        <div className="club-text">
+          <p className="club-summary line-clamp-3">{community.summary}</p>
+          <div className="club-foot">
+            <span>
               <UsersRound aria-hidden="true" size={14} /> {membersLabel(community.members_count)}
+              {community.privacy !== 'public' ? (
+                <>
+                  <Lock aria-hidden="true" size={14} className="ms-1.5" />
+                  {community.privacy === 'hidden' ? 'Прихована' : 'Приватна'}
+                </>
+              ) : null}
             </span>
-            {community.privacy !== 'public' ? (
-              <span className="flex items-center gap-1">
-                <Lock aria-hidden="true" size={14} />{' '}
-                {community.privacy === 'hidden' ? 'Прихована' : 'Приватна'}
+            {/* Leaving is on the club's own page: a member's card only says that they belong. */}
+            {mine ? (
+              <span className="club-mine">
+                <Check aria-hidden="true" size={15} />
+                {community.my_role === 'owner' ? 'Твоя спільнота' : 'Ти учасник'}
               </span>
-            ) : null}
-          </p>
-          <JoinButton community={community} />
+            ) : (
+              <JoinButton community={community} />
+            )}
+          </div>
         </div>
       </div>
     </li>

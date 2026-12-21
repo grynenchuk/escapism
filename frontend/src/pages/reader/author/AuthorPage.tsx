@@ -1,10 +1,19 @@
 import '@/features/social/social.css';
 import '@/pages/reader/reader.css';
-import './author.css';
 import './profile.css';
 
 import { useQuery } from '@tanstack/react-query';
-import { Check, Link2, MessageCircle, Settings, Trophy } from 'lucide-react';
+import {
+  BookOpen,
+  Check,
+  Link2,
+  type LucideIcon,
+  MessageCircle,
+  PenLine,
+  Reply,
+  Settings,
+  Trophy,
+} from 'lucide-react';
 import { type CSSProperties, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 
@@ -20,24 +29,17 @@ import { api, unwrap } from '@/shared/api/client';
 import { ApiError } from '@/shared/api/errors';
 import { ErrorState } from '@/shared/components/ErrorState';
 import { Loader } from '@/shared/components/Loader';
+import { plural } from '@/shared/lib/plural';
 
 import { AuthorWorks } from './AuthorWorks';
 
 type Tab = 'works' | 'discussions' | 'replies';
 
-const TABS: [Tab, string][] = [
-  ['works', 'Твори'],
-  ['discussions', 'Обговорення'],
-  ['replies', 'Відповіді'],
+const TABS: [Tab, string, LucideIcon][] = [
+  ['works', 'Твори', BookOpen],
+  ['discussions', 'Обговорення', MessageCircle],
+  ['replies', 'Відповіді', Reply],
 ];
-
-function plural(n: number, one: string, few: string, many: string): string {
-  const mod10 = n % 10;
-  const mod100 = n % 100;
-  if (mod10 === 1 && mod100 !== 11) return one;
-  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return few;
-  return many;
-}
 
 function Conversations({ slug, replies }: { slug: string; replies: boolean }) {
   const query = useAuthorPosts(slug, replies);
@@ -59,8 +61,8 @@ function Conversations({ slug, replies }: { slug: string; replies: boolean }) {
 }
 
 /**
- * An author's page: a cover in their colour with the person and the actions, then what is known about
- * them (a few lines, the numbers, prizes) beside their work.
+ * An author's page: a cover in their colour, the person with what is known about them (a few lines,
+ * the numbers, prizes) and the actions, then their work in one column.
  */
 export function AuthorPage() {
   const { slug = '' } = useParams();
@@ -144,7 +146,7 @@ export function AuthorPage() {
   const stats: [number, string][] = [
     [author.works.total, plural(author.works.total, 'твір', 'твори', 'творів')],
     [author.followers, plural(author.followers, 'підписник', 'підписники', 'підписників')],
-    [author.following_count, 'підписок'],
+    [author.following_count, plural(author.following_count, 'підписка', 'підписки', 'підписок')],
     [author.post_count, plural(author.post_count, 'обговорення', 'обговорення', 'обговорень')],
   ];
 
@@ -158,7 +160,7 @@ export function AuthorPage() {
 
       <header className="ap-hero">
         <div className="ap-cover" aria-hidden="true" style={cover}>
-          <span>{initials(author.alias)}</span>
+          {cover ? null : <span>{initials(author.alias)}</span>}
         </div>
         <div className="ap-person">
           <span
@@ -168,22 +170,14 @@ export function AuthorPage() {
           >
             {dressed.Icon ? <dressed.Icon size="55%" /> : initials(author.alias)}
           </span>
-          <div className="ap-name">
-            <p className="ap-kicker">Автор</p>
-            <h1>
-              {author.alias}
-              <UserBadge appearance={author.appearance} size={24} />
-            </h1>
-            <p className="ap-handle">@{author.slug}</p>
-          </div>
           <div className="ap-actions">
             {isOwnPage ? (
               <>
                 <Link to="/account" className="sp-button is-quiet">
-                  <Settings aria-hidden="true" size={16} /> Редагувати профіль
+                  <Settings aria-hidden="true" size={16} /> <span>Редагувати профіль</span>
                 </Link>
                 <Link to="/contests/new" className="sp-button is-quiet">
-                  <Trophy aria-hidden="true" size={16} /> Створити конкурс
+                  <Trophy aria-hidden="true" size={16} /> <span>Створити конкурс</span>
                 </Link>
               </>
             ) : me ? (
@@ -220,56 +214,58 @@ export function AuthorPage() {
               )}
             </button>
           </div>
-        </div>
-      </header>
-
-      <div className="ap-layout">
-        <aside className="ap-about" aria-label="Про автора">
+          <div className="ap-name">
+            <h1>
+              {author.alias}
+              <UserBadge appearance={author.appearance} size={24} />
+            </h1>
+            <p className="ap-handle">@{author.slug}</p>
+          </div>
           {author.bio ? (
             <p className="ap-bio">{author.bio}</p>
           ) : isOwnPage ? (
-            <p className="ap-bio is-empty">
-              <Link to="/account">Додай кілька рядків про себе</Link> — читачам цікаво, хто пише.
-            </p>
+            <Link to="/account" className="ap-bio-add">
+              <PenLine aria-hidden="true" size={16} /> Додай кілька рядків про себе
+            </Link>
           ) : null}
-
           <dl className="ap-stats">
             {stats.map(([value, label]) => (
               <div key={label}>
-                <dd>{value}</dd>
                 <dt>{label}</dt>
+                <dd>{value}</dd>
               </div>
             ))}
           </dl>
-
           <AwardsBadges slug={slug} />
-        </aside>
+        </div>
+      </header>
 
-        <section className="ap-main" aria-label="Творчість">
-          <nav className="sp-tabs ap-tabs" aria-label="Розділи сторінки автора">
-            {TABS.map(([id, label]) => (
-              <button
-                key={id}
-                type="button"
-                aria-current={tab === id ? 'page' : undefined}
-                onClick={() => {
-                  setTab(id);
-                }}
-              >
-                {label}
-              </button>
-            ))}
-          </nav>
+      <section className="ap-main" aria-label="Творчість">
+        <nav className="sp-tabs ap-tabs" aria-label="Розділи сторінки автора">
+          {TABS.map(([id, label, Icon]) => (
+            <button
+              key={id}
+              type="button"
+              aria-current={tab === id ? 'page' : undefined}
+              onClick={() => {
+                setTab(id);
+              }}
+            >
+              <span>
+                <Icon aria-hidden="true" size={17} /> {label}
+              </span>
+            </button>
+          ))}
+        </nav>
 
-          {tab === 'works' ? (
-            <AuthorWorks slug={slug} categories={author.categories} initial={author.works} />
-          ) : (
-            <div className="ap-feed">
-              <Conversations key={tab} slug={slug} replies={tab === 'replies'} />
-            </div>
-          )}
-        </section>
-      </div>
+        {tab === 'works' ? (
+          <AuthorWorks slug={slug} categories={author.categories} initial={author.works} />
+        ) : (
+          <div className="ap-feed">
+            <Conversations key={tab} slug={slug} replies={tab === 'replies'} />
+          </div>
+        )}
+      </section>
     </div>
   );
 }

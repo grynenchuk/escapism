@@ -13,13 +13,13 @@ import { EXCERPTS } from '@/shared/content/excerpts';
 type Work = components['schemas']['WorkCard'];
 
 /*
- * The home page's "what to do now" strip, set like the public home: three numbered columns between
- * hairline rules — a door to the literary Tinder, a corner of the common chat and the line of the day.
+ * Beside the feed on the home page: a door to the literary Tinder, a corner of the common chat and
+ * the line of the day.
  */
 
 export function HomeHub({ works, me }: { works: Work[]; me: string }) {
   return (
-    <section className="hub" aria-label="Чим зайнятись зараз" data-reveal>
+    <section className="hub" aria-label="Чим зайнятись зараз">
       <TinderDoor works={works} />
       <ChatCorner me={me} />
       <LineOfDay />
@@ -27,19 +27,15 @@ export function HomeHub({ works, me }: { works: Work[]; me: string }) {
   );
 }
 
-function Kicker({ no, children }: { no: number; children: string }) {
-  return (
-    <p className="hub-kicker">
-      <b>№ {no}</b> {children}
-    </p>
-  );
+function Kicker({ children }: { children: string }) {
+  return <p className="hub-kicker">{children}</p>;
 }
 
 function TinderDoor({ works }: { works: Work[] }) {
   const deck = works.slice(0, 3);
   return (
     <Link to="/discover" className="hub-card">
-      <Kicker no={1}>Літературний тіндер</Kicker>
+      <Kicker>Літературний тіндер</Kicker>
       <h2>Гортай тексти, як листи: що зачепить — залиш собі</h2>
       <span className="hub-deck" aria-hidden="true">
         {deck.map((work, at) => (
@@ -75,7 +71,7 @@ function ChatCorner({ me }: { me: string }) {
   return (
     <section className="hub-card" aria-labelledby="hub-chat-title">
       <p className="hub-kicker">
-        <b>№ 2</b> <span>Загальний чат</span>
+        <span>Загальний чат</span>
         <span className="hub-online">
           <span className="chat-dot" aria-hidden="true" /> {ONLINE.length + 1} тут
         </span>
@@ -122,7 +118,7 @@ function LineOfDay() {
   if (!line) return null;
   return (
     <figure className="hub-card hub-line">
-      <Kicker no={3}>Рядки дня</Kicker>
+      <Kicker>Рядки дня</Kicker>
       <blockquote>{line.text}</blockquote>
       <figcaption>
         — {line.author}, «{line.title}»{line.year ? `, ${String(line.year)}` : ''}

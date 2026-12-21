@@ -81,7 +81,11 @@ export function ThreadPage() {
             />
           </div>
           <div ref={reply}>
-            <Composer parentId={thread.data.post.id} replyTo={thread.data.post.author.alias} />
+            <Composer
+              parentId={thread.data.post.id}
+              replyTo={thread.data.post.author.alias}
+              long={Boolean(thread.data.post.community ?? thread.data.post.event)}
+            />
           </div>
           {thread.data.replies.length ? (
             <>

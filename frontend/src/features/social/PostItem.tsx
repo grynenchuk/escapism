@@ -1,11 +1,12 @@
-import { BookOpen, Hash, Heart, Link2, MessageCircle, Trash2 } from 'lucide-react';
+import { BookOpen, Hash, Heart, Link2, MessageCircle, Pin, PinOff, Trash2 } from 'lucide-react';
 import { type CSSProperties, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 
 import { UserBadge } from '@/features/economy/Cosmetics';
 import { Avatar, hue } from '@/features/shell/AppShell';
 
-import { type Post, since, useDeletePost, useLike } from './social';
+import { Reactions } from './Reactions';
+import { type Post, since, useDeletePost, useLike, usePinPost } from './social';
 
 /**
  * One post, in the feed, on a profile or in a thread. Not a card: a row with the avatar on the left and
@@ -18,6 +19,7 @@ export function PostItem({
   showSubject = false,
   onReply,
   openOnTap = false,
+  inSpace = false,
 }: {
   post: Post;
   /** Draws the line from this avatar down to the next post. */
@@ -30,8 +32,18 @@ export function PostItem({
   onReply?: (() => void) | undefined;
   /** As in Threads: a tap anywhere on the post opens its thread. */
   openOnTap?: boolean;
+  /** Shown on the page of its own community or event: no need to name it. */
+  inSpace?: boolean;
 }) {
   const like = useLike();
+  const pin = usePinPost();
+  // Posts of communities and events take any reaction; comments elsewhere stay a like.
+  const spaced = Boolean(post.community ?? post.event);
+  const home = post.community
+    ? { to: `/communities/${post.community.slug}`, name: post.community.name }
+    : post.event
+      ? { to: `/events/${post.event.slug}?tab=discussion`, name: post.event.title }
+      : null;
   const remove = useDeletePost();
   const navigate = useNavigate();
   const [copied, setCopied] = useState(false);
@@ -100,6 +112,15 @@ export function PostItem({
             </time>
           </Link>
         </header>
+
+        {post.pinned || post.kind === 'announcement' || (home && !inSpace) ? (
+          <p className="sp-post-marks">
+            {post.pinned ? <span>Закріплено</span> : null}
+            {post.kind === 'announcement' ? <strong>Оголошення</strong> : null}
+            {home && !inSpace ? <Link to={home.to}>{home.name}</Link> : null}
+          </p>
+        ) : null}
+        {post.title ? <h3 className="sp-post-title">{post.title}</h3> : null}
 
         {showSubject && post.work ? (
           // What the comment is about: the work, and the very lines discussed (or how it opens).
@@ -171,19 +192,41 @@ export function PostItem({
           </p>
         )}
 
+        {post.media.length ? (
+          <ul className="sp-post-media">
+            {post.media.map((media, at) => (
+              <li key={media.id}>
+                <a href={media.url} target="_blank" rel="noreferrer">
+                  <img src={media.thumb_url} alt={`Зображення ${String(at + 1)}`} loading="lazy" />
+                </a>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+        {/* Only web addresses become links. */}
+        {post.link_url && /^https?:\/\//i.test(post.link_url) ? (
+          <a className="sp-post-link" href={post.link_url} target="_blank" rel="noreferrer">
+            {post.link_url}
+          </a>
+        ) : null}
+
         <footer className="sp-post-actions">
-          <button
-            type="button"
-            className={`sp-action sp-like ${post.liked ? 'is-on' : ''}`}
-            aria-pressed={post.liked}
-            aria-label={post.liked ? 'Прибрати вподобання' : 'Вподобати'}
-            onClick={() => {
-              like.mutate({ id: post.id, like: !post.liked });
-            }}
-          >
-            <Heart aria-hidden="true" size={19} fill={post.liked ? 'currentColor' : 'none'} />
-            {post.like_count ? <span>{post.like_count}</span> : null}
-          </button>
+          {spaced ? (
+            <Reactions post={post} />
+          ) : (
+            <button
+              type="button"
+              className={`sp-action sp-like ${post.liked ? 'is-on' : ''}`}
+              aria-pressed={post.liked}
+              aria-label={post.liked ? 'Прибрати вподобання' : 'Вподобати'}
+              onClick={() => {
+                like.mutate({ id: post.id, like: !post.liked });
+              }}
+            >
+              <Heart aria-hidden="true" size={19} fill={post.liked ? 'currentColor' : 'none'} />
+              {post.like_count ? <span>{post.like_count}</span> : null}
+            </button>
+          )}
           {onReply ? (
             <button type="button" className="sp-action" aria-label="Відповісти" onClick={onReply}>
               <MessageCircle aria-hidden="true" size={19} />
@@ -208,19 +251,38 @@ export function PostItem({
             <Link2 aria-hidden="true" size={19} />
             {copied ? <span>Скопійовано</span> : null}
           </button>
-          {post.mine ? (
+          {post.can_pin ? (
+            <button
+              type="button"
+              className="sp-action"
+              aria-label={post.pinned ? 'Відкріпити' : 'Закріпити'}
+              disabled={pin.isPending}
+              onClick={() => {
+                pin.mutate({ id: post.id, pin: !post.pinned });
+              }}
+            >
+              {post.pinned ? (
+                <PinOff aria-hidden="true" size={17} />
+              ) : (
+                <Pin aria-hidden="true" size={17} />
+              )}
+            </button>
+          ) : null}
+          {post.can_delete || post.mine ? (
             <button
               type="button"
               className="sp-action sp-delete"
-              aria-label="Видалити коментар"
+              aria-label={spaced ? 'Видалити допис' : 'Видалити коментар'}
               disabled={remove.isPending}
               onClick={() => {
-                if (window.confirm('Видалити коментар разом із відповідями на нього?')) {
+                const what = spaced ? 'допис' : 'коментар';
+                if (window.confirm(`Видалити ${what} разом із відповідями на нього?`)) {
                   remove.mutate(post.id, {
                     onSuccess: () => {
                       if (focus)
                         void navigate(
-                          post.work ? `/works/${post.work.slug}#discussion` : '/discussions',
+                          home?.to ??
+                            (post.work ? `/works/${post.work.slug}#discussion` : '/discussions'),
                         );
                     },
                   });

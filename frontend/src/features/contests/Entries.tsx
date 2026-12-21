@@ -1,24 +1,26 @@
 import './contests.css';
 
-import { type ReactNode, type SyntheticEvent, useState } from 'react';
+import { type ReactNode, type SyntheticEvent, useId, useRef, useState } from 'react';
 import { Link } from 'react-router';
 
 import { ApiError } from '@/shared/api/errors';
 import { Button, ButtonLink } from '@/shared/components/Button';
 import { ErrorState } from '@/shared/components/ErrorState';
-import { TextArea } from '@/shared/components/Field';
 import { Empty } from '@/shared/components/Listing';
 import { Skeleton } from '@/shared/components/Loader';
 import { Notice } from '@/shared/components/Notice';
 import { TextField } from '@/shared/components/TextField';
+import { plural } from '@/shared/lib/plural';
 
 import { useEntries, useRemoveEntry, useSaveEntry, useVote } from './api';
+import { formatDate } from './labels';
 import type { Contest, Entry } from './types';
 
 const PLACES = ['1 місце', '2 місце', '3 місце'];
 // Longer poems are folded so that a list of hundreds stays readable.
 const FOLD_LINES = 14;
 const FOLD_CHARS = 700;
+const MAX_BODY = 20_000;
 
 export function EntryForm({
   contest,
@@ -35,6 +37,12 @@ export function EntryForm({
   const [local, setLocal] = useState<{ title?: string; body?: string }>({});
   const fields = save.error instanceof ApiError ? save.error.fields : {};
 
+  const titleError = local.title ?? fields['title'];
+  const bodyError = local.body ?? fields['body'];
+  const lines = body.split('\n').filter((line) => line.trim()).length;
+  const id = useId();
+  const field = useRef<HTMLTextAreaElement>(null);
+
   const submit = (event: SyntheticEvent) => {
     event.preventDefault();
     const found = {
@@ -47,35 +55,82 @@ export function EntryForm({
   };
 
   return (
-    <form noValidate onSubmit={submit} className="poem">
-      <h3 className="text-heading">{entry ? 'Змінити вірш' : 'Ваш вірш'}</h3>
-      <TextField
-        label="Назва вірша"
-        maxLength={180}
-        value={title}
-        error={local.title ?? fields['title']}
-        onChange={(change) => {
-          setTitle(change.target.value);
-        }}
-      />
-      <TextArea
-        className="writing-paper"
-        label="Текст"
-        rows={12}
-        maxLength={20_000}
-        value={body}
-        error={local.body ?? fields['body']}
-        onChange={(change) => {
-          setBody(change.target.value);
-        }}
-      />
+    // The writer's own paper from the shop is the whole sheet: the heading, the poem and the buttons.
+    <form
+      noValidate
+      onSubmit={submit}
+      className="poem-sheet writing-paper"
+      aria-labelledby={`${id}-heading`}
+    >
+      <div className="poem-sheet-head">
+        <h3 id={`${id}-heading`}>{entry ? 'Змінити вірш' : 'Твій вірш'}</h3>
+        <p>
+          {entry
+            ? 'Зміни побачать одразу після збереження.'
+            : `Можна змінити або забрати до ${formatDate(contest.submissions_close_at)}.`}
+        </p>
+      </div>
+      <div className="poem-sheet-field">
+        <label htmlFor={`${id}-title`}>Назва вірша</label>
+        <input
+          id={`${id}-title`}
+          className="poem-sheet-title"
+          maxLength={180}
+          value={title}
+          placeholder="Наприклад, «Перший сніг»"
+          // eslint-disable-next-line jsx-a11y/no-autofocus
+          autoFocus={!entry}
+          aria-invalid={titleError ? true : undefined}
+          aria-describedby={titleError ? `${id}-title-error` : undefined}
+          onChange={(change) => {
+            setTitle(change.target.value);
+          }}
+          onKeyDown={(press) => {
+            // Enter goes on to the poem instead of sending an unfinished one.
+            if (press.key !== 'Enter' || press.nativeEvent.isComposing) return;
+            press.preventDefault();
+            field.current?.focus();
+          }}
+        />
+        {titleError ? (
+          <p id={`${id}-title-error`} className="poem-sheet-error">
+            {titleError}
+          </p>
+        ) : null}
+      </div>
+      <div className="poem-sheet-field">
+        <label htmlFor={`${id}-body`}>Текст</label>
+        <textarea
+          id={`${id}-body`}
+          ref={field}
+          className="poem-sheet-body"
+          rows={10}
+          maxLength={MAX_BODY}
+          value={body}
+          placeholder="Кожен рядок — з нового рядка, строфи відділяй порожнім."
+          aria-invalid={bodyError ? true : undefined}
+          aria-describedby={bodyError ? `${id}-body-error` : undefined}
+          onChange={(change) => {
+            setBody(change.target.value);
+          }}
+        />
+        {bodyError ? (
+          <p id={`${id}-body-error`} className="poem-sheet-error">
+            {bodyError}
+          </p>
+        ) : null}
+      </div>
       {save.error ? <Notice tone="error" title={save.error.message} /> : null}
-      <div className="flex flex-wrap gap-3">
-        <Button type="submit" busy={save.isPending}>
-          {entry ? 'Зберегти' : 'Подати вірш'}
-        </Button>
+      <div className="poem-sheet-foot">
+        <span>
+          {lines ? `${String(lines)} ${plural(lines, 'рядок', 'рядки', 'рядків')}` : null}
+          {body.length > MAX_BODY - 500 ? ` · ще ${String(MAX_BODY - body.length)} знаків` : null}
+        </span>
         <Button look="quiet" onClick={onDone}>
           Скасувати
+        </Button>
+        <Button type="submit" busy={save.isPending}>
+          {entry ? 'Зберегти' : 'Подати вірш'}
         </Button>
       </div>
     </form>
@@ -152,12 +207,12 @@ export function Entries({ contest, signedIn }: { contest: Contest; signedIn: boo
         </Notice>
       ) : null}
       {canVote ? (
-        <p className="text-quiet">
+        <p className="text-center text-quiet">
           Оберіть місця для {needed === 1 ? 'одного вірша' : `${String(needed)} різних віршів`}.
           Бюлетень один і остаточний.
         </p>
       ) : null}
-      <ul className="grid gap-4">
+      <ul className="poems">
         {list.map((entry) => (
           <Poem
             key={entry.id}
@@ -263,8 +318,8 @@ function Poem({
   return (
     <li className="poem" data-chosen={chosen || undefined}>
       <div>
-        <h3 className="font-display text-xl font-semibold">{entry.title}</h3>
-        <p className="text-sm text-quiet">
+        <h3>{entry.title}</h3>
+        <p className="poem-author">
           <Link to={`/authors/${entry.author.slug}`} className="hover:text-margin">
             {entry.author.alias}
           </Link>
@@ -281,7 +336,7 @@ function Poem({
         <button
           type="button"
           aria-expanded={open}
-          className="min-h-11 justify-self-start font-medium text-margin"
+          className="min-h-11 justify-self-center font-medium text-margin"
           onClick={() => {
             setOpen(!open);
           }}

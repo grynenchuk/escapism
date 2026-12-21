@@ -4,6 +4,7 @@ import { Link } from 'react-router';
 import { UserBadge } from '@/features/economy/Cosmetics';
 import { ShareToStory } from '@/features/stories/ShareToStory';
 import type { components } from '@/shared/api/schema';
+import { Picture } from '@/shared/components/Picture';
 
 type Work = components['schemas']['WorkCard'];
 
@@ -27,9 +28,7 @@ export function WorkCard({
   const opening = work.excerpt || work.summary;
   return (
     <article className="reader-work-card">
-      {work.cover_url ? (
-        <img className="work-card-picture" src={work.cover_url} alt="" loading="lazy" />
-      ) : null}
+      <Picture className="work-card-picture" src={work.cover_url} />
       <p className="reader-kicker">
         {showPinned && work.pinned ? (
           <span className="work-pinned">

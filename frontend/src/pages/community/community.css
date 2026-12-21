@@ -1,173 +1,358 @@
-/* The community page wears the shop's clothes: the same masthead, cards, rules and buttons. */
+/* The community page: an epigraph, clubs like book covers, talks and events set as plain lines of text. */
 .cm {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   width: 100%;
   min-width: 0;
-  gap: 1.75rem;
+  gap: clamp(2rem, 3.5vw, 3.5rem);
 }
 .cm h2 {
-  display: flex;
-  align-items: center;
-  gap: 0.45rem;
-  min-width: 0;
   margin: 0;
   font-family: var(--font-display);
-  font-size: 1.35rem;
+  font-size: clamp(1.5rem, 1.25rem + 0.8vw, 2rem);
   font-weight: 500;
+  letter-spacing: -0.01em;
+  line-height: 1.15;
 }
 .cm-head {
   display: flex;
-  align-items: center;
+  align-items: end;
   justify-content: space-between;
   gap: 0.75rem;
-  margin-bottom: 0.9rem;
+  margin-bottom: 1.1rem;
+}
+.cm-head p {
+  margin: 0.2rem 0 0;
+  color: var(--ink-quiet);
+  font-family: var(--font-reading);
+  font-size: 0.98rem;
+  font-style: italic;
 }
 .cm-ghost {
   display: inline-flex;
   flex: none;
   align-items: center;
   gap: 0.35rem;
-  min-height: 2.5rem;
-  padding: 0.4rem 0.9rem;
-  border: 1px solid var(--rule);
-  border-radius: var(--radius-sm);
-  font-size: 0.85rem;
+  min-height: 2.75rem;
+  color: var(--margin) !important;
+  font-size: 0.92rem;
+  font-weight: 600;
 }
-.cm-sample {
+.cm-ghost:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+.cm-quiet {
   margin: 0;
   color: var(--ink-quiet);
-  font-size: 0.78rem;
+}
+.cm-quiet a {
+  color: var(--margin);
+  text-decoration: underline;
 }
 
-/* Discussions, events and authors: the same framed sheet. */
-.cm-grid {
+/* ---- The line of the day ---- */
+.cm-epigraph {
+  position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 0.9rem;
+  min-height: clamp(17rem, 24vw, 22rem);
+  overflow: hidden;
+  align-content: center;
+  justify-items: center;
+  gap: 1.25rem;
+  margin: 0;
+  border-radius: var(--radius-md);
+  background:
+    radial-gradient(60% 120% at 12% 0%, hsl(calc(var(--h) + 35) 55% 58% / 0.4), transparent 70%),
+    radial-gradient(50% 110% at 92% 100%, hsl(calc(var(--h) - 30) 50% 45% / 0.45), transparent 70%),
+    linear-gradient(120deg, hsl(var(--h) 34% 27%), hsl(calc(var(--h) + 25) 40% 15%));
+  padding: clamp(2.25rem, 5vw, 4.5rem) clamp(1.25rem, 6vw, 6rem);
+  color: #fdf6ec;
+  text-align: center;
 }
-@media (min-width: 64rem) {
-  .cm-grid {
-    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
-  }
+.cm-epigraph::before {
+  content: '«';
+  position: absolute;
+  top: -0.3em;
+  left: 0.12em;
+  font-family: var(--font-display);
+  font-size: clamp(9rem, 20vw, 17rem);
+  line-height: 1;
+  opacity: 0.1;
 }
-.cm-panel {
+.cm-epigraph blockquote {
+  position: relative;
+  max-width: 30ch;
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.5rem, 1rem + 2.2vw, 2.9rem);
+  font-style: italic;
+  line-height: 1.28;
+  overflow-wrap: anywhere;
+}
+.cm-epigraph blockquote p {
+  margin: 0;
+  text-wrap: balance;
+}
+.cm-epigraph figcaption {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0 0.9rem;
+  font-size: 0.95rem;
+}
+.cm-epigraph figcaption > span {
+  opacity: 0.85;
+}
+.cm-epigraph figcaption a {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  font-weight: 600;
+  text-decoration: underline rgb(253 246 236 / 0.45) 1px;
+  text-underline-offset: 0.3em;
+}
+.cm-epigraph figcaption a:hover {
+  text-decoration-color: currentColor;
+}
+
+/* ---- Clubs: each one a cover with its name on it ---- */
+.cm-clubs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15.5rem), 1fr));
+  gap: clamp(0.9rem, 1.4vw, 1.4rem);
+}
+.cm-clubs > li {
+  max-width: 34rem;
+}
+.club {
+  position: relative;
+  display: flex;
+  height: 100%;
   min-width: 0;
-  padding: 1rem;
+  flex-direction: column;
+  overflow: hidden;
   border: 1px solid var(--rule);
   border-radius: var(--radius-md);
   background: var(--paper);
+  transition:
+    border-color var(--motion-base),
+    box-shadow var(--motion-base);
 }
-.cm-topics li,
-.cm-events li {
+.club:hover {
+  border-color: var(--field);
+  box-shadow: 0 18px 36px -26px color-mix(in srgb, var(--ink) 45%, transparent);
+}
+.club:has(.club-name a:focus-visible) {
+  outline: 2px solid var(--margin);
+  outline-offset: 2px;
+}
+/* The cover lies under the name instead of holding it, so that the name's link can cover the card. */
+.club {
+  isolation: isolate;
+}
+.club-cover {
+  z-index: -1;
+  height: 11.5rem;
+  flex: none;
+}
+.club-title {
   display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  min-width: 0;
-  padding: 0.75rem 0;
-  border-top: 1px solid var(--rule);
+  height: 11.5rem;
+  flex: none;
+  flex-direction: column;
+  justify-content: flex-end;
+  margin-top: -11.5rem;
+  padding: 1.1rem;
+  color: #fff;
 }
-.cm-topics li > span:nth-child(2),
-.cm-events li > span:last-child {
-  display: grid;
-  flex: 1;
-  gap: 0.15rem;
-  min-width: 0;
+/* The name is read on any picture: the foot of the cover is always dark. */
+.club-cover::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(to top, rgb(12 10 14 / 0.86), rgb(12 10 14 / 0.45) 50%, transparent);
+}
+.club-title small {
+  font-size: 0.85rem;
+  opacity: 0.92;
+}
+.club-name {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.55rem;
+  font-weight: 500;
+  line-height: 1.12;
   overflow-wrap: anywhere;
 }
-.cm-topics strong,
-.cm-events strong {
-  font-size: 0.92rem;
-  line-height: 1.35;
+/* The name opens the club from anywhere on the card; the button stands above it. */
+.club-name a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
 }
-.cm-topics small,
-.cm-events small {
+.shell .club-name a:focus-visible {
+  outline: 0;
+}
+.club-text {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.9rem;
+  padding: 1rem 1.1rem;
+}
+.club-summary {
+  margin: 0;
+  font-family: var(--font-reading);
+  font-size: 1.02rem;
+  font-style: italic;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.club-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 0.75rem;
+  min-height: 2.75rem;
+  margin-top: auto;
+  color: var(--ink-quiet);
+  font-size: 0.88rem;
+}
+.club-foot > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.club-foot > .club-mine {
+  color: var(--margin);
+  font-weight: 600;
+}
+.club-foot > div {
+  position: relative;
+  z-index: 2;
+}
+
+/* ---- Talks and events ---- */
+.cm-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: inherit;
+}
+@media (min-width: 64rem) {
+  .cm-grid {
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+    gap: clamp(2.5rem, 5vw, 5.5rem);
+  }
+}
+.cm-talks li,
+.cm-events li {
+  display: flex;
+  min-width: 0;
+  align-items: flex-start;
+  gap: 1rem;
+  border-top: 1px solid var(--rule);
+  padding-block: 1.05rem;
+}
+.cm-talks li > div,
+.cm-events li > span:last-child {
+  display: grid;
+  min-width: 0;
+  flex: 1;
+  gap: 0.25rem;
+  overflow-wrap: anywhere;
+}
+.cm-talk-title,
+.cm-events strong {
+  font-family: var(--font-display);
+  font-size: 1.22rem;
+  font-weight: 500;
+  line-height: 1.3;
+}
+.cm-talk-title {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.cm-talk-title:hover,
+.cm-events a:hover {
+  color: var(--margin);
+}
+.cm-talks small,
+.cm-events li > span:last-child small {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 0.25rem;
   color: var(--ink-quiet);
-  font-size: 0.78rem;
-}
-.cm-hot {
-  display: inline;
-  margin-right: 0.3rem;
-  color: hsl(20 90% 52%);
-  vertical-align: -2px;
-}
-.cm-replies {
-  flex: none;
-  padding: 0.15rem 0.55rem;
-  border-radius: 999px;
-  background: var(--raised);
-  color: var(--ink-quiet);
-  font-size: 0.78rem;
+  font-size: 0.88rem;
 }
 .cm-date {
   display: grid;
+  width: 3.4rem;
   flex: none;
-  place-items: center;
-  width: 3.2rem;
-  height: 3.4rem;
-  border-radius: var(--radius-sm);
-  background: var(--raised);
+  justify-items: center;
   color: var(--margin);
   line-height: 1;
 }
-.cm-date strong {
-  font-family: var(--font-display);
-  font-size: 1.4rem;
+.cm-events .cm-date strong {
+  font-size: 2.2rem;
+  font-style: italic;
+  line-height: 1;
 }
 .cm-date small {
-  color: var(--margin);
-  font-size: 0.7rem;
-  text-transform: uppercase;
-}
-.cm-authors {
-  display: flex;
-  gap: 1rem;
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  scrollbar-width: none;
-}
-.cm-authors a {
-  display: grid;
-  flex: none;
-  justify-items: center;
-  gap: 0.4rem;
-  width: 5rem;
-  font-size: 0.78rem;
-  text-align: center;
-}
-.cm-authors a > span:last-child {
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  margin-top: 0.25rem;
+  font-size: 0.82rem;
 }
 
-@media (max-width: 34rem) {
-  .cm {
-    gap: 1.25rem;
-  }
+/* ---- Voices: a line of each author, signed ---- */
+.cm-voices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+  gap: 0 clamp(1.5rem, 3vw, 3rem);
+}
+.cm-voices li {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.6rem;
+  border-top: 1px solid var(--rule);
+  padding-block: 1.25rem 0.9rem;
+}
+.cm-voice-line {
+  font-family: var(--font-reading);
+  font-size: 1.12rem;
+  font-style: italic;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.cm-voice-line:hover {
+  color: var(--margin);
+}
+.cm-voice-author {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  align-self: flex-start;
+  gap: 0.6rem;
+  margin-top: auto;
+  color: var(--ink-quiet) !important;
+  font-size: 0.92rem;
+}
+.cm-voice-author:hover {
+  color: var(--ink) !important;
 }
 
 /* Work sharing: a horizontal story rail, like a shelf of small invitations to read. */
 .cm-stories {
   min-width: 0;
-  padding-bottom: 0.6rem;
-  border-bottom: 1px solid var(--rule);
-}
-.cm-stories .cm-head {
-  margin-bottom: 0.65rem;
-}
-.cm-stories .cm-head h2 {
-  margin: 0;
-}
-.cm-stories .cm-head p {
-  margin-top: 0.15rem;
-  color: var(--f-quiet);
-  font-size: 0.8rem;
 }
 .cm-story-list {
   display: flex;
@@ -204,10 +389,6 @@
   border-radius: 50%;
   background: var(--f-card);
   transition: transform var(--motion-fast);
-}
-.cm-story-item:hover .cm-story-ring,
-.cm-story-add:hover .cm-story-ring {
-  transform: scale(1.06);
 }
 .cm-story-ring .feed-avatar {
   width: 100%;

@@ -1,34 +1,34 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { ArrowRight, Clock, Send } from 'lucide-react';
+import { Clock, Send } from 'lucide-react';
 import { type CSSProperties, useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router';
 
 import { UserBadge } from '@/features/economy/Cosmetics';
 import { useMe } from '@/features/auth/session';
+import { Avatar } from '@/features/shell/AppShell';
 import { ShareToStory } from '@/features/stories/ShareToStory';
 import { api, unwrap } from '@/shared/api/client';
 import type { components } from '@/shared/api/schema';
 import { ErrorState } from '@/shared/components/ErrorState';
 import { Skeleton } from '@/shared/components/Loader';
 import { SearchField } from '@/shared/components/SearchField';
+import { plural } from '@/shared/lib/plural';
 
 import '@/pages/reader/reader.css';
 import '@/pages/public/home/home.css';
 import './catalogue.css';
 
 import { MoodPicker } from '@/pages/public/home/MoodPicker';
+import { Leaf } from '@/pages/reader/Leaf';
 import { WorkReading } from '@/pages/reader/WorkPage';
 
 type Work = components['schemas']['WorkCard'];
 
 const FORMAT: Record<Work['format'], string> = { post: 'Допис', article: 'Стаття', book: 'Книга' };
 
-/** A stable hue per author, so the same person always has the same initial colour. */
-function hueOf(text: string): number {
-  let hash = 0;
-  for (const char of text) hash = (hash * 31 + char.charCodeAt(0)) % 360;
-  return hash;
-}
+const PAGE_SIZE = 24;
+/** The most the API gives at once. */
+const MOST = 100;
 
 const relative = new Intl.RelativeTimeFormat('uk', { numeric: 'auto' });
 function when(iso: string): string {
@@ -42,48 +42,19 @@ function when(iso: string): string {
   );
 }
 
-function plural(n: number, one: string, few: string, many: string): string {
-  const mod10 = n % 10;
-  const mod100 = n % 100;
-  if (mod10 === 1 && mod100 !== 11) return one;
-  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return few;
-  return many;
-}
-
-function CatalogueItem({
-  work,
-  to,
-  lead,
-  index,
-}: {
-  work: Work;
-  to: string;
-  lead: boolean;
-  index: number;
-}) {
-  const opening = work.excerpt || work.summary;
-  const author = work.author.alias;
+/** A work as a card: its face, its title and opening, and who wrote it. The title covers the card. */
+function CatalogueItem({ work, to, lead }: { work: Work; to: string; lead: boolean }) {
+  const opening = work.summary || work.excerpt;
+  const { alias, slug, appearance } = work.author;
   return (
-    <li
-      className={`cat-item ${lead ? 'is-lead' : ''}`}
-      style={{ '--i': Math.min(index, 12), '--hue': hueOf(author) } as CSSProperties}
-    >
-      <Link
-        to={`/authors/${work.author.slug}`}
-        className="cat-avatar"
-        aria-hidden="true"
-        tabIndex={-1}
-      >
-        {author.trim().charAt(0).toUpperCase()}
-      </Link>
-      <div>
-        <p className="cat-byline">
-          <Link to={`/authors/${work.author.slug}`}>
-            {author}
-            <UserBadge appearance={work.author.appearance} size={14} />
-          </Link>
+    <li className={`cat-card ${lead ? 'is-lead' : ''}`}>
+      <Leaf work={work} className="cat-card-leaf" />
+      <div className="cat-card-text">
+        <p className="cat-card-kicker">
+          {lead ? 'Найновіше · ' : ''}
+          {work.category?.label ?? FORMAT[work.format]}
           <span>
-            <time dateTime={work.published_at}>{when(work.published_at)}</time>
+            <Clock aria-hidden="true" size={13} /> {work.minutes} хв
           </span>
         </p>
         <h3 className="cat-title">
@@ -91,24 +62,30 @@ function CatalogueItem({
             {work.title}
           </Link>
         </h3>
-        {work.cover_url ? (
-          <img className="work-card-picture" src={work.cover_url} alt="" loading="lazy" />
+        {opening ? (
+          // A leaf without a picture already carries the excerpt (or the summary).
+          <p
+            className="cat-opening"
+            data-echo={opening === (work.excerpt || work.summary) || undefined}
+          >
+            {opening}
+          </p>
         ) : null}
-        {opening ? <p className="cat-opening">{opening}</p> : null}
-        <div className="cat-meta">
-          <span className="cat-tag">{work.category?.label ?? FORMAT[work.format]}</span>
-          <span>
-            <Clock aria-hidden="true" size={14} />
-            {work.minutes} хв
-          </span>
-          <span className="cat-actions">
+        <div className="cat-card-foot">
+          <Link to={`/authors/${slug}`} className="cat-author">
+            <Avatar name={alias} size="sm" appearance={appearance} />
+            <span>
+              <strong>
+                {alias}
+                <UserBadge appearance={appearance} size={14} />
+              </strong>
+              <time dateTime={work.published_at}>{when(work.published_at)}</time>
+            </span>
+          </Link>
+          <span className="cat-share">
             <ShareToStory work={work} label={`Поділитися твором «${work.title}» в історії`}>
-              <Send aria-hidden="true" size={15} />
-              <span>В історію</span>
+              <Send aria-hidden="true" size={17} />
             </ShareToStory>
-            <Link to={to} preventScrollReset className="cat-read" tabIndex={-1} aria-hidden="true">
-              Читати <ArrowRight size={15} />
-            </Link>
           </span>
         </div>
       </div>
@@ -208,18 +185,22 @@ export function CataloguePage() {
     else next.delete('rubric');
     setParams(next, { replace: true, preventScrollReset: true });
   };
+  // How far the reader has opened this very list: another search or rubric starts from the top.
+  const list = `${queryText}|${categoryId}`;
+  const [reach, setReach] = useState({ list, limit: PAGE_SIZE });
+  const limit = reach.list === list ? reach.limit : PAGE_SIZE;
   const categories = useQuery({
     queryKey: ['categories'],
     queryFn: () => unwrap(api.GET('/api/v1/categories')),
   });
   const works = useQuery({
-    queryKey: ['catalogue', queryText, categoryId],
+    queryKey: ['catalogue', queryText, categoryId, limit],
     queryFn: () =>
       unwrap(
         api.GET('/api/v1/works', {
           params: {
             query: {
-              limit: 30,
+              limit,
               ...(queryText ? { q: queryText } : {}),
               ...(categoryId ? { category_id: categoryId } : {}),
             },
@@ -229,7 +210,9 @@ export function CataloguePage() {
     // A new rubric or search keeps the current list on screen until the next one arrives.
     placeholderData: keepPreviousData,
   });
-  const updating = works.isPlaceholderData;
+  // Only another list dims the one on screen; opening more of the same list does not.
+  const more = limit > PAGE_SIZE && works.isPlaceholderData;
+  const updating = works.isPlaceholderData && !more;
   const filtered = Boolean(queryText || categoryId);
   const rubric = categories.data?.find((category) => category.id === categoryId)?.label;
   const total = works.data?.total;
@@ -247,9 +230,6 @@ export function CataloguePage() {
   return (
     <div className="reader-page public-catalogue cat">
       <header className="cat-head">
-        <p className="cat-kicker home-rise" style={{ '--step': 0 } as CSSProperties}>
-          Відкритий каталог
-        </p>
         <h1 aria-label="Читай у своєму темпі.">
           <span className="home-word" style={{ '--step': 1 } as CSSProperties} aria-hidden="true">
             Читай
@@ -264,12 +244,9 @@ export function CataloguePage() {
             темпі.
           </span>
         </h1>
-        <p className="cat-lead home-rise" style={{ '--step': 6 } as CSSProperties}>
-          Твори Escapism відкриті для читання. Знайди історію або автора, з яких хочеться почати.
-        </p>
         <form
           className="cat-search home-rise"
-          style={{ '--step': 7 } as CSSProperties}
+          style={{ '--step': 3 } as CSSProperties}
           role="search"
           onSubmit={(event) => {
             event.preventDefault();
@@ -381,17 +358,28 @@ export function CataloguePage() {
 
             {works.data?.items.length ? (
               <div className={`cat-results ${updating ? 'is-updating' : ''}`} aria-busy={updating}>
-                <ul key={`${queryText}|${categoryId}`} className="cat-list">
+                <ul key={list} className="cat-list">
                   {works.data.items.map((work, index) => (
                     <CatalogueItem
                       key={work.id}
                       work={work}
                       to={withWork(work.slug)}
                       lead={index === 0 && !filtered}
-                      index={index}
                     />
                   ))}
                 </ul>
+                {works.data.items.length < Math.min(works.data.total, MOST) ? (
+                  <button
+                    type="button"
+                    className="cat-more"
+                    disabled={works.isFetching}
+                    onClick={() => {
+                      setReach({ list, limit: Math.min(limit + PAGE_SIZE, MOST) });
+                    }}
+                  >
+                    {more ? 'Завантажуємо…' : 'Показати ще'}
+                  </button>
+                ) : null}
               </div>
             ) : null}
           </div>

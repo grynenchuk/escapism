@@ -2,8 +2,6 @@ import { readFileSync } from 'node:fs';
 
 import { describe, expect, it } from 'vitest';
 
-import { VEIL } from '@/features/economy/backgrounds';
-
 const css = readFileSync('src/styles/tokens.css', 'utf8');
 
 /** The variables of the n-th block that declares colours: light, dark by choice, dark by system. */
@@ -51,29 +49,16 @@ describe.each([
   });
 });
 
-/** The paper veil laid over the worst pixel a picture can hold: black on light, white on dark. */
-function veiled(paper = '', worst: number, veil: number): string {
-  return `#${[1, 3, 5]
-    .map((at) => {
-      const channel = parseInt(paper.slice(at, at + 2), 16);
-      return Math.round((channel * veil + worst * (100 - veil)) / 100)
-        .toString(16)
-        .padStart(2, '0');
-    })
-    .join('')}`;
-}
-
-describe.each([
-  ['light', palette(0), 0],
-  ['dark', palette(1), 255],
-])('%s text over a background picture', (_, colours, worst) => {
-  it.each(['ink', 'ink-quiet'])('%s stays readable', (name) => {
-    for (const veil of [VEIL.art, VEIL.image])
-      expect(contrast(colours[name], veiled(colours['paper'], worst, veil))).toBeGreaterThanOrEqual(
-        4.5,
-      );
-  });
-});
+// Pictures from the shop may hold any colour, so text is never set on them: every frame that carries
+// text over a backdrop is painted with the page's own paper, whose contrast is checked above.
+it.each(['.shell .shell-content', '.feed.shell :is(.feed-rail, .feed-tabs)'])(
+  '%s lies on plain paper over a background picture',
+  (frame) => {
+    const rules = readFileSync('src/styles/backdrop.css', 'utf8');
+    const block = rules.split(`html[data-backdrop] ${frame} {`)[1]?.split('}')[0];
+    expect(block).toContain('background: var(--paper);');
+  },
+);
 
 it('the dark theme is the same whether chosen or taken from the system', () => {
   expect(Object.keys(palette(1))).toEqual(Object.keys(palette(0)));

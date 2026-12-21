@@ -15,7 +15,7 @@ from PIL import Image, ImageDraw
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app import demo_life
+from app import demo_life, demo_open
 from app.core.config import Settings
 from app.core.text import count_words, excerpt
 from app.modules.follows import service as follows
@@ -241,6 +241,7 @@ async def seed(session: AsyncSession, settings: Settings) -> bool:
         await session.commit()
     await _stories(session, author, friends)
     await demo_life.seed(session, settings, author, reader, friends)
+    await demo_open.seed(session, author, friends)
     return new
 
 
