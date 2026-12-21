@@ -2,17 +2,24 @@ import './draft.css';
 import './characters.css';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, Plus, Trash2, X } from 'lucide-react';
+import { ArrowLeft, Plus, Trash2, UserRound, X } from 'lucide-react';
 import { type CSSProperties, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 
 import { api, unwrap } from '@/shared/api/client';
+import { plural } from '@/shared/lib/plural';
 import type { components } from '@/shared/api/schema';
 import { Loader } from '@/shared/components/Loader';
 import { Notice } from '@/shared/components/Notice';
 
 type Character = components['schemas']['CharacterOut'];
 type CharacterLink = components['schemas']['CharacterLinkOut'];
+
+const CHARACTER_COLORS = [
+  '#8B2938', '#C2414B', '#E4775B', '#D69A38', '#829447',
+  '#3D8B78', '#3985A3', '#5367A8', '#8057A3', '#B45183',
+  '#6E6258', '#343B4B',
+];
 
 const EMPTY = {
   name: '',
@@ -69,18 +76,25 @@ export function CharactersPage() {
       </header>
 
       {book ? (
-        <Board key={book.id} workId={book.id} />
+        <Board key={book.id} workId={book.id} title={book.title || 'Без назви'} />
       ) : (
-        <p className="people-empty">
-          Персонажі живуть у книжках. <Link to="/author#new">Почни книжку</Link>, і тут з’являться
-          її герої.
-        </p>
+        <section className="people-no-book">
+          <span className="people-no-book-mark" aria-hidden="true">
+            <UserRound size={25} />
+          </span>
+          <p className="people-eyebrow">Поки що чиста сторінка</p>
+          <h2>У кожної історії є ті, хто її проживає</h2>
+          <p>Створи книжку — і тут можна буде зібрати її героїв, їхні долі та зв’язки.</p>
+          <Link to="/author#new" className="feed-pill">
+            <Plus aria-hidden="true" size={16} /> Почати книжку
+          </Link>
+        </section>
       )}
     </div>
   );
 }
 
-function Board({ workId }: { workId: string }) {
+function Board({ workId, title }: { workId: string; title: string }) {
   // null is a card that is not saved yet.
   const [chosen, setChosen] = useState<string | null>(null);
   const board = useQuery({
@@ -98,68 +112,133 @@ function Board({ workId }: { workId: string }) {
 
   const { characters, links } = board.data;
   const current = characters.find((item) => item.id === chosen);
+  const relationCount = links.length;
 
   return (
-    <div className="people-layout">
-      <section aria-label="Картки персонажів">
-        {characters.length === 0 ? (
-          <p className="people-empty">Ще нікого немає. Заповни першу картку.</p>
-        ) : null}
-        <ul className="people-grid">
-          {characters.map((person) => (
-            <li key={person.id}>
+    <div className="people-board">
+      <header className="people-intro">
+        <div>
+          <p className="people-eyebrow">Атлас історії</p>
+          <h2>{title}</h2>
+          <p className="people-lead">Обличчя, голоси й долі, з яких складається твій світ.</p>
+        </div>
+        <div className="people-counts" aria-label="Підсумок атласу">
+          <span>
+            <strong>{characters.length}</strong>{' '}
+            {plural(characters.length, 'персонаж', 'персонажі', 'персонажів')}
+          </span>
+          <i aria-hidden="true" />
+          <span>
+            <strong>{relationCount}</strong>{' '}
+            {plural(relationCount, 'зв’язок', 'зв’язки', 'зв’язків')}
+          </span>
+        </div>
+      </header>
+
+      <div className="people-layout">
+        <section className="people-roster" aria-label="Картки персонажів">
+          <header className="people-section-head">
+            <div>
+              <p className="people-eyebrow">Дійові особи</p>
+              <h3>Ті, хто населяє цю історію</h3>
+            </div>
+            <span className="people-section-count">
+              {String(characters.length).padStart(2, '0')}
+            </span>
+          </header>
+          {characters.length === 0 ? (
+            <div className="people-roster-empty">
+              <span aria-hidden="true">✳</span>
+              <p>Історія чекає на свого першого героя.</p>
+              <small>Заповни картку праворуч — і він з’явиться тут.</small>
+            </div>
+          ) : null}
+          <ul className="people-grid">
+            {characters.map((person, index) => (
+              <li key={person.id}>
+                <button
+                  type="button"
+                  className="people-card"
+                  style={{ '--c': person.color, '--i': index } as CSSProperties}
+                  aria-pressed={person.id === chosen}
+                  onClick={() => {
+                    setChosen(person.id);
+                  }}
+                >
+                  <span className="people-card-top">
+                    <span className="people-avatar" aria-hidden="true">
+                      {person.name.trim().charAt(0).toLocaleUpperCase('uk-UA') || '✳'}
+                    </span>
+                    <span className="people-card-mark" aria-hidden="true">
+                      {String(index + 1).padStart(2, '0')}
+                    </span>
+                  </span>
+                  <strong>{person.name}</strong>
+                  <small className="people-card-role">
+                    {person.role || person.kind || 'Ще шукає своє місце'}
+                  </small>
+                  <span className="people-card-foot">
+                    {person.kind && person.role ? <small>{person.kind}</small> : <small />}
+                    {(() => {
+                      const count = links.filter(
+                        (link) => link.from_id === person.id || link.to_id === person.id,
+                      ).length;
+                      return (
+                        <small>
+                          {count} {plural(count, 'зв’язок', 'зв’язки', 'зв’язків')}
+                        </small>
+                      );
+                    })()}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <aside className="people-panel" aria-label="Картка персонажа">
+          <header className="people-panel-head">
+            <span className="people-panel-icon" aria-hidden="true">
+              <UserRound size={18} />
+            </span>
+            <div>
+              <p className="people-eyebrow">{current ? 'Портрет героя' : 'Нова сторінка'}</p>
+              <h2>{current ? current.name : 'Новий персонаж'}</h2>
+            </div>
+            {current ? (
               <button
                 type="button"
-                className="people-card"
-                style={{ '--c': person.color } as CSSProperties}
-                aria-pressed={person.id === chosen}
+                className="feed-ghost people-new"
                 onClick={() => {
-                  setChosen(person.id);
+                  setChosen(null);
                 }}
               >
-                <strong>{person.name}</strong>
-                <small>{[person.role, person.kind].filter(Boolean).join(' · ')}</small>
-                <small>
-                  Зв’язків:{' '}
-                  {links.filter((l) => l.from_id === person.id || l.to_id === person.id).length}
-                </small>
+                <Plus aria-hidden="true" size={15} /> Додати
               </button>
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      <aside className="people-panel" aria-label="Картка персонажа">
-        <header className="people-actions">
-          <h2>{current ? current.name : 'Новий персонаж'}</h2>
-          {current ? (
-            <button
-              type="button"
-              className="feed-ghost"
-              onClick={() => {
-                setChosen(null);
-              }}
-            >
-              <Plus aria-hidden="true" size={15} /> Новий
-            </button>
+            ) : null}
+          </header>
+          {!current ? (
+            <p className="people-panel-note">
+              Ім’я — перший штрих. Далі додай роль, прикмети й те, як зміниться його шлях.
+            </p>
           ) : null}
-        </header>
-        <CharacterForm
-          key={current?.id ?? 'new'}
-          workId={workId}
-          character={current}
-          onSaved={setChosen}
-        />
-        {current ? (
-          <Links
-            key={`links-${current.id}`}
+          <CharacterForm
+            key={current?.id ?? 'new'}
             workId={workId}
             character={current}
-            characters={characters}
-            links={links}
+            onSaved={setChosen}
           />
-        ) : null}
-      </aside>
+          {current ? (
+            <Links
+              key={`links-${current.id}`}
+              workId={workId}
+              character={current}
+              characters={characters}
+              links={links}
+            />
+          ) : null}
+        </aside>
+      </div>
     </div>
   );
 }
@@ -226,8 +305,16 @@ function CharacterForm({
       }}
     >
       <label>
-        Ім’я
-        <input value={fields.name} maxLength={120} required onChange={set('name')} />
+        <span>
+          Ім’я <i>обов’язково</i>
+        </span>
+        <input
+          value={fields.name}
+          maxLength={120}
+          required
+          placeholder="Як його звати?"
+          onChange={set('name')}
+        />
       </label>
       <label>
         Роль у сюжеті
@@ -249,8 +336,42 @@ function CharacterForm({
           />
         </label>
         <label>
-          Колір
-          <input type="color" value={fields.color} onChange={set('color')} />
+          <span>
+            Колір персонажа
+            <i>Акцент у атласі</i>
+          </span>
+          <span className="people-color-control">
+            <span className="people-color-options" aria-label="Готові кольори">
+              {CHARACTER_COLORS.map((color) => (
+                <button
+                  key={color}
+                  type="button"
+                  className="people-color-option"
+                  style={{ '--swatch': color } as CSSProperties}
+                  aria-label={`Колір ${color}`}
+                  aria-pressed={fields.color.toUpperCase() === color}
+                  onClick={() => set('color')({ target: { value: color } })}
+                />
+              ))}
+            </span>
+            <span className="people-color-hex">
+              <span>HEX</span>
+              <input
+                type="text"
+                aria-label="HEX-код кольору персонажа"
+                value={fields.color.toUpperCase()}
+                maxLength={7}
+                spellCheck={false}
+                onChange={(event) => {
+                  const value = event.target.value.toUpperCase();
+                  if (/^#[0-9A-F]{0,6}$/.test(value)) set('color')({ target: { value } });
+                }}
+                onBlur={() => {
+                  if (!/^#[0-9A-F]{6}$/.test(fields.color.toUpperCase())) set('color')({ target: { value: EMPTY.color } });
+                }}
+              />
+            </span>
+          </span>
         </label>
       </div>
       <label>
@@ -258,7 +379,7 @@ function CharacterForm({
         <textarea value={fields.description} maxLength={3000} onChange={set('description')} />
       </label>
       <label>
-        Арка: як змінюється впродовж книжки
+        Шлях персонажа
         <textarea value={fields.arc} maxLength={3000} onChange={set('arc')} />
       </label>
       {error ? <Notice tone="error" title={error.message} /> : null}

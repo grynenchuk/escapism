@@ -1,15 +1,16 @@
-/* Character cards of a book: a wall of cards on the left, the open card on the right. */
-
+/* A character atlas: warm paper, a fine rule and a little colour for every life. */
 .people {
   display: grid;
   gap: 1rem;
+  min-width: 0;
 }
 .people-book {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.55rem;
   color: var(--f-quiet);
-  font-size: 0.9rem;
+  font-size: 0.82rem;
+  letter-spacing: 0.025em;
 }
 .people-book select,
 .people-form input,
@@ -18,92 +19,401 @@
 .people-link-form input,
 .people-link-form select {
   min-width: 0;
-  padding: 0.5rem 0.7rem;
+  width: 100%;
+  padding: 0.68rem 0.78rem;
   border: 1px solid var(--f-line);
-  border-radius: 0.6rem;
+  border-radius: 0.55rem;
   background: var(--f-card-2);
   color: var(--f-ink);
   font: inherit;
+  transition:
+    border-color var(--motion-fast),
+    box-shadow var(--motion-fast),
+    background var(--motion-fast);
+}
+.people-form :is(input, textarea, select):focus,
+.people-link-form :is(input, select):focus,
+.people-book select:focus {
+  border-color: color-mix(in srgb, var(--margin) 68%, var(--f-line));
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--margin) 12%, transparent);
+  outline: none;
+}
+.people-board {
+  display: grid;
+  gap: 1.15rem;
+  min-width: 0;
+}
+.people-intro {
+  position: relative;
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 1.5rem;
+  overflow: hidden;
+  padding: clamp(1.25rem, 3vw, 2.2rem);
+  border: 1px solid var(--f-line);
+  border-radius: var(--radius-lg);
+  background:
+    radial-gradient(
+      ellipse at 90% 10%,
+      color-mix(in srgb, var(--margin) 9%, transparent),
+      transparent 48%
+    ),
+    linear-gradient(145deg, var(--f-card), color-mix(in srgb, var(--paper) 72%, var(--f-card)));
+}
+.people-intro::after {
+  position: absolute;
+  right: 1.5rem;
+  top: -2.7rem;
+  width: 10rem;
+  height: 10rem;
+  border: 1px solid color-mix(in srgb, var(--margin) 12%, transparent);
+  border-radius: 50%;
+  content: '';
+  pointer-events: none;
+}
+.people-intro h2 {
+  position: relative;
+  z-index: 1;
+  margin: 0.15rem 0 0.35rem;
+  font-family: var(--font-display);
+  font-size: clamp(1.8rem, 3.6vw, 2.8rem);
+  font-weight: 500;
+  letter-spacing: -0.025em;
+  line-height: 1.08;
+  overflow-wrap: anywhere;
+}
+.people-eyebrow {
+  margin: 0;
+  color: var(--f-quiet);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  line-height: 1.4;
+  text-transform: uppercase;
+}
+.people-lead {
+  max-width: 38rem;
+  margin: 0;
+  color: var(--f-quiet);
+  font-family: var(--font-reading);
+  font-size: 1rem;
+  line-height: 1.55;
+}
+.people-counts {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.65rem 0.85rem;
+  border: 1px solid var(--f-line);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--f-card) 86%, transparent);
+  color: var(--f-quiet);
+  font-size: 0.78rem;
+}
+.people-counts strong {
+  color: var(--f-ink);
+  font-variant-numeric: tabular-nums;
+}
+.people-counts i {
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: var(--margin);
 }
 .people-layout {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1rem;
   align-items: start;
 }
-@media (min-width: 60rem) {
-  .people-layout {
-    grid-template-columns: minmax(0, 1fr) minmax(20rem, 26rem);
-  }
+.people-roster {
+  min-width: 0;
+  padding: 0.15rem 0;
+}
+.people-section-head {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 1rem;
+  margin: 0.25rem 0 0.8rem;
+}
+.people-section-head h3 {
+  margin: 0.15rem 0 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.15rem, 2vw, 1.45rem);
+  font-weight: 500;
+}
+.people-section-count {
+  color: var(--f-quiet);
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.62;
 }
 .people-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr));
   gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 .people-card {
+  position: relative;
   display: grid;
-  gap: 0.35rem;
+  gap: 0.45rem;
   align-content: start;
   width: 100%;
-  height: 100%;
-  padding: 0.9rem 1rem;
+  min-height: 10rem;
+  padding: 0.85rem 0.95rem 0.75rem;
+  overflow: hidden;
   border: 1px solid var(--f-line);
-  border-top: 4px solid var(--c);
-  border-radius: var(--f-radius);
+  border-top: 2px solid var(--c);
+  border-radius: var(--radius-md);
   background: var(--f-card);
   color: var(--f-ink);
   text-align: left;
   cursor: pointer;
+  transition:
+    transform var(--motion-base),
+    border-color var(--motion-fast),
+    box-shadow var(--motion-base),
+    background var(--motion-fast);
+  animation: people-card-in 380ms calc(var(--i, 0) * 35ms) both;
+}
+.people-card::after {
+  position: absolute;
+  right: -1.4rem;
+  bottom: -2rem;
+  width: 5rem;
+  height: 5rem;
+  border: 1px solid color-mix(in srgb, var(--c) 14%, transparent);
+  border-radius: 50%;
+  content: '';
+  pointer-events: none;
+}
+.people-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 9px 22px -18px var(--ink);
 }
 .people-card[aria-pressed='true'] {
-  border-color: var(--c);
-  background: var(--f-card-2);
+  border-color: color-mix(in srgb, var(--c) 65%, var(--f-line));
+  background: color-mix(in srgb, var(--f-card) 82%, var(--c));
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--c) 11%, transparent);
+}
+.people-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.2rem;
+}
+.people-avatar {
+  display: grid;
+  place-items: center;
+  width: 2.2rem;
+  height: 2.2rem;
+  border: 1px solid color-mix(in srgb, var(--c) 40%, var(--f-line));
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--c) 13%, var(--f-card));
+  color: var(--f-ink);
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+}
+.people-card-mark {
+  color: var(--f-quiet);
+  font-size: 0.65rem;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.72;
 }
 .people-card strong {
   font-family: var(--font-display);
-  font-size: 1.15rem;
+  font-size: 1.22rem;
   font-weight: 500;
+  line-height: 1.15;
   overflow-wrap: anywhere;
 }
-.people-card small {
+.people-card-role {
+  color: var(--f-quiet);
+  font-size: 0.8rem;
+}
+.people-card-foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-top: 0.35rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid color-mix(in srgb, var(--f-line) 75%, transparent);
+  color: var(--f-quiet);
+}
+.people-card-foot small {
+  font-size: 0.68rem;
+}
+.people-roster-empty {
+  margin: 0 0 0.75rem;
+  padding: 1rem 1.1rem;
+  border: 1px dashed color-mix(in srgb, var(--margin) 38%, var(--f-line));
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--f-card) 68%, transparent);
+}
+.people-roster-empty > span {
+  color: var(--margin);
+  font-size: 1.2rem;
+}
+.people-roster-empty p {
+  margin: 0.25rem 0;
+  font-family: var(--font-display);
+  font-size: 1.08rem;
+}
+.people-roster-empty small {
   color: var(--f-quiet);
 }
 .people-panel {
   display: grid;
   gap: 0.9rem;
-  padding: 1.1rem;
+  min-width: 0;
+  padding: clamp(1rem, 2vw, 1.3rem);
   border: 1px solid var(--f-line);
-  border-radius: var(--f-radius);
-  background: var(--f-card);
+  border-radius: var(--radius-lg);
+  background:
+    linear-gradient(
+      90deg,
+      transparent 0 1.45rem,
+      color-mix(in srgb, var(--margin) 11%, transparent) 1.45rem 1.46rem,
+      transparent 1.46rem
+    ),
+    var(--f-card);
+  box-shadow: 0 14px 35px -32px var(--ink);
+}
+.people-panel-head {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  min-width: 0;
+}
+.people-panel-icon {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 2.45rem;
+  height: 2.45rem;
+  border: 1px solid color-mix(in srgb, var(--margin) 25%, var(--f-line));
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--margin) 8%, var(--f-card));
+  color: var(--margin);
 }
 .people-panel h2 {
+  margin: 0.08rem 0 0;
   font-family: var(--font-display);
-  font-size: 1.25rem;
+  font-size: 1.4rem;
   font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.people-new {
+  margin-left: auto;
+  flex: 0 0 auto;
+}
+.people-panel-note {
+  margin: -0.3rem 0 0;
+  color: var(--f-quiet);
+  font-family: var(--font-reading);
+  font-size: 0.9rem;
+  line-height: 1.5;
 }
 .people-form {
   display: grid;
-  gap: 0.7rem;
+  gap: 0.75rem;
 }
 .people-form label {
   display: grid;
-  gap: 0.25rem;
+  gap: 0.32rem;
   color: var(--f-quiet);
-  font-size: 0.82rem;
+  font-size: 0.76rem;
+  font-weight: 600;
+}
+.people-form label > span {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.4rem;
+}
+.people-form label i {
+  color: var(--margin);
+  font-size: 0.66rem;
+  font-style: normal;
+  font-weight: 500;
+}
+.people-form input::placeholder,
+.people-form textarea::placeholder,
+.people-link-form input::placeholder {
+  color: var(--f-quiet);
+  opacity: 0.65;
 }
 .people-form textarea {
   min-height: 5.5rem;
   resize: vertical;
+  line-height: 1.5;
 }
-.people-form input[type='color'] {
+.people-form label:nth-of-type(4) textarea {
+  min-height: 4.5rem;
+}
+.people-color-control {
+  display: grid;
+  gap: 0.65rem;
+  min-width: 0;
+  padding: 0.75rem;
+  border: 1px solid var(--f-line);
+  border-radius: 0.75rem;
+  background: var(--f-card-2);
+}
+.people-color-options {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(1.5rem, 1fr));
+  gap: 0.45rem;
+}
+.people-color-option {
   width: 100%;
-  height: 2.6rem;
-  padding: 0.25rem;
+  aspect-ratio: 1;
+  min-width: 0;
+  padding: 0;
+  border: 2px solid var(--f-card-2);
+  border-radius: 0.5rem;
+  background: var(--swatch);
+  box-shadow: 0 0 0 1px var(--f-line);
+  cursor: pointer;
+  transition: transform var(--motion-fast), box-shadow var(--motion-fast);
+}
+.people-color-option:hover {
+  transform: translateY(-2px);
+}
+.people-color-option[aria-pressed='true'] {
+  box-shadow: 0 0 0 2px var(--margin), 0 3px 8px -4px var(--ink);
+}
+.people-color-hex {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.55rem;
+  min-width: 0;
+  color: var(--f-quiet);
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
+}
+.people-color-hex input {
+  width: 100%;
+  min-width: 0;
+  padding: 0.45rem 0.6rem;
+  font-family: var(--font-sans);
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
 }
 .people-pair {
   display: grid;
-  grid-template-columns: 1fr 5rem;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.6rem;
+  align-items: start;
 }
 .people-actions {
   display: flex;
@@ -114,24 +424,142 @@
 .people-actions .draft-delete {
   margin-left: auto;
 }
+.people-links {
+  display: grid;
+  gap: 0.15rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.people-panel > section > h2 {
+  margin: 0.1rem 0 0.35rem;
+  font-size: 1.15rem;
+}
 .people-links li {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
-  padding: 0.3rem 0;
+  padding: 0.45rem 0;
   border-bottom: 1px dashed var(--f-line);
-  font-size: 0.9rem;
+  font-size: 0.84rem;
+}
+.people-links li > span {
+  overflow-wrap: anywhere;
+}
+.people-links em {
+  color: var(--margin);
+  font-family: var(--font-reading);
 }
 .people-links button {
-  padding: 0.3rem;
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
   color: var(--f-quiet);
   cursor: pointer;
+}
+.people-links button:hover {
+  background: var(--f-card-2);
+  color: var(--f-ink);
 }
 .people-link-form {
   display: grid;
   gap: 0.5rem;
+  margin-top: 0.55rem;
 }
 .people-empty {
+  margin: 0;
   color: var(--f-quiet);
+  font-size: 0.85rem;
+  line-height: 1.5;
+}
+.people-no-book {
+  display: grid;
+  justify-items: start;
+  max-width: 44rem;
+  gap: 0.55rem;
+  margin: clamp(1rem, 5vw, 4rem) auto;
+  padding: clamp(1.4rem, 4vw, 3rem);
+  border: 1px solid var(--f-line);
+  border-radius: var(--radius-lg);
+  background: var(--f-card);
+}
+.people-no-book-mark {
+  display: grid;
+  place-items: center;
+  width: 3.2rem;
+  height: 3.2rem;
+  margin-bottom: 0.35rem;
+  border: 1px solid color-mix(in srgb, var(--margin) 28%, var(--f-line));
+  border-radius: 50%;
+  color: var(--margin);
+}
+.people-no-book h2 {
+  margin: 0;
+  font-size: clamp(1.5rem, 3vw, 2.15rem);
+  font-weight: 500;
+}
+.people-no-book > p:not(.people-eyebrow) {
+  max-width: 34rem;
+  margin: 0.1rem 0 0.7rem;
+  color: var(--f-quiet);
+  font-family: var(--font-reading);
+  line-height: 1.6;
+}
+@media (min-width: 60rem) {
+  .people-layout {
+    grid-template-columns: minmax(0, 1fr) minmax(20rem, 25rem);
+    gap: 1.25rem;
+  }
+  .people-panel {
+    position: sticky;
+    top: 5.75rem;
+  }
+}
+@media (max-width: 42rem) {
+  .people-intro {
+    align-items: start;
+    flex-direction: column;
+    gap: 0.85rem;
+  }
+  .people-counts {
+    align-self: start;
+  }
+  .people-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.55rem;
+  }
+  .people-card {
+    min-height: 9rem;
+    padding: 0.7rem;
+  }
+  .people-card strong {
+    font-size: 1.08rem;
+  }
+  .people-layout {
+    gap: 0.8rem;
+  }
+}
+@media (max-width: 23rem) {
+  .people-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .people-card {
+    animation: none;
+  }
+}
+@keyframes people-card-in {
+  from {
+    opacity: 0;
+    translate: 0 0.35rem;
+  }
+  to {
+    opacity: 1;
+    translate: 0;
+  }
 }
