@@ -135,6 +135,17 @@
   .auth-row {
     padding-inline-start: 1rem;
   }
+
+  /* Wider than the column, as on a tablet, the whole column takes the middle. */
+  .auth-row > * {
+    max-width: 32rem;
+    margin-inline: auto;
+  }
+}
+
+/* The form starts on the same line as the heading: the card has no side edges to keep away from. */
+.auth-row .auth-card {
+  padding-inline: 0;
 }
 
 /* A phone keeps the title page short: the name as it is typed, and the password line. */
