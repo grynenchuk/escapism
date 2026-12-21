@@ -11,6 +11,7 @@ from app.modules.events.schemas import WebAddress
 from app.modules.media.schemas import MediaOut
 from app.modules.publications.schemas import AuthorOut, WorkCard
 from app.modules.social.models import (
+    MessageReactionKind,
     NotificationCategory,
     NotificationKind,
     PostKind,
@@ -176,6 +177,27 @@ class ConversationOpen(In):
 
 class MessageCreate(In):
     body: str = Field(min_length=1, max_length=2000)
+    # The message being answered; it has to be from the same conversation. Ignored when editing.
+    reply_to: uuid.UUID | None = None
+
+
+class MessageReactionIn(In):
+    # Leave empty to take one's reaction back.
+    kind: MessageReactionKind | None = None
+
+
+class QuoteOut(In):
+    id: uuid.UUID
+    body: str
+    mine: bool
+    # Named only in a chat of many people.
+    author: str = ""
+
+
+class MessageReactionOut(In):
+    kind: MessageReactionKind
+    count: int
+    mine: bool
 
 
 class MessageOut(In):
@@ -183,3 +205,8 @@ class MessageOut(In):
     body: str
     created_at: datetime
     mine: bool
+    edited: bool = False
+    # For one's own messages: the other person has opened the conversation since.
+    read: bool = False
+    reply_to: QuoteOut | None = None
+    reactions: list[MessageReactionOut] = Field(default_factory=list)

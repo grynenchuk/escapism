@@ -98,7 +98,9 @@
 }
 @media (min-width: 64rem) {
   .draft-layout {
-    grid-template-columns: minmax(0, 1fr) 19rem;
+    /* A line of about 75 characters reads well, so the sheet does not grow with the screen. */
+    grid-template-columns: minmax(0, 54rem) 20rem;
+    justify-content: center;
     align-items: start;
   }
 }
@@ -207,9 +209,8 @@
   animation: draft-in 0.6s 0.16s var(--motion-base) both;
 }
 @media (min-width: 64rem) {
-  .draft-side {
-    position: sticky;
-    top: 4.5rem;
+  .draft-to-settings {
+    display: none;
   }
 }
 .draft-card {
@@ -241,10 +242,7 @@
 }
 .draft-cover {
   width: 5.5rem;
-  justify-self: center;
-  margin-block: 0.25rem 0.5rem;
-  transition: --h 0.4s;
-  animation: feed-float 5s ease-in-out infinite;
+  font-size: 0.75rem;
 }
 .draft-limit {
   justify-self: end;
@@ -254,35 +252,6 @@
 .draft-note {
   color: var(--f-quiet);
   font-size: 0.85rem;
-}
-.draft-status-block {
-  display: grid;
-  gap: 0.2rem;
-  padding: 0.7rem 0.85rem;
-  border-radius: var(--radius-md);
-  border: 1px solid var(--f-line);
-  background: var(--paper);
-  font-size: 0.85rem;
-}
-.draft-status-block strong {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  font-size: 0.92rem;
-}
-.draft-status-block span {
-  color: var(--f-quiet);
-  line-height: 1.4;
-}
-.draft-status-block.is-draft strong {
-  color: var(--f-quiet);
-}
-.draft-status-block.is-published {
-  border-color: color-mix(in srgb, var(--success) 35%, var(--f-line));
-  background: color-mix(in srgb, var(--success) 8%, var(--paper));
-}
-.draft-status-block.is-published strong {
-  color: var(--success);
 }
 .draft-note a {
   color: var(--f-gold) !important;
@@ -305,12 +274,7 @@
 .draft-delete:hover {
   background: color-mix(in srgb, var(--margin) 10%, transparent);
 }
-.draft-hint {
-  color: var(--f-quiet);
-  font-size: 0.75rem;
-  text-align: center;
-}
-.draft-hint kbd {
+.draft-count kbd {
   padding: 0.05rem 0.35rem;
   border: 1px solid var(--f-line);
   border-radius: 0.3rem;
@@ -430,4 +394,99 @@
 }
 .draft-chapters small {
   color: var(--f-quiet);
+}
+
+/* The settings beside the text. */
+.draft-side {
+  scroll-margin-top: 5rem;
+}
+.draft-card h2 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+}
+.draft-bar-count {
+  color: var(--f-quiet);
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+@media (max-width: 47.99rem) {
+  .draft-bar-count {
+    display: none;
+  }
+}
+.draft-checklist,
+.draft-toc {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.draft-checklist button {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  min-height: 2rem;
+  font-size: 0.88rem;
+  text-align: start;
+}
+.draft-checklist button:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.draft-checklist .is-done {
+  color: var(--f-quiet);
+}
+.draft-checklist .is-done svg {
+  color: var(--success);
+}
+.draft-toc {
+  max-height: 16rem;
+  overflow-y: auto;
+}
+.draft-toc a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-height: 2.5rem;
+  border-bottom: 1px solid var(--f-line);
+  font-size: 0.9rem;
+}
+.draft-toc span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.draft-toc small {
+  color: var(--f-quiet);
+  white-space: nowrap;
+}
+.draft-cover-row {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+.draft-cover-row .draft-cover {
+  flex: none;
+}
+.draft-cover-row > div {
+  position: relative;
+  display: grid;
+  justify-items: start;
+  gap: 0.35rem;
+}
+.draft-card .draft-upload {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2.5rem;
+  margin: 0;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+input:focus-visible + .draft-upload {
+  outline: 2px solid var(--margin);
+  outline-offset: 2px;
 }

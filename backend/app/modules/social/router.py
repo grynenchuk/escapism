@@ -18,6 +18,7 @@ from app.modules.social.schemas import (
     FeedPage,
     MessageCreate,
     MessageOut,
+    MessageReactionIn,
     NotificationOut,
     NotificationPreferences,
     PostCreate,
@@ -247,7 +248,7 @@ async def messages(
 async def send(
     conversation_id: uuid.UUID, body: MessageCreate, user: UserDep, session: SessionDep
 ) -> MessageOut:
-    return await service.send(session, user, conversation_id, body.body)
+    return await service.send(session, user, conversation_id, body.body, body.reply_to)
 
 
 @router.patch("/conversations/{conversation_id}/messages/{message_id}", tags=["social"])
@@ -255,6 +256,29 @@ async def edit_message(
     conversation_id: uuid.UUID, message_id: uuid.UUID, body: MessageCreate, user: UserDep, session: SessionDep
 ) -> MessageOut:
     return await service.edit_message(session, user, conversation_id, message_id, body.body)
+
+
+@router.delete(
+    "/conversations/{conversation_id}/messages/{message_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    tags=["social"],
+)
+async def delete_message(
+    conversation_id: uuid.UUID, message_id: uuid.UUID, user: UserDep, session: SessionDep
+) -> Response:
+    await service.delete_message(session, user, conversation_id, message_id)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.put("/conversations/{conversation_id}/messages/{message_id}/reaction", tags=["social"])
+async def react_to_message(
+    conversation_id: uuid.UUID,
+    message_id: uuid.UUID,
+    body: MessageReactionIn,
+    user: UserDep,
+    session: SessionDep,
+) -> MessageOut:
+    return await service.react_to_message(session, user, conversation_id, message_id, body.kind)
 
 
 @router.post("/conversations/{conversation_id}/read", status_code=status.HTTP_204_NO_CONTENT, tags=["social"])

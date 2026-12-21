@@ -154,105 +154,44 @@
   text-align: left;
   white-space: pre-line;
 }
-li:has(> .poem-sheet) {
+li:has(> .poem-form) {
   display: grid;
   grid-column: 1 / -1;
-  justify-items: center;
 }
-.contest-page > .poem-sheet {
-  justify-self: center;
-}
-/* Writing a poem for a contest: one sheet, the title set as a title, the text as it will be read. */
-.poem-sheet {
-  display: grid;
-  width: 100%;
-  max-width: 48rem;
-  min-width: 0;
-  gap: 1.25rem;
-  padding: clamp(1.1rem, 4vw, 2.25rem);
-  border: 1px solid var(--rule);
-  border-radius: var(--radius-md);
-  background-color: var(--paper);
-}
-:root[data-paper] .poem-sheet {
-  background-image: var(--surface);
-}
-.poem-sheet-head h3 {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: 1.5rem;
-  font-weight: 500;
-}
-.poem-sheet-head p,
-.poem-sheet-foot > span {
-  margin: 0.2rem 0 0;
-  color: var(--ink-quiet);
-  font-size: 0.9rem;
-}
-.poem-sheet-field {
-  display: grid;
-  gap: 0.35rem;
-}
-.poem-sheet-field label {
-  font-size: 0.9rem;
-  font-weight: 600;
-}
-.poem-sheet-field :is(input, textarea) {
-  width: 100%;
-  min-width: 0;
-  border: 1px solid var(--field);
-  border-radius: var(--radius-sm);
-  background: color-mix(in srgb, var(--ink) 3%, transparent);
-  color: var(--ink);
-}
-.poem-sheet-field :is(input, textarea)::placeholder {
-  color: var(--ink-quiet);
-}
-.poem-sheet-field :is(input, textarea):focus-visible {
-  border-color: var(--margin);
-  outline: 1px solid var(--margin);
-}
-.poem-sheet-title {
-  min-height: 3.25rem;
-  padding: 0.4rem 0.9rem;
-  font-family: var(--font-display);
-  font-size: 1.35rem;
-}
-.poem-sheet-body {
-  /* Grows with the poem, then scrolls inside the window. */
+/* A poem is written line by line: a taller page that grows with it, then scrolls. */
+:root .manuscript.poem-form textarea {
   field-sizing: content;
-  min-height: 17rem;
+  min-height: calc(var(--line) * 8);
   max-height: 70dvh;
-  resize: vertical;
-  padding: 0.9rem;
-  font-family: var(--font-reading);
-  font-size: 1.1rem;
-  line-height: 1.75;
 }
-.poem-sheet-field .poem-sheet-error {
-  margin: 0;
-  color: var(--margin);
-  font-size: 0.9rem;
-  font-weight: 600;
+/* The example title fits a phone's line. */
+.manuscript.poem-form input::placeholder {
+  font-size: clamp(1.2rem, 5.5vw, 1.7rem);
 }
-.poem-sheet-field [aria-invalid] {
-  border: 2px solid var(--margin);
-}
-.poem-sheet-foot {
+.poem-form-foot {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem 0.75rem;
 }
-.poem-sheet-foot > span {
+.poem-form-foot > span {
   flex: 1 1 8rem;
-  margin: 0;
+  color: var(--ink-quiet);
+  font-size: 0.9rem;
+}
+.poem-form-foot > button {
+  border-radius: var(--radius-pill);
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+  font-style: italic;
+  padding-inline: 1.25rem;
+  white-space: nowrap;
 }
 @media (max-width: 30rem) {
-  .poem-sheet-foot > span {
+  .poem-form-foot > span {
     flex-basis: 100%;
   }
-  .poem-sheet-foot > button {
+  .poem-form-foot > button {
     flex: 1;
   }
 }
@@ -293,6 +232,31 @@ li:has(> .poem-sheet) {
   border-radius: var(--radius-pill);
   background: var(--paper);
   box-shadow: 0 12px 32px -20px color-mix(in srgb, var(--ink) 60%, transparent);
+}
+.ballot-confirm {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+}
+.ballot-confirm > span {
+  grid-column: 1 / -1;
+}
+@media (width <= 26rem) {
+  .ballot-bar:has(.ballot-confirm) {
+    border-radius: var(--radius-sm);
+    padding-inline: 1rem;
+  }
+  .ballot-confirm {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .ballot-confirm > span {
+    grid-column: 1 / -1;
+  }
+  .ballot-confirm > button:first-of-type {
+    width: 100%;
+  }
 }
 @media (width >= 64rem) {
   .ballot-bar {

@@ -231,6 +231,14 @@ class Notification(Base):
     )
 
 
+class MessageReactionKind(StrEnum):
+    LIKE = "like"
+    FIRE = "fire"
+    LAUGH = "laugh"
+    BRAVO = "bravo"
+    BOOK = "book"
+
+
 class Conversation(Base):
     """A private conversation between two people."""
 
@@ -261,8 +269,25 @@ class Message(Base):
     sender_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
     body: Mapped[str] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    edited_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    reply_to_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("messages.id", ondelete="SET NULL"))
 
     __table_args__ = (
         CheckConstraint("char_length(body) between 1 and 2000", name="body_length"),
         Index("ix_messages_conversation_created", "conversation_id", "created_at"),
+        Index("ix_messages_reply_to_id", "reply_to_id"),
     )
+
+
+class MessageReaction(Base):
+    """One reaction of a person to a private message; choosing another replaces it."""
+
+    __tablename__ = "message_reactions"
+
+    message_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("messages.id", ondelete="CASCADE"), primary_key=True
+    )
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    kind: Mapped[str] = mapped_column(String(8))
+
+    __table_args__ = (CheckConstraint(one_of("kind", MessageReactionKind), name="kind"),)

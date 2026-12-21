@@ -3,7 +3,7 @@ import './draft.css';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, Plus, Send, Trash2, Undo2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router';
+import { Link, useParams, useSearchParams } from 'react-router';
 
 import { api, unwrap } from '@/shared/api/client';
 import type { components } from '@/shared/api/schema';
@@ -15,7 +15,8 @@ type Chapter = components['schemas']['ChapterDraft'];
 export function BookChaptersPage() {
   const { work_id: workId = '' } = useParams();
   const client = useQueryClient();
-  const [chosen, setChosen] = useState<string | null>(null);
+  const [search] = useSearchParams();
+  const [chosen, setChosen] = useState<string | null>(search.get('chapter'));
   // A chapter with unsaved text is not left behind for another one.
   const [busy, setBusy] = useState(false);
   const key = ['chapters', workId];
@@ -53,9 +54,9 @@ export function BookChaptersPage() {
   return (
     <div className="draft">
       <header className="draft-bar">
-        <Link to="/author" className="draft-back" aria-label="До майстерні">
+        <Link to={`/author/works/${workId}`} className="draft-back" aria-label="До книжки">
           <ArrowLeft aria-hidden="true" size={18} />
-          <span>Майстерня</span>
+          <span>До книжки</span>
         </Link>
         <h1 className="draft-bar-gap">Розділи книжки</h1>
         <button
@@ -154,15 +155,16 @@ function ChapterEditor({
   });
 
   const { mutate, isPending: saving, isError: failed } = save;
+  // Drafts save as you write. A published chapter is saved by hand, so edits are deliberate.
   useEffect(() => {
-    if (!dirty || saving || failed) return;
+    if (published || !dirty || saving || failed) return;
     const timer = window.setTimeout(() => {
       mutate({ title, body });
     }, 1_200);
     return () => {
       window.clearTimeout(timer);
     };
-  }, [body, dirty, failed, mutate, saving, title]);
+  }, [body, dirty, failed, mutate, published, saving, title]);
 
   useEffect(() => {
     onBusy(dirty || saving);
@@ -184,12 +186,12 @@ function ChapterEditor({
       <p className="draft-kicker" role="status">
         <span className="draft-chip">Розділ {chapter.position}</span>
         <span>
-          {published
-            ? 'Опубліковано. Щоб редагувати, поверни в чернетки.'
-            : saving
-              ? 'Зберігаємо…'
-              : dirty
-                ? 'Є незбережені зміни'
+          {saving
+            ? 'Зберігаємо…'
+            : dirty
+              ? 'Є незбережені зміни'
+              : published
+                ? 'Опубліковано: зміни побачать після «Зберегти».'
                 : 'Усе збережено'}
         </span>
       </p>
@@ -201,7 +203,6 @@ function ChapterEditor({
         className="draft-title"
         value={title}
         maxLength={180}
-        readOnly={published}
         placeholder="Назва розділу"
         onChange={(event) => {
           if (save.isError) save.reset();
@@ -216,7 +217,6 @@ function ChapterEditor({
         className="draft-body"
         value={body}
         maxLength={200_000}
-        readOnly={published}
         placeholder="Почни розділ…"
         onChange={(event) => {
           if (save.isError) save.reset();
@@ -225,6 +225,18 @@ function ChapterEditor({
       />
       {error ? <Notice tone="error" title={error.message} /> : null}
       <footer className="draft-count">
+        {published ? (
+          <button
+            type="button"
+            className="feed-pill"
+            disabled={!dirty || saving || !body.trim()}
+            onClick={() => {
+              save.mutate({ title, body });
+            }}
+          >
+            Зберегти
+          </button>
+        ) : null}
         <button
           type="button"
           className="feed-ghost"

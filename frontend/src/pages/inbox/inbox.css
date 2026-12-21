@@ -145,18 +145,6 @@
   align-items: center;
   gap: 0.25rem;
 }
-.msg-edit-button {
-  border: 0;
-  background: transparent;
-  color: var(--ink-quiet);
-  padding: 0.3rem;
-  cursor: pointer;
-  opacity: 0.65;
-}
-.msg-edit-button:hover,
-.msg-edit-button:focus-visible {
-  opacity: 1;
-}
 .msg-edit {
   display: flex;
   gap: 0.25rem;
@@ -177,15 +165,9 @@
   padding: 0.35rem;
   cursor: pointer;
 }
-.msg-group:not(.is-mine) .msg-bubble:not(:last-of-type) {
-  border-bottom-left-radius: 0.35rem;
-}
 .msg-group.is-mine .msg-bubble {
   background: var(--ink);
   color: var(--paper);
-}
-.msg-group.is-mine .msg-bubble:not(:last-of-type) {
-  border-bottom-right-radius: 0.35rem;
 }
 .msg-group time {
   padding-inline: 0.4rem;

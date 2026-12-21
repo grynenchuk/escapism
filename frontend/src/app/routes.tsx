@@ -125,6 +125,12 @@ const authRoutes: RouteObject[] = [
         lazy: async () => ({ Component: (await import('@/pages/inbox/InboxPages')).MessagesPage }),
       },
       {
+        path: 'communities/:slug/chat/:topic?',
+        lazy: async () => ({
+          Component: (await import('@/pages/communities/CommunityChatPage')).CommunityChatPage,
+        }),
+      },
+      {
         path: 'messages/:id',
         lazy: async () => ({ Component: (await import('@/pages/inbox/InboxPages')).MessagesPage }),
       },
@@ -188,6 +194,17 @@ const authRoutes: RouteObject[] = [
             path: 'author/works/:work_id/chapters',
             lazy: async () => ({
               Component: (await import('@/pages/author/BookChaptersPage')).BookChaptersPage,
+            }),
+          },
+        ],
+      },
+      {
+        element: <RequirePermission permission="work.create" />,
+        children: [
+          {
+            path: 'author/characters',
+            lazy: async () => ({
+              Component: (await import('@/pages/author/CharactersPage')).CharactersPage,
             }),
           },
         ],

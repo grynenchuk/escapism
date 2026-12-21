@@ -239,3 +239,51 @@
   outline: 3px solid var(--ink);
   outline-offset: 2px;
 }
+
+/* ---- At night the paper only tints the field: the colours of the theme stay ---- */
+:root[data-theme='dark'] .writing-paper {
+  --paper: inherit;
+  --raised: inherit;
+  --ink: inherit;
+  --ink-quiet: inherit;
+  --rule: inherit;
+  --field: inherit;
+  --margin: inherit;
+  --on-margin: inherit;
+  --success: inherit;
+  --surface: none;
+  background-color: color-mix(in srgb, var(--sheet-paper, var(--raised)) 6%, var(--raised));
+  background-image: none;
+  color: var(--ink);
+  caret-color: var(--margin);
+}
+:root[data-theme='dark'] textarea.writing-paper {
+  border-color: color-mix(in srgb, var(--ink) 22%, transparent);
+}
+:root[data-theme='dark'] textarea.writing-paper:focus {
+  border-color: color-mix(in srgb, var(--margin) 60%, transparent);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .writing-paper {
+    --paper: inherit;
+    --raised: inherit;
+    --ink: inherit;
+    --ink-quiet: inherit;
+    --rule: inherit;
+    --field: inherit;
+    --margin: inherit;
+    --on-margin: inherit;
+    --success: inherit;
+    --surface: none;
+    background-color: color-mix(in srgb, var(--sheet-paper, var(--raised)) 6%, var(--raised));
+    background-image: none;
+    color: var(--ink);
+    caret-color: var(--margin);
+  }
+  :root:not([data-theme='light']) textarea.writing-paper {
+    border-color: color-mix(in srgb, var(--ink) 22%, transparent);
+  }
+  :root:not([data-theme='light']) textarea.writing-paper:focus {
+    border-color: color-mix(in srgb, var(--margin) 60%, transparent);
+  }
+}

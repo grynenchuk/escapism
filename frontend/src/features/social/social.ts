@@ -457,11 +457,11 @@ export function useOpenConversation() {
 export function useSendMessage(id: string) {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (body: string) =>
+    mutationFn: ({ body, replyTo }: { body: string; replyTo?: string | undefined }) =>
       unwrap(
         api.POST('/api/v1/conversations/{conversation_id}/messages', {
           params: { path: { conversation_id: id } },
-          body: { body },
+          body: { body, ...(replyTo ? { reply_to: replyTo } : {}) },
         }),
       ),
     onSuccess: (message) => {
@@ -485,6 +485,46 @@ export function useEditMessage(conversationId: string) {
       client.setQueryData<ChatMessage[]>(['messages', conversationId], (data) =>
         data?.map((message) => (message.id === edited.id ? edited : message)),
       );
+      void client.invalidateQueries({ queryKey: ['conversations'] });
+    },
+  });
+}
+
+export function useReactToMessage(conversationId: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      messageId,
+      kind,
+    }: {
+      messageId: string;
+      kind: components['schemas']['MessageReactionKind'] | null;
+    }) =>
+      unwrap(
+        api.PUT('/api/v1/conversations/{conversation_id}/messages/{message_id}/reaction', {
+          params: { path: { conversation_id: conversationId, message_id: messageId } },
+          body: { kind },
+        }),
+      ),
+    onSuccess: (changed) => {
+      client.setQueryData<ChatMessage[]>(['messages', conversationId], (data) =>
+        data?.map((message) => (message.id === changed.id ? changed : message)),
+      );
+    },
+  });
+}
+
+export function useDeleteMessage(conversationId: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (messageId: string) =>
+      unwrap(
+        api.DELETE('/api/v1/conversations/{conversation_id}/messages/{message_id}', {
+          params: { path: { conversation_id: conversationId, message_id: messageId } },
+        }),
+      ),
+    onSuccess: () => {
+      void client.invalidateQueries({ queryKey: ['messages', conversationId] });
       void client.invalidateQueries({ queryKey: ['conversations'] });
     },
   });

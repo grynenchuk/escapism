@@ -758,6 +758,22 @@
   font-size: 0.82rem;
   cursor: default;
 }
+.studio-later.is-ready li {
+  padding: 0;
+  border-style: solid;
+  cursor: auto;
+}
+.studio-later.is-ready a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.25rem 0.7rem;
+  border-radius: inherit;
+  color: var(--f-ink);
+}
+.studio-later.is-ready a:hover {
+  background: var(--f-card-2);
+}
 
 @keyframes studio-rise {
   from {

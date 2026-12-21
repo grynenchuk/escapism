@@ -40,6 +40,30 @@
 }
 .cd-actions {
   grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem 1rem;
+}
+.cd-actions .cd-chat-link {
+  min-height: 3rem;
+  padding-inline: 1.25rem;
+  border-radius: var(--radius-sm);
+  box-shadow: 0 4px 14px -8px color-mix(in srgb, var(--margin) 75%, transparent);
+  font-weight: 650;
+}
+.cd-actions > .grid {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.8rem;
+}
+.cd-actions > .grid > p {
+  margin: 0;
+}
+.cd-actions .cd-chat-link svg {
+  width: 1.2rem;
+  height: 1.2rem;
 }
 .cd-actions > div {
   display: flex;

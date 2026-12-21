@@ -1,4 +1,4 @@
-"""The chapters of a book. Each is a draft until it is published, and only a draft can be edited.
+"""The chapters of a book. Each is a draft until it is published; both can be edited.
 
 Books are often published in parts, so the author keeps adding chapters after the book is public.
 """
@@ -76,13 +76,18 @@ async def update(
     repository = PublicationRepository(session)
     work = await _book(repository, user, work_id)
     chapter = _find(await repository.chapters_of(work.id), chapter_id)
-    if chapter.status == ChapterStatus.PUBLISHED:
-        raise Conflict("Спершу поверни розділ у чернетки.", "chapter_published")
+    published = chapter.status == ChapterStatus.PUBLISHED
+    if published:
+        require_may_publish(standing_of(user.profile))
+        if body is not None and not body.strip():
+            raise Conflict("Опублікований розділ не може бути порожнім.", "chapter_empty")
     if title is not None:
         chapter.title = title
     if body is not None:
         chapter.body = body
         chapter.word_count = count_words(body)
+        if published:
+            recount(work, await repository.chapters_of(work.id))
     await session.commit()
     await session.refresh(chapter)
     return chapter

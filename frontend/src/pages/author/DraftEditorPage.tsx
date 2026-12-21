@@ -5,16 +5,17 @@ import {
   ArrowLeft,
   BookOpen,
   Check,
-  Clock,
+  Circle,
   Eye,
+  ImagePlus,
   Maximize2,
   Minimize2,
   Save,
   Send,
+  Settings2,
   Trash2,
-  Type,
 } from 'lucide-react';
-import { type CSSProperties, useEffect, useState } from 'react';
+import { type CSSProperties, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 
 import { useMe } from '@/features/auth/session';
@@ -26,7 +27,7 @@ import type { components } from '@/shared/api/schema';
 import { Loader } from '@/shared/components/Loader';
 import { Notice } from '@/shared/components/Notice';
 import { coverImage } from '@/shared/lib/coverImage';
-import { useBack } from '@/shared/lib/useBack';
+import { plural } from '@/shared/lib/plural';
 
 type WorkDraft = components['schemas']['WorkDraft'];
 type Category = components['schemas']['CategoryOut'];
@@ -37,13 +38,20 @@ const FORMAT_LABEL = { post: 'Допис', article: 'Стаття', book: 'Кн�
 const STATUS_INFO = {
   draft: {
     label: 'Чернетка',
-    hint: 'Видно лише тобі. Зберігається автоматично.',
+    hint: 'Поки що видно лише тобі. Зберігається автоматично.',
   },
   published: {
     label: 'Опубліковано',
-    hint: 'Бачать читачі. Зміни зберігай вручну кнопкою «Зберегти».',
+    hint: 'Бачать читачі. Зміни зберігай вручну кнопкою «Зберегти зміни».',
   },
 } as const;
+
+/** Takes the writer to a field; the phone layout keeps the settings below the text. */
+function goTo(id: string) {
+  const field = document.getElementById(id);
+  field?.scrollIntoView({ block: 'center' });
+  field?.focus({ preventScroll: true });
+}
 
 function words(text: string): number {
   return text.trim() ? text.trim().split(/\s+/).length : 0;
@@ -74,13 +82,24 @@ function DraftEditor({ work, categories }: { work: WorkDraft; categories: Catego
   const person = useMe().data;
   const client = useQueryClient();
   const navigate = useNavigate();
-  const back = useBack('/author');
   const [title, setTitle] = useState(work.title);
   const [summary, setSummary] = useState(work.summary);
   const [body, setBody] = useState(work.body);
   const [categoryId, setCategoryId] = useState(work.category_id ?? '');
   const [tags, setTags] = useState(work.tags.join(', '));
   const [focus, setFocus] = useState(false);
+  // A picture that does not load leaves the drawn cover with the title, not an empty box.
+  const [brokenCover, setBrokenCover] = useState<string | null>(null);
+  const coverUrl = work.cover_url === brokenCover ? null : work.cover_url;
+  const isBook = work.format === 'book';
+  const chapters = useQuery({
+    queryKey: ['chapters', work.id],
+    enabled: isBook,
+    queryFn: () =>
+      unwrap(
+        api.GET('/api/v1/me/works/{work_id}/chapters', { params: { path: { work_id: work.id } } }),
+      ),
+  });
   const [saved, setSaved] = useState({
     title: work.title,
     summary: work.summary,
@@ -147,12 +166,15 @@ function DraftEditor({ work, categories }: { work: WorkDraft; categories: Catego
     },
   });
   const publish = useMutation({
-    mutationFn: () =>
-      unwrap(
+    mutationFn: async () => {
+      // The last words typed go out too, without waiting for the autosave.
+      if (dirty) await save.mutateAsync(snapshot);
+      return unwrap(
         api.POST('/api/v1/manage/works/{work_id}/publish', {
           params: { path: { work_id: work.id } },
         }),
-      ),
+      );
+    },
     onSuccess: async (published) => {
       await client.invalidateQueries({ queryKey: ['my-works'] });
       await navigate(`/works/${published.slug}`);
@@ -172,6 +194,31 @@ function DraftEditor({ work, categories }: { work: WorkDraft; categories: Catego
     };
   }, [body, categoryId, dirty, failed, saving, mutate, summary, tags, title, work.status]);
 
+  // Leaving within the autosave delay must not lose the last words of a draft.
+  const unsaved = useRef<typeof snapshot | null>(null);
+  useEffect(() => {
+    unsaved.current =
+      work.status === 'draft' && dirty && !remove.isPending && !remove.isSuccess
+        ? { title, summary, body, categoryId, tags }
+        : null;
+  });
+  useEffect(
+    () => () => {
+      if (unsaved.current) mutate(unsaved.current);
+    },
+    [mutate],
+  );
+  useEffect(() => {
+    if (!dirty && !saving) return;
+    const warn = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+    };
+    window.addEventListener('beforeunload', warn);
+    return () => {
+      window.removeEventListener('beforeunload', warn);
+    };
+  }, [dirty, saving]);
+
   // Ctrl/Cmd+S saves immediately, Esc leaves focus mode.
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -189,6 +236,17 @@ function DraftEditor({ work, categories }: { work: WorkDraft; categories: Catego
 
   const count = words(body);
   const minutes = Math.max(1, Math.round(count / 200));
+  const hasText =
+    Boolean(body.trim()) ||
+    (isBook && (chapters.isError || chapters.data?.some((chapter) => chapter.body.trim())));
+  const checklist = [
+    { label: 'Назва', done: Boolean(title.trim()), field: 'work-title' },
+    { label: isBook ? 'Текст або розділ' : 'Текст', done: Boolean(hasText), field: 'work-body' },
+    { label: 'Обкладинка', done: Boolean(work.cover_url), field: 'work-cover' },
+    { label: 'Короткий опис', done: Boolean(summary.trim()), field: 'work-summary' },
+    { label: 'Рубрика', done: Boolean(categoryId), field: 'work-category' },
+  ];
+  const error = save.error ?? publish.error ?? remove.error;
   const canPublish = Boolean(person?.may_publish_directly && person.is_public);
   const status = save.isPending
     ? 'Зберігаємо…'
@@ -209,7 +267,16 @@ function DraftEditor({ work, categories }: { work: WorkDraft; categories: Catego
       }}
     >
       <header className="draft-bar">
-        <Link to="/author" onClick={back} className="draft-back" aria-label="До майстерні">
+        <Link
+          to="/author"
+          onClick={(event) => {
+            const lost = work.status === 'published' && dirty;
+            if (lost && !window.confirm('Зміни не збережені. Вийти без них?'))
+              event.preventDefault();
+          }}
+          className="draft-back"
+          aria-label="До майстерні"
+        >
           <ArrowLeft aria-hidden="true" size={18} />
           <span>Майстерня</span>
         </Link>
@@ -225,6 +292,10 @@ function DraftEditor({ work, categories }: { work: WorkDraft; categories: Catego
           {status}
         </span>
         <span className="draft-bar-gap" />
+        <span className="draft-bar-count">
+          {count.toLocaleString('uk-UA')} {plural(count, 'слово', 'слова', 'слів')}
+          {count ? ` · ${String(minutes)} хв читання` : null}
+        </span>
         <button
           type="button"
           className="draft-icon"
@@ -242,14 +313,31 @@ function DraftEditor({ work, categories }: { work: WorkDraft; categories: Catego
           )}
         </button>
         <button
-          type="submit"
-          className="feed-pill draft-save"
-          aria-keyshortcuts="Control+S Meta+S"
-          disabled={save.isPending || !dirty}
+          type="button"
+          className="draft-icon draft-to-settings"
+          aria-label="До налаштувань і публікації"
+          title="Налаштування і публікація"
+          onClick={() => {
+            setFocus(false);
+            document.getElementById('work-settings')?.scrollIntoView();
+          }}
         >
-          <Save aria-hidden="true" size={16} /> Зберегти
+          <Settings2 aria-hidden="true" size={18} />
         </button>
+        {/* A draft saves itself: the button is there for published work, and to try again. */}
+        {work.status === 'published' || save.isError ? (
+          <button
+            type="submit"
+            className="feed-pill draft-save"
+            aria-keyshortcuts="Control+S Meta+S"
+            disabled={save.isPending || !dirty}
+          >
+            <Save aria-hidden="true" size={16} />{' '}
+            {save.isError ? 'Спробувати ще раз' : 'Зберегти зміни'}
+          </button>
+        ) : null}
       </header>
+      {error ? <Notice tone="error" title={error.message} /> : null}
 
       <div className="draft-layout">
         <div className="draft-paper">
@@ -274,6 +362,11 @@ function DraftEditor({ work, categories }: { work: WorkDraft; categories: Catego
               required
               rows={1}
               placeholder="Назва твору"
+              onKeyDown={(event) => {
+                if (event.key !== 'Enter' || event.nativeEvent.isComposing) return;
+                event.preventDefault();
+                document.getElementById('work-body')?.focus();
+              }}
               onChange={(event) => {
                 if (save.isError) save.reset();
                 setTitle(event.target.value.replace(/\n/g, ' '));
@@ -287,61 +380,176 @@ function DraftEditor({ work, categories }: { work: WorkDraft; categories: Catego
               className="draft-body"
               value={body}
               maxLength={200_000}
-              placeholder="Почни з першого речення. Решта прийде сама…"
+              placeholder={
+                isBook
+                  ? 'Вступ до книжки, якщо він потрібен. Розділи пишуться окремо…'
+                  : 'Почни з першого речення. Решта прийде сама…'
+              }
               onChange={(event) => {
                 if (save.isError) save.reset();
                 setBody(event.target.value);
               }}
             />
             <footer className="draft-count">
-              <span>
-                <Type aria-hidden="true" size={14} /> {count.toLocaleString('uk-UA')} слів
-              </span>
-              <span>
-                <Clock aria-hidden="true" size={14} /> {minutes} хв читання
-              </span>
               <span>{body.length.toLocaleString('uk-UA')} / 200 000 знаків</span>
+              <span>
+                <kbd>Ctrl</kbd> + <kbd>S</kbd> — зберегти зараз
+              </span>
             </footer>
           </section>
         </div>
 
-        <aside className="draft-side" aria-label="Налаштування твору">
-          <div className="draft-card">
-            <span
-              className={`feed-cover draft-cover ${work.cover_url ? 'has-picture' : ''}`}
-              style={
-                { '--h': hue(title || work.id), ...coverImage(work.cover_url) } as CSSProperties
-              }
-            >
-              <span>{title || 'Без назви'}</span>
-            </span>
-            <label htmlFor="work-cover">Обкладинка (JPEG, PNG або WebP, до 8 МБ)</label>
-            <input
-              id="work-cover"
-              type="file"
-              accept="image/jpeg,image/png,image/webp"
-              disabled={cover.isPending}
-              onChange={(event) => {
-                const file = event.target.files?.[0];
-                // Cleared, so that picking the same file again tries again.
-                event.target.value = '';
-                if (file) cover.mutate(file);
-              }}
-            />
-            {cover.isPending ? <small role="status">Завантажуємо…</small> : null}
-            {cover.isError ? <Notice tone="error" title={cover.error.message} /> : null}
-            {work.cover_url ? (
-              <button
-                type="button"
-                className="draft-delete"
-                disabled={cover.isPending}
-                onClick={() => {
-                  cover.mutate(null);
-                }}
-              >
-                <Trash2 aria-hidden="true" size={15} /> Прибрати обкладинку
-              </button>
+        <aside id="work-settings" className="draft-side" aria-label="Налаштування твору">
+          <section className="draft-card" aria-labelledby="publish-heading">
+            <h2 id="publish-heading">
+              {work.status === 'published' ? 'Опубліковано' : 'Публікація'}
+            </h2>
+            <p className="draft-note">{STATUS_INFO[work.status].hint}</p>
+            {work.status === 'draft' ? (
+              <ul className="draft-checklist">
+                {checklist.map((item) => (
+                  <li key={item.field}>
+                    <button
+                      type="button"
+                      className={item.done ? 'is-done' : ''}
+                      onClick={() => {
+                        goTo(item.field);
+                      }}
+                    >
+                      {item.done ? (
+                        <Check aria-hidden="true" size={15} />
+                      ) : (
+                        <Circle aria-hidden="true" size={15} />
+                      )}
+                      {item.label}
+                      <span className="sr-only">{item.done ? ' — готово' : ' — ще немає'}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
             ) : null}
+            {work.status === 'published' ? (
+              <Link to={`/works/${work.slug}`} className="feed-ghost">
+                <Eye aria-hidden="true" size={15} /> Як бачать читачі
+              </Link>
+            ) : canPublish ? (
+              <>
+                <button
+                  type="button"
+                  className="feed-pill"
+                  disabled={save.isPending || publish.isPending || !title.trim() || !hasText}
+                  onClick={() => {
+                    if (save.isError) save.reset();
+                    publish.mutate();
+                  }}
+                >
+                  <Send aria-hidden="true" size={16} />
+                  {publish.isPending ? 'Публікуємо…' : 'Опублікувати'}
+                </button>
+                <small className="draft-note">Обов’язкові лише назва й текст.</small>
+              </>
+            ) : (
+              <p className="draft-note">
+                Відкрий профіль, щоб читачі могли побачити опублікований текст.
+                {person && !person.is_public ? (
+                  <>
+                    {' '}
+                    <Link to="/account">Відкрити профіль</Link>
+                  </>
+                ) : null}
+              </p>
+            )}
+          </section>
+
+          {isBook ? (
+            <section className="draft-card" aria-labelledby="chapters-heading">
+              <h2 id="chapters-heading">
+                Розділи{chapters.data?.length ? ` · ${String(chapters.data.length)}` : ''}
+              </h2>
+              {chapters.data?.length ? (
+                <ol className="draft-toc">
+                  {chapters.data.map((chapter) => (
+                    <li key={chapter.id}>
+                      <Link to={`/author/works/${work.id}/chapters?chapter=${chapter.id}`}>
+                        <span>{chapter.title || `Розділ ${String(chapter.position)}`}</span>
+                        <small>
+                          {chapter.word_count.toLocaleString('uk-UA')}{' '}
+                          {plural(chapter.word_count, 'слово', 'слова', 'слів')}
+                        </small>
+                      </Link>
+                    </li>
+                  ))}
+                </ol>
+              ) : chapters.isSuccess ? (
+                <p className="draft-note">Тут буде зміст книжки.</p>
+              ) : null}
+              <Link to={`/author/works/${work.id}/chapters`} className="feed-ghost">
+                <BookOpen aria-hidden="true" size={15} />
+                {chapters.data?.length ? 'Писати розділи' : 'Почати перший розділ'}
+              </Link>
+            </section>
+          ) : null}
+
+          <section className="draft-card" aria-labelledby="about-heading">
+            <h2 id="about-heading">Про твір</h2>
+            <div className="draft-cover-row">
+              <span
+                className={`feed-cover draft-cover ${coverUrl ? 'has-picture' : ''}`}
+                style={{ '--h': hue(title || work.id), ...coverImage(coverUrl) } as CSSProperties}
+              >
+                <span>{title || 'Без назви'}</span>
+                {coverUrl ? (
+                  <img
+                    src={coverUrl}
+                    alt=""
+                    hidden
+                    onError={() => {
+                      setBrokenCover(coverUrl);
+                    }}
+                  />
+                ) : null}
+              </span>
+              <div>
+                <input
+                  id="work-cover"
+                  className="sr-only"
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  aria-describedby="work-cover-hint"
+                  disabled={cover.isPending}
+                  onChange={(event) => {
+                    const file = event.target.files?.[0];
+                    // Cleared, so that picking the same file again tries again.
+                    event.target.value = '';
+                    if (file) cover.mutate(file);
+                  }}
+                />
+                <label htmlFor="work-cover" className="draft-upload">
+                  <ImagePlus aria-hidden="true" size={15} />
+                  {cover.isPending
+                    ? 'Завантажуємо…'
+                    : work.cover_url
+                      ? 'Замінити обкладинку'
+                      : 'Додати обкладинку'}
+                </label>
+                <small id="work-cover-hint" className="draft-note">
+                  JPEG, PNG або WebP, до 8 МБ
+                </small>
+                {work.cover_url ? (
+                  <button
+                    type="button"
+                    className="draft-delete"
+                    disabled={cover.isPending}
+                    onClick={() => {
+                      cover.mutate(null);
+                    }}
+                  >
+                    <Trash2 aria-hidden="true" size={15} /> Прибрати
+                  </button>
+                ) : null}
+              </div>
+            </div>
+            {cover.isError ? <Notice tone="error" title={cover.error.message} /> : null}
             <label htmlFor="work-summary">Короткий опис</label>
             <textarea
               id="work-summary"
@@ -376,81 +584,30 @@ function DraftEditor({ work, categories }: { work: WorkDraft; categories: Catego
               id="work-tags"
               value={tags}
               maxLength={300}
-              placeholder="весна, місто — до восьми, через кому"
+              placeholder="весна, місто"
+              aria-describedby="work-tags-hint"
               onChange={(event) => {
                 if (save.isError) save.reset();
                 setTags(event.target.value);
               }}
             />
-            {work.format === 'book' ? (
-              <Link to={`/author/works/${work.id}/chapters`} className="feed-ghost">
-                <BookOpen aria-hidden="true" size={15} /> Розділи книжки
-              </Link>
-            ) : null}
-          </div>
+            <small id="work-tags-hint" className="draft-note">
+              До восьми, через кому
+            </small>
+          </section>
 
           <PaperChoice />
 
-          <div className="draft-card">
-            <div className={`draft-status-block is-${work.status}`} role="note">
-              <strong>
-                {work.status === 'published' ? (
-                  <Eye aria-hidden="true" size={15} />
-                ) : (
-                  <Clock aria-hidden="true" size={15} />
-                )}
-                {STATUS_INFO[work.status].label}
-              </strong>
-              <span>{STATUS_INFO[work.status].hint}</span>
-            </div>
-            {work.status === 'published' ? (
-              <Link to={`/works/${work.slug}`} className="feed-ghost">
-                <Eye aria-hidden="true" size={15} /> Як бачать читачі
-              </Link>
-            ) : canPublish ? (
-              <button
-                type="button"
-                className="feed-pill"
-                disabled={save.isPending || dirty || publish.isPending}
-                title={dirty ? 'Спершу збережи зміни' : undefined}
-                onClick={() => {
-                  publish.mutate();
-                }}
-              >
-                <Send aria-hidden="true" size={16} />
-                {publish.isPending ? 'Публікуємо…' : 'Опублікувати'}
-              </button>
-            ) : (
-              <p className="draft-note">
-                Відкрий профіль, щоб читачі могли побачити опублікований текст.
-                {person && !person.is_public ? (
-                  <>
-                    {' '}
-                    <Link to="/account">Відкрити профіль</Link>
-                  </>
-                ) : null}
-              </p>
-            )}
-            <button
-              type="button"
-              className="draft-delete"
-              disabled={remove.isPending}
-              onClick={() => {
-                if (window.confirm('Видалити цю чернетку? Цю дію не можна скасувати.'))
-                  remove.mutate();
-              }}
-            >
-              <Trash2 aria-hidden="true" size={15} /> Видалити
-            </button>
-            <p className="draft-hint">
-              {work.status === 'draft' ? 'Чернетка зберігається автоматично · ' : null}
-              <kbd>Ctrl</kbd> + <kbd>S</kbd> — зберегти зараз
-            </p>
-          </div>
-
-          {save.isError ? <Notice tone="error" title={save.error.message} /> : null}
-          {remove.isError ? <Notice tone="error" title={remove.error.message} /> : null}
-          {publish.isError ? <Notice tone="error" title={publish.error.message} /> : null}
+          <button
+            type="button"
+            className="draft-delete"
+            disabled={remove.isPending}
+            onClick={() => {
+              if (window.confirm('Видалити цей твір? Цю дію не можна скасувати.')) remove.mutate();
+            }}
+          >
+            <Trash2 aria-hidden="true" size={15} /> Видалити твір
+          </button>
         </aside>
       </div>
     </form>

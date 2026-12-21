@@ -1,5 +1,5 @@
 import { Plus } from 'lucide-react';
-import { useSearchParams } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 
 import { useMe } from '@/features/auth/session';
 import { useEvents } from '@/features/events/api';
@@ -8,6 +8,7 @@ import { TYPE_LABELS } from '@/features/events/labels';
 import type { EventType, Phase } from '@/features/events/types';
 import { ButtonLink } from '@/shared/components/Button';
 import { SelectField } from '@/shared/components/Field';
+import { Guide, type GuideItem } from '@/shared/components/Guide';
 import { Empty, Listing } from '@/shared/components/Listing';
 import { Masthead } from '@/shared/components/Masthead';
 import { SearchField } from '@/shared/components/SearchField';
@@ -19,6 +20,36 @@ const TABS: { id: Phase | 'all' | 'mine' | 'favourite'; label: string }[] = [
   { id: 'all', label: 'Усі' },
   { id: 'mine', label: 'Мої' },
   { id: 'favourite', label: 'Обране' },
+];
+
+const GUIDE: GuideItem[] = [
+  {
+    title: 'Як потрапити',
+    text: 'Відкрий подію й натисни кнопку запису. Десь місце твоє одразу, десь заявку схвалює організатор або потрібне запрошення. Коли місць немає, стаєш у чергу.',
+  },
+  {
+    title: 'Для кого події',
+    text: (
+      <>
+        Є відкриті для всієї платформи, а є лише для учасників{' '}
+        <Link to="/community">спільноти</Link>. Подію спільноти створюють її власник та
+        адміністратори.
+      </>
+    ),
+  },
+  {
+    title: 'Команда і журі',
+    text: 'Людей у команду, зокрема в журі, запрошує організатор на сторінці події. Подати заявку в журі самому поки не можна, а оцінювання робіт ще в розробці.',
+  },
+  {
+    title: 'Де голосувати за вірші',
+    text: (
+      <>
+        Голосування проходить у розділі <Link to="/contests?show=voting">«Конкурси»</Link>, а не в
+        подіях.
+      </>
+    ),
+  },
 ];
 
 export function EventsPage() {
@@ -73,6 +104,7 @@ export function EventsPage() {
           }}
         />
       </Masthead>
+      <Guide items={GUIDE} />
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div role="group" aria-label="Які події показати" className="segmented flex flex-wrap">
           {TABS.filter(

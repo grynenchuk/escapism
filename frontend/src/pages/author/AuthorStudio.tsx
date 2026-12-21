@@ -35,6 +35,26 @@ import { coverImage } from '@/shared/lib/coverImage';
 import { Skeleton } from '@/shared/components/Loader';
 import { SearchField } from '@/shared/components/SearchField';
 import { Notice } from '@/shared/components/Notice';
+import { Guide, type GuideItem } from '@/shared/components/Guide';
+
+const GUIDE: GuideItem[] = [
+  {
+    title: 'Як додати твір',
+    text: 'Напиши назву й натисни «Писати». Відкриється чернетка: її бачиш лише ти, і вона зберігається сама.',
+  },
+  {
+    title: 'Як показати читачам',
+    text: 'Коли текст готовий, натисни «Опублікувати». Для цього потрібен відкритий профіль.',
+  },
+  {
+    title: 'Як виправити',
+    text: 'Натисни «Редагувати», навіть якщо твір уже опублікований: зміни з’являться для читачів після «Зберегти», а посилання залишиться тим самим.',
+  },
+  {
+    title: 'Конкурси',
+    text: 'Вірш на конкурс подають на сторінці конкурсу. Змінити його можна до кінця прийому.',
+  },
+];
 
 type Draft = components['schemas']['WorkDraft'];
 type Format = Draft['format'];
@@ -60,12 +80,21 @@ const PROMPTS = [
   'Слово, яке ти боїшся сказати',
 ];
 
-const TOOLS: { icon: LucideIcon; title: string; text: string }[] = [
-  { icon: Drama, title: 'Персонажі', text: 'Картки героїв, зв’язки й характери' },
+const TOOLS: { icon: LucideIcon; title: string; text: string; to: string }[] = [
+  {
+    icon: Drama,
+    title: 'Персонажі',
+    text: 'Картки героїв, зв’язки й характери',
+    to: '/author/characters',
+  },
+  { icon: Trophy, title: 'Досягнення', text: 'Нагороди за серії й перші кроки', to: '/rewards' },
+  { icon: Swords, title: 'Конкурси', text: 'Змагайся текстами з іншими авторами', to: '/contests' },
+];
+
+const LATER: { icon: LucideIcon; title: string; text: string }[] = [
   { icon: MapIcon, title: 'Сюжетна карта', text: 'План книжки гілками й вузлами' },
   { icon: NotebookPen, title: 'Нотатник', text: 'Ідеї, цитати й уривки під рукою' },
-  { icon: Trophy, title: 'Досягнення', text: 'Нагороди за серії й перші кроки' },
-  { icon: Swords, title: 'Конкурси й дуелі', text: 'Змагайся текстами з іншими авторами' },
+  { icon: Swords, title: 'Дуелі', text: 'Двобій текстами один на один' },
   { icon: Gamepad2, title: 'Симулятор письменника', text: 'Гра про творче життя' },
 ];
 
@@ -336,6 +365,8 @@ export function AuthorStudio() {
         <GoalPanel today={stats.today} days={stats.days} now={now} />
       </div>
 
+      <Guide items={GUIDE} />
+
       <section className="studio-panel" aria-labelledby="works-title" data-reveal>
         <header className="studio-works-head">
           <h2 id="works-title">Мої тексти</h2>
@@ -399,10 +430,24 @@ export function AuthorStudio() {
       </section>
 
       {/* Not ready yet, so one quiet line rather than a wall of cards that look clickable. */}
+      <section className="studio-later is-ready" aria-labelledby="ready-title">
+        <h2 id="ready-title">Інструменти</h2>
+        <ul>
+          {TOOLS.map(({ icon: Icon, title: name, text, to }) => (
+            <li key={name}>
+              <Link to={to} title={text}>
+                <Icon aria-hidden="true" size={15} />
+                {name}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
+
       <section className="studio-later" aria-labelledby="tools-title">
         <h2 id="tools-title">Незабаром у майстерні</h2>
         <ul>
-          {TOOLS.map(({ icon: Icon, title: name, text }) => (
+          {LATER.map(({ icon: Icon, title: name, text }) => (
             <li key={name} title={text}>
               <Icon aria-hidden="true" size={15} />
               {name}
@@ -567,7 +612,7 @@ function WorkTile({
           <span>{FORMAT_LABEL[work.format]}</span>
         </p>
         <h3>
-          {/* The editor opens only drafts; a published work opens as readers see it. */}
+          {/* The title of a published work opens it as readers see it; editing has its own button. */}
           <Link to={isPublished ? `/works/${work.slug}` : `/author/works/${work.id}`}>{title}</Link>
         </h3>
         {work.summary ? <p className="studio-work-summary">{work.summary}</p> : null}
@@ -578,6 +623,9 @@ function WorkTile({
         <div className="studio-work-actions">
           {isPublished ? (
             <>
+              <Link to={`/author/works/${work.id}`} className="studio-act">
+                <PenLine aria-hidden="true" size={15} /> Редагувати
+              </Link>
               <Link to={`/works/${work.slug}`} className="studio-act">
                 <Eye aria-hidden="true" size={15} /> Як бачать читачі
               </Link>

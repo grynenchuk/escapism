@@ -166,3 +166,41 @@ class WorkVersion(Base):
 
     work: Mapped[Work] = relationship(back_populates="versions")
     __table_args__ = (UniqueConstraint("work_id", "number"),)
+
+
+class BookCharacter(Base):
+    """A card of one hero of a book. Private to the author: readers never see it."""
+
+    __tablename__ = "book_characters"
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    work_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("works.id", ondelete="CASCADE"), index=True)
+    name: Mapped[str] = mapped_column(String(120))
+    role: Mapped[str] = mapped_column(String(120), default="", server_default="")
+    kind: Mapped[str] = mapped_column(String(60), default="", server_default="")
+    color: Mapped[str] = mapped_column(String(7), default="#8b2938", server_default="#8b2938")
+    description: Mapped[str] = mapped_column(String(3000), default="", server_default="")
+    arc: Mapped[str] = mapped_column(String(3000), default="", server_default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+    __table_args__ = (CheckConstraint("char_length(name) >= 1", name="name_length"),)
+
+
+class CharacterLink(Base):
+    """What one character is to another. It has a direction: «донька» is not the same both ways."""
+
+    __tablename__ = "character_links"
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    work_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("works.id", ondelete="CASCADE"), index=True)
+    from_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("book_characters.id", ondelete="CASCADE"))
+    to_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("book_characters.id", ondelete="CASCADE"), index=True)
+    relation: Mapped[str] = mapped_column(String(120))
+
+    __table_args__ = (
+        UniqueConstraint("from_id", "to_id", "relation"),
+        CheckConstraint("from_id <> to_id", name="two_people"),
+    )

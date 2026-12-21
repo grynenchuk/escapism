@@ -1,0 +1,137 @@
+/* Character cards of a book: a wall of cards on the left, the open card on the right. */
+
+.people {
+  display: grid;
+  gap: 1rem;
+}
+.people-book {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--f-quiet);
+  font-size: 0.9rem;
+}
+.people-book select,
+.people-form input,
+.people-form textarea,
+.people-form select,
+.people-link-form input,
+.people-link-form select {
+  min-width: 0;
+  padding: 0.5rem 0.7rem;
+  border: 1px solid var(--f-line);
+  border-radius: 0.6rem;
+  background: var(--f-card-2);
+  color: var(--f-ink);
+  font: inherit;
+}
+.people-layout {
+  display: grid;
+  gap: 1rem;
+  align-items: start;
+}
+@media (min-width: 60rem) {
+  .people-layout {
+    grid-template-columns: minmax(0, 1fr) minmax(20rem, 26rem);
+  }
+}
+.people-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+  gap: 0.75rem;
+}
+.people-card {
+  display: grid;
+  gap: 0.35rem;
+  align-content: start;
+  width: 100%;
+  height: 100%;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--f-line);
+  border-top: 4px solid var(--c);
+  border-radius: var(--f-radius);
+  background: var(--f-card);
+  color: var(--f-ink);
+  text-align: left;
+  cursor: pointer;
+}
+.people-card[aria-pressed='true'] {
+  border-color: var(--c);
+  background: var(--f-card-2);
+}
+.people-card strong {
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.people-card small {
+  color: var(--f-quiet);
+}
+.people-panel {
+  display: grid;
+  gap: 0.9rem;
+  padding: 1.1rem;
+  border: 1px solid var(--f-line);
+  border-radius: var(--f-radius);
+  background: var(--f-card);
+}
+.people-panel h2 {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 500;
+}
+.people-form {
+  display: grid;
+  gap: 0.7rem;
+}
+.people-form label {
+  display: grid;
+  gap: 0.25rem;
+  color: var(--f-quiet);
+  font-size: 0.82rem;
+}
+.people-form textarea {
+  min-height: 5.5rem;
+  resize: vertical;
+}
+.people-form input[type='color'] {
+  width: 100%;
+  height: 2.6rem;
+  padding: 0.25rem;
+}
+.people-pair {
+  display: grid;
+  grid-template-columns: 1fr 5rem;
+  gap: 0.6rem;
+}
+.people-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+}
+.people-actions .draft-delete {
+  margin-left: auto;
+}
+.people-links li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.3rem 0;
+  border-bottom: 1px dashed var(--f-line);
+  font-size: 0.9rem;
+}
+.people-links button {
+  padding: 0.3rem;
+  color: var(--f-quiet);
+  cursor: pointer;
+}
+.people-link-form {
+  display: grid;
+  gap: 0.5rem;
+}
+.people-empty {
+  color: var(--f-quiet);
+}

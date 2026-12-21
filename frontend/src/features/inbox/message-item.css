@@ -1,0 +1,181 @@
+.msg-one {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.2rem;
+}
+.msg-group.is-mine .msg-one {
+  align-items: flex-end;
+}
+.msg-group.is-mine .msg-item {
+  flex-direction: row-reverse;
+}
+.msg-bubble p {
+  margin: 0;
+}
+.msg-quote {
+  display: grid;
+  margin: 0 0 0.3rem;
+  border-left: 2px solid var(--margin);
+  padding-left: 0.5rem;
+  font-size: 0.85rem;
+  opacity: 0.8;
+}
+.msg-quote span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 18rem;
+}
+
+.msg-more {
+  display: grid;
+  width: 2rem;
+  height: 2rem;
+  flex: none;
+  place-items: center;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink-quiet);
+  cursor: pointer;
+  opacity: 0;
+}
+.msg-one:hover .msg-more,
+.msg-more:focus-visible,
+.msg-more[aria-expanded='true'] {
+  opacity: 1;
+}
+@media (pointer: coarse) {
+  .msg-more {
+    opacity: 0.6;
+  }
+}
+
+/* The actions open under the message they belong to, so nothing is covered. */
+.msg-actions {
+  display: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.15rem;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  background: var(--raised);
+  padding: 0.15rem 0.35rem;
+}
+.msg-one[data-open] .msg-actions {
+  display: flex;
+}
+.msg-actions span {
+  width: 1px;
+  height: 1.25rem;
+  background: var(--rule);
+}
+.msg-actions button {
+  display: grid;
+  width: 2.25rem;
+  height: 2.25rem;
+  place-items: center;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink-quiet);
+  cursor: pointer;
+}
+.msg-actions button:hover {
+  background: color-mix(in srgb, var(--margin) 14%, transparent);
+  color: var(--ink);
+}
+
+.msg-reactions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+.msg-reactions button,
+.msg-actions button[data-kind] {
+  --tone: var(--margin);
+  color: color-mix(in srgb, var(--tone) 75%, var(--ink));
+}
+.msg-reactions [data-kind='fire'],
+.msg-actions [data-kind='fire'] {
+  --tone: light-dark(#a9501f, #f0a070);
+}
+.msg-reactions [data-kind='laugh'],
+.msg-actions [data-kind='laugh'] {
+  --tone: var(--warning);
+}
+.msg-reactions [data-kind='bravo'],
+.msg-actions [data-kind='bravo'] {
+  --tone: light-dark(#2f5f9e, #92bbf0);
+}
+.msg-reactions [data-kind='book'],
+.msg-actions [data-kind='book'] {
+  --tone: var(--success);
+}
+.msg-reactions button {
+  display: inline-flex;
+  min-height: 1.75rem;
+  align-items: center;
+  gap: 0.3rem;
+  border: 1px solid color-mix(in srgb, var(--tone) 25%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--tone) 8%, transparent);
+  padding-inline: 0.6rem;
+  font-size: 0.78rem;
+  cursor: pointer;
+}
+.msg-reactions button[aria-pressed='true'] {
+  border-color: color-mix(in srgb, var(--tone) 60%, transparent);
+  background: color-mix(in srgb, var(--tone) 20%, transparent);
+}
+.msg-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding-inline: 0.4rem;
+  color: var(--ink-quiet);
+  font-size: 0.72rem;
+}
+
+/* The line above the field: whom one is answering, and the emoji to drop into the text. */
+.msg-answering,
+.msg-emoji {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  border-top: 1px solid var(--rule);
+  padding: 0.35rem 0.75rem;
+}
+.msg-answering span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--ink-quiet);
+  font-size: 0.85rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.msg-emoji {
+  flex-wrap: wrap;
+  gap: 0.15rem;
+}
+.msg-answering button,
+.msg-emoji button,
+.msg-emoji-toggle {
+  display: grid;
+  min-width: 2.5rem;
+  height: 2.5rem;
+  flex: none;
+  place-items: center;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink-quiet);
+  font-size: 1.25rem;
+  cursor: pointer;
+}
+.msg-emoji button:hover,
+.msg-emoji-toggle:hover {
+  background: color-mix(in srgb, var(--margin) 14%, transparent);
+}

@@ -3,11 +3,13 @@ import '@/features/social/social.css';
 import './inbox.css';
 
 import { useQuery } from '@tanstack/react-query';
-import { ArrowLeft, Bell, CheckCheck, MessageCircle, Pencil, Send, X } from 'lucide-react';
+import { ArrowLeft, Bell, CheckCheck, MessageCircle } from 'lucide-react';
 import { type CSSProperties, Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 
 import { ConversationRow, KIND, NoteRow } from '@/features/inbox/InboxParts';
+import { ChatComposer } from '@/features/inbox/ChatComposer';
+import { MessageItem } from '@/features/inbox/MessageItem';
 import { Avatar } from '@/features/shell/AppShell';
 import {
   type ChatMessage,
@@ -21,7 +23,9 @@ import {
   useReadConversation,
   useReadNotifications,
   useSendMessage,
+  useDeleteMessage,
   useEditMessage,
+  useReactToMessage,
   type Notification,
   useCounts,
 } from '@/features/social/social';
@@ -30,6 +34,7 @@ import { ErrorState } from '@/shared/components/ErrorState';
 import { SearchField } from '@/shared/components/SearchField';
 import { Skeleton } from '@/shared/components/Loader';
 import { useBack } from '@/shared/lib/useBack';
+import { useFullScreenChat } from '@/shared/lib/useFullScreenChat';
 import { Masthead } from '@/shared/components/Masthead';
 
 /* ---------------------------------------------------------------- notifications */
@@ -221,17 +226,6 @@ export function NotificationsPage() {
 
 /* ---------------------------------------------------------------- messages */
 
-/** Hides the app's top bar and tab bar on phones while a conversation is open: the chat is the screen. */
-function useFullScreenChat(active: boolean) {
-  useEffect(() => {
-    if (!active) return;
-    document.documentElement.classList.add('is-chat-open');
-    return () => {
-      document.documentElement.classList.remove('is-chat-open');
-    };
-  }, [active]);
-}
-
 function ConversationList({ activeId }: { activeId: string }) {
   const chats = useConversations();
   const open = useOpenConversation();
@@ -348,10 +342,11 @@ function ChatView({ id }: { id: string }) {
   const messages = useMessages(id);
   const chatGroups = groupsOf(messages.data ?? []);
   const send = useSendMessage(id);
-  const edit = useEditMessage(id);
   const markRead = useReadConversation();
-  const [text, setText] = useState('');
-  const [editing, setEditing] = useState<string | null>(null);
+  const edit = useEditMessage(id);
+  const react = useReactToMessage(id);
+  const remove = useDeleteMessage(id);
+  const [replyTo, setReplyTo] = useState<ChatMessage | null>(null);
   const scroller = useRef<HTMLDivElement>(null);
   const field = useRef<HTMLTextAreaElement>(null);
   const count = messages.data?.length ?? 0;
@@ -366,18 +361,6 @@ function ChatView({ id }: { id: string }) {
   useEffect(() => {
     if (lastId) read(id);
   }, [id, lastId, read]);
-
-  const submit = () => {
-    const body = text.trim();
-    if (!body || send.isPending) return;
-    send.mutate(body, {
-      onSuccess: () => {
-        setText('');
-        if (field.current) field.current.style.height = 'auto';
-      },
-    });
-    field.current?.focus();
-  };
 
   const other = head.data?.with;
 
@@ -439,68 +422,27 @@ function ChatView({ id }: { id: string }) {
               {heading ? <p className="msg-day">{heading}</p> : null}
               <div className={`msg-group ${group.mine ? 'is-mine' : ''}`}>
                 {group.items.map((message) => (
-                  <div key={message.id} className="msg-item">
-                    {editing === message.id ? (
-                      <form
-                        className="msg-edit"
-                        onSubmit={(event) => {
-                          event.preventDefault();
-                          const body = text.trim();
-                          if (!body || edit.isPending) return;
-                          edit.mutate(
-                            { messageId: message.id, body },
-                            {
-                              onSuccess: () => {
-                                setEditing(null);
-                                setText('');
-                              },
-                            },
-                          );
-                        }}
-                      >
-                        <textarea
-                          aria-label="Редагувати повідомлення"
-                          maxLength={2000}
-                          value={text}
-                          onChange={(event) => {
-                            setText(event.target.value);
-                          }}
-                        />
-                        <button
-                          type="submit"
-                          aria-label="Зберегти"
-                          disabled={!text.trim() || edit.isPending}
-                        >
-                          <CheckCheck size={16} />
-                        </button>
-                        <button
-                          type="button"
-                          aria-label="Скасувати"
-                          onClick={() => {
-                            setEditing(null);
-                            setText('');
-                          }}
-                        >
-                          <X size={16} />
-                        </button>
-                      </form>
-                    ) : (
-                      <p className="msg-bubble">{message.body}</p>
-                    )}
-                    {message.mine && editing !== message.id ? (
-                      <button
-                        type="button"
-                        className="msg-edit-button"
-                        aria-label="Редагувати повідомлення"
-                        onClick={() => {
-                          setEditing(message.id);
-                          setText(message.body);
-                        }}
-                      >
-                        <Pencil size={13} />
-                      </button>
-                    ) : null}
-                  </div>
+                  <MessageItem
+                    key={message.id}
+                    message={message}
+                    receipt
+                    actions={{
+                      edit: (body, done) => {
+                        edit.mutate({ messageId: message.id, body }, { onSuccess: done });
+                      },
+                      react: (kind) => {
+                        react.mutate({ messageId: message.id, kind });
+                      },
+                      remove: () => {
+                        remove.mutate(message.id);
+                      },
+                      busy: edit.isPending || remove.isPending,
+                    }}
+                    onReply={() => {
+                      setReplyTo(message);
+                      field.current?.focus();
+                    }}
+                  />
                 ))}
                 <time dateTime={last.created_at}>{clock(last.created_at)}</time>
               </div>
@@ -509,60 +451,33 @@ function ChatView({ id }: { id: string }) {
         })}
       </div>
 
-      <form
-        className="msg-compose"
-        onSubmit={(event) => {
-          event.preventDefault();
-          submit();
+      <ChatComposer
+        field={field}
+        answering={replyTo?.body}
+        onStopAnswering={() => {
+          setReplyTo(null);
         }}
-      >
-        <label htmlFor="msg-field" className="sr-only">
-          Повідомлення
-        </label>
-        <textarea
-          id="msg-field"
-          ref={field}
-          rows={1}
-          value={text}
-          maxLength={2000}
-          enterKeyHint="send"
-          placeholder="Повідомлення…"
-          onChange={(event) => {
-            setText(event.target.value);
-            event.target.style.height = 'auto';
-            event.target.style.height = `${String(Math.min(event.target.scrollHeight, 160))}px`;
-          }}
-          onKeyDown={(event) => {
-            // Enter sends with a keyboard; on touch screens Enter is a new line and the button sends.
-            const touch = window.matchMedia('(pointer: coarse)').matches;
-            if (
-              event.key === 'Enter' &&
-              !event.shiftKey &&
-              !touch &&
-              !event.nativeEvent.isComposing
-            ) {
-              event.preventDefault();
-              submit();
-            }
-          }}
-        />
-        <button
-          type="submit"
-          className="msg-send"
-          aria-label="Надіслати"
-          disabled={!text.trim() || send.isPending}
-        >
-          <Send aria-hidden="true" size={19} />
-        </button>
-      </form>
+        busy={send.isPending}
+        onSend={(body, done) => {
+          send.mutate(
+            { body, replyTo: replyTo?.id },
+            {
+              onSuccess: () => {
+                setReplyTo(null);
+                done();
+              },
+            },
+          );
+        }}
+      />
+      {edit.isError || react.isError || remove.isError ? (
+        <p className="sp-composer-error msg-error" role="alert">
+          Не вдалося. Спробуй ще раз.
+        </p>
+      ) : null}
       {send.isError ? (
         <p className="sp-composer-error msg-error" role="alert">
           Не вдалося надіслати. Спробуй ще раз.
-        </p>
-      ) : null}
-      {edit.isError ? (
-        <p className="sp-composer-error msg-error" role="alert">
-          Не вдалося зберегти зміни.
         </p>
       ) : null}
     </section>

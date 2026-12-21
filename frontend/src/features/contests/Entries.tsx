@@ -1,11 +1,13 @@
+import '@/shared/components/manuscript.css';
 import './contests.css';
 
-import { type ReactNode, type SyntheticEvent, useId, useRef, useState } from 'react';
+import { type ReactNode, type SyntheticEvent, useRef, useState } from 'react';
 import { Link } from 'react-router';
 
 import { ApiError } from '@/shared/api/errors';
 import { Button, ButtonLink } from '@/shared/components/Button';
 import { ErrorState } from '@/shared/components/ErrorState';
+import { FormSection, TextArea } from '@/shared/components/Field';
 import { Empty } from '@/shared/components/Listing';
 import { Skeleton } from '@/shared/components/Loader';
 import { Notice } from '@/shared/components/Notice';
@@ -40,7 +42,6 @@ export function EntryForm({
   const titleError = local.title ?? fields['title'];
   const bodyError = local.body ?? fields['body'];
   const lines = body.split('\n').filter((line) => line.trim()).length;
-  const id = useId();
   const field = useRef<HTMLTextAreaElement>(null);
 
   const submit = (event: SyntheticEvent) => {
@@ -55,33 +56,28 @@ export function EntryForm({
   };
 
   return (
-    // The writer's own paper from the shop is the whole sheet: the heading, the poem and the buttons.
+    // Written like the other manuscript forms; the writer's own paper from the shop colours the leaf.
     <form
       noValidate
       onSubmit={submit}
-      className="poem-sheet writing-paper"
-      aria-labelledby={`${id}-heading`}
+      className="manuscript poem-form writing-paper grid w-full min-w-0"
     >
-      <div className="poem-sheet-head">
-        <h3 id={`${id}-heading`}>{entry ? 'Змінити вірш' : 'Твій вірш'}</h3>
-        <p>
-          {entry
+      <FormSection
+        title={entry ? 'Змінити вірш' : 'Твій вірш'}
+        text={
+          entry
             ? 'Зміни побачать одразу після збереження.'
-            : `Можна змінити або забрати до ${formatDate(contest.submissions_close_at)}.`}
-        </p>
-      </div>
-      <div className="poem-sheet-field">
-        <label htmlFor={`${id}-title`}>Назва вірша</label>
-        <input
-          id={`${id}-title`}
-          className="poem-sheet-title"
+            : `Можна змінити або забрати до ${formatDate(contest.submissions_close_at)}.`
+        }
+      >
+        <TextField
+          label="Назва вірша"
           maxLength={180}
           value={title}
           placeholder="Наприклад, «Перший сніг»"
           // eslint-disable-next-line jsx-a11y/no-autofocus
           autoFocus={!entry}
-          aria-invalid={titleError ? true : undefined}
-          aria-describedby={titleError ? `${id}-title-error` : undefined}
+          error={titleError}
           onChange={(change) => {
             setTitle(change.target.value);
           }}
@@ -92,47 +88,36 @@ export function EntryForm({
             field.current?.focus();
           }}
         />
-        {titleError ? (
-          <p id={`${id}-title-error`} className="poem-sheet-error">
-            {titleError}
-          </p>
-        ) : null}
-      </div>
-      <div className="poem-sheet-field">
-        <label htmlFor={`${id}-body`}>Текст</label>
-        <textarea
-          id={`${id}-body`}
+        <TextArea
+          label="Текст"
           ref={field}
-          className="poem-sheet-body"
-          rows={10}
+          rows={8}
           maxLength={MAX_BODY}
           value={body}
           placeholder="Кожен рядок — з нового рядка, строфи відділяй порожнім."
-          aria-invalid={bodyError ? true : undefined}
-          aria-describedby={bodyError ? `${id}-body-error` : undefined}
+          error={bodyError}
           onChange={(change) => {
             setBody(change.target.value);
           }}
         />
-        {bodyError ? (
-          <p id={`${id}-body-error`} className="poem-sheet-error">
-            {bodyError}
-          </p>
+        {save.error ? (
+          <div className="col-span-full">
+            <Notice tone="error" title={save.error.message} />
+          </div>
         ) : null}
-      </div>
-      {save.error ? <Notice tone="error" title={save.error.message} /> : null}
-      <div className="poem-sheet-foot">
-        <span>
-          {lines ? `${String(lines)} ${plural(lines, 'рядок', 'рядки', 'рядків')}` : null}
-          {body.length > MAX_BODY - 500 ? ` · ще ${String(MAX_BODY - body.length)} знаків` : null}
-        </span>
-        <Button look="quiet" onClick={onDone}>
-          Скасувати
-        </Button>
-        <Button type="submit" busy={save.isPending}>
-          {entry ? 'Зберегти' : 'Подати вірш'}
-        </Button>
-      </div>
+        <div className="poem-form-foot col-span-full">
+          <span>
+            {lines ? `${String(lines)} ${plural(lines, 'рядок', 'рядки', 'рядків')}` : null}
+            {body.length > MAX_BODY - 500 ? ` · ще ${String(MAX_BODY - body.length)} знаків` : null}
+          </span>
+          <Button look="quiet" onClick={onDone}>
+            Скасувати
+          </Button>
+          <Button type="submit" busy={save.isPending}>
+            {entry ? 'Зберегти' : 'Подати вірш'}
+          </Button>
+        </div>
+      </FormSection>
     </form>
   );
 }
@@ -246,7 +231,7 @@ export function Entries({ contest, signedIn }: { contest: Contest; signedIn: boo
           </p>
           {vote.error ? <Notice tone="error" title={vote.error.message} /> : null}
           {confirming ? (
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="ballot-confirm">
               <span className="font-medium">Змінити вже не можна. Подати?</span>
               <Button
                 busy={vote.isPending}

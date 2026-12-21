@@ -3,7 +3,7 @@
 import uuid
 from datetime import UTC, datetime
 
-from sqlalchemy import func, or_, select, update
+from sqlalchemy import delete, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
 
@@ -16,11 +16,19 @@ from app.modules.social.models import (
     Conversation,
     ConversationMember,
     Message,
+    MessageReaction,
+    MessageReactionKind,
     NotificationKind,
     Post,
 )
 from app.modules.social.notify import notify
-from app.modules.social.schemas import ConversationOut, CountsOut, MessageOut
+from app.modules.social.schemas import (
+    ConversationOut,
+    CountsOut,
+    MessageOut,
+    MessageReactionOut,
+    QuoteOut,
+)
 from app.modules.social.visibility import is_context_free, is_published
 from app.modules.users.models import Profile, User
 from app.modules.wallet import rewards
@@ -176,6 +184,66 @@ async def conversation_head(session: AsyncSession, user: User, conversation_id: 
     )
 
 
+async def _outs(session: AsyncSession, user: User, rows: list[Message]) -> list[MessageOut]:
+    """The messages of one conversation as `user` sees them."""
+    if not rows:
+        return []
+    other_read = await session.scalar(
+        select(ConversationMember.last_read_at).where(
+            ConversationMember.conversation_id == rows[0].conversation_id,
+            ConversationMember.user_id != user.id,
+        )
+    )
+    quoted_ids = {m.reply_to_id for m in rows if m.reply_to_id}
+    quoted = {m.id: m for m in await session.scalars(select(Message).where(Message.id.in_(quoted_ids)))}
+    reactions: dict[uuid.UUID, dict[str, list[uuid.UUID]]] = {}
+    for reaction in await session.scalars(
+        select(MessageReaction)
+        .where(MessageReaction.message_id.in_([m.id for m in rows]))
+        .order_by(MessageReaction.kind)
+    ):
+        people = reactions.setdefault(reaction.message_id, {})
+        people.setdefault(reaction.kind, []).append(reaction.user_id)
+
+    out: list[MessageOut] = []
+    for m in rows:
+        mine = m.sender_id == user.id
+        quote = quoted.get(m.reply_to_id) if m.reply_to_id else None
+        out.append(
+            MessageOut(
+                id=m.id,
+                body=m.body,
+                created_at=m.created_at,
+                mine=mine,
+                edited=m.edited_at is not None,
+                read=mine and other_read is not None and other_read >= m.created_at,
+                reply_to=QuoteOut(id=quote.id, body=quote.body[:160], mine=quote.sender_id == user.id)
+                if quote
+                else None,
+                reactions=[
+                    MessageReactionOut(
+                        kind=MessageReactionKind(kind), count=len(people), mine=user.id in people
+                    )
+                    for kind, people in reactions.get(m.id, {}).items()
+                ],
+            )
+        )
+    return out
+
+
+async def _message(
+    session: AsyncSession, user: User, conversation_id: uuid.UUID, message_id: uuid.UUID
+) -> Message:
+    """A message of a conversation the person is in."""
+    await _member(session, user, conversation_id)
+    message = await session.scalar(
+        select(Message).where(Message.id == message_id, Message.conversation_id == conversation_id)
+    )
+    if message is None:
+        raise NotFound("Повідомлення не знайдено.")
+    return message
+
+
 async def messages(
     session: AsyncSession, user: User, conversation_id: uuid.UUID, before: datetime | None, limit: int
 ) -> list[MessageOut]:
@@ -186,44 +254,90 @@ async def messages(
         query = query.where(Message.created_at < before)
     rows = list(await session.scalars(query.order_by(Message.created_at.desc()).limit(limit)))
     rows.reverse()
-    return [
-        MessageOut(id=m.id, body=m.body, created_at=m.created_at, mine=m.sender_id == user.id) for m in rows
-    ]
+    return await _outs(session, user, rows)
 
 
-async def send(session: AsyncSession, user: User, conversation_id: uuid.UUID, body: str) -> MessageOut:
+async def send(
+    session: AsyncSession,
+    user: User,
+    conversation_id: uuid.UUID,
+    body: str,
+    reply_to: uuid.UUID | None = None,
+) -> MessageOut:
     member = await _member(session, user, conversation_id)
     text = body.strip()
     if not text:
         raise Invalid("Повідомлення не може бути порожнім.", "empty")
+    if reply_to is not None:
+        await _message(session, user, conversation_id, reply_to)
     now = datetime.now(UTC)
-    message = Message(conversation_id=conversation_id, sender_id=user.id, body=text, created_at=now)
+    message = Message(
+        conversation_id=conversation_id,
+        sender_id=user.id,
+        body=text,
+        created_at=now,
+        reply_to_id=reply_to,
+    )
     session.add(message)
     await session.execute(
         update(Conversation).where(Conversation.id == conversation_id).values(last_message_at=now)
     )
     member.last_read_at = now
     await session.commit()
-    return MessageOut(id=message.id, body=message.body, created_at=now, mine=True)
+    return (await _outs(session, user, [message]))[0]
 
 
 async def edit_message(
     session: AsyncSession, user: User, conversation_id: uuid.UUID, message_id: uuid.UUID, body: str
 ) -> MessageOut:
-    await _member(session, user, conversation_id)
-    message = await session.scalar(
-        select(Message).where(Message.id == message_id, Message.conversation_id == conversation_id)
-    )
-    if message is None:
-        raise NotFound("Повідомлення не знайдено.")
+    message = await _message(session, user, conversation_id, message_id)
     if message.sender_id != user.id:
         raise Forbidden("Можна редагувати лише власні повідомлення.")
     text = body.strip()
     if not text:
         raise Invalid("Повідомлення не може бути порожнім.", "empty")
-    message.body = text
+    if text != message.body:
+        message.body = text
+        message.edited_at = datetime.now(UTC)
     await session.commit()
-    return MessageOut(id=message.id, body=text, created_at=message.created_at, mine=True)
+    return (await _outs(session, user, [message]))[0]
+
+
+async def delete_message(
+    session: AsyncSession, user: User, conversation_id: uuid.UUID, message_id: uuid.UUID
+) -> None:
+    """Removes one's own message for both people."""
+    message = await _message(session, user, conversation_id, message_id)
+    if message.sender_id != user.id:
+        raise Forbidden("Можна видаляти лише власні повідомлення.")
+    await session.execute(delete(Message).where(Message.id == message_id))
+    latest = await session.scalar(
+        select(func.max(Message.created_at)).where(Message.conversation_id == conversation_id)
+    )
+    await session.execute(
+        update(Conversation).where(Conversation.id == conversation_id).values(last_message_at=latest)
+    )
+    await session.commit()
+
+
+async def react_to_message(
+    session: AsyncSession,
+    user: User,
+    conversation_id: uuid.UUID,
+    message_id: uuid.UUID,
+    kind: MessageReactionKind | None,
+) -> MessageOut:
+    message = await _message(session, user, conversation_id, message_id)
+    current = await session.get(MessageReaction, (message_id, user.id))
+    if kind is None:
+        if current is not None:
+            await session.delete(current)
+    elif current is None:
+        session.add(MessageReaction(message_id=message_id, user_id=user.id, kind=kind))
+    else:
+        current.kind = kind
+    await session.commit()
+    return (await _outs(session, user, [message]))[0]
 
 
 async def read_conversation(session: AsyncSession, user: User, conversation_id: uuid.UUID) -> None:

@@ -1,3 +1,4 @@
+import { ArrowLeft, MessagesSquare } from 'lucide-react';
 import './community-detail.css';
 
 import { useState } from 'react';
@@ -111,6 +112,12 @@ function View({ community }: { community: Community }) {
   return (
     <div className="mx-auto grid w-full max-w-(--page-wide) min-w-0 gap-6 wrap-anywhere">
       <title>{`${community.name} — Escapism`}</title>
+      <Link
+        to="/community"
+        className="inline-flex min-h-11 items-center gap-2 justify-self-start font-medium text-margin"
+      >
+        <ArrowLeft aria-hidden="true" size={18} /> До спільнот
+      </Link>
       <header className="cd-head">
         <Cover src={community.cover_url} name={community.name} className="cd-cover" eager />
         <div className="cd-who">
@@ -124,6 +131,11 @@ function View({ community }: { community: Community }) {
             </p>
           </div>
           <div className="cd-actions">
+            {active ? (
+              <ButtonLink to={`/communities/${community.slug}/chat`} className="cd-chat-link">
+                <MessagesSquare aria-hidden="true" size={16} /> Чат і гілки
+              </ButtonLink>
+            ) : null}
             <JoinButton community={community} />
           </div>
         </div>

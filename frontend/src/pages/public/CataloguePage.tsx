@@ -31,15 +31,22 @@ const PAGE_SIZE = 24;
 const MOST = 100;
 
 const relative = new Intl.RelativeTimeFormat('uk', { numeric: 'auto' });
+const published = new Intl.DateTimeFormat('uk-UA', {
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric',
+});
+
+/** The publication date; a fresh work also says how long ago that was. */
 function when(iso: string): string {
   const minutes = Math.round((Date.parse(iso) - Date.now()) / 60_000);
   if (Number.isNaN(minutes)) return '';
-  if (minutes > -60) return relative.format(Math.min(minutes, 0), 'minute');
-  if (minutes > -60 * 24) return relative.format(Math.round(minutes / 60), 'hour');
-  if (minutes > -60 * 24 * 7) return relative.format(Math.round(minutes / 1440), 'day');
-  return new Intl.DateTimeFormat('uk-UA', { day: 'numeric', month: 'long' }).format(
-    Date.parse(iso),
-  );
+  const date = published.format(Date.parse(iso));
+  if (minutes > -60) return `${date} · ${relative.format(Math.min(minutes, 0), 'minute')}`;
+  if (minutes > -60 * 24) return `${date} · ${relative.format(Math.round(minutes / 60), 'hour')}`;
+  if (minutes > -60 * 24 * 7)
+    return `${date} · ${relative.format(Math.round(minutes / 1440), 'day')}`;
+  return date;
 }
 
 /** A work as a card: its face, its title and opening, and who wrote it. The title covers the card. */

@@ -15,6 +15,7 @@ from app.modules.communities.models import (
     CommunityImageKind,
     CommunityMember,
     CommunityPrivacy,
+    CommunityTopic,
     MemberRole,
     MemberStatus,
 )
@@ -36,6 +37,7 @@ from app.modules.social.notify import notify, retract
 from app.modules.users.models import Profile, User
 from app.modules.users.permissions import Permission, permissions_of
 
+FIRST_TOPIC = "Загальна"
 RANK = {MemberRole.OWNER: 3, MemberRole.ADMIN: 2, MemberRole.MODERATOR: 1, MemberRole.MEMBER: 0}
 # People for whom even a hidden community exists.
 INSIDE = frozenset({MemberStatus.ACTIVE, MemberStatus.INVITED})
@@ -105,6 +107,13 @@ async def listing(
     return await _views(session, rows, viewer), total
 
 
+async def find(
+    session: AsyncSession, viewer: User | None, slug: str
+) -> tuple[Community, CommunityMember | None]:
+    """For the community's own modules: the same rule of who may know it exists."""
+    return await _find(session, viewer, slug)
+
+
 async def get(session: AsyncSession, viewer: User | None, slug: str) -> CommunityOut:
     community, _ = await _find(session, viewer, slug)
     return (await _views(session, [community], viewer))[0]
@@ -118,6 +127,7 @@ async def create(session: AsyncSession, user: User, body: CommunityCreate) -> Co
     community = Community(slug=slug, owner_id=user.id, **body.model_dump())
     await repository.add(community)
     await repository.add_member_once(community.id, user.id, MemberRole.OWNER, MemberStatus.ACTIVE)
+    session.add(CommunityTopic(community_id=community.id, title=FIRST_TOPIC))
     await session.commit()
     return await get(session, user, slug)
 

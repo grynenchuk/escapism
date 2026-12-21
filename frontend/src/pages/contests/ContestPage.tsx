@@ -79,6 +79,8 @@ function View({ contest }: { contest: Contest }) {
 
       <p className="contest-epigraph">{contest.description || 'Опису поки немає.'}</p>
 
+      {running ? <p className="text-center text-quiet">{NOW[contest.phase]}</p> : null}
+
       <dl className="contest-colophon">
         {facts.map(([term, value]) => (
           <div key={term}>
@@ -116,6 +118,14 @@ function View({ contest }: { contest: Contest }) {
     </article>
   );
 }
+
+/** What a visitor can do right now, in one line. */
+const NOW: Record<Contest['phase'], string> = {
+  upcoming: 'Прийом віршів ще не почався: дати нижче.',
+  submissions: 'Зараз приймають вірші. Голосування почнеться після кінця прийому.',
+  voting: 'Зараз голосують читачі: познач три перші місця під віршами. Суддів тут немає.',
+  finished: 'Голосування завершене: переможців визначили читачі.',
+};
 
 const CONFIRM = {
   cancel: { ask: 'Скасувати конкурс? Відновити його не можна.', yes: 'Так, скасувати' },

@@ -142,8 +142,8 @@ async def drafts(session: AsyncSession, user: User) -> list[Work]:
 async def get_draft(session: AsyncSession, user: User, work_id: uuid.UUID) -> Work:
     require(permissions_of(user), Permission.WORK_CREATE)
     work = await PublicationRepository(session).owned_draft(work_id, user.id)
-    if work is None or work.status != WorkStatus.DRAFT:
-        raise NotFound("Чернетку не знайдено.")
+    if work is None:
+        raise NotFound("Твір не знайдено.")
     return work
 
 
@@ -218,8 +218,12 @@ async def update_draft(
     require(permissions_of(user), Permission.WORK_CREATE)
     repository = PublicationRepository(session)
     work = await repository.draft_for(work_id, user.id)
-    if work is None or work.status != WorkStatus.DRAFT:
-        raise NotFound("Чернетку не знайдено.")
+    if work is None:
+        raise NotFound("Твір не знайдено.")
+    published = work.status == WorkStatus.PUBLISHED
+    if published:
+        # A change to a public text reaches readers at once, so it asks what publishing asks.
+        require_may_publish(standing_of(user.profile))
 
     changed = any(
         value is not None and value != current
@@ -254,7 +258,9 @@ async def update_draft(
     # A new address only for a new title: every save sends the title, and links must keep working.
     if title is not None and title.strip() != work.title:
         work.title = title.strip()
-        work.slug = _new_slug(work.title)
+        # A published work keeps its address: readers already hold links to it.
+        if not published:
+            work.slug = _new_slug(work.title)
     if summary is not None:
         work.summary = summary.strip()
     if body is not None:

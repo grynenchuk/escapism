@@ -83,3 +83,70 @@ async def test_a_discussion_needs_a_work_or_a_topic(world: World) -> None:
     assert topic.status_code == 201
     listed = (await world.client.get(f"{API}/discussions")).json()
     assert [item["topic"] for item in listed["items"]] == ["Верлібр"]
+
+
+async def test_messages_are_answered_reacted_to_and_deleted(world: World) -> None:
+    author = await publish_profile(world, "Марта", "marta@example.com")
+    async with world.other_client() as reader:
+        await world.register("lesia@example.com", alias="Леся", client=reader)
+        chat = (await reader.post(f"{API}/conversations", json={"slug": author})).json()
+        base = f"{API}/conversations/{chat['id']}/messages"
+        first = (await reader.post(base, json={"body": "Привіт!"})).json()
+        assert first["read"] is False
+
+        answer = await world.client.post(base, json={"body": "Вітаю!", "reply_to": first["id"]})
+        quoted = {"id": first["id"], "body": "Привіт!", "mine": False, "author": ""}
+        assert answer.json()["reply_to"] == quoted
+        await world.client.post(f"{API}/conversations/{chat['id']}/read")
+        assert (await reader.get(base)).json()[0]["read"] is True
+
+        url = f"{base}/{first['id']}"
+        await world.client.put(f"{url}/reaction", json={"kind": "like"})
+        changed = await world.client.put(f"{url}/reaction", json={"kind": "fire"})
+        assert changed.json()["reactions"] == [{"kind": "fire", "count": 1, "mine": True}]
+        cleared = await world.client.put(f"{url}/reaction", json={"kind": None})
+        assert cleared.json()["reactions"] == []
+
+        assert (await world.client.delete(url)).status_code == 403
+        edited = await reader.patch(url, json={"body": "Привіт ще раз!"})
+        assert edited.json()["edited"] is True
+        assert (await reader.delete(url)).status_code == 204
+        left = (await reader.get(base)).json()
+        assert [(m["body"], m["reply_to"]) for m in left] == [("Вітаю!", None)]
+
+        async with world.other_client() as stranger:
+            await world.register("ivan@example.com", alias="Іван", client=stranger)
+            reaction = await stranger.put(f"{base}/{left[0]['id']}/reaction", json={"kind": "like"})
+            assert reaction.status_code == 404
+            assert (await stranger.delete(f"{base}/{left[0]['id']}")).status_code == 404
+
+
+async def test_a_community_chat_has_threads_for_members(world: World) -> None:
+    await publish_profile(world, "Марта", "marta@example.com")
+    created = await world.client.post(
+        f"{API}/communities", json={"name": "Поети", "summary": "Вірші", "privacy": "public"}
+    )
+    assert created.status_code == 201, created.text
+    topics = f"{API}/communities/{created.json()['slug']}/topics"
+    assert [t["title"] for t in (await world.client.get(topics)).json()] == ["Загальна"]
+    drafts = (await world.client.post(topics, json={"title": "Чернетки"})).json()
+
+    async with world.other_client() as reader:
+        await world.register("lesia@example.com", alias="Леся", client=reader)
+        assert (await reader.get(topics)).status_code == 403
+        await reader.patch(f"{API}/me", json={"is_public": True})
+        await reader.put(f"{API}/communities/{created.json()['slug']}/membership")
+        assert (await reader.post(topics, json={"title": "Моя"})).status_code == 403
+
+        base = f"{topics}/{drafts['id']}/messages"
+        first = (await reader.post(base, json={"body": "Добридень"})).json()
+        answer = await world.client.post(base, json={"body": "Вітаємо", "reply_to": first["id"]})
+        assert answer.json()["reply_to"]["author"] == "Леся"
+        liked = await world.client.put(f"{base}/{first['id']}/reaction", json={"kind": "like"})
+        assert liked.json()["reactions"] == [{"kind": "like", "count": 1, "mine": True}]
+
+        assert (await reader.delete(f"{base}/{answer.json()['id']}")).status_code == 403
+        assert (await world.client.delete(f"{base}/{first['id']}")).status_code == 204
+        assert [m["body"] for m in (await reader.get(base)).json()] == ["Вітаємо"]
+        assert (await reader.delete(f"{topics}/{drafts['id']}")).status_code == 403
+    assert (await world.client.delete(f"{topics}/{drafts['id']}")).status_code == 204

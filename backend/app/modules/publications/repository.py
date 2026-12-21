@@ -11,7 +11,15 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import InstrumentedAttribute, defer, selectinload, undefer
 from sqlalchemy.sql.elements import ColumnElement
 
-from app.modules.publications.models import Category, Chapter, Tag, Work, WorkTag
+from app.modules.publications.models import (
+    BookCharacter,
+    Category,
+    Chapter,
+    CharacterLink,
+    Tag,
+    Work,
+    WorkTag,
+)
 from app.modules.publications.visibility import public_work_filter
 from app.modules.users.models import Profile, User, UserStatus
 
@@ -225,6 +233,32 @@ class PublicationRepository:
         )
         result = await self.session.scalars(select(Tag).where(Tag.name.in_(names)).order_by(Tag.name))
         return list(result.all())
+
+    async def characters_of(self, work_id: uuid.UUID) -> list[BookCharacter]:
+        result = await self.session.scalars(
+            select(BookCharacter)
+            .where(BookCharacter.work_id == work_id)
+            .order_by(BookCharacter.created_at, BookCharacter.id)
+        )
+        return list(result.all())
+
+    async def links_of(self, work_id: uuid.UUID) -> list[CharacterLink]:
+        result = await self.session.scalars(
+            select(CharacterLink).where(CharacterLink.work_id == work_id).order_by(CharacterLink.relation)
+        )
+        return list(result.all())
+
+    def add_character(self, character: BookCharacter) -> None:
+        self.session.add(character)
+
+    async def delete_character(self, character: BookCharacter) -> None:
+        await self.session.delete(character)
+
+    def add_link(self, link: CharacterLink) -> None:
+        self.session.add(link)
+
+    async def delete_link(self, link: CharacterLink) -> None:
+        await self.session.delete(link)
 
     def add_chapter(self, chapter: Chapter) -> None:
         self.session.add(chapter)

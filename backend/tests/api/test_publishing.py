@@ -67,8 +67,11 @@ async def test_a_book_is_written_and_read_chapter_by_chapter(world: World) -> No
     assert [item["title"] for item in page["chapters"]] == ["Початок"]  # the empty one stays a draft
     assert page["word_count"] == 3
 
-    # A published chapter is not edited in place, and an empty one is not published.
-    assert (await world.client.patch(f"{base}/{first['id']}", json={"body": "Ні"})).status_code == 409
+    # A published chapter is edited in place but never emptied, and an empty one is not published.
+    edited = await world.client.patch(f"{base}/{first['id']}", json={"body": "Ранок був дуже тихий."})
+    assert edited.status_code == 200, edited.text
+    assert (await world.client.get(f"{API}/works/{book['slug']}")).json()["word_count"] == 4
+    assert (await world.client.patch(f"{base}/{first['id']}", json={"body": " "})).status_code == 409
     assert (await world.client.post(f"{base}/{second['id']}/publish")).status_code == 409
 
     # The book goes on after it is public.
@@ -184,3 +187,23 @@ async def test_pinned_works_lead_the_authors_page(world: World) -> None:
     await world.client.post(f"{API}/manage/works/{works[3]['id']}/unpublish")
     assert (await world.client.put(pin(3))).status_code == 404
     assert (await world.client.put(pin(0))).status_code == 200
+
+
+async def test_a_published_work_is_edited_at_the_same_address(world: World) -> None:
+    await author(world)
+    work = await new_work(world, "post")
+    url = f"{API}/manage/works/{work['id']}"
+    await world.client.patch(url, json={"body": "Перший варіант."})
+    assert (await world.client.post(f"{url}/publish")).status_code == 200
+
+    assert (await world.client.get(f"{API}/me/works/{work['id']}")).status_code == 200
+    edited = await world.client.patch(url, json={"title": "Новий сад", "body": "Другий варіант."})
+    assert edited.status_code == 200, edited.text
+    assert (edited.json()["status"], edited.json()["slug"]) == ("published", work["slug"])
+    page = (await world.client.get(f"{API}/works/{work['slug']}")).json()
+    assert (page["title"], page["body"]) == ("Новий сад", "Другий варіант.")
+
+    async with world.other_client() as stranger:
+        await world.register("other@example.com", alias="Інший", client=stranger)
+        assert (await stranger.patch(f"{API}/me", json={"is_public": True})).status_code == 200
+        assert (await stranger.patch(url, json={"body": "Чуже."})).status_code == 404
