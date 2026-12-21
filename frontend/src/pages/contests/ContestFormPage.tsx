@@ -24,7 +24,7 @@ export function NewContestPage() {
 export function EditContestPage() {
   const { slug = '' } = useParams();
   const contest = useContest(slug);
-  if (contest.isPending) return <Loader full label="Відкриваємо конкурс…" />;
+  if (contest.isPending || contest.isFetching) return <Loader full label="Відкриваємо конкурс…" />;
   if (contest.isError)
     return <ContestGone error={contest.error} onRetry={() => void contest.refetch()} />;
   const { can_manage, status, phase } = contest.data;

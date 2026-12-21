@@ -32,6 +32,7 @@ export function useContest(slug: string) {
   return useQuery({
     queryKey: ['contest', slug],
     queryFn: () => unwrap(api.GET('/api/v1/contests/{slug}', { params: { path: { slug } } })),
+    refetchOnMount: 'always',
   });
 }
 

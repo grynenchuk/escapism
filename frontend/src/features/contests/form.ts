@@ -69,10 +69,12 @@ export function inputOf(draft: Draft): ContestInput {
 
 /** Only what was changed: an untouched date must not be sent back rounded to the minute. */
 export function changesOf(before: Draft, after: Draft): ContestChange {
+  const previous = inputOf(before);
+  const next = inputOf(after);
   return Object.fromEntries(
-    Object.entries(inputOf(after)).filter(([name]) => {
-      const key = name as keyof Draft;
-      return before[key] !== after[key];
+    Object.entries(next).filter(([name, value]) => {
+      const key = name as keyof ContestInput;
+      return previous[key] !== value;
     }),
   );
 }

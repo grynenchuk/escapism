@@ -9,10 +9,7 @@ const until = (iso: string | null) => (iso ? `до ${formatDate(iso)}` : 'стр
 /** The way of a contest in three steps, with the current one marked. */
 export function Stages({ contest }: { contest: Contest }) {
   const now = ORDER.indexOf(contest.phase);
-  const opens =
-    contest.phase === 'upcoming' && contest.submissions_open_at
-      ? `з ${formatDate(contest.submissions_open_at)} `
-      : '';
+  const opens = contest.submissions_open_at ? `з ${formatDate(contest.submissions_open_at)} ` : '';
   const steps = [
     ['Прийом віршів', `${opens}${until(contest.submissions_close_at)}`],
     ['Читання й голосування', until(contest.voting_close_at)],

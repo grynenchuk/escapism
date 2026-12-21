@@ -8,7 +8,8 @@ import { createQueryClient } from '@/app/queryClient';
 import { routes } from '@/app/routes';
 
 import { changesOf, draftOf, problems } from './form';
-import { timeLeft } from './labels';
+import { formatDate, timeLeft } from './labels';
+import { Stages } from './Stages';
 import type { Contest, Entry } from './types';
 
 const ME = {
@@ -122,6 +123,13 @@ describe('contest form', () => {
   it('says how long is left', () => {
     const at = Date.parse('2030-01-19T09:00:00Z');
     expect(timeLeft(CONTEST, at)).toBe('Ще 25 годин');
+  });
+});
+
+describe('contest stages', () => {
+  it('shows the opening date after submissions have started', () => {
+    const { container } = render(<Stages contest={CONTEST} />);
+    expect(container.textContent).toContain(formatDate(CONTEST.submissions_open_at));
   });
 });
 
