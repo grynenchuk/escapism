@@ -31,7 +31,12 @@ function server(me: Response) {
       });
     return Promise.resolve(json(401, { error: { code: 'not_authenticated', message: '' } }));
   });
-  return { asked, answer: (response: Response) => answer(response) };
+  return {
+    asked,
+    answer: (response: Response) => {
+      answer(response);
+    },
+  };
 }
 
 function Buttons() {
