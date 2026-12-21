@@ -28,13 +28,15 @@ export function EventCard({ event }: { event: EventItem }) {
   return (
     <li className="min-w-0">
       <Link to={`/events/${event.slug}`} className="tile">
-        <Cover src={event.cover_url} name={event.title} className="aspect-[16/10]">
-          <span className="cover-chip start-3 grid min-w-13 justify-items-center px-2 py-1.5">
+        <Cover src={event.cover_url} name={event.title} className="aspect-16/10">
+          <span className="cover-chip inset-s-3 grid min-w-13 justify-items-center px-2 py-1.5">
             <strong className="font-display text-2xl">{day}</strong>
             <small className="text-xs uppercase">{month}</small>
           </span>
           {state ? (
-            <span className="cover-chip end-3 px-2.5 py-1.5 text-xs font-semibold">{state}</span>
+            <span className="cover-chip inset-e-3 px-2.5 py-1.5 text-xs font-semibold">
+              {state}
+            </span>
           ) : null}
         </Cover>
         <span className="flex min-w-0 flex-1 flex-col gap-1.5 p-4 wrap-anywhere">
