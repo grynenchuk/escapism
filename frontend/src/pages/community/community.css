@@ -34,107 +34,10 @@
   border-radius: var(--radius-sm);
   font-size: 0.85rem;
 }
-.cm-ghost:disabled {
-  opacity: 0.55;
-}
 .cm-sample {
   margin: 0;
   color: var(--ink-quiet);
   font-size: 0.78rem;
-}
-
-/* Clubs: the shop's shelf of cards. */
-.cm-clubs {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr));
-  gap: 0.9rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.cm-clubs li {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  min-width: 0;
-  padding: 0.6rem;
-  border: 1px solid var(--rule);
-  border-radius: var(--radius-md);
-  background: var(--paper);
-  transition:
-    border-color var(--motion-fast),
-    translate var(--motion-fast);
-}
-.cm-clubs li:hover {
-  border-color: var(--field);
-  translate: 0 -2px;
-}
-.cm-club-art {
-  display: grid;
-  place-items: center;
-  height: 7.5rem;
-  border-radius: var(--radius-sm);
-  background: var(--raised);
-  color: var(--margin);
-  font-family: var(--font-display);
-  font-size: 3.5rem;
-  font-style: italic;
-}
-.cm-club-tag {
-  color: var(--ink-quiet);
-  font-size: 0.68rem;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-}
-.cm-clubs strong {
-  font-family: var(--font-display);
-  font-size: 1.1rem;
-  font-weight: 600;
-  line-height: 1.25;
-  overflow-wrap: anywhere;
-}
-.cm-clubs small {
-  color: var(--ink-quiet);
-  font-size: 0.82rem;
-  line-height: 1.45;
-}
-.cm-club-foot {
-  display: grid;
-  gap: 0.5rem;
-  margin-top: auto;
-  padding-top: 0.6rem;
-  border-top: 1px solid var(--rule);
-  color: var(--ink-quiet);
-  font-size: 0.8rem;
-}
-.cm-club-foot > span {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3rem;
-}
-.cm-club-foot button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.3rem;
-  width: 100%;
-  min-height: 2.75rem;
-  padding-inline: 0.5rem;
-  border: 1px solid var(--margin);
-  border-radius: var(--radius-sm);
-  background: var(--margin);
-  color: var(--on-margin);
-  font-size: 0.9rem;
-  font-weight: 600;
-  touch-action: manipulation;
-}
-.cm-club-foot button:hover {
-  background: color-mix(in srgb, var(--margin) 86%, var(--ink));
-}
-.cm-club-foot button.is-in {
-  background: transparent;
-  color: var(--margin);
 }
 
 /* Discussions, events and authors: the same framed sheet. */
@@ -243,32 +146,9 @@
   white-space: nowrap;
 }
 
-/* Phone: two cards to a row, as in the shop. */
 @media (max-width: 34rem) {
   .cm {
     gap: 1.25rem;
-  }
-  .cm-clubs {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.6rem;
-  }
-  .cm-club-art {
-    height: auto;
-    aspect-ratio: 4 / 3;
-    font-size: 2.75rem;
-  }
-  .cm-clubs strong {
-    font-size: 1rem;
-  }
-  .cm-clubs small {
-    display: -webkit-box;
-    overflow: hidden;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-  }
-  /* The masthead keeps to its title so that the clubs are in view at once. */
-  .cm .masthead-lead {
-    display: none;
   }
 }
 
@@ -562,12 +442,6 @@
   .cm-story-item,
   .cm-story-add {
     animation: none;
-    transition: none;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .cm-clubs li {
     transition: none;
   }
 }

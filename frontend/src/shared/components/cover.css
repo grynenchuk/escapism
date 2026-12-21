@@ -1,0 +1,130 @@
+/* Large covers, the cards that carry them and the hero of a page. */
+.cover {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background:
+    radial-gradient(120% 90% at 15% 0%, hsl(var(--h) 45% 52% / 0.55), transparent 60%),
+    linear-gradient(140deg, hsl(var(--h) 30% 34%), hsl(calc(var(--h) + 45) 34% 17%));
+  color: #fff;
+}
+.cover > img {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: scale 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.cover-initial {
+  position: absolute;
+  inset-block-end: -0.18em;
+  inset-inline-end: 0.08em;
+  z-index: -1;
+  color: rgb(255 255 255 / 0.2);
+  font-family: var(--font-display);
+  font-size: clamp(6rem, 18vw, 14rem);
+  font-style: italic;
+  line-height: 1;
+}
+
+.tile {
+  display: flex;
+  height: 100%;
+  min-width: 0;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-sm);
+  background: var(--paper);
+  transition:
+    border-color var(--motion-base),
+    box-shadow var(--motion-base),
+    translate var(--motion-base);
+}
+.tile:hover,
+.tile:focus-within {
+  border-color: var(--field);
+  box-shadow: 0 18px 36px -24px color-mix(in srgb, var(--ink) 45%, transparent);
+  translate: 0 -3px;
+}
+.tile:hover .cover > img {
+  scale: 1.04;
+}
+.cover-chip {
+  position: absolute;
+  inset-block-start: 0.75rem;
+  border-radius: var(--radius-sm);
+  background: var(--paper);
+  color: var(--ink);
+  line-height: 1.1;
+}
+
+/* The top of an event or a community: the picture, with the name set on its darkened foot. */
+.hero {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: clamp(17rem, 42vw, 30rem);
+  padding: clamp(1rem, 4vw, 3rem);
+  border-radius: var(--radius-sm);
+}
+.hero::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(to top, rgb(12 10 14 / 0.82), rgb(12 10 14 / 0.15) 65%, transparent);
+}
+.hero h1 {
+  max-width: 22ch;
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-title);
+  font-weight: 450;
+  letter-spacing: -0.03em;
+  line-height: var(--text-title--line-height);
+  overflow-wrap: anywhere;
+}
+.hero-kicker {
+  margin: 0 0 0.75rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+.hero-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1.25rem;
+  margin: 1rem 0 0;
+  font-size: 0.95rem;
+}
+.hero-facts > * {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.tabs {
+  display: flex;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.tile-skeleton {
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+.tile-skeleton > span {
+  display: block;
+  background: var(--raised);
+  animation: tile-pulse 1.4s ease-in-out infinite;
+}
+@keyframes tile-pulse {
+  50% {
+    opacity: 0.55;
+  }
+}

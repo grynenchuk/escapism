@@ -4,10 +4,11 @@ import './author.css';
 import './profile.css';
 
 import { useQuery } from '@tanstack/react-query';
-import { Check, Link2, MessageCircle, Settings } from 'lucide-react';
+import { Check, Link2, MessageCircle, Settings, Trophy } from 'lucide-react';
 import { type CSSProperties, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 
+import { AwardsBadges } from '@/features/contests/AwardsBadges';
 import { useMe } from '@/features/auth/session';
 import { FollowButton } from '@/features/follows/FollowButton';
 import { useDesigns } from '@/features/economy/api';
@@ -58,8 +59,8 @@ function Conversations({ slug, replies }: { slug: string; replies: boolean }) {
 }
 
 /**
- * An author's page: a cover in their colour, then one card with the person (name, handle, a few lines
- * about them, the numbers, the actions), and their work below across the whole width.
+ * An author's page: a cover in their colour with the person and the actions, then what is known about
+ * them (a few lines, the numbers, prizes) beside their work.
  */
 export function AuthorPage() {
   const { slug = '' } = useParams();
@@ -149,18 +150,17 @@ export function AuthorPage() {
 
   return (
     <div className="ap" style={{ '--h': hue(author.alias) } as CSSProperties}>
-      <title>{`${author.alias} — автор Escapism`}</title>
+      <title>{`${author.alias} — Escapism`}</title>
       <meta
         name="description"
         content={author.bio || `Твори та обговорення автора ${author.alias} на Escapism.`}
       />
 
-      <div className="ap-cover" aria-hidden="true" style={cover}>
-        <span>{initials(author.alias)}</span>
-      </div>
-
-      <div className="ap-layout">
-        <aside className="ap-person" aria-label="Про автора">
+      <header className="ap-hero">
+        <div className="ap-cover" aria-hidden="true" style={cover}>
+          <span>{initials(author.alias)}</span>
+        </div>
+        <div className="ap-person">
           <span
             className={`ap-avatar ${dressed.className}`}
             style={dressed.style}
@@ -168,35 +168,24 @@ export function AuthorPage() {
           >
             {dressed.Icon ? <dressed.Icon size="55%" /> : initials(author.alias)}
           </span>
-          <p className="ap-kicker">Автор</p>
-          <h1>
-            {author.alias}
-            <UserBadge appearance={author.appearance} size={24} />
-          </h1>
-          <p className="ap-handle">@{author.slug}</p>
-
-          {author.bio ? (
-            <p className="ap-bio">{author.bio}</p>
-          ) : isOwnPage ? (
-            <p className="ap-bio is-empty">
-              <Link to="/account">Додай кілька рядків про себе</Link> — читачам цікаво, хто пише.
-            </p>
-          ) : null}
-
-          <dl className="ap-stats">
-            {stats.map(([value, label]) => (
-              <div key={label}>
-                <dd>{value}</dd>
-                <dt>{label}</dt>
-              </div>
-            ))}
-          </dl>
-
+          <div className="ap-name">
+            <p className="ap-kicker">Автор</p>
+            <h1>
+              {author.alias}
+              <UserBadge appearance={author.appearance} size={24} />
+            </h1>
+            <p className="ap-handle">@{author.slug}</p>
+          </div>
           <div className="ap-actions">
             {isOwnPage ? (
-              <Link to="/account" className="sp-button is-quiet">
-                <Settings aria-hidden="true" size={16} /> Редагувати профіль
-              </Link>
+              <>
+                <Link to="/account" className="sp-button is-quiet">
+                  <Settings aria-hidden="true" size={16} /> Редагувати профіль
+                </Link>
+                <Link to="/contests/new" className="sp-button is-quiet">
+                  <Trophy aria-hidden="true" size={16} /> Створити конкурс
+                </Link>
+              </>
             ) : me ? (
               <>
                 <FollowButton slug={slug} following={author.following} />
@@ -231,6 +220,29 @@ export function AuthorPage() {
               )}
             </button>
           </div>
+        </div>
+      </header>
+
+      <div className="ap-layout">
+        <aside className="ap-about" aria-label="Про автора">
+          {author.bio ? (
+            <p className="ap-bio">{author.bio}</p>
+          ) : isOwnPage ? (
+            <p className="ap-bio is-empty">
+              <Link to="/account">Додай кілька рядків про себе</Link> — читачам цікаво, хто пише.
+            </p>
+          ) : null}
+
+          <dl className="ap-stats">
+            {stats.map(([value, label]) => (
+              <div key={label}>
+                <dd>{value}</dd>
+                <dt>{label}</dt>
+              </div>
+            ))}
+          </dl>
+
+          <AwardsBadges slug={slug} />
         </aside>
 
         <section className="ap-main" aria-label="Творчість">

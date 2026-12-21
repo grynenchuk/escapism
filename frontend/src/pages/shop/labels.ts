@@ -8,6 +8,7 @@ export const CATEGORIES: [Category, string][] = [
   ['frame', 'Рамки'],
   ['cover', 'Обкладинки'],
   ['effect', 'Ефекти'],
+  ['paper', 'Папір'],
 ];
 
 export const TAGS: Record<Item['access'], string> = {

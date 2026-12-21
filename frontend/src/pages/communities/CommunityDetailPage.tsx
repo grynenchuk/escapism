@@ -1,0 +1,373 @@
+import { useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router';
+
+import {
+  useChangeMember,
+  useCommunity,
+  useCommunityImage,
+  useInvite,
+  useDeleteCommunity,
+  useMembers,
+  useUpdateCommunity,
+} from '@/features/communities/api';
+import { Emblem, JoinButton, membersLabel } from '@/features/communities/CommunityCard';
+import { CommunityForm } from '@/features/communities/CommunityForm';
+import type { Community, Member, MemberStatus, MemberUpdate } from '@/features/communities/types';
+import { useEvents } from '@/features/events/api';
+import { EVENT_GRID, EventCard } from '@/features/events/EventCard';
+import { PersonPicker } from '@/features/people/PersonPicker';
+import { Avatar } from '@/features/shell/AppShell';
+import { ApiError } from '@/shared/api/errors';
+import { Button, ButtonLink } from '@/shared/components/Button';
+import { Cover } from '@/shared/components/Cover';
+import { ErrorState } from '@/shared/components/ErrorState';
+import { ImageSlot } from '@/shared/components/ImageSlot';
+import { Empty, Listing } from '@/shared/components/Listing';
+import { Loader, Skeleton } from '@/shared/components/Loader';
+import { Notice } from '@/shared/components/Notice';
+
+export function CommunityDetailPage() {
+  const { slug = '' } = useParams();
+  const community = useCommunity(slug);
+  if (community.isPending) return <Loader full label="Відкриваємо спільноту…" />;
+  if (community.isError) {
+    const gone = community.error instanceof ApiError && community.error.status === 404;
+    return gone ? (
+      <Empty title="Такої спільноти немає">
+        <p>Можливо, її видалили або вона прихована.</p>
+        <ButtonLink to="/community" look="secondary">
+          До спільнот
+        </ButtonLink>
+      </Empty>
+    ) : (
+      <ErrorState
+        title="Спільнота не завантажилась"
+        text={community.error.message}
+        onRetry={() => void community.refetch()}
+        back={{ to: '/community', label: 'До спільнот' }}
+      />
+    );
+  }
+  return <View key={slug} community={community.data} />;
+}
+
+function View({ community }: { community: Community }) {
+  const active = community.my_status === 'active';
+  const role = active ? community.my_role : null;
+  const manages = role === 'owner' || role === 'admin';
+  const moderates = manages || role === 'moderator';
+  const owner = community.my_role === 'owner';
+  const hidden = community.privacy !== 'public' && !active;
+  const events = useEvents({ community: community.slug });
+  return (
+    <div className="mx-auto grid w-full max-w-(--page-wide) min-w-0 gap-8 wrap-anywhere">
+      <title>{`${community.name} — Escapism`}</title>
+      <Cover src={community.cover_url} name={community.name} className="hero" eager>
+        <p className="hero-kicker">{community.category || 'Спільнота'}</p>
+        <h1>{community.name}</h1>
+        <p className="hero-facts">
+          <span>{membersLabel(community.members_count)}</span>
+          <span>{PRIVACY[community.privacy]}</span>
+        </p>
+      </Cover>
+      <div className="flex flex-wrap items-start gap-4 border-b border-rule pb-6">
+        <Emblem community={community} className="ms-4 -mt-14 size-20" />
+        <div className="grid min-w-0 flex-1 basis-60 gap-3">
+          <p className="max-w-prose font-reading text-quiet">{community.summary}</p>
+          {community.tags.length ? (
+            <ul aria-label="Мітки" className="flex flex-wrap gap-2 text-sm text-quiet">
+              {community.tags.map((tag) => (
+                <li key={tag} className="rounded-full bg-raised px-3 py-1">
+                  {tag}
+                </li>
+              ))}
+            </ul>
+          ) : null}
+        </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <JoinButton community={community} />
+          {manages ? (
+            <ButtonLink to={`/events/new?community=${community.slug}`}>Створити подію</ButtonLink>
+          ) : null}
+        </div>
+      </div>
+      {community.description ? (
+        <p className="max-w-prose whitespace-pre-line">{community.description}</p>
+      ) : null}
+
+      {community.rules ? (
+        <section className="grid gap-2">
+          <h2 className="text-heading">Правила</h2>
+          <p className="max-w-prose whitespace-pre-line">{community.rules}</p>
+        </section>
+      ) : null}
+
+      <section aria-labelledby="community-events" className="grid gap-4">
+        <h2 id="community-events" className="text-heading">
+          Події
+        </h2>
+        <Listing
+          query={events}
+          className={EVENT_GRID}
+          empty={
+            <Empty title="Подій поки немає">
+              {hidden ? <p>Події для своїх побачать лише учасники.</p> : null}
+            </Empty>
+          }
+        >
+          {(event) => <EventCard key={event.id} event={event} />}
+        </Listing>
+      </section>
+
+      {hidden ? null : <Members community={community} status="active" />}
+      {moderates ? <Members community={community} status="pending" /> : null}
+      {manages ? <Invitations community={community} /> : null}
+      {moderates ? <Members community={community} status="blocked" /> : null}
+      {manages ? <Settings community={community} owner={owner} /> : null}
+    </div>
+  );
+}
+
+const PRIVACY = {
+  public: 'Відкрита спільнота',
+  private: 'Приватна спільнота',
+  hidden: 'Прихована спільнота',
+};
+
+const ROLE_LABELS = {
+  owner: 'Власник',
+  admin: 'Адміністратор',
+  moderator: 'Модератор',
+  member: 'Учасник',
+};
+
+const LIST_TITLES = {
+  active: 'Учасники',
+  pending: 'Запити на вступ',
+  invited: 'Запрошені',
+  blocked: 'Заблоковані',
+};
+
+function Invitations({ community }: { community: Community }) {
+  const invite = useInvite(community.slug);
+  return (
+    <section aria-label="Запрошення" className="grid gap-3">
+      <h2 className="text-heading">Запрошення</h2>
+      <PersonPicker label="Запросити людину" busy={invite.isPending} onPick={invite.mutate} />
+      {invite.isSuccess ? <Notice tone="success" title="Запрошення надіслано" /> : null}
+      {invite.isError ? <Notice tone="error" title={invite.error.message} /> : null}
+      <Members community={community} status="invited" />
+    </section>
+  );
+}
+
+function Members({ community, status }: { community: Community; status: MemberStatus }) {
+  const members = useMembers(community.slug, status);
+  const change = useChangeMember(community.slug);
+  const id = `members-${status}`;
+  const role = community.my_status === 'active' ? community.my_role : null;
+  const owner = role === 'owner';
+  // Owners and administrators deal with anyone below them; moderators with ordinary members.
+  const removable = (member: Member) =>
+    member.role !== 'owner' &&
+    (owner ||
+      (role === 'admin' && member.role !== 'admin') ||
+      (role === 'moderator' && member.role === 'member'));
+
+  if (status !== 'active' && !members.isError && !members.data?.items.length) return null;
+  return (
+    <section aria-labelledby={id} className="grid gap-3">
+      <h2 id={id} className="text-heading">
+        {LIST_TITLES[status]}
+      </h2>
+      {members.isPending ? <Skeleton variant="line" /> : null}
+      {members.isError ? (
+        <Notice tone="error" title={members.error.message}>
+          <button type="button" className="underline" onClick={() => void members.refetch()}>
+            Спробувати ще раз
+          </button>
+        </Notice>
+      ) : null}
+      <ul className="grid max-w-2xl divide-y divide-rule">
+        {members.data?.items.map((member) => {
+          const { slug, alias, appearance } = member.user;
+          const removeLabel =
+            status === 'pending'
+              ? 'Відхилити'
+              : status === 'blocked'
+                ? 'Розблокувати'
+                : status === 'invited'
+                  ? 'Відкликати'
+                  : 'Прибрати';
+          return (
+            <li key={slug} className="flex flex-wrap items-center gap-2 py-2">
+              <Avatar name={alias} size="sm" appearance={appearance} />
+              <span className="min-w-0 flex-1">
+                <Link to={`/authors/${slug}`} className="font-medium hover:text-margin">
+                  {alias}
+                </Link>
+                {status === 'active' && !(owner && member.role !== 'owner') ? (
+                  <small className="block text-quiet">{ROLE_LABELS[member.role]}</small>
+                ) : null}
+              </span>
+              {status === 'pending' ? (
+                <Button
+                  aria-label={`Прийняти: ${alias}`}
+                  disabled={change.isPending}
+                  onClick={() => {
+                    change.mutate({ user: slug, status: 'active' });
+                  }}
+                >
+                  Прийняти
+                </Button>
+              ) : null}
+              {status === 'active' && owner && member.role !== 'owner' ? (
+                <select
+                  aria-label={`Роль: ${alias}`}
+                  className="min-h-11 rounded-sm border border-field bg-paper px-2"
+                  value={member.role}
+                  disabled={change.isPending}
+                  onChange={(event) => {
+                    change.mutate({ user: slug, role: event.target.value as MemberUpdate['role'] });
+                  }}
+                >
+                  <option value="member">{ROLE_LABELS.member}</option>
+                  <option value="moderator">{ROLE_LABELS.moderator}</option>
+                  <option value="admin">{ROLE_LABELS.admin}</option>
+                </select>
+              ) : null}
+              {removable(member) ? (
+                <>
+                  <Button
+                    look="secondary"
+                    disabled={change.isPending}
+                    aria-label={`${removeLabel}: ${alias}`}
+                    onClick={() => {
+                      change.mutate({ user: slug, remove: true });
+                    }}
+                  >
+                    {removeLabel}
+                  </Button>
+                  {status === 'active' ? (
+                    <Button
+                      look="quiet"
+                      disabled={change.isPending}
+                      aria-label={`Заблокувати: ${alias}`}
+                      onClick={() => {
+                        change.mutate({ user: slug, status: 'blocked' });
+                      }}
+                    >
+                      Заблокувати
+                    </Button>
+                  ) : null}
+                </>
+              ) : null}
+            </li>
+          );
+        })}
+      </ul>
+      {change.isError ? <Notice tone="error" title={change.error.message} /> : null}
+    </section>
+  );
+}
+
+function Settings({ community, owner }: { community: Community; owner: boolean }) {
+  const [editing, setEditing] = useState(false);
+  const [confirming, setConfirming] = useState(false);
+  const update = useUpdateCommunity(community.slug);
+  const remove = useDeleteCommunity(community.slug);
+  const navigate = useNavigate();
+  const { name, summary, description, category, privacy, tags, rules, language } = community;
+  return (
+    <section aria-labelledby="community-settings" className="grid gap-3 border-t border-rule pt-6">
+      <h2 id="community-settings" className="text-heading">
+        Керування
+      </h2>
+      <div className="flex flex-wrap gap-2">
+        <Button
+          look="secondary"
+          aria-expanded={editing}
+          onClick={() => {
+            setEditing((value) => !value);
+          }}
+        >
+          Редагувати спільноту
+        </Button>
+        {!owner ? null : confirming ? (
+          <>
+            <Button
+              busy={remove.isPending}
+              onClick={() => {
+                remove.mutate(undefined, { onSuccess: () => void navigate('/community') });
+              }}
+            >
+              Так, видалити назавжди
+            </Button>
+            <Button
+              look="quiet"
+              onClick={() => {
+                setConfirming(false);
+              }}
+            >
+              Залишити
+            </Button>
+          </>
+        ) : (
+          <Button
+            look="quiet"
+            onClick={() => {
+              setConfirming(true);
+            }}
+          >
+            Видалити спільноту
+          </Button>
+        )}
+      </div>
+      {remove.isError ? <Notice tone="error" title={remove.error.message} /> : null}
+      <CommunityImages community={community} />
+      {editing ? (
+        <CommunityForm
+          initial={{ name, summary, description, category, privacy, tags, rules, language }}
+          submitLabel="Зберегти зміни"
+          lockPrivacy={!owner}
+          busy={update.isPending}
+          error={update.error}
+          onSubmit={(body) => {
+            update.mutate(body, {
+              onSuccess: () => {
+                setEditing(false);
+              },
+            });
+          }}
+        />
+      ) : null}
+    </section>
+  );
+}
+
+function CommunityImages({ community }: { community: Community }) {
+  const { upload, remove } = useCommunityImage(community.slug);
+  const slots = [
+    { kind: 'avatar', title: 'Аватар', action: 'Змінити аватар', url: community.avatar_url },
+    { kind: 'cover', title: 'Обкладинка', action: 'Змінити обкладинку', url: community.cover_url },
+  ] as const;
+  return (
+    <div className="grid gap-4">
+      {slots.map(({ kind, title, action, url }) => (
+        <ImageSlot
+          key={kind}
+          title={title}
+          action={action}
+          alt={title}
+          images={url ? [{ id: kind, url }] : []}
+          onUpload={(file) => upload.mutateAsync({ file, kind })}
+          onRemove={() => {
+            remove.mutate(kind);
+          }}
+          removing={remove.isPending}
+        />
+      ))}
+      {remove.isError ? <Notice tone="error" title={remove.error.message} /> : null}
+    </div>
+  );
+}

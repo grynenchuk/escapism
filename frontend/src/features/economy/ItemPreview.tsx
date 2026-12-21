@@ -7,6 +7,7 @@ import { Avatar } from '@/features/shell/AppShell';
 import type { Design } from './api';
 import { backdrop } from './backgrounds';
 import { BadgeMark, coverStyle } from './Cosmetics';
+import { type PaperValue, sheetStyle } from './paper';
 import { family, loadFace } from './fonts';
 
 /** A small picture of what an item does, drawn from the item itself unless a picture was uploaded. */
@@ -57,6 +58,25 @@ export function ItemPreview({ item, name = 'Ти' }: { item: Design; name?: stri
           </span>
         </span>
       );
+    case 'paper': {
+      const value = item.value as unknown as PaperValue;
+      return (
+        <span className="eco-preview" aria-hidden="true">
+          <span className="paper-stand">
+            <span className="paper-sample" data-texture={value.texture} style={sheetStyle(value)}>
+              <strong>Вечір</strong>
+              <p>
+                Ліхтар запалює вікно,
+                <br />
+                і тиша сходить на папір,
+                <br />
+                мов перший сніг.
+              </p>
+            </span>
+          </span>
+        </span>
+      );
+    }
     case 'cover':
       return <span className="eco-preview" style={coverStyle(item)} />;
     default:

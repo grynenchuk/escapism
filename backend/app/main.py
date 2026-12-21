@@ -14,6 +14,8 @@ from app.core.logging import configure_logging
 from app.infrastructure.database import Database
 from app.modules.auth.google import Google, GoogleClient
 from app.modules.jobs.service import Dispatch
+from app.modules.seo.router import router as seo
+from app.modules.seo.shell import Shell
 from app.modules.system.router import router as system
 
 
@@ -50,9 +52,11 @@ def create_api(
     if google is None and settings.google_enabled:
         google = GoogleClient(settings.google_client_id, settings.google_client_secret)
     app.state.google = google
+    app.state.shell = Shell()
     install_error_handlers(app)
     app.include_router(system)
     app.include_router(v1)
+    app.include_router(seo)
     return app
 
 

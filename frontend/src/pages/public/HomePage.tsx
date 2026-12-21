@@ -5,6 +5,7 @@ import { type CSSProperties, type PointerEvent, type ReactNode, useRef } from 'r
 import { Link, Navigate } from 'react-router';
 
 import { useMe } from '@/features/auth/session';
+import { ContestBlock } from '@/features/contests/ContestBlock';
 import { PenLine } from '@/shared/components/Ink';
 import { SheetRow } from '@/shared/components/Sheet';
 
@@ -69,7 +70,7 @@ function today(): string {
 export function HomePage() {
   const person = useMe();
   const hero = useRef<HTMLElement>(null);
-  const ticker = useInView<HTMLDivElement>();
+  const { ref: tickerRef, shown: tickerShown } = useInView<HTMLDivElement>();
 
   if (person.data) return <Navigate to="/reader" replace />;
 
@@ -114,7 +115,7 @@ export function HomePage() {
           >
             Літературний простір
           </p>
-          <title>Літературний простір · Escapism</title>
+          <title>Escapism</title>
           {/* Named outright: some readers drop the spaces between separately animated words. */}
           <h1
             aria-label="Час виходити з буденності"
@@ -143,13 +144,15 @@ export function HomePage() {
       </section>
 
       <div
-        ref={ticker.ref}
+        ref={tickerRef}
         aria-hidden="true"
-        className={`home-ticker ${ticker.shown ? 'is-shown' : ''}`}
+        className={`home-ticker ${tickerShown ? 'is-shown' : ''}`}
       >
         <TickerRow label="Напрями" items={DIRECTIONS} />
         <TickerRow label="Жанри" items={GENRES} reverse />
       </div>
+
+      <ContestBlock className="mx-auto w-full max-w-(--page-wide) px-4 py-12 sm:px-8" />
 
       <MoodPicker />
 

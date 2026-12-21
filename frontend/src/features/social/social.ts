@@ -145,7 +145,8 @@ export function useCreatePost() {
       work_slug?: string;
       quote?: string;
       topic?: string;
-    }) => unwrap(api.POST('/api/v1/posts', { body })),
+    }) =>
+      unwrap(api.POST('/api/v1/posts', { body: { ...body, kind: 'post', status: 'published' } })),
     onSuccess: async (post) => {
       if (post.parent_id)
         patchPost(client, post.parent_id, (p) => ({ ...p, reply_count: p.reply_count + 1 }));

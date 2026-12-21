@@ -3,7 +3,9 @@ import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 
 import { WorkspaceFrame } from '@/features/workspaces/WorkspaceFrame';
+import { ROLE_NAMES } from '@/features/auth/roles';
 import { useMe } from '@/features/auth/session';
+import { Masthead } from '@/shared/components/Masthead';
 import { Button } from '@/shared/components/Button';
 import { Notice } from '@/shared/components/Notice';
 import { api, unwrap } from '@/shared/api/client';
@@ -32,11 +34,11 @@ export function AuthorWorkspacePage() {
 
   return (
     <WorkspaceFrame>
-      <header className="workspace-heading">
-        <p className="reader-kicker">ТВОЯ ТВОРЧА МАЙСТЕРНЯ</p>
-        <h1>Пиши й повертайся до чернеток.</h1>
-        <p>Створюй твори, пиши в них і зберігай зміни у власному робочому просторі.</p>
-      </header>
+      <Masthead
+        kicker="Твоя майстерня"
+        title="Чернетки"
+        lead="Створюй твори, пиши в них і зберігай зміни у власному просторі."
+      />
       <section className="workspace-section">
         <h2>Почати новий текст</h2>
         <form
@@ -109,14 +111,11 @@ export function AuthorWorkspacePage() {
 export function EditorWorkspacePage() {
   return (
     <WorkspaceFrame>
-      <header className="workspace-heading">
-        <p className="reader-kicker">РОБОЧИЙ ПРОСТІР РЕДАКЦІЇ</p>
-        <h1>Тексти, що чекають на уважне читання.</h1>
-        <p>
-          Це твоя окрема стартова сторінка редактора. Черга рецензій і рішення щодо публікацій —
-          наступний модуль після читацького каталогу.
-        </p>
-      </header>
+      <Masthead
+        kicker="Робочий простір"
+        title="Редакція"
+        lead="Тексти, що чекають на уважне читання. Черга рецензій з’явиться тут пізніше."
+      />
       <section className="workspace-section">
         <h2>Редакційна черга</h2>
         <div className="workspace-empty">
@@ -206,11 +205,11 @@ function DraftEditor({ work, categories }: { work: WorkDraft; categories: Catego
 
   return (
     <WorkspaceFrame>
-      <header className="workspace-heading">
-        <p className="reader-kicker">ЧЕРНЕТКА · {work.format.toUpperCase()}</p>
-        <h1>Твій текст.</h1>
-        <p>Пиши у своєму темпі. Зміни збережуться після натискання кнопки внизу сторінки.</p>
-      </header>
+      <Masthead
+        kicker={`Чернетка · ${work.format.toUpperCase()}`}
+        title="Твій текст"
+        lead="Пиши у своєму темпі. Зміни збережуться після натискання кнопки внизу сторінки."
+      />
       <form
         className="draft-editor"
         onSubmit={(event) => {
@@ -312,6 +311,12 @@ function DraftEditor({ work, categories }: { work: WorkDraft; categories: Catego
   );
 }
 
+const STATUS_NAMES: Record<components['schemas']['UserStatus'], string> = {
+  active: 'активний',
+  suspended: 'заблокований',
+  deactivated: 'вимкнений',
+};
+
 export function ModeratorWorkspacePage() {
   const users = useQuery({
     queryKey: ['moderation', 'users'],
@@ -320,11 +325,11 @@ export function ModeratorWorkspacePage() {
   });
   return (
     <WorkspaceFrame>
-      <header className="workspace-heading">
-        <p className="reader-kicker">МОДЕРАЦІЯ</p>
-        <h1>Твоя черга спільноти.</h1>
-        <p>Огляд облікових записів і доступні інструменти модерації.</p>
-      </header>
+      <Masthead
+        kicker="Спільнота"
+        title="Модерація"
+        lead="Огляд облікових записів і доступні інструменти модерації."
+      />
       <section className="workspace-section">
         <h2>Нещодавні облікові записи</h2>
         {users.isPending ? (
@@ -338,9 +343,9 @@ export function ModeratorWorkspacePage() {
                 <span>
                   <strong>{user.alias}</strong>
                   <br />
-                  <small>{user.roles.join(', ')}</small>
+                  <small>{user.roles.map((role) => ROLE_NAMES[role]).join(', ')}</small>
                 </span>
-                <span className="workspace-status">{user.status}</span>
+                <span className="workspace-status">{STATUS_NAMES[user.status]}</span>
               </div>
             ))}
           </div>
@@ -357,14 +362,7 @@ export function AdministrationWorkspacePage() {
   });
   return (
     <WorkspaceFrame>
-      <header className="workspace-heading">
-        <p className="reader-kicker">АДМІНІСТРУВАННЯ</p>
-        <h1>Стан платформи й важливі зміни.</h1>
-        <p>
-          Окремий простір для адміністраторських інструментів. Доступні розділи з’являтимуться тут
-          за мірою портання.
-        </p>
-      </header>
+      <Masthead kicker="Платформа" title="Адміністрування" lead="Стан платформи й важливі зміни." />
       <section className="workspace-section">
         <h2>Останні записи аудиту</h2>
         {audit.isPending ? (

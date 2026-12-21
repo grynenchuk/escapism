@@ -6,6 +6,7 @@ import { AppShell } from '@/features/shell/AppShell';
 import { isStandalone, navigationFor } from '@/features/shell/navigation';
 import { useRevealRoot } from '@/shared/motion';
 import { Mark } from '@/shared/components/Mark';
+import { isIndexable } from '@/shared/seo/indexing';
 import { ThemeSwitch } from '@/shared/theme/ThemeSwitch';
 
 /*
@@ -13,6 +14,16 @@ import { ThemeSwitch } from '@/shared/theme/ThemeSwitch';
  * every page; a visitor gets the paper page with a slim header. Both are built from navigation.ts.
  */
 export function SiteLayout() {
+  const { pathname } = useLocation();
+  return (
+    <>
+      {isIndexable(pathname) ? null : <meta name="robots" content="noindex" />}
+      <Frame />
+    </>
+  );
+}
+
+function Frame() {
   const me = useMe().data;
   const { pathname } = useLocation();
   useRevealRoot();

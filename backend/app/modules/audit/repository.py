@@ -50,3 +50,15 @@ class AuditRepository:
             query.order_by(AuditEntry.created_at.desc(), AuditEntry.id.desc()).limit(limit).offset(offset)
         )
         return found.all(), total
+
+    async def of_target(
+        self, target_type: str, target_id: str, limit: int, offset: int
+    ) -> tuple[Sequence[AuditEntry], int]:
+        query = select(AuditEntry).where(
+            AuditEntry.target_type == target_type, AuditEntry.target_id == target_id
+        )
+        total = await self.session.scalar(select(func.count()).select_from(query.subquery())) or 0
+        found = await self.session.scalars(
+            query.order_by(AuditEntry.created_at.desc(), AuditEntry.id.desc()).limit(limit).offset(offset)
+        )
+        return found.all(), total

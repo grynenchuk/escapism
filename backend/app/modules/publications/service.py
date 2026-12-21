@@ -61,7 +61,8 @@ async def public_work(session: AsyncSession, slug: str) -> Work | None:
     return await PublicationRepository(session).by_slug(slug)
 
 
-async def get_chapter(session: AsyncSession, slug: str, position: int) -> Chapter:
+async def public_chapter(session: AsyncSession, slug: str, position: int) -> Chapter:
+    """A published chapter of a public book. Does not count a view."""
     repository = PublicationRepository(session)
     work = await repository.by_slug(slug)
     if work is None:
@@ -71,7 +72,12 @@ async def get_chapter(session: AsyncSession, slug: str, position: int) -> Chapte
     chapter = await repository.chapter(work.id, position)
     if chapter is None:
         raise NotFound("Розділ не знайдено.")
-    work.view_count += 1
+    return chapter
+
+
+async def get_chapter(session: AsyncSession, slug: str, position: int) -> Chapter:
+    chapter = await public_chapter(session, slug, position)
+    chapter.work.view_count += 1
     await session.commit()
     return chapter
 

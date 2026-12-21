@@ -33,7 +33,7 @@ it('opens the home page with one main heading and its own tab title', async () =
   open('/');
   expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
   await waitFor(() => {
-    expect(document.title).toBe('Літературний простір · Escapism');
+    expect(document.title).toBe('Escapism');
   });
 });
 

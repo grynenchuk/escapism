@@ -35,6 +35,8 @@ describe('navigation', () => {
     expect(admin.more.map((entry) => entry.id)).toEqual([
       'discover',
       'community',
+      'events',
+      'contests',
       'chat',
       'people',
       'messages',

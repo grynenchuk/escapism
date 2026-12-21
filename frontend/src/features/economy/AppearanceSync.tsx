@@ -5,6 +5,7 @@ import { THEME_CHANGED } from '@/shared/theme/theme';
 
 import { useDesigns } from './api';
 import { applyLook, type Look, rememberLook } from './look';
+import { applyPaper, type PaperValue } from './paper';
 import { usePreview } from './preview';
 
 const SLOTS = ['theme', 'accent', 'font', 'background'] as const;
@@ -37,6 +38,10 @@ export function AppearanceSync() {
       const tried = preview[slot];
       shown[slot] = tried === undefined ? worn[slot] : (tried ?? undefined);
     }
+    const tried = preview.paper;
+    const slug = me?.appearance['paper'];
+    const paper = tried === undefined ? (slug ? designs?.get(slug) : undefined) : tried;
+    applyPaper(paper?.value as PaperValue | undefined);
     rememberLook(worn);
     applyLook(shown);
   }, [me, designs, preview, themeSwitched]);

@@ -1,0 +1,328 @@
+"""The public pages. Each one is read as a stranger would read it, through the same services as the API,
+so nothing appears here that a visitor could not open."""
+
+from datetime import datetime
+from typing import Any
+from xml.sax.saxutils import escape as xml_escape
+
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.errors import NotFound
+from app.modules.communities import service as communities
+from app.modules.communities.models import CommunityPrivacy
+from app.modules.contests import service as contests
+from app.modules.events import service as events
+from app.modules.events.models import EventFormat, EventPrivacy, EventStatus
+from app.modules.events.repository import Filters
+from app.modules.publications import service as publications
+from app.modules.publications.models import Work, WorkFormat
+from app.modules.seo.html import SITE_NAME, Page, link, listing, paragraphs, summary, tag, text
+from app.modules.seo.repository import SeoRepository
+
+SITEMAP_LIMIT = 50_000
+# How much of a list one page carries. The sitemap names everything.
+LISTED = 100
+
+TAGLINE = "Український літературний простір: твори, автори, конкурси, події та спільноти."
+
+
+def _crumbs(site: str, *steps: tuple[str, str]) -> dict[str, Any]:
+    return {
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+            {"@type": "ListItem", "position": position, "name": name, "item": f"{site}{path}"}
+            for position, (name, path) in enumerate(steps, 1)
+        ],
+    }
+
+
+def _person(site: str, name: str, slug: str) -> dict[str, Any]:
+    return {"@type": "Person", "name": name, "url": f"{site}/authors/{slug}"}
+
+
+def _day(value: datetime | None) -> str:
+    return f'<time datetime="{value.isoformat()}">{value:%d.%m.%Y}</time>' if value else ""
+
+
+def _work_line(work: Work) -> str:
+    by = link(f"/authors/{work.author.slug}", work.author.alias)
+    return f"{link(f'/works/{work.slug}', work.title)} — {by}{tag('p', work.excerpt)}"
+
+
+async def home(session: AsyncSession, site: str) -> Page:
+    works, _, _ = await publications.home(session)
+    return Page(
+        path="/",
+        title=SITE_NAME,
+        description=TAGLINE,
+        body=f"<main><h1>{SITE_NAME}</h1>{tag('p', TAGLINE)}<h2>Нові твори</h2>"
+        f"{listing([_work_line(work) for work in works])}"
+        f"<nav>{link('/read', 'Читати')} {link('/contests', 'Конкурси')} "
+        f"{link('/events', 'Події')}</nav></main>",
+        data=[
+            {"@type": "WebSite", "name": SITE_NAME, "url": f"{site}/", "inLanguage": "uk"},
+            {"@type": "Organization", "name": SITE_NAME, "url": f"{site}/", "logo": f"{site}/mark.svg"},
+        ],
+    )
+
+
+async def catalogue(session: AsyncSession, site: str) -> Page:
+    works, _ = await publications.catalogue(session, limit=LISTED)
+    return Page(
+        path="/read",
+        title="Читати",
+        description="Нові твори українською: вірші, проза, статті та книги.",
+        body=f"<main><h1>Читати</h1>{listing([_work_line(work) for work in works])}</main>",
+        data=[_crumbs(site, (SITE_NAME, "/"), ("Читати", "/read"))],
+    )
+
+
+async def _work(session: AsyncSession, slug: str) -> Work:
+    found = await publications.public_work(session, slug)
+    if found is None:
+        raise NotFound("Твір не знайдено.")
+    return found
+
+
+async def work(session: AsyncSession, site: str, slug: str) -> Page:
+    found = await _work(session, slug)
+    path = f"/works/{found.slug}"
+    book = found.format == WorkFormat.BOOK
+    chapters = [
+        link(f"{path}/chapters/{c.position}", c.title or f"Розділ {c.position}")
+        for c in found.chapters
+        if c.status == "published"
+    ]
+    about = summary(found.summary or found.excerpt)
+    return Page(
+        path=path,
+        title=f"{found.title} — {found.author.alias}",
+        description=about,
+        kind="book" if book else "article",
+        body=f"<main><article><h1>{text(found.title)}</h1>"
+        f"<p>{link(f'/authors/{found.author.slug}', found.author.alias)} · {_day(found.published_at)}</p>"
+        f"{paragraphs(found.summary)}{paragraphs(found.body)}{listing(chapters)}</article></main>",
+        data=[
+            {
+                "@type": "Book" if book else "CreativeWork",
+                "name": found.title,
+                "headline": found.title,
+                "description": about,
+                "author": _person(site, found.author.alias, found.author.slug),
+                "datePublished": found.published_at,
+                "dateModified": found.updated_at,
+                "inLanguage": "uk",
+                "url": f"{site}{path}",
+            },
+            _crumbs(site, (SITE_NAME, "/"), ("Читати", "/read"), (found.title, path)),
+        ],
+    )
+
+
+async def chapter(session: AsyncSession, site: str, slug: str, position: int) -> Page:
+    found = await publications.public_chapter(session, slug, position)
+    book = found.work
+    author = (await _work(session, slug)).author
+    name = found.title or f"Розділ {found.position}"
+    path = f"/works/{book.slug}/chapters/{found.position}"
+    return Page(
+        path=path,
+        title=f"{name} — {book.title}",
+        description=summary(found.body),
+        kind="article",
+        body=f"<main><article><h1>{text(name)}</h1>"
+        f"<p>{link(f'/works/{book.slug}', book.title)} · {link(f'/authors/{author.slug}', author.alias)}</p>"
+        f"{paragraphs(found.body)}</article></main>",
+        data=[
+            {
+                "@type": "Chapter",
+                "name": name,
+                "position": found.position,
+                "isPartOf": {"@type": "Book", "name": book.title, "url": f"{site}/works/{book.slug}"},
+                "author": _person(site, author.alias, author.slug),
+                "inLanguage": "uk",
+                "url": f"{site}{path}",
+            },
+            _crumbs(site, (SITE_NAME, "/"), (book.title, f"/works/{book.slug}"), (name, path)),
+        ],
+    )
+
+
+async def author(session: AsyncSession, site: str, slug: str) -> Page:
+    profile = await publications.author(session, slug)
+    works, _ = await publications.catalogue(session, author_id=profile.user_id, limit=LISTED)
+    path = f"/authors/{profile.slug}"
+    person = _person(site, profile.alias, profile.slug)
+    if profile.bio:
+        person["description"] = summary(profile.bio)
+    return Page(
+        path=path,
+        title=profile.alias,
+        description=summary(profile.bio) or f"Твори автора {profile.alias} на {SITE_NAME}.",
+        kind="profile",
+        body=f"<main><h1>{text(profile.alias)}</h1>{paragraphs(profile.bio)}"
+        f"{listing([_work_line(work) for work in works])}</main>",
+        data=[person, _crumbs(site, (SITE_NAME, "/"), (profile.alias, path))],
+    )
+
+
+async def contest_list(session: AsyncSession, site: str) -> Page:
+    rows, _ = await contests.listing(session, None, phase=None, mine=False, limit=LISTED, offset=0)
+    items = [f"{link(f'/contests/{c.slug}', c.title)}{tag('p', summary(c.description))}" for c in rows]
+    return Page(
+        path="/contests",
+        title="Конкурси",
+        description="Літературні конкурси: прийом творів, голосування та переможці.",
+        body=f"<main><h1>Конкурси</h1>{listing(items)}</main>",
+        data=[_crumbs(site, (SITE_NAME, "/"), ("Конкурси", "/contests"))],
+    )
+
+
+async def contest(session: AsyncSession, site: str, slug: str) -> Page:
+    found = await contests.get(session, None, slug)
+    entries, _ = await contests.entries(session, None, slug, LISTED, 0)
+    path = f"/contests/{found.slug}"
+    dates = "".join(
+        f"<p>{label}: {_day(value)}</p>"
+        for label, value in (
+            ("Прийом з", found.submissions_open_at),
+            ("Прийом до", found.submissions_close_at),
+            ("Голосування до", found.voting_close_at),
+        )
+        if value
+    )
+    works = "".join(
+        f"<article><h3>{text(entry.title)}</h3>"
+        f"<p>{link(f'/authors/{entry.author.slug}', entry.author.alias)}</p>"
+        f"{paragraphs(entry.body)}</article>"
+        for entry in entries
+    )
+    return Page(
+        path=path,
+        title=found.title,
+        description=summary(found.description),
+        body=f"<main><h1>{text(found.title)}</h1>{dates}{paragraphs(found.description)}{works}</main>",
+        data=[_crumbs(site, (SITE_NAME, "/"), ("Конкурси", "/contests"), (found.title, path))],
+    )
+
+
+async def event_list(session: AsyncSession, site: str) -> Page:
+    rows, _ = await events.listing(
+        session, None, filters=Filters(), community="", mine=False, favourite=False, limit=LISTED, offset=0
+    )
+    items = [f"{link(f'/events/{e.slug}', e.title)} {_day(e.starts_at)}{tag('p', e.summary)}" for e in rows]
+    return Page(
+        path="/events",
+        title="Події",
+        description="Літературні події: зустрічі, читання, майстерні.",
+        body=f"<main><h1>Події</h1>{listing(items)}</main>",
+        data=[_crumbs(site, (SITE_NAME, "/"), ("Події", "/events"))],
+    )
+
+
+async def event(session: AsyncSession, site: str, slug: str) -> Page:
+    found = await events.get(session, None, slug)
+    path = f"/events/{found.slug}"
+    organizer = found.organizer
+    about = summary(found.summary or found.description)
+    place: list[dict[str, Any]] = []
+    if found.format != EventFormat.ONLINE and found.location:
+        place.append({"@type": "Place", "name": found.location, "address": found.location})
+    if found.format != EventFormat.OFFLINE:
+        place.append({"@type": "VirtualLocation", "url": f"{site}{path}"})
+    attendance = {EventFormat.ONLINE: "Online", EventFormat.OFFLINE: "Offline"}.get(found.format, "Mixed")
+    cancelled = found.status == EventStatus.CANCELLED
+    data: dict[str, Any] = {
+        "@type": "Event",
+        "name": found.title,
+        "description": about,
+        "startDate": found.starts_at,
+        "endDate": found.ends_at,
+        "eventStatus": f"https://schema.org/Event{'Cancelled' if cancelled else 'Scheduled'}",
+        "eventAttendanceMode": f"https://schema.org/{attendance}EventAttendanceMode",
+        "location": place,
+        "organizer": _person(site, organizer.alias, organizer.slug),
+        "url": f"{site}{path}",
+    }
+    if found.cover_url:
+        data["image"] = f"{site}{found.cover_url}"
+    return Page(
+        path=path,
+        title=found.title,
+        description=about,
+        image=found.cover_url,
+        # Known by its link only: readable, but not for search engines.
+        index=found.privacy != EventPrivacy.UNLISTED,
+        body=f"<main><article><h1>{text(found.title)}</h1>"
+        f"{'<p>Подію скасовано.</p>' if cancelled else ''}"
+        f"<p>{_day(found.starts_at)} – {_day(found.ends_at)}</p>{tag('p', found.location)}"
+        f"<p>{link(f'/authors/{organizer.slug}', organizer.alias)}</p>"
+        f"{paragraphs(found.summary)}{paragraphs(found.description)}</article></main>",
+        data=[data, _crumbs(site, (SITE_NAME, "/"), ("Події", "/events"), (found.title, path))],
+    )
+
+
+async def community(session: AsyncSession, site: str, slug: str) -> Page:
+    found = await communities.get(session, None, slug)
+    if found.privacy != CommunityPrivacy.PUBLIC:
+        raise NotFound("Спільноту не знайдено.")
+    path = f"/communities/{found.slug}"
+    about = summary(found.summary or found.description)
+    return Page(
+        path=path,
+        title=found.name,
+        description=about,
+        image=found.cover_url or found.avatar_url,
+        body=f"<main><h1>{text(found.name)}</h1>{paragraphs(found.summary)}{paragraphs(found.description)}"
+        f"{paragraphs(found.rules)}</main>",
+        data=[
+            {"@type": "Organization", "name": found.name, "description": about, "url": f"{site}{path}"},
+            _crumbs(site, (SITE_NAME, "/"), (found.name, path)),
+        ],
+    )
+
+
+def missing(path: str) -> Page:
+    return Page(path=path, title="Сторінку не знайдено", index=False)
+
+
+# The sitemap
+
+
+def _urlset(site: str, rows: list[tuple[str, datetime | None]]) -> str:
+    urls = "".join(
+        f"<url><loc>{xml_escape(site + path)}</loc>"
+        f"{f'<lastmod>{changed.date().isoformat()}</lastmod>' if changed else ''}</url>"
+        for path, changed in rows
+    )
+    return (
+        '<?xml version="1.0" encoding="UTF-8"?>'
+        f'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{urls}</urlset>'
+    )
+
+
+async def sitemap(session: AsyncSession, site: str) -> str:
+    """One file while everything fits, else an index of files."""
+    repository = SeoRepository(session)
+    total = await repository.count()
+    if total <= SITEMAP_LIMIT:
+        return _urlset(site, await repository.addresses(0, SITEMAP_LIMIT))
+    files = "".join(
+        f"<sitemap><loc>{xml_escape(site)}/sitemap-{number}.xml</loc></sitemap>"
+        for number in range(1, (total - 1) // SITEMAP_LIMIT + 2)
+    )
+    return (
+        '<?xml version="1.0" encoding="UTF-8"?>'
+        f'<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{files}</sitemapindex>'
+    )
+
+
+async def sitemap_part(session: AsyncSession, site: str, number: int) -> str:
+    rows = (
+        await SeoRepository(session).addresses((number - 1) * SITEMAP_LIMIT, SITEMAP_LIMIT)
+        if number > 0
+        else []
+    )
+    if not rows:
+        raise NotFound("Такої частини карти сайту немає.")
+    return _urlset(site, rows)

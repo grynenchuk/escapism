@@ -344,7 +344,7 @@ export function ChatPage() {
               disabled={!draft.trim()}
               aria-label="Надіслати"
             >
-              <span>Надіслати</span> <Send aria-hidden="true" size={16} />
+              <Send aria-hidden="true" size={19} />
             </button>
           </div>
           <p className="chat-hint">Enter — надіслати · Shift+Enter — новий рядок</p>

@@ -48,5 +48,7 @@ export function ButtonLink({
   className = '',
   ...rest
 }: LinkProps & { look?: Look; className?: string }) {
-  return <Link className={`${BASE} ${LOOKS[look]} ${className}`} {...rest} />;
+  // The app frame's `.feed a { color: inherit }` would otherwise win over the colour of a filled button.
+  const colour = look === 'primary' ? 'text-on-margin!' : '';
+  return <Link className={`${BASE} ${LOOKS[look]} ${colour} ${className}`} {...rest} />;
 }

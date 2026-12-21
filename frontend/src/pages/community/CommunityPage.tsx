@@ -3,7 +3,6 @@ import './community.css';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   CalendarDays,
-  Check,
   Clock3,
   Feather,
   Flame,
@@ -12,56 +11,29 @@ import {
   Plus,
   Send,
   Library,
-  UsersRound,
   X,
 } from 'lucide-react';
 import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 
 import type { components } from '@/shared/api/schema';
+import { useCommunities } from '@/features/communities/api';
+import { COMMUNITY_GRID, CommunityCard } from '@/features/communities/CommunityCard';
+import { useEvents } from '@/features/events/api';
+import { place } from '@/features/events/labels';
+import { dayAndMonth } from '@/features/events/time';
 import { UserBadge } from '@/features/economy/Cosmetics';
 import { Avatar, hue } from '@/features/shell/AppShell';
 import { api, unwrap } from '@/shared/api/client';
+import { Empty, Listing } from '@/shared/components/Listing';
 import { Skeleton } from '@/shared/components/Loader';
 import { Masthead } from '@/shared/components/Masthead';
 import { SearchField } from '@/shared/components/SearchField';
 import { smooth } from '@/shared/lib/smooth';
 
 /*
- * Story shares are saved by the API for 24 hours. Clubs, discussions and events remain sample content;
- * joining a club is remembered on this device only.
+ * Stories, communities and events come from the API. The discussions block is still sample content.
  */
-
-const CLUBS = [
-  {
-    id: 'cafe',
-    name: 'Літературна кав’ярня',
-    about: 'Розмови про прочитане за чашкою кави',
-    members: 128,
-    tag: 'Читання',
-  },
-  {
-    id: 'verse',
-    name: 'Клуб верлібру',
-    about: 'Поезія без рими, але з серцем',
-    members: 64,
-    tag: 'Поезія',
-  },
-  {
-    id: 'prose',
-    name: 'Майстерня прози',
-    about: 'Розбираємо тексти одне одного чесно й дбайливо',
-    members: 92,
-    tag: 'Проза',
-  },
-  {
-    id: 'fantasy',
-    name: 'Світотворці',
-    about: 'Фентезі, міфи й вигадані мапи',
-    members: 77,
-    tag: 'Фентезі',
-  },
-];
 
 const TOPICS = [
   {
@@ -92,18 +64,6 @@ const TOPICS = [
   },
 ];
 
-const EVENTS = [
-  { day: '18', month: 'груд', title: 'Вечір верлібру онлайн', place: 'Онлайн · 19:00' },
-  { day: '21', month: 'груд', title: 'Зимові читання в Києві', place: 'Дім культури · 17:00' },
-  {
-    day: '27',
-    month: 'груд',
-    title: 'Новорічний марафон мініатюр',
-    place: 'Escapism · увесь день',
-  },
-];
-
-const JOIN_KEY = 'escapism.joined-clubs';
 type Story = components['schemas']['StoryOut'];
 type Work = components['schemas']['WorkCard'];
 
@@ -115,13 +75,9 @@ export function CommunityPage() {
   const [workSearch, setWorkSearch] = useState('');
   const [caption, setCaption] = useState('');
   const [viewing, setViewing] = useState<Story | null>(null);
-  const [joined, setJoined] = useState<string[]>(() => {
-    try {
-      return JSON.parse(localStorage.getItem(JOIN_KEY) ?? '[]') as string[];
-    } catch {
-      return [];
-    }
-  });
+  const communities = useCommunities();
+  const events = useEvents({ phase: 'upcoming' }, 4);
+  const upcoming = events.data?.pages[0]?.items ?? [];
   const catalogue = useQuery({
     queryKey: ['catalogue', 'latest'],
     queryFn: () => unwrap(api.GET('/api/v1/works', { params: { query: { limit: 12 } } })),
@@ -175,12 +131,6 @@ export function CommunityPage() {
     ).values(),
   ];
 
-  const toggle = (id: string) => {
-    const next = joined.includes(id) ? joined.filter((value) => value !== id) : [...joined, id];
-    setJoined(next);
-    localStorage.setItem(JOIN_KEY, JSON.stringify(next));
-  };
-
   return (
     <div className="cm">
       <Masthead
@@ -190,10 +140,7 @@ export function CommunityPage() {
             Читати разом — <em>тепліше.</em>
           </>
         }
-        lead="Клуби за інтересами, обговорення й літературні вечори. Знаходь своїх людей."
-        actions={
-          <p className="cm-sample">Попередній перегляд · клуби й обговорення ще переносяться</p>
-        }
+        lead="Спільноти за інтересами, обговорення й літературні вечори. Знаходь своїх людей."
       />
 
       <section className="cm-stories" aria-labelledby="stories-title" data-reveal>
@@ -301,46 +248,21 @@ export function CommunityPage() {
       <section aria-labelledby="clubs-title" data-reveal>
         <header className="cm-head">
           <h2 id="clubs-title">Спільноти</h2>
-          <button type="button" className="cm-ghost" disabled>
+          <Link to="/communities/new" className="cm-ghost">
             <Plus aria-hidden="true" size={15} /> Створити
-          </button>
+          </Link>
         </header>
-        <ul className="cm-clubs">
-          {CLUBS.map((club, at) => {
-            const isIn = joined.includes(club.id);
-            return (
-              <li key={club.id} style={{ '--h': hue(club.name), '--i': at } as CSSProperties}>
-                <span className="cm-club-art" aria-hidden="true">
-                  {club.name[0]}
-                </span>
-                <span className="cm-club-tag">{club.tag}</span>
-                <strong>{club.name}</strong>
-                <small>{club.about}</small>
-                <span className="cm-club-foot">
-                  <span>
-                    <UsersRound aria-hidden="true" size={14} /> {club.members + (isIn ? 1 : 0)}
-                  </span>
-                  <button
-                    type="button"
-                    className={isIn ? 'is-in' : ''}
-                    aria-pressed={isIn}
-                    onClick={() => {
-                      toggle(club.id);
-                    }}
-                  >
-                    {isIn ? (
-                      <>
-                        <Check aria-hidden="true" size={14} /> Ти тут
-                      </>
-                    ) : (
-                      'Приєднатися'
-                    )}
-                  </button>
-                </span>
-              </li>
-            );
-          })}
-        </ul>
+        <Listing
+          query={communities}
+          className={COMMUNITY_GRID}
+          empty={
+            <Empty title="Спільнот поки немає">
+              <p>Створіть першу й покличте людей.</p>
+            </Empty>
+          }
+        >
+          {(community) => <CommunityCard key={community.id} community={community} />}
+        </Listing>
       </section>
 
       <div className="cm-grid">
@@ -349,6 +271,7 @@ export function CommunityPage() {
             <h2 id="topics-title">
               <MessagesSquare aria-hidden="true" size={18} /> Обговорення
             </h2>
+            <p className="cm-sample">Зразок</p>
           </header>
           <ul className="cm-topics">
             {TOPICS.map((topic) => (
@@ -374,22 +297,42 @@ export function CommunityPage() {
             <h2 id="events-title">
               <CalendarDays aria-hidden="true" size={18} /> Події
             </h2>
+            <Link to="/events" className="cm-ghost">
+              Усі події
+            </Link>
           </header>
+          {events.isPending ? <Skeleton variant="line" label="Завантажуємо події…" /> : null}
+          {events.isError ? (
+            <p className="cm-story-error" role="alert">
+              Події не завантажились.{' '}
+              <button type="button" className="underline" onClick={() => void events.refetch()}>
+                Спробувати ще раз
+              </button>
+            </p>
+          ) : null}
+          {events.data && !upcoming.length ? (
+            <p className="cm-sample">Найближчих подій немає.</p>
+          ) : null}
           <ul className="cm-events">
-            {EVENTS.map((event) => (
-              <li key={event.title}>
-                <span className="cm-date">
-                  <strong>{event.day}</strong>
-                  <small>{event.month}</small>
-                </span>
-                <span>
-                  <strong>{event.title}</strong>
-                  <small>
-                    <MapPin aria-hidden="true" size={12} /> {event.place}
-                  </small>
-                </span>
-              </li>
-            ))}
+            {upcoming.map((event) => {
+              const { day, month } = dayAndMonth(event.starts_at, event.timezone);
+              return (
+                <li key={event.id}>
+                  <span className="cm-date">
+                    <strong>{day}</strong>
+                    <small>{month}</small>
+                  </span>
+                  <span>
+                    <Link to={`/events/${event.slug}`}>
+                      <strong>{event.title}</strong>
+                    </Link>
+                    <small>
+                      <MapPin aria-hidden="true" size={12} /> {place(event)}
+                    </small>
+                  </span>
+                </li>
+              );
+            })}
           </ul>
         </section>
       </div>

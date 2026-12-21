@@ -27,6 +27,11 @@ server {
         root /var/www/acme;
     }
 
+    # The API reads the built page from here to fill it in for search engines.
+    location = /index.html {
+        root /usr/share/nginx/html;
+    }
+
     location / {
         return 301 https://$host${HTTPS_SUFFIX}$request_uri;
     }
@@ -89,6 +94,30 @@ server {
     location /assets/ {
         expires 1y;
         try_files $uri =404;
+    }
+
+    # Forms under the public sections are the application's alone.
+    location = /events/new {
+        expires -1;
+        try_files /index.html =404;
+    }
+    location = /contests/new {
+        expires -1;
+        try_files /index.html =404;
+    }
+    location = /communities/new {
+        expires -1;
+        try_files /index.html =404;
+    }
+
+    # Public pages and the files for crawlers: the API writes their text into the page (docs/SEO_AI.md).
+    location ~ "^/(|read|(works|authors|communities)/[^/]+|works/[^/]+/chapters/[0-9]+|(contests|events)(/[^/]+)?|sitemap(-[0-9]+)?\.xml|robots\.txt|llms\.txt)$" {
+        set $api http://api:8000;
+        proxy_pass $api;
+        include /etc/nginx/snippets/proxy.conf;
+        # The API cannot be reached or has no page to fill: the plain application.
+        proxy_intercept_errors on;
+        error_page 502 503 504 = /index.html;
     }
 
     # The application handles its own addresses; unknown ones get its "not found" page.

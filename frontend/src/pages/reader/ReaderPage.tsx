@@ -18,6 +18,7 @@ import { Loader } from '@/shared/components/Loader';
 import { ErrorState } from '@/shared/components/ErrorState';
 import { UserBadge } from '@/features/economy/Cosmetics';
 import { useMe } from '@/features/auth/session';
+import { ContestBlock } from '@/features/contests/ContestBlock';
 import { Avatar, hue } from '@/features/shell/AppShell';
 import { EchoExplorer } from '@/features/workspaces/EchoExplorer';
 import { api, unwrap } from '@/shared/api/client';
@@ -137,6 +138,8 @@ export function ReaderPage() {
         </div>
         {featured ? <DayCard work={featured} /> : null}
       </section>
+
+      <ContestBlock signedIn />
 
       <HomeHub works={rest.length ? rest : works} me={alias === 'читачу' ? 'Ти' : alias} />
 

@@ -142,6 +142,7 @@ export function Composer({
         <textarea
           id={id}
           ref={field}
+          className="writing-paper"
           rows={1}
           value={text}
           // eslint-disable-next-line jsx-a11y/no-autofocus

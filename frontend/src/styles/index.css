@@ -5,6 +5,7 @@
 @import './motion.css';
 @import './backdrop.css';
 @import './editorial.css';
+@import './polish.css';
 
 @theme inline {
   --color-*: initial;

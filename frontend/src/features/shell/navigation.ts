@@ -1,6 +1,7 @@
 import {
   Bell,
   BookOpen,
+  CalendarDays,
   Feather,
   FerrisWheel,
   Gift,
@@ -15,6 +16,7 @@ import {
   Shirt,
   Telescope,
   Store,
+  Trophy,
   UserPlus,
   UserRound,
   Users,
@@ -113,6 +115,21 @@ export const NAVIGATION: NavItem[] = [
     to: '/community',
     label: 'Спільнота',
     icon: Users,
+    group: 'primary',
+    also: ['/communities'],
+  },
+  {
+    id: 'events',
+    to: '/events',
+    label: 'Події',
+    icon: CalendarDays,
+    group: 'primary',
+  },
+  {
+    id: 'contests',
+    to: '/contests',
+    label: 'Конкурси',
+    icon: Trophy,
     group: 'primary',
   },
   {

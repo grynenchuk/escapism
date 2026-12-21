@@ -784,6 +784,63 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/communities/{slug}/posts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Community Posts
+         * @description Pinned posts head the first page.
+         */
+        get: operations["community_posts_api_v1_communities__slug__posts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/events/{slug}/posts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Event Posts
+         * @description Pinned posts head the first page.
+         */
+        get: operations["event_posts_api_v1_events__slug__posts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/posts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My Posts */
+        get: operations["my_posts_api_v1_me_posts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/posts/{post_id}": {
         parameters: {
             query?: never;
@@ -799,7 +856,8 @@ export interface paths {
         delete: operations["delete_post_api_v1_posts__post_id__delete"];
         options?: never;
         head?: never;
-        patch?: never;
+        /** Update Post */
+        patch: operations["update_post_api_v1_posts__post_id__patch"];
         trace?: never;
     };
     "/api/v1/posts/{post_id}/like": {
@@ -815,6 +873,42 @@ export interface paths {
         post?: never;
         /** Unlike */
         delete: operations["unlike_api_v1_posts__post_id__like_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/posts/{post_id}/reaction": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set Reaction */
+        put: operations["set_reaction_api_v1_posts__post_id__reaction_put"];
+        post?: never;
+        /** Remove Reaction */
+        delete: operations["remove_reaction_api_v1_posts__post_id__reaction_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/posts/{post_id}/pin": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Pin Post */
+        put: operations["pin_post_api_v1_posts__post_id__pin_put"];
+        post?: never;
+        /** Unpin Post */
+        delete: operations["unpin_post_api_v1_posts__post_id__pin_delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1309,6 +1403,693 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/communities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Communities */
+        get: operations["communities_api_v1_communities_get"];
+        put?: never;
+        /** Create Community */
+        post: operations["create_community_api_v1_communities_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/communities/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Community */
+        get: operations["community_api_v1_communities__slug__get"];
+        put?: never;
+        post?: never;
+        /** Delete Community */
+        delete: operations["delete_community_api_v1_communities__slug__delete"];
+        options?: never;
+        head?: never;
+        /** Update Community */
+        patch: operations["update_community_api_v1_communities__slug__patch"];
+        trace?: never;
+    };
+    "/api/v1/communities/{slug}/membership": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Join Community */
+        put: operations["join_community_api_v1_communities__slug__membership_put"];
+        post?: never;
+        /** Leave Community */
+        delete: operations["leave_community_api_v1_communities__slug__membership_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/communities/{slug}/members": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Community Members */
+        get: operations["community_members_api_v1_communities__slug__members_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/communities/{slug}/invitations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Invite Member */
+        post: operations["invite_member_api_v1_communities__slug__invitations_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/communities/{slug}/members/{user_slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove Member */
+        delete: operations["remove_member_api_v1_communities__slug__members__user_slug__delete"];
+        options?: never;
+        head?: never;
+        /** Update Member */
+        patch: operations["update_member_api_v1_communities__slug__members__user_slug__patch"];
+        trace?: never;
+    };
+    "/api/v1/communities/{slug}/images/{kind}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Community Image */
+        get: operations["community_image_api_v1_communities__slug__images__kind__get"];
+        put?: never;
+        /**
+         * Set Community Image
+         * @description The body is the picture itself: JPEG, PNG or WEBP up to 900 KB. It replaces the old one.
+         */
+        post: operations["set_community_image_api_v1_communities__slug__images__kind__post"];
+        /** Delete Community Image */
+        delete: operations["delete_community_image_api_v1_communities__slug__images__kind__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Events */
+        get: operations["events_api_v1_events_get"];
+        put?: never;
+        /** Create Event */
+        post: operations["create_event_api_v1_events_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/events/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Event */
+        get: operations["event_api_v1_events__slug__get"];
+        put?: never;
+        post?: never;
+        /** Delete Event */
+        delete: operations["delete_event_api_v1_events__slug__delete"];
+        options?: never;
+        head?: never;
+        /** Update Event */
+        patch: operations["update_event_api_v1_events__slug__patch"];
+        trace?: never;
+    };
+    "/api/v1/events/{slug}/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Publish Event */
+        post: operations["publish_event_api_v1_events__slug__publish_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/events/{slug}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel Event */
+        post: operations["cancel_event_api_v1_events__slug__cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/events/{slug}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Archive Event */
+        post: operations["archive_event_api_v1_events__slug__archive_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/events/{slug}/participation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Take Part */
+        put: operations["take_part_api_v1_events__slug__participation_put"];
+        post?: never;
+        /** Withdraw */
+        delete: operations["withdraw_api_v1_events__slug__participation_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/events/{slug}/participants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Event Participants */
+        get: operations["event_participants_api_v1_events__slug__participants_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/events/{slug}/invitations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Invite Participant */
+        post: operations["invite_participant_api_v1_events__slug__invitations_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/events/{slug}/participants/{user_slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove Participant */
+        delete: operations["remove_participant_api_v1_events__slug__participants__user_slug__delete"];
+        options?: never;
+        head?: never;
+        /** Approve Participant */
+        patch: operations["approve_participant_api_v1_events__slug__participants__user_slug__patch"];
+        trace?: never;
+    };
+    "/api/v1/events/{slug}/favourite": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Add Favourite */
+        put: operations["add_favourite_api_v1_events__slug__favourite_put"];
+        post?: never;
+        /** Remove Favourite */
+        delete: operations["remove_favourite_api_v1_events__slug__favourite_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/events/{slug}/images": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add Image
+         * @description The body is the picture itself: JPEG, PNG or WEBP up to 900 KB.
+         */
+        post: operations["add_image_api_v1_events__slug__images_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/events/{slug}/images/{image_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Event Image */
+        get: operations["event_image_api_v1_events__slug__images__image_id__get"];
+        put?: never;
+        post?: never;
+        /** Delete Image */
+        delete: operations["delete_image_api_v1_events__slug__images__image_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/events/{slug}/team": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Event Team */
+        get: operations["event_team_api_v1_events__slug__team_get"];
+        put?: never;
+        /** Invite To Team */
+        post: operations["invite_to_team_api_v1_events__slug__team_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/events/{slug}/team/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Answer Team Invitation */
+        put: operations["answer_team_invitation_api_v1_events__slug__team_me_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/events/{slug}/team/log": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Event Team Log */
+        get: operations["event_team_log_api_v1_events__slug__team_log_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/events/{slug}/team/{user_slug}/{role}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove Team Member */
+        delete: operations["remove_team_member_api_v1_events__slug__team__user_slug___role__delete"];
+        options?: never;
+        head?: never;
+        /** Change Team Member */
+        patch: operations["change_team_member_api_v1_events__slug__team__user_slug___role__patch"];
+        trace?: never;
+    };
+    "/api/v1/events/{slug}/transfer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Transfer Event */
+        post: operations["transfer_event_api_v1_events__slug__transfer_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/events/{slug}/communities/{community}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add Event Community
+         * @description The owner invites a community; a host of that community calls this to accept.
+         */
+        post: operations["add_event_community_api_v1_events__slug__communities__community__post"];
+        /** Remove Event Community */
+        delete: operations["remove_event_community_api_v1_events__slug__communities__community__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/communities/{slug}/event-invitations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Community Event Invitations
+         * @description Events that ask this community to run them too.
+         */
+        get: operations["community_event_invitations_api_v1_communities__slug__event_invitations_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/contests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Contests */
+        get: operations["contests_api_v1_contests_get"];
+        put?: never;
+        /** Create Contest */
+        post: operations["create_contest_api_v1_contests_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/contests/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Contest */
+        get: operations["contest_api_v1_contests__slug__get"];
+        put?: never;
+        post?: never;
+        /** Delete Contest */
+        delete: operations["delete_contest_api_v1_contests__slug__delete"];
+        options?: never;
+        head?: never;
+        /** Update Contest */
+        patch: operations["update_contest_api_v1_contests__slug__patch"];
+        trace?: never;
+    };
+    "/api/v1/contests/{slug}/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Publish Contest */
+        post: operations["publish_contest_api_v1_contests__slug__publish_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/contests/{slug}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel Contest */
+        post: operations["cancel_contest_api_v1_contests__slug__cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/contests/{slug}/entries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Contest Entries */
+        get: operations["contest_entries_api_v1_contests__slug__entries_get"];
+        put?: never;
+        /** Add Entry */
+        post: operations["add_entry_api_v1_contests__slug__entries_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/contests/{slug}/entries/{entry_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove Entry */
+        delete: operations["remove_entry_api_v1_contests__slug__entries__entry_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Entry */
+        patch: operations["update_entry_api_v1_contests__slug__entries__entry_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/contests/{slug}/ballot": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Cast Ballot */
+        put: operations["cast_ballot_api_v1_contests__slug__ballot_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/contests/{slug}/results": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Contest Results */
+        get: operations["contest_results_api_v1_contests__slug__results_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/authors/{slug}/awards": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Author Awards */
+        get: operations["author_awards_api_v1_authors__slug__awards_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/media": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Upload Media
+         * @description The body is the picture itself: JPEG, PNG or WEBP up to 900 KB.
+         */
+        post: operations["upload_media_api_v1_media_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/media/{media_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Media File */
+        get: operations["media_file_api_v1_media__media_id__get"];
+        put?: never;
+        post?: never;
+        /** Delete Media */
+        delete: operations["delete_media_api_v1_media__media_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/media/{media_id}/thumb": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Media Thumbnail
+         * @description The picture itself until thumbnails are made.
+         */
+        get: operations["media_thumbnail_api_v1_media__media_id__thumb_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1463,17 +2244,64 @@ export interface components {
             categories: components["schemas"]["CategoryOut"][];
             works: components["schemas"]["Page_WorkCard_"];
         };
+        /** AwardOut */
+        AwardOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Contest Title */
+            contest_title: string;
+            /** Contest Slug */
+            contest_slug: string | null;
+            /** Entry Title */
+            entry_title: string;
+            /** Place */
+            place: number;
+            /** Points */
+            points: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
         /** BalanceOut */
         BalanceOut: {
             /** Balance */
             balance: number;
         };
         /**
+         * Ballot
+         * @description Entry ids by place. With fewer than three entries by others, only as many as there are.
+         */
+        Ballot: {
+            /**
+             * First
+             * Format: uuid
+             */
+            first: string;
+            /** Second */
+            second?: string | null;
+            /** Third */
+            third?: string | null;
+        };
+        /** BallotOut */
+        BallotOut: {
+            /** First */
+            first: string | null;
+            /** Second */
+            second: string | null;
+            /** Third */
+            third: string | null;
+        };
+        /**
          * Category
          * @description One thing of each category can be worn at a time.
          * @enum {string}
          */
-        Category: "theme" | "accent" | "font" | "background" | "badge" | "frame" | "icon" | "cover" | "effect";
+        Category: "theme" | "accent" | "font" | "background" | "badge" | "frame" | "icon" | "cover" | "effect" | "paper";
         /** CategoryOut */
         CategoryOut: {
             /** Id */
@@ -1518,6 +2346,263 @@ export interface components {
             body: string;
             /** Word Count */
             word_count: number;
+        };
+        /**
+         * CohostStatus
+         * @enum {string}
+         */
+        CohostStatus: "invited" | "accepted";
+        /** CommunityCreate */
+        CommunityCreate: {
+            /** Name */
+            name: string;
+            /**
+             * Summary
+             * @default
+             */
+            summary: string;
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /**
+             * Category
+             * @default
+             */
+            category: string;
+            /** Tags */
+            tags?: string[];
+            /**
+             * Rules
+             * @default
+             */
+            rules: string;
+            /**
+             * Language
+             * @default uk
+             */
+            language: string;
+            /** @default public */
+            privacy: components["schemas"]["CommunityPrivacy"];
+        };
+        /**
+         * CommunityImageKind
+         * @enum {string}
+         */
+        CommunityImageKind: "avatar" | "cover";
+        /** CommunityImageOut */
+        CommunityImageOut: {
+            kind: components["schemas"]["CommunityImageKind"];
+            /** Url */
+            url: string;
+        };
+        /** CommunityOut */
+        CommunityOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Slug */
+            slug: string;
+            /** Name */
+            name: string;
+            /** Summary */
+            summary: string;
+            /** Description */
+            description: string;
+            /** Category */
+            category: string;
+            /** Tags */
+            tags: string[];
+            /** Rules */
+            rules: string;
+            /** Language */
+            language: string;
+            privacy: components["schemas"]["CommunityPrivacy"];
+            /**
+             * Owner Id
+             * Format: uuid
+             */
+            owner_id: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Members Count */
+            members_count: number;
+            my_role: components["schemas"]["MemberRole"] | null;
+            my_status: components["schemas"]["MemberStatus"] | null;
+            /** Avatar Url */
+            avatar_url: string | null;
+            /** Cover Url */
+            cover_url: string | null;
+        };
+        /**
+         * CommunityPrivacy
+         * @enum {string}
+         */
+        CommunityPrivacy: "public" | "private" | "hidden";
+        /**
+         * CommunityUpdate
+         * @description A field that is left out, or null, stays as it is.
+         */
+        CommunityUpdate: {
+            /** Name */
+            name?: string | null;
+            /** Summary */
+            summary?: string | null;
+            /** Description */
+            description?: string | null;
+            /** Category */
+            category?: string | null;
+            /** Tags */
+            tags?: string[] | null;
+            /** Rules */
+            rules?: string | null;
+            /** Language */
+            language?: string | null;
+            privacy?: components["schemas"]["CommunityPrivacy"] | null;
+        };
+        /**
+         * ContestCreate
+         * @description A draft. Publishing needs the description and all three dates.
+         */
+        ContestCreate: {
+            /** Title */
+            title: string;
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /** Submissions Open At */
+            submissions_open_at?: string | null;
+            /** Submissions Close At */
+            submissions_close_at?: string | null;
+            /** Voting Close At */
+            voting_close_at?: string | null;
+            /**
+             * Points First
+             * @default 3
+             */
+            points_first: number;
+            /**
+             * Points Second
+             * @default 2
+             */
+            points_second: number;
+            /**
+             * Points Third
+             * @default 1
+             */
+            points_third: number;
+            /**
+             * Max Entries Per Author
+             * @default 1
+             */
+            max_entries_per_author: number;
+            /** Max Participants */
+            max_participants?: number | null;
+        };
+        /** ContestOut */
+        ContestOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Slug */
+            slug: string;
+            /** Title */
+            title: string;
+            /** Description */
+            description: string;
+            status: components["schemas"]["ContestStatus"];
+            /**
+             * Phase
+             * @enum {string}
+             */
+            phase: "upcoming" | "submissions" | "voting" | "finished";
+            curator: components["schemas"]["AuthorOut"];
+            /**
+             * Curator Id
+             * Format: uuid
+             */
+            curator_id: string;
+            /** Submissions Open At */
+            submissions_open_at: string | null;
+            /** Submissions Close At */
+            submissions_close_at: string | null;
+            /** Voting Close At */
+            voting_close_at: string | null;
+            /** Points First */
+            points_first: number;
+            /** Points Second */
+            points_second: number;
+            /** Points Third */
+            points_third: number;
+            /** Max Entries Per Author */
+            max_entries_per_author: number;
+            /** Max Participants */
+            max_participants: number | null;
+            /** Entries Count */
+            entries_count: number;
+            /** My Entries Count */
+            my_entries_count: number;
+            my_ballot: components["schemas"]["BallotOut"] | null;
+            /** Can Manage */
+            can_manage: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /**
+         * ContestStatus
+         * @enum {string}
+         */
+        ContestStatus: "draft" | "published" | "cancelled";
+        /**
+         * ContestUpdate
+         * @description A field that is left out stays as it is. Null clears a draft's dates, or `max_participants`.
+         */
+        ContestUpdate: {
+            /** Title */
+            title?: string | null;
+            /** Description */
+            description?: string | null;
+            /** Submissions Open At */
+            submissions_open_at?: string | null;
+            /** Submissions Close At */
+            submissions_close_at?: string | null;
+            /** Voting Close At */
+            voting_close_at?: string | null;
+            /** Points First */
+            points_first?: number | null;
+            /** Points Second */
+            points_second?: number | null;
+            /** Points Third */
+            points_third?: number | null;
+            /** Max Entries Per Author */
+            max_entries_per_author?: number | null;
+            /** Max Participants */
+            max_participants?: number | null;
+            /** Curator Slug */
+            curator_slug?: string | null;
         };
         /** ConversationOpen */
         ConversationOpen: {
@@ -1585,6 +2670,59 @@ export interface components {
              */
             email: string;
         };
+        /** EntryCreate */
+        EntryCreate: {
+            /** Title */
+            title: string;
+            /** Body */
+            body: string;
+        };
+        /** EntryOut */
+        EntryOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Title */
+            title: string;
+            /** Body */
+            body: string;
+            author: components["schemas"]["AuthorOut"];
+            status: components["schemas"]["EntryStatus"];
+            /** Removed Reason */
+            removed_reason: string | null;
+            /** Mine */
+            mine: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /**
+         * EntryRemoval
+         * @description The curator says why; an author taking their own entry back needs no reason.
+         */
+        EntryRemoval: {
+            /**
+             * Reason
+             * @default
+             */
+            reason: string;
+        };
+        /**
+         * EntryStatus
+         * @enum {string}
+         */
+        EntryStatus: "active" | "removed";
+        /** EntryUpdate */
+        EntryUpdate: {
+            /** Title */
+            title?: string | null;
+            /** Body */
+            body?: string | null;
+        };
         /** ErrorBody */
         ErrorBody: {
             /** Code */
@@ -1605,6 +2743,299 @@ export interface components {
         ErrorResponse: {
             error: components["schemas"]["ErrorBody"];
         };
+        /**
+         * EventCohost
+         * @description A community that runs the event together with the main one.
+         */
+        EventCohost: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Slug */
+            slug: string;
+            /** Name */
+            name: string;
+            privacy: components["schemas"]["CommunityPrivacy"];
+            status: components["schemas"]["CohostStatus"];
+        };
+        /** EventCommunity */
+        EventCommunity: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Slug */
+            slug: string;
+            /** Name */
+            name: string;
+            privacy: components["schemas"]["CommunityPrivacy"];
+        };
+        /**
+         * EventCreate
+         * @description A draft. Only the title is needed until it is published.
+         */
+        EventCreate: {
+            /** Title */
+            title: string;
+            /**
+             * Summary
+             * @default
+             */
+            summary: string;
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /**
+             * Category
+             * @default
+             */
+            category: string;
+            /** Tags */
+            tags?: string[];
+            /** @default other */
+            type: components["schemas"]["EventType"];
+            /** @default public */
+            privacy: components["schemas"]["EventPrivacy"];
+            /** Starts At */
+            starts_at?: string | null;
+            /** Ends At */
+            ends_at?: string | null;
+            /**
+             * Timezone
+             * @default Europe/Kyiv
+             */
+            timezone: string;
+            /** @default offline */
+            format: components["schemas"]["EventFormat"];
+            /**
+             * Location
+             * @default
+             */
+            location: string;
+            /** Online Url */
+            online_url?: string | null;
+            /** Community Id */
+            community_id?: string | null;
+            /** Capacity */
+            capacity?: number | null;
+            /** @default open */
+            registration_mode: components["schemas"]["RegistrationMode"];
+            /** Registration Opens At */
+            registration_opens_at?: string | null;
+            /** Registration Closes At */
+            registration_closes_at?: string | null;
+            /**
+             * Terms
+             * @default
+             */
+            terms: string;
+            /** Price Minor */
+            price_minor?: number | null;
+            /**
+             * Currency
+             * @default UAH
+             */
+            currency: string;
+            /** Features */
+            features?: components["schemas"]["Feature"][] | null;
+        };
+        /**
+         * EventFormat
+         * @enum {string}
+         */
+        EventFormat: "offline" | "online" | "hybrid";
+        /** EventImageOut */
+        EventImageOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            kind: components["schemas"]["ImageKind"];
+            /** Position */
+            position: number;
+            /** Content Type */
+            content_type: string;
+            /** Url */
+            url: string;
+        };
+        /** EventInvitation */
+        EventInvitation: {
+            /** User Slug */
+            user_slug: string;
+        };
+        /** EventOut */
+        EventOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Slug */
+            slug: string;
+            /** Title */
+            title: string;
+            /** Summary */
+            summary: string;
+            /** Description */
+            description: string;
+            /** Category */
+            category: string;
+            /** Tags */
+            tags: string[];
+            type: components["schemas"]["EventType"];
+            status: components["schemas"]["EventStatus"];
+            privacy: components["schemas"]["EventPrivacy"];
+            /** Starts At */
+            starts_at: string | null;
+            /** Ends At */
+            ends_at: string | null;
+            /** Timezone */
+            timezone: string;
+            format: components["schemas"]["EventFormat"];
+            /** Location */
+            location: string;
+            /** Online Url */
+            online_url: string | null;
+            /**
+             * Organizer Id
+             * Format: uuid
+             */
+            organizer_id: string;
+            /** Community Id */
+            community_id: string | null;
+            /** Capacity */
+            capacity: number | null;
+            registration_mode: components["schemas"]["RegistrationMode"];
+            /** Registration Opens At */
+            registration_opens_at: string | null;
+            /** Registration Closes At */
+            registration_closes_at: string | null;
+            /** Terms */
+            terms: string;
+            /** Price Minor */
+            price_minor: number | null;
+            /** Currency */
+            currency: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /**
+             * Phase
+             * @enum {string}
+             */
+            phase: "upcoming" | "live" | "completed";
+            /** Registration Open */
+            registration_open: boolean;
+            /** Participants Count */
+            participants_count: number;
+            /** Waitlist Count */
+            waitlist_count: number;
+            my_status: components["schemas"]["ParticipantStatus"] | null;
+            /** Is Favourite */
+            is_favourite: boolean;
+            /** Can Manage */
+            can_manage: boolean;
+            organizer: components["schemas"]["AuthorOut"];
+            community: components["schemas"]["EventCommunity"] | null;
+            /** Cover Url */
+            cover_url: string | null;
+            /** Images */
+            images: components["schemas"]["EventImageOut"][];
+            /** Features */
+            features: components["schemas"]["Feature"][];
+            /** Co Communities */
+            co_communities: components["schemas"]["EventCohost"][];
+            /** My Roles */
+            my_roles: components["schemas"]["MyRole"][];
+            /** My Permissions */
+            my_permissions: components["schemas"]["EventPermission"][];
+        };
+        /**
+         * EventPermission
+         * @enum {string}
+         */
+        EventPermission: "event.settings" | "event.delete" | "event.transfer" | "event.edit" | "event.publish" | "event.cancel" | "team.manage" | "participants.manage" | "announce" | "discussion.moderate" | "competition.manage" | "submission.screen" | "submission.disqualify" | "jury.manage" | "review.write" | "review.read_all" | "results.confirm" | "results.publish";
+        /**
+         * EventPrivacy
+         * @enum {string}
+         */
+        EventPrivacy: "public" | "unlisted" | "community";
+        /**
+         * EventStatus
+         * @enum {string}
+         */
+        EventStatus: "draft" | "published" | "cancelled" | "archived";
+        /**
+         * EventType
+         * @enum {string}
+         */
+        EventType: "social" | "meetup" | "competition" | "tournament" | "hackathon" | "workshop" | "conference" | "exhibition" | "educational" | "community" | "other";
+        /**
+         * EventUpdate
+         * @description A field that is left out stays as it is. Null clears the dates, `online_url`, `community_id`,
+         *     `capacity`, the registration window and `price_minor`, and changes nothing elsewhere.
+         */
+        EventUpdate: {
+            /** Title */
+            title?: string | null;
+            /** Summary */
+            summary?: string | null;
+            /** Description */
+            description?: string | null;
+            /** Category */
+            category?: string | null;
+            /** Tags */
+            tags?: string[] | null;
+            type?: components["schemas"]["EventType"] | null;
+            privacy?: components["schemas"]["EventPrivacy"] | null;
+            /** Starts At */
+            starts_at?: string | null;
+            /** Ends At */
+            ends_at?: string | null;
+            /** Timezone */
+            timezone?: string | null;
+            format?: components["schemas"]["EventFormat"] | null;
+            /** Location */
+            location?: string | null;
+            /** Online Url */
+            online_url?: string | null;
+            /** Community Id */
+            community_id?: string | null;
+            /** Capacity */
+            capacity?: number | null;
+            registration_mode?: components["schemas"]["RegistrationMode"] | null;
+            /** Registration Opens At */
+            registration_opens_at?: string | null;
+            /** Registration Closes At */
+            registration_closes_at?: string | null;
+            /** Terms */
+            terms?: string | null;
+            /** Price Minor */
+            price_minor?: number | null;
+            /** Currency */
+            currency?: string | null;
+            /** Features */
+            features?: components["schemas"]["Feature"][] | null;
+        };
+        /**
+         * Feature
+         * @description The parts of an event's page that are switched on.
+         * @enum {string}
+         */
+        Feature: "discussion" | "competitions" | "jury" | "voting" | "results";
         /** FeedPage */
         FeedPage: {
             /** Items */
@@ -1626,6 +3057,16 @@ export interface components {
             latest: components["schemas"]["WorkCard"][];
             /** Categories */
             categories: components["schemas"]["CategoryOut"][];
+        };
+        /**
+         * ImageKind
+         * @enum {string}
+         */
+        ImageKind: "cover" | "gallery";
+        /** Invitation */
+        Invitation: {
+            /** User Slug */
+            user_slug: string;
         };
         /** ItemCreate */
         ItemCreate: {
@@ -1794,6 +3235,59 @@ export interface components {
                 [key: string]: string;
             };
         };
+        /** MediaOut */
+        MediaOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Url */
+            url: string;
+            /** Thumb Url */
+            thumb_url: string;
+            /** Content Type */
+            content_type: string;
+            /** Size */
+            size: number;
+            /** Width */
+            width: number | null;
+            /** Height */
+            height: number | null;
+        };
+        /** MemberOut */
+        MemberOut: {
+            user: components["schemas"]["AuthorOut"];
+            role: components["schemas"]["MemberRole"];
+            status: components["schemas"]["MemberStatus"];
+            /**
+             * Joined At
+             * Format: date-time
+             */
+            joined_at: string;
+        };
+        /**
+         * MemberRole
+         * @enum {string}
+         */
+        MemberRole: "owner" | "admin" | "moderator" | "member";
+        /**
+         * MemberStatus
+         * @enum {string}
+         */
+        MemberStatus: "active" | "pending" | "invited" | "blocked";
+        /**
+         * MemberUpdate
+         * @description `status`: `active` accepts a request or lifts a block, `blocked` shuts someone out.
+         *
+         *     `role` can only be one below the caller's own.
+         */
+        MemberUpdate: {
+            /** Role */
+            role?: ("admin" | "moderator" | "member") | null;
+            /** Status */
+            status?: ("active" | "blocked") | null;
+        };
         /** MessageCreate */
         MessageCreate: {
             /** Body */
@@ -1815,6 +3309,11 @@ export interface components {
             created_at: string;
             /** Mine */
             mine: boolean;
+        };
+        /** MyRole */
+        MyRole: {
+            role: components["schemas"]["TeamRole"];
+            status: components["schemas"]["TeamStatus"];
         };
         /**
          * NotificationKind
@@ -1865,6 +3364,55 @@ export interface components {
             /** Total */
             total: number;
         };
+        /** Page[CommunityOut] */
+        Page_CommunityOut_: {
+            /** Items */
+            items: components["schemas"]["CommunityOut"][];
+            /** Total */
+            total: number;
+        };
+        /** Page[ContestOut] */
+        Page_ContestOut_: {
+            /** Items */
+            items: components["schemas"]["ContestOut"][];
+            /** Total */
+            total: number;
+        };
+        /** Page[EntryOut] */
+        Page_EntryOut_: {
+            /** Items */
+            items: components["schemas"]["EntryOut"][];
+            /** Total */
+            total: number;
+        };
+        /** Page[EventOut] */
+        Page_EventOut_: {
+            /** Items */
+            items: components["schemas"]["EventOut"][];
+            /** Total */
+            total: number;
+        };
+        /** Page[MemberOut] */
+        Page_MemberOut_: {
+            /** Items */
+            items: components["schemas"]["MemberOut"][];
+            /** Total */
+            total: number;
+        };
+        /** Page[ParticipantOut] */
+        Page_ParticipantOut_: {
+            /** Items */
+            items: components["schemas"]["ParticipantOut"][];
+            /** Total */
+            total: number;
+        };
+        /** Page[TeamLogOut] */
+        Page_TeamLogOut_: {
+            /** Items */
+            items: components["schemas"]["TeamLogOut"][];
+            /** Total */
+            total: number;
+        };
         /** Page[TransactionOut] */
         Page_TransactionOut_: {
             /** Items */
@@ -1891,6 +3439,32 @@ export interface components {
             /** Paid */
             paid: number;
         };
+        /** ParticipantOut */
+        ParticipantOut: {
+            user: components["schemas"]["AuthorOut"];
+            status: components["schemas"]["ParticipantStatus"];
+            /**
+             * Joined At
+             * Format: date-time
+             */
+            joined_at: string;
+        };
+        /**
+         * ParticipantStatus
+         * @enum {string}
+         */
+        ParticipantStatus: "going" | "waitlist" | "pending" | "invited";
+        /**
+         * ParticipantUpdate
+         * @description `going` approves a request or moves someone up from the queue.
+         */
+        ParticipantUpdate: {
+            /**
+             * Status
+             * @constant
+             */
+            status: "going";
+        };
         /** PasswordChange */
         PasswordChange: {
             /**
@@ -1912,7 +3486,7 @@ export interface components {
          * Permission
          * @enum {string}
          */
-        Permission: "work.create" | "work.review" | "work.publish" | "work.feature" | "work.edit_any" | "work.delete_any" | "comment.moderate" | "media.manage" | "taxonomy.manage" | "user.view" | "user.suspend" | "role.assign" | "role.assign_admin" | "settings.manage" | "announce" | "audit.view" | "analytics.view" | "jobs.manage" | "economy.manage";
+        Permission: "work.create" | "work.review" | "work.publish" | "work.feature" | "work.edit_any" | "work.delete_any" | "comment.moderate" | "media.manage" | "taxonomy.manage" | "user.view" | "user.suspend" | "role.assign" | "role.assign_admin" | "settings.manage" | "announce" | "audit.view" | "analytics.view" | "jobs.manage" | "economy.manage" | "event.manage_any";
         /** PersonOut */
         PersonOut: {
             /** Alias */
@@ -1926,9 +3500,27 @@ export interface components {
                 [key: string]: string;
             };
         };
-        /** PostCreate */
+        /** PostCommunity */
+        PostCommunity: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Slug */
+            slug: string;
+            /** Name */
+            name: string;
+        };
+        /**
+         * PostCreate
+         * @description In the common feed a post needs a work or a topic; inside a community or an event it needs neither.
+         */
         PostCreate: {
-            /** Body */
+            /**
+             * Body
+             * @default
+             */
             body: string;
             /** Parent Id */
             parent_id?: string | null;
@@ -1938,7 +3530,44 @@ export interface components {
             quote?: string | null;
             /** Topic */
             topic?: string | null;
+            /** @default post */
+            kind: components["schemas"]["PostKind"];
+            /** Title */
+            title?: string | null;
+            /** Community */
+            community?: string | null;
+            /** Event */
+            event?: string | null;
+            /** Media Ids */
+            media_ids?: string[];
+            /** Link Url */
+            link_url?: string | null;
+            /**
+             * Status
+             * @default published
+             * @enum {string}
+             */
+            status: "draft" | "scheduled" | "published";
+            /** Publish At */
+            publish_at?: string | null;
         };
+        /** PostEvent */
+        PostEvent: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Slug */
+            slug: string;
+            /** Title */
+            title: string;
+        };
+        /**
+         * PostKind
+         * @enum {string}
+         */
+        PostKind: "post" | "announcement";
         /** PostOut */
         PostOut: {
             /**
@@ -1946,32 +3575,84 @@ export interface components {
              * Format: uuid
              */
             id: string;
+            kind: components["schemas"]["PostKind"];
+            /** Title */
+            title: string | null;
             /** Body */
             body: string;
+            status: components["schemas"]["PostStatus"];
             /**
              * Created At
              * Format: date-time
              */
             created_at: string;
+            /** Published At */
+            published_at: string | null;
+            /** Edited At */
+            edited_at: string | null;
+            /** Pinned */
+            pinned: boolean;
             author: components["schemas"]["AuthorOut"];
             /** Parent Id */
             parent_id: string | null;
             /** Root Id */
             root_id: string | null;
             reply_to: components["schemas"]["AuthorOut"] | null;
+            community: components["schemas"]["PostCommunity"] | null;
+            event: components["schemas"]["PostEvent"] | null;
             work: components["schemas"]["WorkCard"] | null;
             /** Quote */
             quote: string | null;
             /** Topic */
             topic: string | null;
+            /** Link Url */
+            link_url: string | null;
+            /** Media */
+            media: components["schemas"]["MediaOut"][];
+            /** Tags */
+            tags: string[];
+            /** Mentions */
+            mentions: components["schemas"]["AuthorOut"][];
             /** Like Count */
             like_count: number;
+            /** Reactions */
+            reactions: {
+                [key: string]: number;
+            };
+            my_reaction: components["schemas"]["ReactionKind"] | null;
             /** Reply Count */
             reply_count: number;
             /** Liked */
             liked: boolean;
             /** Mine */
             mine: boolean;
+            /** Can Delete */
+            can_delete: boolean;
+            /** Can Pin */
+            can_pin: boolean;
+        };
+        /**
+         * PostStatus
+         * @enum {string}
+         */
+        PostStatus: "draft" | "scheduled" | "published" | "hidden" | "removed";
+        /**
+         * PostUpdate
+         * @description A field that is left out stays as it is. Null clears `title` and `link_url`.
+         */
+        PostUpdate: {
+            /** Title */
+            title?: string | null;
+            /** Body */
+            body?: string | null;
+            /** Link Url */
+            link_url?: string | null;
+            /** Media Ids */
+            media_ids?: string[] | null;
+            /** Status */
+            status?: ("draft" | "scheduled" | "published") | null;
+            /** Publish At */
+            publish_at?: string | null;
         };
         /** ProfileChange */
         ProfileChange: {
@@ -2001,6 +3682,15 @@ export interface components {
          * @enum {string}
          */
         Rarity: "common" | "rare" | "epic" | "legendary" | "mythic";
+        /**
+         * ReactionKind
+         * @enum {string}
+         */
+        ReactionKind: "like" | "love" | "laugh" | "wow" | "support";
+        /** ReactionSet */
+        ReactionSet: {
+            kind: components["schemas"]["ReactionKind"];
+        };
         /** ReadNotifications */
         ReadNotifications: {
             /** Ids */
@@ -2040,6 +3730,30 @@ export interface components {
              * @constant
              */
             accept_terms: true;
+        };
+        /**
+         * RegistrationMode
+         * @enum {string}
+         */
+        RegistrationMode: "open" | "approval" | "invite";
+        /** ResultOut */
+        ResultOut: {
+            /** Place */
+            place: number | null;
+            /** Points */
+            points: number;
+            /** First Places */
+            first_places: number;
+            /** Second Places */
+            second_places: number;
+            entry: components["schemas"]["EntryOut"];
+        };
+        /** ResultsOut */
+        ResultsOut: {
+            /** Ballots Count */
+            ballots_count: number;
+            /** Items */
+            items: components["schemas"]["ResultOut"][];
         };
         /** RewardsOut */
         RewardsOut: {
@@ -2180,6 +3894,66 @@ export interface components {
             /** Reason */
             reason: string;
         };
+        /** TeamAnswer */
+        TeamAnswer: {
+            role: components["schemas"]["TeamRole"];
+            /** Accept */
+            accept: boolean;
+        };
+        /** TeamChange */
+        TeamChange: {
+            /** Scopes */
+            scopes?: ("participants" | "competitions")[] | null;
+            /** Extra Permissions */
+            extra_permissions?: components["schemas"]["EventPermission"][] | null;
+        };
+        /** TeamInvitation */
+        TeamInvitation: {
+            /** User Slug */
+            user_slug: string;
+            role: components["schemas"]["TeamRole"];
+            /** Scopes */
+            scopes?: ("participants" | "competitions")[];
+            /** Extra Permissions */
+            extra_permissions?: components["schemas"]["EventPermission"][];
+        };
+        /** TeamLogOut */
+        TeamLogOut: {
+            /** Action */
+            action: string;
+            /** Actor */
+            actor: string;
+            /** Details */
+            details: {
+                [key: string]: unknown;
+            };
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** TeamMemberOut */
+        TeamMemberOut: {
+            user: components["schemas"]["AuthorOut"];
+            role: components["schemas"]["TeamRole"];
+            status: components["schemas"]["TeamStatus"];
+            /** Scopes */
+            scopes: string[];
+            /** Extra Permissions */
+            extra_permissions: components["schemas"]["EventPermission"][];
+        };
+        /**
+         * TeamRole
+         * @description The owner is `events.organizer_id` and has no row.
+         * @enum {string}
+         */
+        TeamRole: "organizer" | "co_organizer" | "coordinator" | "moderator" | "jury_chair" | "jury";
+        /**
+         * TeamStatus
+         * @enum {string}
+         */
+        TeamStatus: "invited" | "accepted" | "declined";
         /** ThreadOut */
         ThreadOut: {
             /** Ancestors */
@@ -2215,6 +3989,11 @@ export interface components {
             user_alias: string | null;
             /** User Slug */
             user_slug: string | null;
+        };
+        /** Transfer */
+        Transfer: {
+            /** User Slug */
+            user_slug: string;
         };
         /**
          * UserStatus
@@ -3988,6 +5767,109 @@ export interface operations {
             };
         };
     };
+    community_posts_api_v1_communities__slug__posts_get: {
+        parameters: {
+            query?: {
+                kind?: components["schemas"]["PostKind"] | null;
+                before?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeedPage"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    event_posts_api_v1_events__slug__posts_get: {
+        parameters: {
+            query?: {
+                kind?: components["schemas"]["PostKind"] | null;
+                before?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeedPage"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    my_posts_api_v1_me_posts_get: {
+        parameters: {
+            query?: {
+                status?: "draft" | "scheduled" | "published";
+                before?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeedPage"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     thread_api_v1_posts__post_id__get: {
         parameters: {
             query?: never;
@@ -4048,6 +5930,41 @@ export interface operations {
             };
         };
     };
+    update_post_api_v1_posts__post_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                post_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PostUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PostOut"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     like_api_v1_posts__post_id__like_put: {
         parameters: {
             query?: never;
@@ -4078,6 +5995,126 @@ export interface operations {
         };
     };
     unlike_api_v1_posts__post_id__like_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                post_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    set_reaction_api_v1_posts__post_id__reaction_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                post_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReactionSet"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    remove_reaction_api_v1_posts__post_id__reaction_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                post_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    pin_post_api_v1_posts__post_id__pin_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                post_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    unpin_post_api_v1_posts__post_id__pin_delete: {
         parameters: {
             query?: never;
             header?: never;
@@ -5102,6 +7139,1990 @@ export interface operations {
         responses: {
             /** @description Successful Response */
             204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    communities_api_v1_communities_get: {
+        parameters: {
+            query?: {
+                q?: string;
+                category?: string;
+                mine?: boolean;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_CommunityOut_"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    create_community_api_v1_communities_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CommunityCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommunityOut"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    community_api_v1_communities__slug__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommunityOut"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    delete_community_api_v1_communities__slug__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    update_community_api_v1_communities__slug__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CommunityUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommunityOut"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    join_community_api_v1_communities__slug__membership_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommunityOut"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    leave_community_api_v1_communities__slug__membership_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    community_members_api_v1_communities__slug__members_get: {
+        parameters: {
+            query?: {
+                status?: components["schemas"]["MemberStatus"];
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_MemberOut_"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    invite_member_api_v1_communities__slug__invitations_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Invitation"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MemberOut"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    remove_member_api_v1_communities__slug__members__user_slug__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+                user_slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    update_member_api_v1_communities__slug__members__user_slug__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+                user_slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MemberUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MemberOut"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    community_image_api_v1_communities__slug__images__kind__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+                kind: components["schemas"]["CommunityImageKind"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    set_community_image_api_v1_communities__slug__images__kind__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+                kind: components["schemas"]["CommunityImageKind"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "image/jpeg": string;
+                "image/png": string;
+                "image/webp": string;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommunityImageOut"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    delete_community_image_api_v1_communities__slug__images__kind__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+                kind: components["schemas"]["CommunityImageKind"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    events_api_v1_events_get: {
+        parameters: {
+            query?: {
+                q?: string;
+                type?: components["schemas"]["EventType"] | null;
+                category?: string;
+                phase?: ("upcoming" | "live" | "completed") | null;
+                community?: string;
+                mine?: boolean | "favourite";
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_EventOut_"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    create_event_api_v1_events_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EventCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventOut"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    event_api_v1_events__slug__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventOut"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    delete_event_api_v1_events__slug__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    update_event_api_v1_events__slug__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EventUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventOut"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    publish_event_api_v1_events__slug__publish_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventOut"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    cancel_event_api_v1_events__slug__cancel_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventOut"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    archive_event_api_v1_events__slug__archive_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventOut"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    take_part_api_v1_events__slug__participation_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventOut"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    withdraw_api_v1_events__slug__participation_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    event_participants_api_v1_events__slug__participants_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_ParticipantOut_"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    invite_participant_api_v1_events__slug__invitations_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EventInvitation"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ParticipantOut"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    remove_participant_api_v1_events__slug__participants__user_slug__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+                user_slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    approve_participant_api_v1_events__slug__participants__user_slug__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+                user_slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ParticipantUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ParticipantOut"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    add_favourite_api_v1_events__slug__favourite_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    remove_favourite_api_v1_events__slug__favourite_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    add_image_api_v1_events__slug__images_post: {
+        parameters: {
+            query?: {
+                kind?: components["schemas"]["ImageKind"];
+            };
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "image/jpeg": string;
+                "image/png": string;
+                "image/webp": string;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventImageOut"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    event_image_api_v1_events__slug__images__image_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+                image_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    delete_image_api_v1_events__slug__images__image_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+                image_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    event_team_api_v1_events__slug__team_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamMemberOut"][];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    invite_to_team_api_v1_events__slug__team_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TeamInvitation"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamMemberOut"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    answer_team_invitation_api_v1_events__slug__team_me_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TeamAnswer"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamMemberOut"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    event_team_log_api_v1_events__slug__team_log_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_TeamLogOut_"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    remove_team_member_api_v1_events__slug__team__user_slug___role__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+                user_slug: string;
+                role: components["schemas"]["TeamRole"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    change_team_member_api_v1_events__slug__team__user_slug___role__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+                user_slug: string;
+                role: components["schemas"]["TeamRole"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TeamChange"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamMemberOut"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    transfer_event_api_v1_events__slug__transfer_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Transfer"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventOut"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    add_event_community_api_v1_events__slug__communities__community__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+                community: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventOut"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    remove_event_community_api_v1_events__slug__communities__community__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+                community: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    community_event_invitations_api_v1_communities__slug__event_invitations_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventOut"][];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    contests_api_v1_contests_get: {
+        parameters: {
+            query?: {
+                phase?: ("upcoming" | "submissions" | "voting" | "finished") | null;
+                mine?: boolean;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_ContestOut_"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    create_contest_api_v1_contests_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ContestCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContestOut"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    contest_api_v1_contests__slug__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContestOut"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    delete_contest_api_v1_contests__slug__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    update_contest_api_v1_contests__slug__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ContestUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContestOut"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    publish_contest_api_v1_contests__slug__publish_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContestOut"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    cancel_contest_api_v1_contests__slug__cancel_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContestOut"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    contest_entries_api_v1_contests__slug__entries_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_EntryOut_"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    add_entry_api_v1_contests__slug__entries_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EntryCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EntryOut"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    remove_entry_api_v1_contests__slug__entries__entry_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+                entry_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["EntryRemoval"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    update_entry_api_v1_contests__slug__entries__entry_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+                entry_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EntryUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EntryOut"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    cast_ballot_api_v1_contests__slug__ballot_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Ballot"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContestOut"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    contest_results_api_v1_contests__slug__results_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResultsOut"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    author_awards_api_v1_authors__slug__awards_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AwardOut"][];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    upload_media_api_v1_media_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "image/jpeg": string;
+                "image/png": string;
+                "image/webp": string;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MediaOut"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    media_file_api_v1_media__media_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                media_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    delete_media_api_v1_media__media_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                media_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    media_thumbnail_api_v1_media__media_id__thumb_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                media_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };

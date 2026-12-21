@@ -34,6 +34,7 @@ class Category(StrEnum):
     ICON = "icon"
     COVER = "cover"
     EFFECT = "effect"
+    PAPER = "paper"  # the sheet a person writes on, on their own screen
 
 
 class Access(StrEnum):

@@ -33,6 +33,8 @@ class Settings(BaseSettings):
 
     # Where people open the site. Links in letters lead here.
     site_url: str = "http://localhost:5173"
+    # The built index.html that public pages are put into: an address or a file path.
+    shell_source: str = "http://nginx:8080/index.html"
     # Requests that change data must come from one of these. Comma-separated in the environment.
     allowed_origins: Annotated[list[str], NoDecode] = ["http://localhost:5173"]
 

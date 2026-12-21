@@ -228,13 +228,18 @@
   place-items: center;
   border: 0;
   border-radius: 999px;
-  background: var(--ink);
-  color: var(--paper);
+  background: var(--margin);
+  color: var(--on-margin);
   cursor: pointer;
 }
+.msg-send svg {
+  translate: -1px 1px;
+}
 .msg-send:disabled {
+  border: 1px solid var(--rule);
+  background: var(--raised);
+  color: var(--ink-quiet);
   cursor: default;
-  opacity: 0.3;
 }
 .msg-send:focus-visible {
   outline: 2px solid var(--margin);
@@ -494,10 +499,36 @@
 .nt-page .nt-aside {
   padding-inline: 0;
   border: 0;
-  border-top: 1px solid var(--ink);
   border-radius: 0;
   background: none;
   box-shadow: none;
+}
+/* Side by side, each column is ruled off; stacked on a phone the lines would only pile up. */
+@container (min-width: 60rem) {
+  .nt-page .nt-panel,
+  .nt-page .nt-aside {
+    border-top: 1px solid var(--ink);
+  }
+}
+/* The masthead and the tabs already draw their own lines: the last row needs none. */
+.nt-page .nt-panel > :last-child {
+  border-bottom: 0;
+}
+@container (max-width: 59.99rem) {
+  .nt-page .nt-panel .sp-row {
+    padding-inline: 0.75rem;
+    border-radius: var(--radius-sm);
+  }
+  .nt-page .nt-head .masthead {
+    gap: 0.75rem;
+  }
+  .nt-page .nt-head .masthead-aside {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+  }
 }
 
 /*

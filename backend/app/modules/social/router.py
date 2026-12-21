@@ -9,7 +9,8 @@ from pydantic import Field
 
 from app.api.dependencies import OptionalUserDep, SessionDep, UserDep
 from app.api.schemas import In
-from app.modules.social import service
+from app.modules.social import posts, service
+from app.modules.social.models import PostKind, PostStatus
 from app.modules.social.schemas import (
     ConversationOpen,
     ConversationOut,
@@ -20,6 +21,8 @@ from app.modules.social.schemas import (
     NotificationOut,
     PostCreate,
     PostOut,
+    PostUpdate,
+    ReactionSet,
     ThreadOut,
 )
 
@@ -28,29 +31,34 @@ router = APIRouter()
 Limit = Annotated[int, Query(ge=1, le=50)]
 
 
+Before = datetime | None
+
+
+def _no_content() -> Response:
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
 @router.get("/feed", tags=["social"])
 async def feed(
     user: UserDep,
     session: SessionDep,
     scope: Literal["all", "following"] = "all",
-    before: datetime | None = None,
+    before: Before = None,
     limit: Limit = 20,
 ) -> FeedPage:
-    return await service.feed(session, user, scope == "following", before, limit)
+    return await posts.feed(session, user, scope == "following", before, limit)
 
 
 @router.post("/posts", status_code=status.HTTP_201_CREATED, tags=["social"])
 async def create_post(body: PostCreate, user: UserDep, session: SessionDep) -> PostOut:
-    return await service.create(
-        session, user, body.body, body.parent_id, body.work_slug, body.quote, body.topic
-    )
+    return await posts.create(session, user, body)
 
 
 @router.get("/discussions", tags=["social"])
 async def discussions(
-    user: OptionalUserDep, session: SessionDep, before: datetime | None = None, limit: Limit = 20
+    user: OptionalUserDep, session: SessionDep, before: Before = None, limit: Limit = 20
 ) -> FeedPage:
-    return await service.discussions(session, user, before, limit)
+    return await posts.discussions(session, user, before, limit)
 
 
 @router.get("/works/{slug}/discussion", tags=["social"])
@@ -59,33 +67,99 @@ async def work_discussion(
     user: OptionalUserDep,
     session: SessionDep,
     sort: Literal["top", "new"] = "top",
-    before: datetime | None = None,
+    before: Before = None,
     limit: Limit = 30,
 ) -> FeedPage:
-    return await service.work_discussion(session, slug, user, sort == "top", before, limit)
+    return await posts.work_discussion(session, slug, user, sort == "top", before, limit)
+
+
+@router.get("/communities/{slug}/posts", tags=["social"])
+async def community_posts(
+    slug: str,
+    user: OptionalUserDep,
+    session: SessionDep,
+    kind: PostKind | None = None,
+    before: Before = None,
+    limit: Limit = 20,
+) -> FeedPage:
+    """Pinned posts head the first page."""
+    return await posts.community_posts(session, slug, user, kind, before, limit)
+
+
+@router.get("/events/{slug}/posts", tags=["social"])
+async def event_posts(
+    slug: str,
+    user: OptionalUserDep,
+    session: SessionDep,
+    kind: PostKind | None = None,
+    before: Before = None,
+    limit: Limit = 20,
+) -> FeedPage:
+    """Pinned posts head the first page."""
+    return await posts.event_posts(session, slug, user, kind, before, limit)
+
+
+@router.get("/me/posts", tags=["social"])
+async def my_posts(
+    user: UserDep,
+    session: SessionDep,
+    status: Literal["draft", "scheduled", "published"] = "draft",
+    before: Before = None,
+    limit: Limit = 20,
+) -> FeedPage:
+    return await posts.own_posts(session, user, PostStatus(status), before, limit)
 
 
 @router.get("/posts/{post_id}", tags=["social"])
 async def thread(post_id: uuid.UUID, user: OptionalUserDep, session: SessionDep) -> ThreadOut:
-    return await service.thread(session, post_id, user)
+    return await posts.thread(session, post_id, user)
+
+
+@router.patch("/posts/{post_id}", tags=["social"])
+async def update_post(post_id: uuid.UUID, body: PostUpdate, user: UserDep, session: SessionDep) -> PostOut:
+    return await posts.update(session, user, post_id, body)
 
 
 @router.delete("/posts/{post_id}", status_code=status.HTTP_204_NO_CONTENT, tags=["social"])
 async def delete_post(post_id: uuid.UUID, user: UserDep, session: SessionDep) -> Response:
-    await service.remove(session, user, post_id)
-    return Response(status_code=status.HTTP_204_NO_CONTENT)
+    await posts.remove(session, user, post_id)
+    return _no_content()
 
 
 @router.put("/posts/{post_id}/like", status_code=status.HTTP_204_NO_CONTENT, tags=["social"])
 async def like(post_id: uuid.UUID, user: UserDep, session: SessionDep) -> Response:
-    await service.like(session, user, post_id)
-    return Response(status_code=status.HTTP_204_NO_CONTENT)
+    await posts.react(session, user, post_id, None)
+    return _no_content()
 
 
 @router.delete("/posts/{post_id}/like", status_code=status.HTTP_204_NO_CONTENT, tags=["social"])
 async def unlike(post_id: uuid.UUID, user: UserDep, session: SessionDep) -> Response:
-    await service.unlike(session, user, post_id)
-    return Response(status_code=status.HTTP_204_NO_CONTENT)
+    await posts.unreact(session, user, post_id)
+    return _no_content()
+
+
+@router.put("/posts/{post_id}/reaction", status_code=status.HTTP_204_NO_CONTENT, tags=["social"])
+async def set_reaction(post_id: uuid.UUID, body: ReactionSet, user: UserDep, session: SessionDep) -> Response:
+    await posts.react(session, user, post_id, body.kind)
+    return _no_content()
+
+
+@router.delete("/posts/{post_id}/reaction", status_code=status.HTTP_204_NO_CONTENT, tags=["social"])
+async def remove_reaction(post_id: uuid.UUID, user: UserDep, session: SessionDep) -> Response:
+    await posts.unreact(session, user, post_id)
+    return _no_content()
+
+
+@router.put("/posts/{post_id}/pin", status_code=status.HTTP_204_NO_CONTENT, tags=["social"])
+async def pin_post(post_id: uuid.UUID, user: UserDep, session: SessionDep) -> Response:
+    await posts.pin(session, user, post_id, True)
+    return _no_content()
+
+
+@router.delete("/posts/{post_id}/pin", status_code=status.HTTP_204_NO_CONTENT, tags=["social"])
+async def unpin_post(post_id: uuid.UUID, user: UserDep, session: SessionDep) -> Response:
+    await posts.pin(session, user, post_id, False)
+    return _no_content()
 
 
 @router.get("/authors/{slug}/posts", tags=["social"])
@@ -94,10 +168,10 @@ async def author_posts(
     user: OptionalUserDep,
     session: SessionDep,
     replies: bool = False,
-    before: datetime | None = None,
+    before: Before = None,
     limit: Limit = 20,
 ) -> FeedPage:
-    return await service.author_posts(session, slug, user, replies, before, limit)
+    return await posts.author_posts(session, slug, user, replies, before, limit)
 
 
 @router.get("/me/counts", tags=["social"])

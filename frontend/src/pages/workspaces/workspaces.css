@@ -96,3 +96,18 @@
   text-decoration-color: var(--margin);
   text-underline-offset: 0.18em;
 }
+
+/* Sections are ruled off the page like everywhere else, not boxed. */
+:root .workspace-section {
+  padding: 1.5rem 0 0;
+  border: 0;
+  border-top: 1px solid var(--rule);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+/* The masthead already draws the line above the first section. */
+:root .masthead + .workspace-section {
+  border-top: 0;
+}

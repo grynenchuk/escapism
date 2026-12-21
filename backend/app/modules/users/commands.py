@@ -40,6 +40,7 @@ async def seed_test_accounts() -> None:
 
 
 async def seed_test_works() -> None:
+    from app.modules.events import seed as events_seed
     from app.modules.publications import seed as works_seed
 
     settings = get_settings()
@@ -48,6 +49,8 @@ async def seed_test_works() -> None:
         async with database.session() as session:
             authors, works = await works_seed.seed(session, settings)
             print(f"authors created: {authors}, works created: {works}")
+            communities, events = await events_seed.seed(session, settings)
+            print(f"communities created: {communities}, events created: {events}")
     except AppError as error:
         raise SystemExit(error.message) from error
     finally:
@@ -60,7 +63,9 @@ def main() -> None:
     grant = commands.add_parser("grant-super", help="make an existing account a super administrator")
     grant.add_argument("email")
     commands.add_parser("seed-test-accounts", help="one account per role, on a local site only")
-    commands.add_parser("seed-test-works", help="public test authors and published works, local site only")
+    commands.add_parser(
+        "seed-test-works", help="test authors, works, communities and events, local site only"
+    )
     arguments = parser.parse_args()
     if arguments.command == "grant-super":
         asyncio.run(grant_super(arguments.email))

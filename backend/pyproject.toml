@@ -34,6 +34,10 @@ select = ["E", "F", "I", "B", "UP", "SIM", "ASYNC", "RUF"]
 # RUF001-RUF003 object to Cyrillic letters, which are the language of the product.
 ignore = ["RUF001", "RUF002", "RUF003"]
 
+[tool.ruff.lint.per-file-ignores]
+# The sample works are prose; breaking their lines would only make them harder to read.
+"app/modules/publications/seed.py" = ["E501"]
+
 [tool.mypy]
 python_version = "3.13"
 strict = true

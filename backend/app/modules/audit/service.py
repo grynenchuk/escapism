@@ -46,3 +46,11 @@ async def entries(
 ) -> tuple[Sequence[AuditEntry], int]:
     require(permissions_of(actor), Permission.AUDIT_VIEW)
     return await AuditRepository(session).search(action, target_id, limit, offset)
+
+
+async def history(
+    session: AsyncSession, target_type: str, target_id: uuid.UUID, limit: int, offset: int
+) -> tuple[Sequence[AuditEntry], int]:
+    """What was done to one thing. The caller decides who may read it, and must not pass on the actor's
+    email address, which the label carries."""
+    return await AuditRepository(session).of_target(target_type, str(target_id), limit, offset)

@@ -71,6 +71,36 @@ const authRoutes: RouteObject[] = [
         lazy: async () => ({ Component: (await import('@/pages/social/ThreadPage')).ThreadPage }),
       },
       {
+        path: 'communities/new',
+        lazy: async () => ({
+          Component: (await import('@/pages/communities/NewCommunityPage')).NewCommunityPage,
+        }),
+      },
+      {
+        path: 'contests/new',
+        lazy: async () => ({
+          Component: (await import('@/pages/contests/ContestFormPage')).NewContestPage,
+        }),
+      },
+      {
+        path: 'contests/:slug/edit',
+        lazy: async () => ({
+          Component: (await import('@/pages/contests/ContestFormPage')).EditContestPage,
+        }),
+      },
+      {
+        path: 'events/new',
+        lazy: async () => ({
+          Component: (await import('@/pages/events/EventFormPage')).NewEventPage,
+        }),
+      },
+      {
+        path: 'events/:slug/edit',
+        lazy: async () => ({
+          Component: (await import('@/pages/events/EventFormPage')).EditEventPage,
+        }),
+      },
+      {
         path: 'community',
         lazy: async () => ({
           Component: (await import('@/pages/community/CommunityPage')).CommunityPage,
@@ -231,6 +261,37 @@ export const routes: RouteObject[] = [
             path: 'authors/:slug',
             lazy: async () => ({
               Component: (await import('@/pages/reader/author/AuthorPage')).AuthorPage,
+            }),
+          },
+          {
+            path: 'contests',
+            lazy: async () => ({
+              Component: (await import('@/pages/contests/ContestsPage')).ContestsPage,
+            }),
+          },
+          {
+            path: 'contests/:slug',
+            lazy: async () => ({
+              Component: (await import('@/pages/contests/ContestPage')).ContestPage,
+            }),
+          },
+          {
+            path: 'events',
+            lazy: async () => ({
+              Component: (await import('@/pages/events/EventsPage')).EventsPage,
+            }),
+          },
+          {
+            path: 'events/:slug',
+            lazy: async () => ({
+              Component: (await import('@/pages/events/EventPage')).EventPage,
+            }),
+          },
+          {
+            path: 'communities/:slug',
+            lazy: async () => ({
+              Component: (await import('@/pages/communities/CommunityDetailPage'))
+                .CommunityDetailPage,
             }),
           },
           ...authRoutes,

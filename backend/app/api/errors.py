@@ -46,7 +46,9 @@ def _respond(request: Request, status: int, body: ErrorBody) -> JSONResponse:
 
 async def _app_error(request: Request, error: Exception) -> JSONResponse:
     assert isinstance(error, AppError)
-    response = _respond(request, error.status, ErrorBody(code=error.code, message=error.message))
+    response = _respond(
+        request, error.status, ErrorBody(code=error.code, message=error.message, fields=error.fields)
+    )
     if getattr(error, "clear_session", False):
         clear_session(response)
     return response

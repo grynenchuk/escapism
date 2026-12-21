@@ -1,7 +1,6 @@
 /*
- * Author page. One full-width card opens it: a cover in the author's own colour, then the portrait, the
- * name and a few lines about them, the actions, and the numbers in a row. The work takes the whole
- * width below. Phones stack the card into one column.
+ * Author page. A cover in the author's own colour opens it, with the portrait, the name and the
+ * actions on it. Below, what is known about them stands beside their work; phones stack the two.
  */
 
 .ap {
@@ -39,16 +38,16 @@
 }
 
 /* ---- The person ---- */
+.ap-hero {
+  border-bottom: 1px solid var(--ink);
+}
 .ap-person {
   position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  min-width: 0;
-  padding: 0 clamp(1rem, 2.5vw, 2rem) 1.25rem;
-  border: 1px solid var(--rule);
-  border-top: 0;
-  border-radius: 0 0 1rem 1rem;
-  background: color-mix(in srgb, var(--raised) 45%, var(--paper));
+  justify-items: center;
+  padding-bottom: 1.5rem;
+  text-align: center;
 }
 .ap-avatar {
   display: grid;
@@ -71,7 +70,7 @@
   display: flex;
   align-items: center;
   gap: 0.6rem;
-  margin: 1.1rem 0 0;
+  margin: 0.9rem 0 0;
   color: var(--margin);
   font-size: 0.68rem;
   font-weight: 600;
@@ -86,29 +85,77 @@
   background: currentColor;
   opacity: 0.5;
 }
-.ap-person h1 {
+.ap-kicker::before {
+  content: '';
+  width: 2rem;
+  height: 1px;
+  background: currentColor;
+  opacity: 0.5;
+}
+.ap-name {
+  display: grid;
+  min-width: 0;
+  justify-items: center;
+}
+.ap-name h1 {
   margin: 0.35rem 0 0;
   overflow-wrap: anywhere;
   font-family: var(--font-display);
-  font-size: clamp(2.1rem, 4.5vw, 3.4rem);
+  font-size: clamp(2.5rem, 1.5rem + 4.5vw, 4.75rem);
   font-style: italic;
   font-weight: 400;
-  letter-spacing: 0;
-  line-height: 1.02;
+  line-height: 1;
+  text-wrap: balance;
 }
 .ap-handle {
-  margin: 0.45rem 0 0;
+  margin: 0.6rem 0 0;
   color: var(--ink-quiet);
   font-size: 0.85rem;
   letter-spacing: 0.04em;
 }
+
+.ap-actions {
+  display: flex;
+  width: 100%;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+  padding-top: 1.25rem;
+}
+.ap-actions > :not(.ap-share) {
+  flex: 1 1 9rem;
+}
+.ap-actions .sp-button,
+.ap-actions .follow-button {
+  min-height: 2.75rem;
+  justify-content: center;
+  border-radius: var(--radius-sm);
+}
+.ap-share {
+  min-width: 2.75rem;
+  padding-inline: 0.75rem;
+}
+
+/* ---- What is known about them ---- */
+.ap-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem;
+  margin-top: 1.5rem;
+}
+.ap-about {
+  display: grid;
+  min-width: 0;
+  align-content: start;
+  gap: 1.5rem;
+}
 .ap-bio {
-  max-width: 46rem;
-  margin: 0.9rem 0 0;
-  color: color-mix(in srgb, var(--ink) 85%, var(--paper));
+  margin: 0;
+  color: var(--ink);
   font-family: var(--font-reading);
-  font-size: 1.02rem;
-  line-height: 1.65;
+  font-size: 1.1rem;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
   white-space: pre-line;
 }
 .ap-bio.is-empty {
@@ -120,56 +167,47 @@
   color: var(--ink);
   text-decoration-color: var(--margin);
 }
-
 .ap-stats {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.75rem 1rem;
-  margin: 1.25rem 0 0;
-  padding-top: 1rem;
-  border-top: 1px solid var(--rule);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 0;
+  border-block: 1px solid var(--rule);
 }
 .ap-stats > div {
   display: flex;
-  align-items: baseline;
-  gap: 0.45rem;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  padding: 0.85rem 0.25rem;
+}
+.ap-stats > div + div {
+  border-inline-start: 1px solid var(--rule);
 }
 .ap-stats dd {
   order: -1;
   margin: 0;
   font-family: var(--font-display);
-  font-size: 1.6rem;
+  font-size: 1.9rem;
   font-variant-numeric: tabular-nums;
   line-height: 1.1;
 }
 .ap-stats dt {
+  max-width: 100%;
+  overflow: hidden;
   color: var(--ink-quiet);
-  font-size: 0.85rem;
+  font-size: 0.72rem;
+  text-overflow: ellipsis;
 }
-
-.ap-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  padding-top: 1.1rem;
-}
-.ap-actions > :not(.ap-share) {
-  flex: 1 1 8rem;
-}
-.ap-actions .follow-button {
-  min-height: 2.5rem;
-  justify-content: center;
-  border-radius: var(--radius-sm);
-}
-.ap-share {
-  min-width: 2.75rem;
-  padding-inline: 0.75rem;
+.ap-side-title {
+  margin: 0 0 0.75rem;
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 500;
 }
 
 /* ---- The work ---- */
 .ap-main {
   min-width: 0;
-  margin-top: 1.25rem;
 }
 .ap-tabs {
   justify-content: flex-start;
@@ -189,85 +227,49 @@
   max-width: none;
   margin-top: 0;
 }
-/* Each work reads as a small book: a spine along the binding edge. */
-.ap .author-tile {
-  position: relative;
-  border-radius: var(--radius-md);
-}
-.ap .author-tile::before {
-  content: '';
-  position: absolute;
-  inset-block: 0;
-  inset-inline-start: 0.5rem;
-  width: 1px;
-  background: hsl(var(--h) 35% 35% / 0.3);
-  box-shadow: 1px 0 0 hsl(0 0% 100% / 0.35);
-}
 
-@media (min-width: 30rem) {
-  .ap-stats {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem 2.25rem;
-  }
-}
-
-/* Room for one line: portrait, name, actions. */
 @media (min-width: 48rem) {
   .ap-person {
-    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-columns: auto minmax(0, 1fr);
+    justify-items: start;
     column-gap: 1.75rem;
-    align-content: start;
+    padding-inline: clamp(1rem, 3vw, 2.5rem);
+    text-align: start;
   }
   .ap-avatar {
-    grid-column: 1;
-    grid-row: 1 / span 4;
+    grid-row: 1 / span 2;
     align-self: start;
   }
-  .ap-kicker,
-  .ap-person h1,
-  .ap-handle,
-  .ap-bio {
-    grid-column: 2;
+  .ap-name {
+    justify-items: start;
   }
   .ap-actions {
-    grid-column: 3;
-    grid-row: 1 / span 3;
-    align-self: start;
-    justify-content: flex-end;
+    justify-content: flex-start;
   }
   .ap-actions > :not(.ap-share) {
     flex: 0 0 auto;
-    min-width: 9rem;
-  }
-  .ap-stats {
-    grid-column: 1 / -1;
-  }
-  .ap .author-tiles {
-    grid-template-columns: repeat(auto-fill, minmax(12.5rem, 1fr));
-    gap: 1rem;
+    min-width: 10rem;
   }
 }
 
-/* Desktop: search and rubrics share one line. */
-@media (min-width: 64rem) {
-  .ap .author-works {
-    display: grid;
-    grid-template-columns: minmax(0, 26rem) minmax(0, 1fr);
-    align-items: center;
-    column-gap: 1.5rem;
+@media (min-width: 75rem) {
+  .ap-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .ap .author-works > * {
-    grid-column: 1 / -1;
+  .ap-stats > div:nth-child(3) {
+    border-inline-start: 0;
   }
-  .ap .author-works > .author-search,
-  .ap .author-works > .author-controls {
-    margin-block: 1rem;
+  .ap-stats > div:nth-child(n + 3) {
+    border-top: 1px solid var(--rule);
   }
-  .ap .author-works > .author-search {
-    grid-column: 1;
+  .ap-layout {
+    grid-template-columns: 19rem minmax(0, 1fr);
+    gap: clamp(2rem, 3vw, 3.5rem);
+    margin-top: 2rem;
   }
-  .ap .author-works > .author-controls {
-    grid-column: 2;
+  .ap-about {
+    position: sticky;
+    top: 5.5rem;
+    align-self: start;
   }
 }

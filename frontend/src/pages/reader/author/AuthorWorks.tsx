@@ -215,16 +215,24 @@ export function AuthorWorks({
           aria-busy={works.isFetching}
         >
           {view === 'tiles'
-            ? page.items.map((work) => (
+            ? page.items.map((work, at) => (
                 <Link
                   key={work.id}
                   to={`/works/${work.slug}`}
-                  className="author-tile"
+                  // With nothing filtered out, the newest work opens the shelf, set larger.
+                  className={`author-tile ${at === 0 && !filtered ? 'is-featured' : ''}`}
                   style={{ '--h': hue(work.slug) } as CSSProperties}
                 >
+                  <span className="author-tile-kicker">
+                    {at === 0 && !filtered ? 'Найновіше · ' : ''}
+                    {work.category?.label ?? FORMAT_LABEL[work.format]}
+                  </span>
                   <span className="author-tile-title">{work.title}</span>
+                  {work.excerpt || work.summary ? (
+                    <span className="author-tile-opening">{work.excerpt || work.summary}</span>
+                  ) : null}
                   <small>
-                    {FORMAT_LABEL[work.format]} · {DATE.format(new Date(work.published_at))}
+                    {DATE.format(new Date(work.published_at))} · {work.minutes} хв
                   </small>
                 </Link>
               ))

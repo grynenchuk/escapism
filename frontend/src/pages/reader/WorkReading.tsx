@@ -107,17 +107,17 @@ function useProgress(active: boolean) {
   useEffect(() => {
     if (!active) return;
     const article = document.querySelector<HTMLElement>('.wk-prose');
-    if (!article) {
-      setShare(0);
-      return;
-    }
+    if (!article) return;
     const update = () => {
       const rect = article.getBoundingClientRect();
       const start = rect.top + window.scrollY;
       const end = rect.bottom + window.scrollY - window.innerHeight;
-      const next = end <= start
-        ? (rect.bottom <= window.innerHeight ? 1 : 0)
-        : Math.min(1, Math.max(0, (window.scrollY - start) / (end - start)));
+      const next =
+        end <= start
+          ? rect.bottom <= window.innerHeight
+            ? 1
+            : 0
+          : Math.min(1, Math.max(0, (window.scrollY - start) / (end - start)));
       setShare((current) => (Math.abs(current - next) < 0.002 ? current : next));
     };
     update();
@@ -129,6 +129,7 @@ function useProgress(active: boolean) {
       window.removeEventListener('scroll', update);
       window.removeEventListener('resize', update);
       observer.disconnect();
+      setShare(0);
     };
   }, [active]);
   return share;
@@ -220,6 +221,7 @@ export function WorkReading({ slug, back }: { slug: string; back: string }) {
       className="wk"
       style={{ '--h': hue(work.title), '--size': `${String(size)}rem` } as CSSProperties}
     >
+      <title>{`${work.title} — ${work.author.alias} — Escapism`}</title>
       {/* In the body: an ancestor's transform (page-turn animation) would otherwise un-pin it from the viewport top. */}
       {createPortal(
         <div

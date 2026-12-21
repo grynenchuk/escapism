@@ -32,6 +32,11 @@ export function ChapterPage() {
       ),
     enabled: Number.isInteger(chapterNumber) && chapterNumber > 0,
   });
+  // The tab is named after the chapter and its book.
+  const book = useQuery({
+    queryKey: ['work', slug],
+    queryFn: () => unwrap(api.GET('/api/v1/works/{slug}', { params: { path: { slug } } })),
+  });
 
   if (!Number.isInteger(chapterNumber) || chapterNumber <= 0)
     return (
@@ -62,6 +67,9 @@ export function ChapterPage() {
 
   return (
     <div className="reader-page reader-reading">
+      {book.data ? (
+        <title>{`${query.data.title || `Розділ ${String(query.data.position)}`} — ${book.data.title} — Escapism`}</title>
+      ) : null}
       <Link className="reader-back" to={`/works/${slug}`}>
         ← До змісту
       </Link>

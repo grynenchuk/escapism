@@ -17,7 +17,9 @@ import { type CSSProperties, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 
 import { useMe } from '@/features/auth/session';
+import { PaperChoice } from '@/features/economy/PaperChoice';
 import { hue } from '@/features/shell/AppShell';
+import { isShortcut } from '@/shared/lib/shortcut';
 import { api, unwrap } from '@/shared/api/client';
 import type { components } from '@/shared/api/schema';
 import { Loader } from '@/shared/components/Loader';
@@ -131,31 +133,25 @@ function DraftEditor({ work, categories }: { work: WorkDraft; categories: Catego
     },
   });
 
+  const { mutate: saveNow, isPending: saving, isError: saveFailed } = save;
+
   // Drafts save as you write. Published work stays manual so edits are deliberate.
   useEffect(() => {
-    if (work.status !== 'draft' || !dirty || save.isPending || save.isError) return;
+    if (work.status !== 'draft' || !dirty || saving || saveFailed) return;
     const timer = window.setTimeout(() => {
-      save.mutate({ title, summary, body, categoryId });
+      saveNow({ title, summary, body, categoryId });
     }, 1_200);
-    return () => window.clearTimeout(timer);
-  }, [
-    body,
-    categoryId,
-    dirty,
-    save.isError,
-    save.isPending,
-    save.mutate,
-    summary,
-    title,
-    work.status,
-  ]);
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [body, categoryId, dirty, saveFailed, saving, saveNow, summary, title, work.status]);
 
   // Ctrl/Cmd+S saves immediately, Esc leaves focus mode.
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') {
+      if (isShortcut(event, 's')) {
         event.preventDefault();
-        if (dirty && !save.isPending) save.mutate(snapshot);
+        if (dirty && !saving) saveNow({ title, summary, body, categoryId });
       }
       if (event.key === 'Escape') setFocus(false);
     };
@@ -163,7 +159,7 @@ function DraftEditor({ work, categories }: { work: WorkDraft; categories: Catego
     return () => {
       window.removeEventListener('keydown', onKey);
     };
-  }, [body, categoryId, dirty, save.isPending, save.mutate, summary, title]);
+  }, [body, categoryId, dirty, saving, saveNow, summary, title]);
 
   const count = words(body);
   const minutes = Math.max(1, Math.round(count / 200));
@@ -230,56 +226,58 @@ function DraftEditor({ work, categories }: { work: WorkDraft; categories: Catego
       </header>
 
       <div className="draft-layout">
-        <section className="draft-sheet" aria-label="Текст">
-          <p className="draft-kicker">
-            <span className="draft-chip">{FORMAT_LABEL[work.format]}</span>
-            <span
-              className={`draft-status-chip is-${work.status}`}
-              title={STATUS_INFO[work.status].hint}
-            >
-              {STATUS_INFO[work.status].label}
-            </span>
-          </p>
-          <label htmlFor="work-title" className="sr-only">
-            Назва
-          </label>
-          <textarea
-            id="work-title"
-            className="draft-title"
-            value={title}
-            maxLength={180}
-            required
-            rows={1}
-            placeholder="Назва твору"
-            onChange={(event) => {
-              if (save.isError) save.reset();
-              setTitle(event.target.value.replace(/\n/g, ' '));
-            }}
-          />
-          <label htmlFor="work-body" className="sr-only">
-            Текст
-          </label>
-          <textarea
-            id="work-body"
-            className="draft-body"
-            value={body}
-            maxLength={200_000}
-            placeholder="Почни з першого речення. Решта прийде сама…"
-            onChange={(event) => {
-              if (save.isError) save.reset();
-              setBody(event.target.value);
-            }}
-          />
-          <footer className="draft-count">
-            <span>
-              <Type aria-hidden="true" size={14} /> {count.toLocaleString('uk-UA')} слів
-            </span>
-            <span>
-              <Clock aria-hidden="true" size={14} /> {minutes} хв читання
-            </span>
-            <span>{body.length.toLocaleString('uk-UA')} / 200 000 знаків</span>
-          </footer>
-        </section>
+        <div className="draft-paper">
+          <section className="draft-sheet writing-paper" aria-label="Текст">
+            <p className="draft-kicker">
+              <span className="draft-chip">{FORMAT_LABEL[work.format]}</span>
+              <span
+                className={`draft-status-chip is-${work.status}`}
+                title={STATUS_INFO[work.status].hint}
+              >
+                {STATUS_INFO[work.status].label}
+              </span>
+            </p>
+            <label htmlFor="work-title" className="sr-only">
+              Назва
+            </label>
+            <textarea
+              id="work-title"
+              className="draft-title"
+              value={title}
+              maxLength={180}
+              required
+              rows={1}
+              placeholder="Назва твору"
+              onChange={(event) => {
+                if (save.isError) save.reset();
+                setTitle(event.target.value.replace(/\n/g, ' '));
+              }}
+            />
+            <label htmlFor="work-body" className="sr-only">
+              Текст
+            </label>
+            <textarea
+              id="work-body"
+              className="draft-body"
+              value={body}
+              maxLength={200_000}
+              placeholder="Почни з першого речення. Решта прийде сама…"
+              onChange={(event) => {
+                if (save.isError) save.reset();
+                setBody(event.target.value);
+              }}
+            />
+            <footer className="draft-count">
+              <span>
+                <Type aria-hidden="true" size={14} /> {count.toLocaleString('uk-UA')} слів
+              </span>
+              <span>
+                <Clock aria-hidden="true" size={14} /> {minutes} хв читання
+              </span>
+              <span>{body.length.toLocaleString('uk-UA')} / 200 000 знаків</span>
+            </footer>
+          </section>
+        </div>
 
         <aside className="draft-side" aria-label="Налаштування твору">
           <div className="draft-card">
@@ -319,6 +317,8 @@ function DraftEditor({ work, categories }: { work: WorkDraft; categories: Catego
               ))}
             </select>
           </div>
+
+          <PaperChoice />
 
           <div className="draft-card">
             <div className={`draft-status-block is-${work.status}`} role="note">

@@ -23,6 +23,7 @@ import { MessagesPopover, NotificationsPopover } from '@/features/inbox/InboxPar
 import { useCounts } from '@/features/social/social';
 import { SearchField } from '@/shared/components/SearchField';
 
+import { hue } from '@/shared/lib/hue';
 import { isActive, type NavItem, navigationFor } from './navigation';
 import { SystemPanel } from './SystemPanel';
 
@@ -31,6 +32,8 @@ import { SystemPanel } from './SystemPanel';
  * bar; phones get a top bar and a fixed tab bar under the thumb, with the rest in the "Ще" sheet. Every
  * menu here is built from navigation.ts, with one rule for the active section.
  */
+
+export { hue };
 
 export function initials(name: string): string {
   return name
@@ -42,12 +45,6 @@ export function initials(name: string): string {
 }
 
 /** A stable hue per name, so each person keeps their own colour everywhere. */
-export function hue(seed: string): number {
-  let sum = 0;
-  for (const char of seed) sum = (sum * 31 + char.charCodeAt(0)) % 360;
-  return 200 + (sum % 160);
-}
-
 export function Avatar({
   name,
   size = 'md',

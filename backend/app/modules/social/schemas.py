@@ -2,40 +2,99 @@
 
 import uuid
 from datetime import datetime
+from typing import Literal
 
-from pydantic import ConfigDict, Field
+from pydantic import AwareDatetime, ConfigDict, Field
 
 from app.api.schemas import In
+from app.modules.events.schemas import WebAddress
+from app.modules.media.schemas import MediaOut
 from app.modules.publications.schemas import AuthorOut, WorkCard
-from app.modules.social.models import NotificationKind
+from app.modules.social.models import NotificationKind, PostKind, PostStatus, ReactionKind
 
 
 class PostCreate(In):
-    body: str = Field(min_length=1, max_length=1000)
+    """In the common feed a post needs a work or a topic; inside a community or an event it needs neither."""
+
+    body: str = Field("", max_length=5000)
     parent_id: uuid.UUID | None = None
     work_slug: str | None = Field(default=None, max_length=110)
     # The lines of the work the comment is about.
     quote: str | None = Field(default=None, max_length=500)
     # For a discussion of a literary subject rather than one work.
     topic: str | None = Field(default=None, max_length=120)
+    kind: PostKind = PostKind.POST
+    title: str | None = Field(default=None, max_length=180)
+    # A slug. At most one of the two; a reply takes its parent's.
+    community: str | None = Field(default=None, max_length=100)
+    event: str | None = Field(default=None, max_length=100)
+    media_ids: list[uuid.UUID] = Field(default_factory=list, max_length=10)
+    link_url: WebAddress | None = None
+    status: Literal["draft", "scheduled", "published"] = "published"
+    publish_at: AwareDatetime | None = None
+
+
+class PostUpdate(In):
+    """A field that is left out stays as it is. Null clears `title` and `link_url`."""
+
+    title: str | None = Field(default=None, max_length=180)
+    body: str | None = Field(default=None, max_length=5000)
+    link_url: WebAddress | None = None
+    media_ids: list[uuid.UUID] | None = Field(default=None, max_length=10)
+    status: Literal["draft", "scheduled", "published"] | None = None
+    publish_at: AwareDatetime | None = None
+
+
+class ReactionSet(In):
+    kind: ReactionKind
+
+
+class PostCommunity(In):
+    id: uuid.UUID
+    slug: str
+    name: str
+
+
+class PostEvent(In):
+    id: uuid.UUID
+    slug: str
+    title: str
 
 
 class PostOut(In):
     id: uuid.UUID
+    kind: PostKind
+    title: str | None
     body: str
+    status: PostStatus
+    # When it came out; for a draft, when it was begun.
     created_at: datetime
+    published_at: datetime | None
+    edited_at: datetime | None
+    pinned: bool
     author: AuthorOut
     parent_id: uuid.UUID | None
     root_id: uuid.UUID | None
     # Who the post answers, for the "replying to" line.
     reply_to: AuthorOut | None
+    community: PostCommunity | None
+    event: PostEvent | None
     work: WorkCard | None
     quote: str | None
     topic: str | None
+    link_url: str | None
+    media: list[MediaOut]
+    tags: list[str]
+    mentions: list[AuthorOut]
+    # Every reaction, whatever its kind.
     like_count: int
+    reactions: dict[ReactionKind, int]
+    my_reaction: ReactionKind | None
     reply_count: int
     liked: bool
     mine: bool
+    can_delete: bool
+    can_pin: bool
 
 
 class FeedPage(In):

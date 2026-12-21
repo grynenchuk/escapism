@@ -195,6 +195,19 @@ class Cover(_Design):
     colours: list[Colour] = Field(min_length=2, max_length=3)
 
 
+class Paper(_Design):
+    paper: Colour
+    ink: Colour
+    line: Colour
+    texture: Literal["plain", "ruled", "grid", "dots", "grain"]
+    edge: Literal["straight", "torn", "deckle", "burnt"]
+
+    @model_validator(mode="after")
+    def readable(self) -> "Paper":
+        _readable([("ink", self.ink, self.paper, 7)])
+        return self
+
+
 class Effect(_Design):
     effect: Literal["sparkle", "pulse", "float", "halo", "orbit", "glint", "embers", "aurora"]
 
@@ -209,6 +222,7 @@ DESIGNS: dict[Category, type[_Design]] = {
     Category.ICON: ProfileIcon,
     Category.COVER: Cover,
     Category.EFFECT: Effect,
+    Category.PAPER: Paper,
 }
 
 

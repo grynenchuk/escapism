@@ -4,7 +4,8 @@ import './account.css';
 import { useState } from 'react';
 import { useSearchParams } from 'react-router';
 
-import { type Role, useMe } from '@/features/auth/session';
+import { ROLE_NAMES } from '@/features/auth/roles';
+import { useMe } from '@/features/auth/session';
 import { Notice } from '@/shared/components/Notice';
 import { SheetRow } from '@/shared/components/Sheet';
 
@@ -14,16 +15,6 @@ import { LeaveSection } from './sections/LeaveSection';
 import { PasswordSection } from './sections/PasswordSection';
 import { type Draft, ProfileSection } from './sections/ProfileSection';
 import { SessionsSection } from './sections/SessionsSection';
-
-// Typed by the API's roles, so a new role cannot be left without a name.
-const ROLE_NAMES: Record<Role, string> = {
-  reader: 'читач',
-  author: 'автор',
-  moderator: 'модератор',
-  editor: 'редактор',
-  administrator: 'адміністратор',
-  super_administrator: 'головний адміністратор',
-};
 
 /** Only reached inside RequireAuth, so the person is known. */
 export function AccountPage() {

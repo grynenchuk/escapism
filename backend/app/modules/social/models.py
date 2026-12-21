@@ -4,16 +4,39 @@ import uuid
 from datetime import datetime
 from enum import StrEnum
 
-from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, String, Text, func
+from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, Integer, String, Text, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.infrastructure.database import Base, one_of
+from app.modules.media.models import Media
 from app.modules.publications.models import Work
 from app.modules.users.models import Profile
 
 
+class PostKind(StrEnum):
+    POST = "post"
+    ANNOUNCEMENT = "announcement"  # from those who run a community or an event
+
+
+class PostStatus(StrEnum):
+    DRAFT = "draft"
+    SCHEDULED = "scheduled"  # out by itself once `published_at` arrives
+    PUBLISHED = "published"
+    HIDDEN = "hidden"  # by moderation
+    REMOVED = "removed"
+
+
+class ReactionKind(StrEnum):
+    LIKE = "like"
+    LOVE = "love"
+    LAUGH = "laugh"
+    WOW = "wow"
+    SUPPORT = "support"
+
+
 class Post(Base):
-    """A short post. A reply is a post with a parent; `root_id` is the top of its thread."""
+    """A post. A reply is a post with a parent; `root_id` is the top of its thread. A post may belong to
+    one community or one event, never both."""
 
     __tablename__ = "posts"
 
@@ -28,15 +51,36 @@ class Post(Base):
     quote: Mapped[str | None] = mapped_column(String(500))
     # A discussion that is about a literary subject rather than one work.
     topic: Mapped[str | None] = mapped_column(String(120))
+    kind: Mapped[str] = mapped_column(String(12), default=PostKind.POST, server_default="post")
+    title: Mapped[str | None] = mapped_column(String(180))
+    status: Mapped[str] = mapped_column(String(10), default=PostStatus.PUBLISHED, server_default="published")
+    # When it came out or will come out; null for a draft. Feeds are ordered by it.
+    published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    edited_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    pinned_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Deleting the community or the event takes its posts along: they must never fall into the open.
+    community_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("communities.id", ondelete="CASCADE"))
+    event_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("events.id", ondelete="CASCADE"))
+    link_url: Mapped[str] = mapped_column(String(500), default="", server_default="")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
+    media: Mapped[list["PostMedia"]] = relationship(
+        order_by="PostMedia.position", viewonly=True, lazy="selectin"
+    )
     author: Mapped[Profile] = relationship(
         primaryjoin="foreign(Post.user_id) == Profile.user_id", viewonly=True, lazy="joined"
     )
     work: Mapped[Work | None] = relationship(lazy="joined")
 
     __table_args__ = (
-        CheckConstraint("char_length(body) between 1 and 1000", name="body_length"),
+        CheckConstraint("char_length(body) <= 5000", name="body_length"),
+        CheckConstraint(one_of("kind", PostKind), name="kind"),
+        CheckConstraint(one_of("status", PostStatus), name="status"),
+        CheckConstraint("num_nonnulls(community_id, event_id) <= 1", name="one_place"),
+        CheckConstraint("status not in ('published', 'scheduled') or published_at is not null", name="dated"),
+        Index("ix_posts_published", "published_at"),
+        Index("ix_posts_community_published", "community_id", "published_at"),
+        Index("ix_posts_event_published", "event_id", "published_at"),
         Index("ix_posts_created", "created_at"),
         Index("ix_posts_user_created", "user_id", "created_at"),
         Index("ix_posts_parent_created", "parent_id", "created_at"),
@@ -49,9 +93,43 @@ class PostLike(Base):
 
     post_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("posts.id", ondelete="CASCADE"), primary_key=True)
     user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    kind: Mapped[str] = mapped_column(String(10), default=ReactionKind.LIKE, server_default="like")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
-    __table_args__ = (Index("ix_post_likes_user", "user_id"),)
+    __table_args__ = (
+        CheckConstraint(one_of("kind", ReactionKind), name="kind"),
+        Index("ix_post_likes_user", "user_id"),
+    )
+
+
+class PostMedia(Base):
+    __tablename__ = "post_media"
+
+    post_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("posts.id", ondelete="CASCADE"), primary_key=True)
+    media_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("media.id"), primary_key=True)
+    position: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+
+    media: Mapped[Media] = relationship(viewonly=True, lazy="selectin")
+
+    __table_args__ = (Index("ix_post_media_media_id", "media_id"),)
+
+
+class PostTag(Base):
+    __tablename__ = "post_tags"
+
+    post_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("posts.id", ondelete="CASCADE"), primary_key=True)
+    tag: Mapped[str] = mapped_column(String(50), primary_key=True)
+
+    __table_args__ = (Index("ix_post_tags_tag", "tag"),)
+
+
+class PostMention(Base):
+    __tablename__ = "post_mentions"
+
+    post_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("posts.id", ondelete="CASCADE"), primary_key=True)
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+
+    __table_args__ = (Index("ix_post_mentions_user_id", "user_id"),)
 
 
 class NotificationKind(StrEnum):

@@ -1,0 +1,120 @@
+"""Uploading, reading and throwing away pictures.
+
+Who may read a picture is decided by the module that shows it: it registers a reader for its purpose.
+A picture that nothing shows can be read only by whoever uploaded it.
+"""
+
+import uuid
+from collections.abc import Awaitable, Callable, Sequence
+from datetime import UTC, datetime, timedelta
+from typing import Any
+
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import InstrumentedAttribute
+
+from app.core.errors import Conflict, NotFound
+from app.core.images import check_image, image_size
+from app.modules.jobs.service import enqueue
+from app.modules.media.models import Media, MediaPurpose
+from app.modules.media.repository import MediaRepository
+from app.modules.media.schemas import MediaOut
+from app.modules.media.storage import DatabaseStorage
+from app.modules.users.models import User
+
+CLEANUP_JOB = "media.cleanup"
+# How long an upload may wait to be attached to something.
+GRACE = timedelta(hours=24)
+DAILY_UPLOADS = 60
+CLEANUP_BATCH = 500
+
+Reader = Callable[[AsyncSession, User | None, uuid.UUID], Awaitable[bool]]
+_readers: dict[str, Reader] = {}
+
+
+def register_reader(purpose: MediaPurpose, reader: Reader) -> None:
+    _readers[purpose] = reader
+
+
+async def store(
+    session: AsyncSession, owner: uuid.UUID, purpose: MediaPurpose, declared: str, data: bytes
+) -> Media:
+    """Checks and keeps a picture, in the caller's transaction."""
+    content_type = check_image(data, declared)
+    media_id = uuid.uuid4()
+    width, height = image_size(data) or (None, None)
+    media = Media(
+        id=media_id,
+        owner_id=owner,
+        purpose=purpose,
+        content_type=content_type,
+        size=len(data),
+        width=width,
+        height=height,
+        storage_key=str(media_id),
+    )
+    await MediaRepository(session).add(media)
+    await DatabaseStorage(session).put(media.storage_key, data)
+    return media
+
+
+async def content(session: AsyncSession, media: Media) -> bytes:
+    data = await DatabaseStorage(session).get(media.storage_key)
+    if data is None:
+        raise NotFound("Зображення не знайдено.")
+    return data
+
+
+async def discard(session: AsyncSession, rows: Sequence[Media]) -> None:
+    """Deletes pictures that nothing points at any more, in the caller's transaction."""
+    keys = [key for row in rows for key in (row.storage_key, row.thumb_key) if key]
+    await MediaRepository(session).remove([row.id for row in rows])
+    await DatabaseStorage(session).delete(keys)
+
+
+async def find(session: AsyncSession, ids: Sequence[uuid.UUID]) -> list[Media]:
+    return await MediaRepository(session).many(ids)
+
+
+async def upload(session: AsyncSession, user: User, declared: str, data: bytes) -> MediaOut:
+    """A picture for a post, not yet shown anywhere."""
+    repository = MediaRepository(session)
+    now = datetime.now(UTC)
+    if await repository.uploads_since(user.id, now - timedelta(days=1)) >= DAILY_UPLOADS:
+        raise Conflict("Забагато зображень за добу. Спробуй завтра.", "limit_reached")
+    media = await store(session, user.id, MediaPurpose.POST, declared, data)
+    # One clean-up a day is enough, and it comes after the grace period of this upload.
+    await enqueue(session, CLEANUP_JOB, {}, f"{CLEANUP_JOB}:{now.date()}", GRACE + timedelta(hours=1))
+    await session.commit()
+    return MediaOut.of(media)
+
+
+async def read(session: AsyncSession, viewer: User | None, media_id: uuid.UUID) -> tuple[Media, bytes]:
+    media = await MediaRepository(session).get(media_id)
+    if media is not None:
+        own = viewer is not None and media.owner_id == viewer.id and media.purpose == MediaPurpose.POST
+        reader = _readers.get(media.purpose)
+        if own or (reader is not None and await reader(session, viewer, media.id)):
+            return media, await content(session, media)
+    raise NotFound("Зображення не знайдено.")
+
+
+async def delete(session: AsyncSession, user: User, media_id: uuid.UUID) -> None:
+    """Takes back an upload that is not shown anywhere."""
+    media = await MediaRepository(session).get(media_id)
+    if media is None or media.owner_id != user.id or media.purpose != MediaPurpose.POST:
+        raise NotFound("Зображення не знайдено.")
+    try:
+        await discard(session, [media])
+    except IntegrityError as error:
+        raise Conflict("Це зображення вже в дописі.", "in_use") from error
+    await session.commit()
+
+
+async def cleanup(session: AsyncSession, referenced: Sequence[InstrumentedAttribute[Any]]) -> str:
+    """Removes old pictures that nothing points at. `referenced` must name every column that can.
+    The caller commits."""
+    before = datetime.now(UTC) - GRACE
+    rows = await MediaRepository(session).orphans(before, referenced, CLEANUP_BATCH)
+    await discard(session, rows)
+    return f"removed: {len(rows)}"

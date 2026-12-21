@@ -297,6 +297,7 @@ export function CataloguePage() {
 
       {guest ? <MoodPicker /> : null}
 
+      {opened ? null : <title>Читати — Escapism</title>}
       <nav className={`cat-rubrics ${opened ? 'is-reading' : ''}`} aria-label="Рубрики творів">
         <div className="cat-rubrics-row">
           <button

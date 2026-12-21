@@ -118,7 +118,9 @@
   background: var(--margin);
   opacity: 0;
   transform: scaleX(0.65);
-  transition: opacity var(--motion-fast), transform var(--motion-fast);
+  transition:
+    opacity var(--motion-fast),
+    transform var(--motion-fast);
 }
 .cat-rubric:hover {
   color: var(--ink);

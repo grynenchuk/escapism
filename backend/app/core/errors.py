@@ -5,9 +5,11 @@ class AppError(Exception):
     status = 400
     code = "bad_request"
 
-    def __init__(self, message: str, code: str | None = None):
+    def __init__(self, message: str, code: str | None = None, fields: dict[str, str] | None = None):
         super().__init__(message)
         self.message = message
+        # Messages for particular fields of a form, by their API names.
+        self.fields = fields or {}
         if code:
             self.code = code
 

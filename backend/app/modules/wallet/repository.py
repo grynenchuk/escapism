@@ -11,6 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.modules.follows.models import Follow
 from app.modules.publications.models import Work, WorkStatus
 from app.modules.social.models import Post, PostLike
+from app.modules.social.visibility import is_published
 from app.modules.users.models import Profile
 from app.modules.wallet.models import Wallet, WalletTransaction
 
@@ -105,7 +106,8 @@ class WalletRepository:
         return await self.session.scalar(query) or 0
 
     async def posts(self, user_id: uuid.UUID) -> int:
-        return await self.session.scalar(select(func.count()).where(Post.user_id == user_id)) or 0
+        query = select(func.count()).where(Post.user_id == user_id, is_published())
+        return await self.session.scalar(query) or 0
 
     async def likes_received(self, user_id: uuid.UUID) -> int:
         query = (

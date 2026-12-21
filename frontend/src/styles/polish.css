@@ -1,0 +1,104 @@
+/*
+ * Finishing touches shared by every page: scrollbars, text wrapping, the rail, the masthead and the
+ * feedback of controls. Prefixed with `:root` so that it holds over page files that load later.
+ */
+
+:root * {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--field) 55%, transparent) transparent;
+}
+:root :is(h1, h2, h3) {
+  text-wrap: balance;
+}
+:root :is(p, li, dd) {
+  text-wrap: pretty;
+}
+::selection {
+  background: color-mix(in srgb, var(--margin) 22%, transparent);
+}
+
+/* A control answers the press. */
+:root button:not(:disabled):active {
+  translate: 0 1px;
+}
+:root :is(input:not([type='checkbox'], [type='radio']), select, textarea) {
+  transition:
+    border-color var(--motion-fast),
+    background-color var(--motion-fast);
+}
+:root :is(input:not([type='checkbox'], [type='radio']), select, textarea):hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--ink) 45%, var(--field));
+}
+
+/* Rows of text tabs scroll sideways on narrow screens without drawing a bar under the words. */
+:root
+  :is(
+    .segmented,
+    .eco-chips,
+    .eco-tabs,
+    .studio-tabs,
+    .dp-tabs,
+    .nt-tabs,
+    .sp-tabs,
+    .cat-rubrics-row
+  ) {
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+/* The rail: a compact list that fits a laptop screen; its scrollbar shows only when pointed at. */
+@media (min-width: 64rem) {
+  :root .shell .feed-rail {
+    gap: clamp(0.75rem, 2svh, 1.5rem);
+    scrollbar-color: transparent transparent;
+  }
+  :root .shell .feed-rail:is(:hover, :focus-within) {
+    scrollbar-color: color-mix(in srgb, var(--field) 55%, transparent) transparent;
+  }
+  :root .shell .shell-rail-group {
+    gap: 0.1rem;
+  }
+  :root .feed.shell .feed-rail-link {
+    min-height: 2.5rem;
+    padding-block: 0.35rem;
+    transition:
+      background-color var(--motion-fast),
+      color var(--motion-fast);
+  }
+  :root .feed.shell .feed-rail-link:hover {
+    background: color-mix(in srgb, var(--raised) 70%, transparent);
+  }
+  :root .feed.shell .feed-rail-link.is-active {
+    background: color-mix(in srgb, var(--margin) 8%, transparent);
+  }
+}
+
+/* The masthead: less empty paper above the title, and room for several actions beside it. */
+:root .masthead {
+  padding-block-start: clamp(0.75rem, 2.5vw, 2rem);
+}
+@media (min-width: 62rem) {
+  :root .masthead {
+    grid-template-columns: minmax(min-content, 6fr) minmax(0, 5fr);
+  }
+  :root .masthead-actions {
+    justify-content: flex-start;
+  }
+}
+
+/* The notifications switcher stays inside its panel. */
+:root .nt-panel .sp-tabs {
+  margin-inline: 0;
+  background: color-mix(in srgb, var(--paper) 92%, transparent);
+}
+
+/* The studio's greeting should open the page, not fill it. */
+:root .studio .studio-hero h1 {
+  max-width: 46rem;
+  font-size: clamp(2rem, 1.4rem + 2.2vw, 3rem);
+}
+:root .studio .studio-scribble {
+  bottom: auto;
+  top: 0;
+  opacity: 0.35;
+}
