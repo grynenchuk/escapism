@@ -7,12 +7,6 @@ server_tokens off;
 # The path without its query string, which may hold addresses or one-time codes.
 log_format safe '$remote_addr "$request_method $uri" $status $body_bytes_sent ${request_time}s $request_id';
 
-# The page of a work or a chapter, taken from the address the visitor asked for.
-map $request_uri $seo_path {
-    default "";
-    "~^(?<seo_page>/works/[a-z0-9-]+(/chapters/[0-9]{1,6})?)/?(\?.*)?$" $seo_page;
-}
-
 map $host $hsts {
     default "${HSTS}";
 }
@@ -111,34 +105,6 @@ server {
         return 503 '{"error":{"code":"unavailable","message":"Сервіс тимчасово недоступний. Спробуй трохи згодом.","fields":{},"request_id":"$request_id"}}';
     }
 
-    # Text for crawlers, put into the page by the "include" lines of index.html. If the API cannot answer,
-    # the page is served without it.
-    location /seo/ {
-        internal;
-        set $api http://api:8000;
-        proxy_pass $api;
-        include /etc/nginx/snippets/proxy.conf;
-        proxy_intercept_errors on;
-        error_page 404 422 500 502 503 504 = @empty;
-    }
-
-    location @empty {
-        default_type text/html;
-        return 200 "";
-    }
-
-    location = /sitemap.xml {
-        set $api http://api:8000;
-        proxy_pass $api/seo/sitemap.xml;
-        include /etc/nginx/snippets/proxy.conf;
-    }
-
-    location = /robots.txt {
-        set $api http://api:8000;
-        proxy_pass $api/seo/robots.txt;
-        include /etc/nginx/snippets/proxy.conf;
-    }
-
     # File names carry a hash of their content.
     location /assets/ {
         expires 1y;
@@ -171,7 +137,6 @@ server {
 
     # The application handles its own addresses; unknown ones get its "not found" page.
     location / {
-        ssi on;
         expires -1;
         try_files $uri /index.html;
     }

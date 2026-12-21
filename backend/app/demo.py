@@ -3,19 +3,19 @@
 Run after the test accounts and test works, on a developer's own computer only. It writes through the same
 service functions as the site does, so notifications, rewards and counters are what real use would give.
 The activity is written once; stories live a day, so running it again brings back the ones that expired.
-
-The platform has no contests, so there is nothing to seed for them.
 """
 
 import asyncio
 import io
 import uuid
 from datetime import UTC, datetime, timedelta
+from typing import Any
 
 from PIL import Image, ImageDraw
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app import demo_life
 from app.core.config import Settings
 from app.core.text import count_words, excerpt
 from app.modules.follows import service as follows
@@ -24,7 +24,9 @@ from app.modules.publications import service as publications
 from app.modules.publications.models import Work, WorkFormat, WorkStatus
 from app.modules.shop import service as shop
 from app.modules.shop.models import Access, Category
+from app.modules.social import posts
 from app.modules.social import service as social
+from app.modules.social.schemas import PostCreate
 from app.modules.stories import service as stories
 from app.modules.users import service as users
 from app.modules.users.models import User
@@ -39,7 +41,14 @@ DONE = "demo:v1"
 AUTHOR = "author@example.com"
 READER = "reader@example.com"
 # Public test authors, made by the test works seed.
-FRIENDS = ["olena.kuzmenko@example.com", "mariia.savka@example.com", "ivan.petruk@example.com"]
+FRIENDS = [
+    "olena.kuzmenko@example.com",
+    "mariia.savka@example.com",
+    "ivan.petruk@example.com",
+    "dmytro.ko@example.com",
+    "oksana.lys@example.com",
+    "taras.bilenko@example.com",
+]
 
 BOOK = "demo-knyha-z-rozdilamy"
 POSTS = [
@@ -133,34 +142,30 @@ async def _works(session: AsyncSession, author: User, settings: Settings) -> Non
 
 
 async def _social(session: AsyncSession, author: User, reader: User, friends: list[User]) -> None:
-    olena, mariia, ivan = friends
+    olena, mariia, ivan = friends[:3]
     for follower in (reader, *friends):
         await follows.follow(session, follower, author.profile.slug)
     for friend in friends:
         await follows.follow(session, author, friend.profile.slug)
         await follows.follow(session, reader, friend.profile.slug)
 
-    post = await social.create(
-        session, author, "Дописую третій розділ. Чи читали б ви далі?", None, BOOK, None, None
-    )
-    topic = await social.create(
-        session, olena, "Яка книжка тримала вас до ранку?", None, None, None, "Нічне читання"
-    )
-    comment = await social.create(
-        session,
+    async def write(user: User, body: str, **extra: Any) -> uuid.UUID:
+        return (await posts.create(session, user, PostCreate(body=body, **extra))).id
+
+    post = await write(author, "Дописую третій розділ. Чи читали б ви далі?", work_slug=BOOK)
+    topic = await write(olena, "Яка книжка тримала вас до ранку?", topic="Нічне читання")
+    comment = await write(
         mariia,
         "Дуже атмосферний початок, квиток без розкладу зачепив.",
-        None,
-        BOOK,
-        "квиток на потяг, якого немає в розкладі",
-        None,
+        work_slug=BOOK,
+        quote="квиток на потяг, якого немає в розкладі",
     )
-    await social.create(session, ivan, "Звісно! Чекаю на продовження.", post.id, None)
-    await social.create(session, author, "Дякую, це надихає писати далі.", comment.id, None)
-    await social.create(session, author, "Та, де дощ не закінчується до останньої сторінки.", topic.id, None)
-    for liker in (reader, *friends):
-        await social.like(session, liker, post.id)
-    await social.like(session, author, comment.id)
+    await write(ivan, "Звісно! Чекаю на продовження.", parent_id=post)
+    await write(author, "Дякую, це надихає писати далі.", parent_id=comment)
+    await write(author, "Та, де дощ не закінчується до останньої сторінки.", parent_id=topic)
+    for liker in (reader, *friends[:3]):
+        await posts.react(session, liker, post, None)
+    await posts.react(session, author, comment, None)
 
     talks = [
         (
@@ -177,11 +182,11 @@ async def _social(session: AsyncSession, author: User, reader: User, friends: li
 
 
 async def _stories(session: AsyncSession, author: User, friends: list[User]) -> None:
-    olena, mariia, ivan = friends
+    olena, mariia, ivan = friends[:3]
     live = {story.user_id for story in await stories.active(session, 200)}
     if author.id not in live:
         story = await stories.create(session, author, BOOK, "Новий розділ уже тут")
-        for friend in friends:
+        for friend in friends[:3]:
             await stories.like(session, friend, story.id, True)
         await stories.comment(session, olena, story.id, "Обкладинка чудова!")
         await stories.comment(session, ivan, story.id, "Зберіг, щоб прочитати ввечері.")
@@ -235,6 +240,7 @@ async def seed(session: AsyncSession, settings: Settings) -> bool:
         await wallet.apply(session, author.id, 1, TransactionKind.REWARD, "admin", DONE, "Тестові дані")
         await session.commit()
     await _stories(session, author, friends)
+    await demo_life.seed(session, settings, author, reader, friends)
     return new
 
 

@@ -3,7 +3,6 @@
 import re
 import uuid
 from collections.abc import Sequence
-from datetime import datetime
 from typing import Any
 
 from sqlalchemy import Select, func, or_, select
@@ -232,18 +231,6 @@ class PublicationRepository:
 
     async def delete_chapter(self, chapter: Chapter) -> None:
         await self.session.delete(chapter)
-
-    async def public_addresses(self, limit: int) -> list[tuple[str, str, datetime]]:
-        """Each public work's address, its author's address and when it last changed, newest first."""
-        rows = await self.session.execute(
-            select(Work.slug, Profile.slug, Work.updated_at)
-            .join(Profile, Profile.user_id == Work.author_id)
-            .join(User, User.id == Work.author_id)
-            .where(public_work_filter())
-            .order_by(Work.published_at.desc())
-            .limit(limit)
-        )
-        return [(work, author, changed) for work, author, changed in rows.all()]
 
     async def pinned_count(self, author_id: uuid.UUID) -> int:
         count = await self.session.scalar(

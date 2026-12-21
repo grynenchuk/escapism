@@ -97,25 +97,6 @@ async def test_chapters_belong_to_the_books_author(world: World) -> None:
         assert (await stranger.get(f"{API}/me/works/{book['id']}/chapters")).status_code == 404
 
 
-async def test_crawlers_read_the_text_of_public_works_only(world: World) -> None:
-    await author(world)
-    work = await new_work(world, "post", "Листи <додому>")
-    url = f"{API}/manage/works/{work['id']}"
-    slug = (await world.client.patch(url, json={"body": "Перший.\n\n<script>x</script>"})).json()["slug"]
-
-    assert (await world.client.get(f"/seo/works/{slug}/body")).text == ""  # still a draft
-    await world.client.post(f"{url}/publish")
-
-    body = (await world.client.get(f"/seo/works/{slug}/body")).text
-    assert "<p>Перший.</p>" in body
-    assert "<script>" not in body and "&lt;script&gt;" in body
-    head = (await world.client.get(f"/seo/works/{slug}/head")).text
-    assert "<title>Листи &lt;додому&gt; · Ліна</title>" in head
-    assert f'href="https://site.test/works/{slug}"' in head
-    assert f"/works/{slug}</loc>" in (await world.client.get("/seo/sitemap.xml")).text
-    assert "Sitemap: https://site.test/sitemap.xml" in (await world.client.get("/seo/robots.txt")).text
-
-
 def picture(width: int = 2400, height: int = 3600) -> bytes:
     out = io.BytesIO()
     exif = Image.Exif()

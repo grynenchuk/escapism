@@ -124,7 +124,7 @@ def test_pictures_stored_before_the_shared_store_move_into_it_and_back(
 ) -> None:
     url = make_url(settings.database_url).set(drivername="postgresql")
     owner, group, picture = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
-    command.downgrade(alembic_config, "0013")
+    command.downgrade(alembic_config, "0016")
     try:
         with psycopg.connect(url.render_as_string(hide_password=False), autocommit=True) as connection:
             connection.execute(
@@ -145,7 +145,7 @@ def test_pictures_stored_before_the_shared_store_move_into_it_and_back(
                 "join app.media m on m.id = i.media_id join app.media_blobs b on b.key = m.storage_key"
             ).fetchall()
             assert moved == [(picture, "community_cover", len(PNG), PNG)]
-            command.downgrade(alembic_config, "0013")
+            command.downgrade(alembic_config, "0016")
             back = connection.execute("select content_type, data from app.community_images").fetchall()
             assert back == [("image/png", PNG)]
     finally:

@@ -91,15 +91,6 @@ async def get_chapter(session: AsyncSession, slug: str, position: int) -> Chapte
     return chapter
 
 
-async def public_chapter(session: AsyncSession, work: Work, position: int) -> Chapter | None:
-    """A published chapter of a public work, for another module. Does not count a view."""
-    return await PublicationRepository(session).chapter(work.id, position)
-
-
-async def public_addresses(session: AsyncSession, limit: int) -> list[tuple[str, str, datetime]]:
-    return await PublicationRepository(session).public_addresses(limit)
-
-
 async def home(session: AsyncSession) -> tuple[list[Work], list[Category], dict[str, int]]:
     works, _ = await catalogue(session, limit=12)
     category_rows, category_counts = await categories(session)
