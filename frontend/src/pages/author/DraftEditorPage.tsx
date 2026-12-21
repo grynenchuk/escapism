@@ -28,6 +28,7 @@ import { Loader } from '@/shared/components/Loader';
 import { Notice } from '@/shared/components/Notice';
 import { coverImage } from '@/shared/lib/coverImage';
 import { plural } from '@/shared/lib/plural';
+import { FormatBar } from '@/shared/components/FormatBar';
 
 type WorkDraft = components['schemas']['WorkDraft'];
 type Category = components['schemas']['CategoryOut'];
@@ -196,6 +197,7 @@ function DraftEditor({ work, categories }: { work: WorkDraft; categories: Catego
 
   // Leaving within the autosave delay must not lose the last words of a draft.
   const unsaved = useRef<typeof snapshot | null>(null);
+  const bodyField = useRef<HTMLTextAreaElement>(null);
   useEffect(() => {
     unsaved.current =
       work.status === 'draft' && dirty && !remove.isPending && !remove.isSuccess
@@ -338,6 +340,11 @@ function DraftEditor({ work, categories }: { work: WorkDraft; categories: Catego
         ) : null}
       </header>
       {error ? <Notice tone="error" title={error.message} /> : null}
+      {work.hidden_reason ? (
+        <Notice tone="warning" title="Адміністрація приховала цей твір">
+          Читачі його не бачать. Причина: {work.hidden_reason}
+        </Notice>
+      ) : null}
 
       <div className="draft-layout">
         <div className="draft-paper">
@@ -375,7 +382,16 @@ function DraftEditor({ work, categories }: { work: WorkDraft; categories: Catego
             <label htmlFor="work-body" className="sr-only">
               Текст
             </label>
+            <FormatBar
+              field={bodyField}
+              always
+              onChange={(next) => {
+                if (save.isError) save.reset();
+                setBody(next);
+              }}
+            />
             <textarea
+              ref={bodyField}
               id="work-body"
               className="draft-body"
               value={body}

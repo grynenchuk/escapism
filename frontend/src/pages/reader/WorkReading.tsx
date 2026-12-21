@@ -36,6 +36,7 @@ import { ErrorState } from '@/shared/components/ErrorState';
 import { Loader } from '@/shared/components/Loader';
 import { coverImage } from '@/shared/lib/coverImage';
 import { smooth } from '@/shared/lib/smooth';
+import { RichText } from '@/shared/components/RichText';
 
 /*
  * Reading a work. Likes and saves are not in the API yet and are kept on this device. The discussion
@@ -138,8 +139,17 @@ function useProgress(active: boolean) {
   return share;
 }
 
-/** The text of a work with its heading, contents and discussion; `back` is where "До каталогу" returns. */
-export function WorkReading({ slug, back }: { slug: string; back: string }) {
+/** The text of a work with its heading, contents and discussion; `back` is where the way back leads. */
+export function WorkReading({
+  slug,
+  back,
+  backLabel = 'До каталогу',
+}: {
+  slug: string;
+  back: string;
+  backLabel?: string;
+}) {
+  const origin: unknown = useLocation().state;
   const query = useQuery({
     queryKey: ['work', slug],
     queryFn: () => unwrap(api.GET('/api/v1/works/{slug}', { params: { path: { slug } } })),
@@ -197,7 +207,7 @@ export function WorkReading({ slug, back }: { slug: string; back: string }) {
       <ErrorState
         title="Твір не відкрився"
         onRetry={() => void query.refetch()}
-        back={{ to: back, label: 'До каталогу' }}
+        back={{ to: back, label: backLabel }}
       />
     );
   const work = query.data;
@@ -242,7 +252,7 @@ export function WorkReading({ slug, back }: { slug: string; back: string }) {
       )}
 
       <Link className="wk-back" to={back} preventScrollReset>
-        <ArrowLeft aria-hidden="true" size={16} /> До каталогу
+        <ArrowLeft aria-hidden="true" size={16} /> {backLabel}
       </Link>
 
       <header className="wk-hero">
@@ -353,7 +363,10 @@ export function WorkReading({ slug, back }: { slug: string; back: string }) {
           <ol>
             {work.chapters.map((chapter) => (
               <li key={chapter.id}>
-                <Link to={`/works/${work.slug}/chapters/${String(chapter.position)}`}>
+                <Link
+                  to={`/works/${work.slug}/chapters/${String(chapter.position)}`}
+                  state={origin}
+                >
                   <span className="wk-toc-no">{String(chapter.position).padStart(2, '0')}</span>
                   <span>{chapter.title || `Розділ ${String(chapter.position)}`}</span>
                   <small>{chapter.word_count} слів</small>
@@ -368,7 +381,7 @@ export function WorkReading({ slug, back }: { slug: string; back: string }) {
         // Selecting lines offers to discuss them; the text itself stays plain to read.
         // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions
         <article className="wk-prose" onMouseUp={pick} onTouchEnd={pick} onKeyUp={pick}>
-          {work.body}
+          <RichText text={work.body} />
         </article>
       ) : null}
 

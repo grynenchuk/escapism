@@ -1,0 +1,137 @@
+/* ---- Submitting: the sheet on the left, the same poem as readers will see it on the right ---- */
+li:has(> .poem-form) {
+  display: grid;
+  min-width: 0;
+  grid-column: 1 / -1;
+}
+
+.poem-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem 1.5rem;
+  padding: clamp(1rem, 2vw, 1.5rem);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-sm);
+}
+
+.poem-form-head {
+  display: grid;
+  justify-items: center;
+  gap: 0.15rem;
+  text-align: center;
+}
+
+.poem-form-head h2 {
+  margin: 0;
+  font-size: 1.5rem;
+  font-style: italic;
+  font-weight: 500;
+  line-height: 1.15;
+}
+
+.poem-form-head p {
+  margin: 0;
+  color: var(--ink-quiet);
+  font-size: 0.88rem;
+}
+
+.poem-form-fields {
+  display: grid;
+  min-width: 0;
+  align-content: start;
+  gap: 1rem;
+}
+
+:root .manuscript.poem-form .poem-form-title input {
+  font-family: var(--font-display);
+  font-size: 1.3rem;
+  font-style: italic;
+}
+
+:root .manuscript.poem-form textarea {
+  --line: 1.75rem;
+  field-sizing: content;
+  min-height: calc(var(--line) * 8);
+  max-height: 60dvh;
+  font-size: 1rem;
+  font-style: normal;
+}
+
+:root .manuscript.poem-form textarea::placeholder {
+  font-style: italic;
+}
+
+.poem-preview {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--rule);
+  overflow-wrap: anywhere;
+}
+
+.poem-preview-label {
+  margin: 0;
+  color: var(--ink-quiet);
+  font-size: 0.7rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.poem-preview .poem-text {
+  margin-block: 0;
+}
+
+.poem-preview [data-empty] {
+  color: var(--ink-quiet);
+  font-style: italic;
+}
+
+.poem-form-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--rule);
+}
+
+.poem-form-foot > span {
+  flex: 1 1 8rem;
+  color: var(--ink-quiet);
+  font-size: 0.9rem;
+}
+
+.poem-form-foot > button {
+  border-radius: var(--radius-pill);
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-style: italic;
+  padding-inline: 1.1rem;
+  white-space: nowrap;
+}
+
+@media (min-width: 64rem) {
+  .poem-form {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .poem-form > :not(.poem-form-fields, .poem-preview) {
+    grid-column: 1 / -1;
+  }
+  .poem-preview {
+    padding: 0 0 0 1.5rem;
+    border-top: 0;
+    border-left: 1px solid var(--rule);
+  }
+}
+
+@media (max-width: 30rem) {
+  .poem-form-foot > span {
+    flex-basis: 100%;
+  }
+  .poem-form-foot > button {
+    flex: 1;
+  }
+}

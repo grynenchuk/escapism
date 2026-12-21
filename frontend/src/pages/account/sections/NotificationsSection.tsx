@@ -17,6 +17,7 @@ const LABELS: Record<NotificationPreference['category'], string> = {
   invitations: 'Запрошення в спільноти, на події та в команди',
   event_updates: 'Зміни та скасування подій',
   contest_results: 'Результати конкурсів',
+  duels: 'Виклики на дуель та їхні підсумки',
 };
 
 /** Which notifications arrive on the site. Each switch is saved at once. */

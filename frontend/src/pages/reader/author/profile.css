@@ -1,6 +1,6 @@
 /*
- * Author page: one centred column, like a profile in a social network. A cover, the portrait over its
- * edge with the actions beside it, who they are, then tabs and a shelf of works.
+ * Author page: a profile as in a social network, written like a book. A cover, the portrait in its
+ * ring, the numbers and a few lines, then tabs and a grid of leaves.
  */
 .ap {
   width: 100%;
@@ -15,7 +15,7 @@
 /* ---- Cover ---- */
 .ap-cover {
   position: relative;
-  height: clamp(8.5rem, 18vw, 21rem);
+  height: clamp(7rem, 14vw, 15rem);
   overflow: hidden;
   border-radius: 1.25rem;
   background:
@@ -29,7 +29,7 @@
   bottom: -0.2em;
   color: rgb(255 255 255 / 0.16);
   font-family: var(--font-display);
-  font-size: clamp(8rem, 20vw, 16rem);
+  font-size: clamp(7rem, 16vw, 13rem);
   font-style: italic;
   line-height: 1;
 }
@@ -37,72 +37,149 @@
 /* ---- The person ---- */
 .ap-person {
   display: grid;
+  grid-template-areas:
+    'ring stats'
+    'name name'
+    'about about'
+    'actions actions'
+    'awards awards';
   grid-template-columns: auto minmax(0, 1fr);
-  gap: 1rem;
+  align-items: center;
+  gap: 0.9rem 1rem;
   padding-inline: clamp(0.25rem, 3vw, 2rem);
 }
-.ap-person > * {
-  grid-column: 1 / -1;
-}
-.ap-person > .ap-avatar {
+.ap-ring {
   position: relative;
   z-index: 1;
   display: grid;
-  width: clamp(6rem, 14vw, 9rem);
-  height: clamp(6rem, 14vw, 9rem);
-  grid-column: 1;
+  grid-area: ring;
+  align-self: start;
+  margin-top: clamp(-4rem, -6vw, -2.5rem);
+  border: 0;
+  border-radius: 999px;
+  background: var(--rule);
+  padding: 2px;
+}
+/* A story is up: the ring turns into a wash of the author's inks. */
+.ap-ring.has-story {
+  background: conic-gradient(
+    from 210deg,
+    hsl(var(--h) 60% 55%),
+    hsl(calc(var(--h) + 70) 65% 60%),
+    var(--margin),
+    hsl(var(--h) 60% 55%)
+  );
+  padding: 4px;
+  cursor: pointer;
+  transition:
+    rotate var(--motion-base),
+    scale var(--motion-base);
+}
+.ap-ring.has-story:hover {
+  scale: 1.03;
+}
+.ap-avatar {
+  display: grid;
+  width: clamp(5.5rem, 15vw, 10rem);
+  height: clamp(5.5rem, 15vw, 10rem);
   place-items: center;
-  margin-top: clamp(-4.75rem, -7vw, -3rem);
-  border: 5px solid var(--paper);
+  border: 4px solid var(--paper);
   border-radius: 999px;
   background: linear-gradient(135deg, hsl(var(--h) 45% 58%), hsl(calc(var(--h) + 20) 45% 30%));
-  box-shadow: 0 14px 30px -16px color-mix(in srgb, var(--ink) 65%, transparent);
   color: #fbfcfd;
-  font-size: clamp(1.8rem, 4vw, 2.8rem);
+  font-family: var(--font-display);
+  font-size: clamp(1.8rem, 4vw, 3.2rem);
+  font-style: italic;
   font-weight: 600;
+}
+.ap-name {
+  min-width: 0;
+  grid-area: name;
 }
 .ap-name h1 {
   margin: 0;
   overflow-wrap: anywhere;
   font-family: var(--font-display);
-  font-size: clamp(2.1rem, 1.5rem + 2.4vw, 3.4rem);
+  font-size: clamp(1.7rem, 1.2rem + 2vw, 2.8rem);
   font-weight: 500;
   letter-spacing: -0.02em;
-  line-height: 1.05;
+  line-height: 1.1;
 }
 .ap-handle {
-  margin: 0.3rem 0 0;
+  margin: 0.15rem 0 0;
   color: var(--ink-quiet);
+  font-family: var(--font-display);
+  font-style: italic;
 }
 
 .ap-actions {
   display: flex;
   flex-wrap: wrap;
+  grid-area: actions;
   gap: 0.5rem;
 }
 .ap-actions :is(.sp-button, .follow-button) {
-  min-height: 2.75rem;
-  justify-content: center;
-  border-radius: var(--radius-pill);
-  padding-inline: 1.15rem;
-  font-size: 0.92rem;
-}
-.ap-actions > :not(.ap-share) {
+  min-height: 2.5rem;
   flex: 1 1 auto;
+  justify-content: center;
+  border-radius: var(--radius-md);
+  padding-inline: 0.9rem;
+  font-size: 0.88rem;
+  white-space: nowrap;
 }
 .ap-actions .sp-button.is-quiet {
   background: var(--paper);
 }
 .ap-actions .ap-share {
   width: 2.75rem;
+  flex: 0 0 auto;
   padding: 0;
 }
 
-.ap-bio {
-  max-width: 42rem;
+.ap-stats {
+  display: grid;
+  grid-area: stats;
+  grid-template-columns: repeat(4, auto);
+  justify-content: space-between;
+  gap: 0.25rem;
   margin: 0;
+  text-align: center;
+}
+.ap-stats > div {
+  display: flex;
+  min-width: 0;
+  flex-direction: column-reverse;
+}
+.ap-stats dd {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.45rem;
+  font-variant-numeric: lining-nums tabular-nums;
+  font-weight: 600;
+  line-height: 1.2;
+}
+.ap-stats dt {
+  color: var(--ink-quiet);
+  font-size: 0.68rem;
+}
+
+.ap-about {
+  display: grid;
+  min-width: 0;
+  grid-area: about;
+  gap: 0.5rem;
+}
+.ap-about > * {
+  margin: 0;
+}
+/* The few lines about oneself read like an epigraph. */
+.ap-bio {
+  max-width: 36rem;
+  border-inline-start: 2px solid var(--margin);
+  padding-inline-start: 0.9rem;
   font-family: var(--font-reading);
-  font-size: 1.05rem;
+  font-size: 1.02rem;
+  font-style: italic;
   line-height: 1.65;
   overflow-wrap: anywhere;
   white-space: pre-line;
@@ -121,34 +198,17 @@
   text-underline-offset: 0.25em;
 }
 
-.ap-stats {
-  display: grid;
-  grid-template-columns: repeat(4, auto);
-  justify-content: space-between;
-  gap: 0.5rem;
-  margin: 0;
-}
-.ap-stats > div {
-  display: flex;
+/* Prizes: a quiet row of seals. */
+.ap-awards {
   min-width: 0;
-  flex-direction: column-reverse;
-}
-.ap-stats dd {
-  margin: 0;
-  font-size: 1.2rem;
-  font-variant-numeric: tabular-nums;
-  font-weight: 700;
-  line-height: 1.3;
-}
-.ap-stats dt {
-  color: var(--ink-quiet);
-  font-size: 0.8rem;
+  grid-area: awards;
 }
 .ap-side-title {
-  margin: 0 0 0.6rem;
-  font-family: var(--font-display);
-  font-size: 1.2rem;
-  font-weight: 500;
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
 .ap-awards .awards {
   display: flex;
@@ -156,42 +216,43 @@
   scrollbar-width: none;
 }
 .ap-awards .awards li {
-  flex: 0 0 min(17rem, 80%);
+  max-width: min(18rem, 85%);
+  flex: 0 0 auto;
 }
-
-/* Phones: who it is comes first, the actions under it. */
-@media (max-width: 47.99rem) {
-  .ap-person > .ap-actions,
-  .ap-person > .ap-awards {
-    order: 1;
-  }
-  /* Your own page has one action more: it takes a line of its own. */
-  .ap-actions > a:nth-of-type(2) {
-    order: 1;
-    flex-basis: 100%;
-  }
-  .ap-actions :is(.sp-button, .follow-button) {
-    padding-inline: 0.75rem;
-    font-size: 0.85rem;
-    white-space: nowrap;
-  }
+.ap-awards .awards li > * {
+  height: 100%;
+  align-items: center;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-pill);
+  padding: 0.35rem 1rem 0.35rem 0.4rem;
+  font-size: 0.82rem;
+  line-height: 1.35;
 }
 
 @media (min-width: 48rem) {
   .ap-person {
-    gap: 1rem 1.5rem;
+    grid-template-areas:
+      'ring name'
+      'ring actions'
+      'ring stats'
+      'ring about'
+      'awards awards';
+    grid-template-rows: repeat(3, auto) 1fr auto;
+    align-items: start;
+    column-gap: clamp(1.25rem, 2.5vw, 3rem);
   }
-  .ap-person > .ap-actions {
-    grid-column: 2;
-    justify-content: flex-end;
-    padding-top: 1rem;
+  .ap-name {
+    padding-top: 0.75rem;
   }
-  .ap-actions > :not(.ap-share) {
+  .ap-actions :is(.sp-button, .follow-button) {
     flex: 0 0 auto;
+    padding-inline: 0.75rem;
   }
   .ap-stats {
-    justify-content: start;
-    gap: 2rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1.25rem;
+    text-align: start;
   }
   .ap-stats > div {
     flex-direction: row-reverse;
@@ -203,13 +264,34 @@
   }
 }
 
+/* An asterism between the person and the work, as between parts of a book. */
+.ap-divider {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin: 1.5rem 0 0;
+  color: var(--margin);
+  font-family: var(--font-display);
+  font-size: 1.3rem;
+}
+.ap-divider::before,
+.ap-divider::after {
+  content: '';
+  height: 1px;
+  flex: 1;
+  background: linear-gradient(90deg, transparent, var(--rule));
+}
+.ap-divider::after {
+  scale: -1 1;
+}
+
 /* ---- Tabs ---- */
 .ap-main {
   min-width: 0;
   /* A screen tall at least: while a tab loads, the page does not shrink and jump. */
   min-height: 100vh;
   min-height: 100svh;
-  margin-top: 1.5rem;
+  margin-top: 0.5rem;
 }
 :root .ap .ap-tabs {
   gap: 0;
@@ -219,10 +301,12 @@
 :root .ap .ap-tabs > button {
   flex: 1 1 0;
   min-height: 3.25rem;
-  border-bottom-width: 2px;
+  font-size: 0.78rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 :root .ap .ap-tabs > [aria-current='page'] {
-  border-bottom-color: var(--margin);
+  box-shadow: inset 0 -2px var(--margin);
 }
 .ap-tabs button > span {
   display: inline-flex;
@@ -232,9 +316,13 @@
 .ap-feed {
   min-width: 0;
 }
+/* On a phone the icons speak for themselves; the names stay for screen readers. */
 @media (max-width: 29.99rem) {
-  .ap-tabs svg {
-    display: none;
+  .ap-tabs button > span {
+    flex-direction: column;
+    gap: 0.2rem;
+    font-size: 0.62rem;
+    letter-spacing: 0.02em;
   }
 }
 
@@ -249,31 +337,55 @@
 :root .ap .author-rubrics {
   display: flex;
   min-width: 0;
-  gap: 0.4rem;
+  gap: 0.9rem;
   overflow-x: auto;
   border: 0;
+  padding: 3px;
   scrollbar-width: none;
 }
+/* Rubrics as circles, each marked with its first letter like a drop cap. */
 :root .ap .author-rubrics > button {
-  display: inline-flex;
-  min-height: 2.5rem;
-  align-items: center;
-  gap: 0.4rem;
-  border: 1px solid var(--rule);
-  border-radius: var(--radius-pill);
-  background: var(--paper);
-  padding-inline: 0.95rem;
-  font-size: 0.88rem;
+  display: grid;
+  min-width: 4.5rem;
+  flex: none;
+  justify-items: center;
+  align-content: start;
+  gap: 0.15rem;
+  border: 0;
+  background: none;
+  padding: 0;
+  color: var(--ink-quiet);
+  font-size: 0.8rem;
   white-space: nowrap;
 }
+.author-rubrics b {
+  display: grid;
+  width: 4rem;
+  height: 4rem;
+  place-items: center;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  background: var(--raised);
+  box-shadow: inset 0 0 0 3px var(--paper);
+  color: var(--margin);
+  font-family: var(--font-display);
+  font-size: 1.7rem;
+  font-style: italic;
+  font-weight: 500;
+}
 :root .ap .author-rubrics > button[aria-pressed='true'] {
-  border-color: var(--ink);
-  background: var(--ink);
-  color: var(--paper);
+  color: var(--ink);
+  font-weight: 600;
+}
+.author-rubrics [aria-pressed='true'] b {
+  border: 2px solid var(--margin);
+  background: var(--margin);
+  color: var(--on-margin);
 }
 .author-rubrics button span {
-  opacity: 0.7;
+  font-size: 0.72rem;
   font-variant-numeric: tabular-nums;
+  opacity: 0.7;
 }
 .author-tools {
   display: flex;
@@ -334,107 +446,96 @@
   }
 }
 
-/* ---- The shelf ---- */
-/* Rows always fill the page: more works stand side by side as it grows, and the last row stretches. */
+/* ---- The grid ---- */
 .author-tiles {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 1rem;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 3px;
 }
 .author-tile {
-  display: flex;
-  flex: 1 1 min(100%, 21rem);
+  position: relative;
+  display: block;
   min-width: 0;
-  flex-direction: column;
+  aspect-ratio: 4 / 5;
   overflow: hidden;
-  border: 1px solid var(--rule);
-  border-radius: 1.1rem;
-  background: var(--paper);
-  color: var(--ink);
+  border-radius: 0.35rem;
+  color: #fdf6ec;
+  container-type: inline-size;
   text-decoration: none;
-  transition:
-    translate var(--motion-base),
-    box-shadow var(--motion-base);
 }
-.author-tile:hover,
-.author-tile:focus-visible {
-  box-shadow: 0 22px 40px -28px color-mix(in srgb, var(--ink) 60%, transparent);
-  translate: 0 -3px;
+/* Stronger than .leaf, whose own position would otherwise win and leave the tile empty. */
+.author-tile > .author-tile-leaf {
+  position: absolute;
+  inset: 0;
 }
-.author-tile-leaf {
-  flex: none;
-  height: clamp(12rem, 14vw, 17rem);
+.author-tile .leaf-lines {
+  align-content: start;
+  padding: 9cqw 8cqw;
+}
+.author-tile .leaf-lines::before {
+  font-size: 40cqw;
+}
+.author-tile .leaf-lines > span {
+  font-size: clamp(0.8rem, 7.5cqw, 1.5rem);
+  -webkit-line-clamp: 5;
+}
+.author-tile-pin {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  filter: drop-shadow(0 1px 3px rgb(0 0 0 / 0.6));
 }
 .author-tile-text {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
   display: flex;
-  min-width: 0;
-  flex: 1;
   flex-direction: column;
-  gap: 0.5rem;
-  padding: 1.1rem 1.2rem 1.2rem;
-}
-.author-tile-kicker {
-  display: flex;
-  align-items: center;
-  gap: 0.35rem;
-  color: var(--margin);
-  font-size: 0.8rem;
-  font-weight: 600;
-  white-space: pre;
+  gap: 0.2rem;
+  background: linear-gradient(transparent, rgb(14 10 18 / 0.82));
+  padding: 2.5rem 6cqw 6cqw;
+  color: #fdf6ec;
 }
 .author-tile-title {
-  font-family: var(--font-display);
-  font-size: 1.55rem;
-  font-weight: 500;
-  line-height: 1.15;
-  overflow-wrap: anywhere;
-}
-.author-tile-opening {
   display: -webkit-box;
   overflow: hidden;
-  color: var(--ink-quiet);
-  font-family: var(--font-reading);
-  font-size: 0.95rem;
-  line-height: 1.6;
+  font-family: var(--font-display);
+  font-size: clamp(0.85rem, 7cqw, 1.45rem);
+  font-weight: 500;
+  line-height: 1.15;
   overflow-wrap: anywhere;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
 }
+/* The rubric and date surface under the pointer; a narrow tile keeps to the title. */
+.author-tile-kicker,
 .author-tile small {
-  margin-top: auto;
-  padding-top: 0.35rem;
-  color: var(--ink-quiet);
-  font-size: 0.82rem;
+  display: none;
+  font-size: 0.75rem;
+  opacity: 0.85;
+}
+@container (min-width: 13rem) {
+  .author-tile-kicker,
+  .author-tile small {
+    display: block;
+    max-height: 0;
+    overflow: hidden;
+    opacity: 0;
+    transition:
+      max-height var(--motion-base),
+      opacity var(--motion-base);
+  }
+  .author-tile:is(:hover, :focus-visible) :is(.author-tile-kicker, small) {
+    max-height: 2.5rem;
+    opacity: 0.85;
+  }
 }
 @media (min-width: 48rem) {
   .author-tiles {
-    gap: 1.25rem;
+    gap: 0.75rem;
   }
-  /* The newest work lies open across the shelf: its face on the left, the words on the right. */
-  .author-tile.is-featured {
-    min-height: clamp(19rem, 22vw, 28rem);
-    flex-basis: 100%;
-    flex-direction: row;
-  }
-  .is-featured .author-tile-leaf {
-    width: 55%;
-    height: auto;
-  }
-  .is-featured .author-tile-text {
-    justify-content: center;
-    gap: 0.8rem;
-    padding: clamp(1.5rem, 3vw, 2.5rem);
-  }
-  .is-featured .author-tile-title {
-    font-size: clamp(2rem, 1.4rem + 1.6vw, 2.9rem);
-    line-height: 1.05;
-  }
-  .is-featured .author-tile-opening {
-    font-size: 1.05rem;
-    -webkit-line-clamp: 4;
-  }
-  .is-featured small {
-    margin-top: 0;
+  .author-tile {
+    border-radius: 0.6rem;
   }
 }
 

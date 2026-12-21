@@ -98,6 +98,12 @@ class Work(Base):
     published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # When the author pinned it to the top of their page.
     pinned_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Taken out of public view by the administration, whatever the status. Only it brings the work back.
+    hidden_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    hidden_reason: Mapped[str | None] = mapped_column(String(500))
+    hidden_by: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"), index=True
+    )
     search: Mapped[str] = mapped_column(
         TSVECTOR,
         Computed(

@@ -1,3 +1,5 @@
+import './contest-form.css';
+
 import { type SyntheticEvent, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 
@@ -67,7 +69,7 @@ function Form({ contest }: { contest?: Contest }) {
   };
 
   return (
-    <div className="manuscript mx-auto grid w-full max-w-(--page-wide) min-w-0 gap-8">
+    <div className="contest-form-page manuscript mx-auto grid w-full max-w-(--page-wide) min-w-0 gap-8">
       <title>{`${contest ? 'Редагування конкурсу' : 'Новий конкурс'} · Escapism`}</title>
       <Masthead
         kicker="Конкурси"

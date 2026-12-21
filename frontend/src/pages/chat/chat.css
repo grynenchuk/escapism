@@ -23,6 +23,9 @@
     min-height: 0;
     height: calc(100dvh - 8.5rem);
   }
+  .feed.shell .chat-side-head {
+    display: none;
+  }
 }
 @media (min-width: 56rem) {
   .chat {
@@ -178,6 +181,7 @@
   flex-direction: column;
   min-height: 0;
   overflow: hidden;
+  min-width: 0;
 }
 @media (min-width: 56rem) {
   .chat-room {
@@ -208,7 +212,7 @@
   flex: 1;
   min-height: 0;
   padding: 0.5rem 0 1rem;
-  overflow-y: auto;
+  overflow: hidden auto;
   overscroll-behavior: contain;
   list-style: none;
 }
@@ -284,15 +288,30 @@
   padding-left: 0.75rem;
   border-left: 1px solid var(--margin);
 }
+.chat-column {
+  min-width: 0;
+}
+.chat-column > .mx-row {
+  border-radius: var(--radius-sm);
+}
+.chat-bubble {
+  padding-block: 0.05rem;
+}
 .chat-quote {
+  display: block;
+  max-width: 100%;
   margin: 0.15rem 0 0.3rem;
-  padding-left: 0.6rem;
+  padding: 0 0 0 0.6rem;
+  border: 0;
   border-left: 1px solid var(--field);
+  background: none;
   color: var(--ink-quiet);
+  cursor: pointer;
   font-family: var(--font-reading);
   font-size: 0.85rem;
   font-style: italic;
   overflow: hidden;
+  text-align: start;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -312,8 +331,8 @@
   align-items: center;
   justify-content: center;
   gap: 0.3rem;
-  min-width: 2.35rem;
-  min-height: 1.75rem;
+  min-width: 2.75rem;
+  min-height: 2rem;
   padding: 0 0.65rem;
   border: 1px solid color-mix(in srgb, var(--palette-olive, #a29c7f) 25%, var(--rule));
   border-radius: 999px;
@@ -389,250 +408,131 @@
   fill: currentColor;
   animation: chat-reaction-pop 220ms ease-out;
 }
+/* A face and an open book are lines inside a shape: filled, they turn into a blank blot. */
+.chat-reactions button.is-on[data-kind='laugh'] svg,
+.chat-reactions button.is-on[data-kind='book'] svg {
+  fill: none;
+}
 @keyframes chat-reaction-pop {
   50% {
     transform: scale(1.2);
   }
 }
 
-.chat-tools {
-  position: absolute;
-  top: 0;
-  right: 0;
-  display: flex;
-  gap: 0.1rem;
-  background: var(--paper);
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.2s ease;
+/* A message is as wide as its words, so the toolbar stands right beside them, however wide the screen. */
+.chat .chat-column > .mx-row {
+  width: fit-content;
+  max-width: 100%;
 }
-.chat-msg:hover .chat-tools,
-.chat-tools:focus-within {
-  opacity: 1;
-  pointer-events: auto;
-}
-@media (hover: none) {
-  .chat-tools {
-    position: static;
-    grid-column: 2;
-    flex-wrap: wrap;
-    width: 100%;
-    opacity: 1;
-    pointer-events: auto;
-  }
-  .chat-tools > button {
-    width: 2.5rem;
-    height: 2.5rem;
+@media (hover: hover) {
+  .chat .chat-column > .mx-row {
+    max-width: calc(100% - 7rem);
   }
 }
-.chat-tools > button {
-  display: grid;
-  place-items: center;
-  width: 2rem;
-  height: 2rem;
-  border-radius: 2px;
-  color: var(--ink-quiet);
-  transition: color 0.2s ease;
-}
-.chat-tools > button:hover {
-  color: var(--margin);
-}
-.chat-picker {
-  position: absolute;
-  top: 2.1rem;
-  right: 0;
-  z-index: 2;
-  display: flex;
-  gap: 0.1rem;
-  padding: 0.2rem;
-  border: 1px solid color-mix(in srgb, var(--palette-olive, #a29c7f) 35%, var(--rule));
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--paper) 94%, var(--palette-blue, #c6d1df));
-  box-shadow: 0 8px 24px -12px color-mix(in srgb, var(--ink) 45%, transparent);
-}
-.chat-picker button {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 2.25rem;
-  height: 2.25rem;
-  border-radius: 50%;
-  font-size: 1.05rem;
-  transition:
-    background-color var(--motion-fast),
-    color var(--motion-fast),
-    transform var(--motion-fast);
-}
-.chat-picker button:hover {
-  background: color-mix(in srgb, var(--palette-rose, #e8c9c7) 42%, var(--paper));
-  color: var(--like);
-  transform: scale(1.08);
-}
 
-/* Compose: a soft field and a round send button, the same as in private messages */
-
-.chat-compose {
-  padding: 0.75rem 0 0.25rem;
-  border-top: 1px solid var(--rule);
-}
-.chat-replying {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-  margin-bottom: 0.4rem;
-  color: var(--ink-quiet);
-  font-size: 0.8rem;
-}
-.chat-replying span {
-  flex: 1;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.chat-compose-row {
+/* The field: the shared one, in the reading type of this page. */
+.chat .msg-compose {
   display: flex;
   align-items: flex-end;
-  gap: 0.75rem;
+  gap: 0.5rem;
+  padding: 0.6rem 0 calc(0.6rem + env(safe-area-inset-bottom));
 }
-.chat-compose textarea {
-  flex: 1;
-  min-width: 0;
-  min-height: 2.75rem;
-  max-height: 8rem;
-  padding: 0.6rem 1.1rem;
-  border: 1px solid var(--rule);
-  border-radius: 1.4rem;
-  background: var(--raised);
-  color: var(--ink);
+.chat .msg-compose textarea {
   font-family: var(--font-reading);
-  font-size: 1rem;
-  line-height: 1.45;
-  field-sizing: content;
-  resize: none;
-  transition:
-    border-color 0.2s ease,
-    background-color 0.2s ease;
 }
-.chat-compose textarea::placeholder {
+.chat .msg-compose textarea::placeholder {
   color: var(--ink-quiet);
   font-style: italic;
 }
-.chat-compose textarea:focus {
+.chat .msg-compose textarea:focus {
   border-color: var(--margin);
-  background: var(--paper);
-  outline: none;
 }
-.chat-send {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 2.75rem;
-  height: 2.75rem;
-  border-radius: 50%;
-  background: var(--margin);
-  color: var(--on-margin);
-  transition:
-    background-color 0.2s ease,
-    color 0.2s ease,
-    scale 0.2s ease;
+.chat .msg-keys {
+  margin-top: -0.35rem;
+  padding-inline-start: 3.25rem;
 }
-/* The paper plane looks centred a little to the left of its box. */
-.chat-send svg {
-  translate: -1px 1px;
+
+/* ---- The room fills the window exactly; only the list of messages scrolls ---- */
+.feed.shell:has(.chat) {
+  height: 100dvh;
+  min-height: 0;
+  grid-template-rows: minmax(0, 1fr);
+  overflow: hidden;
 }
-.chat-send:hover:not(:disabled) {
-  scale: 1.06;
+.feed.shell:has(.chat) .feed-main {
+  height: 100dvh;
+  min-height: 0;
+  padding-bottom: calc(4.75rem + env(safe-area-inset-bottom));
 }
-.chat-send:disabled {
-  border: 1px solid var(--rule);
-  background: var(--raised);
-  color: var(--ink-quiet);
+.feed.shell:has(.chat) .feed-main > * {
+  flex-shrink: 0;
 }
-.chat-hint {
-  margin-top: 0.4rem;
-  color: var(--ink-quiet);
-  font-size: 0.7rem;
+.feed.shell:has(.chat) .shell-content {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-height: 0;
 }
+.feed.shell .chat {
+  flex: 1;
+  grid-template-rows: auto minmax(0, 1fr);
+  height: auto;
+  min-height: 0;
+}
+@media (min-width: 56rem) {
+  .feed.shell .chat {
+    grid-template-rows: minmax(0, 1fr);
+  }
+}
+@media (min-width: 64rem) {
+  .feed.shell:has(.chat) .feed-main {
+    padding-bottom: 1rem;
+  }
+}
+
 @media (max-width: 55.99rem) {
   .chat-side {
-    gap: 0.65rem;
-    padding: 0.75rem 0 0.65rem;
+    gap: 0.25rem;
+    padding: 0.5rem 0 0;
+  }
+  .chat-side-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.75rem;
   }
   .chat-side-head h1 {
-    font-size: 1.45rem;
+    font-size: 1.35rem;
+  }
+  .chat-side-head p {
+    margin-top: 0;
   }
   .chat-channels {
-    gap: 1rem;
-    margin-inline: -0.25rem;
-    padding: 0 0.25rem 0.25rem;
+    gap: 1.25rem;
   }
   .chat-channels button {
-    min-height: 2.6rem;
-    font-size: 1.05rem;
+    min-height: 2.75rem;
+    font-size: 1.1rem;
   }
+  /* The chosen channel is already marked above: its title only repeats it on a small screen. */
   .chat-room-head {
-    padding: 0.7rem 0;
-  }
-  .chat-room-head h2 {
-    font-size: 1.3rem;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
   .chat-msg {
     grid-template-columns: 2.55rem minmax(0, 1fr);
     gap: 0.5rem;
   }
-  .chat-tools {
-    position: static;
-    grid-column: 2;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.3rem;
-    width: 100%;
-    opacity: 1;
-    pointer-events: auto;
-  }
-  .chat-tools > button {
-    width: 2.5rem;
-    height: 2.5rem;
-    border-radius: 50%;
-    background: color-mix(in srgb, var(--palette-blue, #c6d1df) 16%, var(--paper));
-  }
-  .chat-picker {
-    position: static;
-    flex: none;
-    order: 1;
-    margin-top: 0.15rem;
-  }
-  .chat-compose {
-    padding-bottom: max(0.35rem, env(safe-area-inset-bottom));
-  }
-  .chat-compose-row {
-    gap: 0.5rem;
-  }
 }
-@media (hover: none) {
-  .chat-hint {
+/* While one writes on a phone, the tab bar gives its place to the words. */
+@media (max-width: 47.99rem) and (hover: none) {
+  html:has(.chat textarea:focus) .feed-tabs {
     display: none;
   }
-}
-
-.chat-edit {
-  display: flex;
-  align-items: center;
-  gap: 0.3rem;
-}
-.chat-edit textarea {
-  width: min(55vw, 24rem);
-  min-height: 2.5rem;
-  border: 1px solid var(--rule);
-  border-radius: 0.7rem;
-  padding: 0.45rem;
-  font: inherit;
-}
-.chat-edit button {
-  border: 0;
-  background: transparent;
-  color: var(--ink-quiet);
-  padding: 0.35rem;
-  cursor: pointer;
+  .feed.shell:has(.chat textarea:focus) .feed-main {
+    padding-bottom: 0;
+  }
 }

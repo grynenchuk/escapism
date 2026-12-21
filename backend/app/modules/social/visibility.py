@@ -38,6 +38,11 @@ def _context_open(viewer: User | None) -> ColumnElement[bool]:
     )
 
 
+def public_places() -> ColumnElement[bool]:
+    """The common feed, public communities and open events: what anyone may read."""
+    return _context_open(None)
+
+
 def _posts(viewer: User | None, *, drafts: bool) -> Select[tuple[Post]]:
     author = aliased(Profile)
     owner = aliased(User)

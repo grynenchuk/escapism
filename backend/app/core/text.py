@@ -1,5 +1,6 @@
 """Text helpers that need no database."""
 
+import hashlib
 import re
 import unicodedata
 
@@ -42,6 +43,17 @@ def slugify(value: str, fallback: str, limit: int = 80) -> str:
 
 def count_words(value: str) -> int:
     return len(re.findall(r"[\w'’ʼ-]*\w[\w'’ʼ-]*", value))
+
+
+def meaningful_words(value: str) -> int:
+    """Words that count towards an author's totals: repeating the same few words adds nothing."""
+    words = re.findall(r"[\w'’ʼ-]*\w[\w'’ʼ-]*", value.lower())
+    return min(len(words), len(set(words)) * 10)
+
+
+def fingerprint(value: str) -> str:
+    """The same words in the same order give the same mark, whatever the spacing and punctuation."""
+    return hashlib.sha256(" ".join(re.findall(r"\w+", value.lower())).encode()).hexdigest()
 
 
 def excerpt(value: str, limit: int = 220) -> str:

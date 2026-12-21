@@ -1,0 +1,45 @@
+.podium {
+  display: grid;
+  align-items: end;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  border-block: 1px solid var(--rule);
+  list-style: none;
+}
+
+.podium > li {
+  display: grid;
+  justify-items: center;
+  gap: 0.45rem;
+  min-width: 0;
+  padding: 1.5rem 1rem;
+  border-bottom: 1px solid var(--rule);
+  background: transparent;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.podium > li[data-place='1'] {
+  background: color-mix(in srgb, var(--margin) 7%, transparent);
+}
+
+@media (min-width: 40rem) {
+  .podium {
+    grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  }
+  .podium > li {
+    border-right: 1px solid var(--rule);
+    border-bottom: 0;
+  }
+  .podium > li[data-place='1'] {
+    order: 2;
+    padding-block: 2.25rem;
+  }
+  .podium > li[data-place='2'] {
+    order: 1;
+  }
+  .podium > li[data-place='3'] {
+    order: 3;
+  }
+}

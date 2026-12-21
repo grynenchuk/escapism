@@ -1,0 +1,62 @@
+/* Marked text and the bar that puts the marks. */
+
+.rt-quote {
+  display: block;
+  margin-block: 0.25rem;
+  border-inline-start: 3px solid var(--margin);
+  border-radius: 0.25rem;
+  background: color-mix(in srgb, var(--margin) 8%, transparent);
+  padding: 0.2rem 0.6rem;
+}
+code {
+  border-radius: 0.25rem;
+  background: color-mix(in srgb, currentColor 12%, transparent);
+  padding: 0.05em 0.3em;
+  font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  font-size: 0.9em;
+}
+
+/* Hidden words keep their place; a veil lies over them until it is tapped. */
+button.rt-spoiler {
+  display: inline;
+  border: 0;
+  border-radius: 0.25rem;
+  background: color-mix(in srgb, currentColor 55%, transparent);
+  padding: 0;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  text-align: inherit;
+  white-space: inherit;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+button.rt-spoiler > span {
+  visibility: hidden;
+}
+.rt-spoiler.is-shown {
+  border-radius: 0.25rem;
+  background: color-mix(in srgb, currentColor 10%, transparent);
+}
+
+.rt-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.1rem;
+}
+.rt-bar button {
+  display: grid;
+  width: 2.5rem;
+  height: 2.5rem;
+  flex: none;
+  place-items: center;
+  border: 0;
+  border-radius: 0.5rem;
+  background: transparent;
+  color: var(--ink-quiet);
+  cursor: pointer;
+}
+.rt-bar button:hover {
+  background: color-mix(in srgb, var(--margin) 14%, transparent);
+  color: var(--ink);
+}

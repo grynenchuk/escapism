@@ -1,0 +1,30 @@
+.contest-form-page {
+  max-width: min(94vw, 160rem);
+}
+
+.contest-form-page .masthead {
+  padding-block: clamp(1.5rem, 4vw, 3rem);
+}
+
+.contest-form-page form {
+  gap: clamp(2rem, 5vw, 4rem);
+}
+
+.contest-form-page .form-section {
+  border-top-color: var(--rule);
+}
+
+.contest-form-page .form-section h2 {
+  font-size: clamp(1.35rem, 2vw, 1.7rem);
+  font-weight: 500;
+}
+
+.contest-form-page .form-section > div:last-child {
+  max-width: 46rem;
+}
+
+@media (max-width: 48rem) {
+  .contest-form-page {
+    max-width: 100%;
+  }
+}

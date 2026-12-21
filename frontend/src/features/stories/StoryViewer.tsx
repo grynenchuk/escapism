@@ -11,6 +11,7 @@ import { api, unwrap } from '@/shared/api/client';
 import type { components } from '@/shared/api/schema';
 import { coverImage } from '@/shared/lib/coverImage';
 import { usePrefersReducedMotion } from '@/shared/motion';
+import { RichText } from '@/shared/components/RichText';
 
 type Story = components['schemas']['StoryOut'];
 
@@ -268,7 +269,7 @@ function Comments({ storyId }: { storyId: string }) {
           <li key={comment.id}>
             <p>
               <Link to={`/authors/${comment.author.slug}`}>{comment.author.alias}</Link>{' '}
-              {comment.body}
+              <RichText text={comment.body} />
             </p>
             {comment.can_delete ? (
               <button

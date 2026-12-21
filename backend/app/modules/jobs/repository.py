@@ -74,6 +74,29 @@ class JobRepository:
         )
         return len(released.all())
 
+    async def dead(self, limit: int) -> tuple[Sequence[Job], int]:
+        where = Job.status == JobStatus.DEAD
+        total = await self.session.scalar(select(func.count()).select_from(Job).where(where)) or 0
+        found = await self.session.scalars(
+            select(Job).where(where).order_by(Job.created_at.desc()).limit(limit)
+        )
+        return found.all(), total
+
+    async def pending_count(self) -> int:
+        waiting = Job.status.in_([JobStatus.PENDING, JobStatus.RUNNING])
+        return await self.session.scalar(select(func.count()).select_from(Job).where(waiting)) or 0
+
+    async def revive(self, job_id: uuid.UUID) -> str | None:
+        """The kind of the job made due again, or None if it was not dead."""
+        kind: str | None = await self.session.scalar(
+            update(Job)
+            .where(Job.id == job_id, Job.status == JobStatus.DEAD)
+            .values(status=JobStatus.PENDING, attempts=0, run_after=func.now(), finished_at=None)
+            .returning(Job.kind)
+            .execution_options(synchronize_session=False)
+        )
+        return kind
+
     async def due(self, limit: int) -> Sequence[uuid.UUID]:
         found = await self.session.scalars(
             select(Job.id)

@@ -1,4 +1,4 @@
-"""The rules of a linear contest: draft, submissions, one ranked ballot per reader, results, awards.
+"""The rules of a linear contest: draft, submissions, one ranked ballot per reader, results, confirmation.
 
 Changes to a contest and to its entries lock the contest's row first, so limits hold under concurrency.
 """
@@ -13,22 +13,34 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import Conflict, Forbidden, Invalid, NotFound
 from app.core.text import slugify
+from app.modules.achievements import service as honours
 from app.modules.audit import service as audit
+from app.modules.awards import service as awards
+from app.modules.awards.schemas import AwardOut
 from app.modules.communities import service as communities
-from app.modules.contests.models import Contest, ContestEntry, ContestStatus, EntryStatus
+from app.modules.contests.models import (
+    Contest,
+    ContestDecision,
+    ContestEntry,
+    ContestStatus,
+    EntryStatus,
+)
 from app.modules.contests.repository import ContestRepository
 from app.modules.contests.schemas import (
-    AwardOut,
     Ballot,
+    ConfirmResults,
     ContestCreate,
     ContestOut,
     ContestPhase,
     ContestUpdate,
+    Decision,
+    DecisionsOut,
     EntryCreate,
     EntryOut,
     EntryUpdate,
     ResultOut,
     ResultsOut,
+    RevisionOut,
 )
 from app.modules.jobs.service import enqueue
 from app.modules.publications import service as publications
@@ -158,7 +170,7 @@ def _check_complete(contest: Contest) -> None:
         raise Invalid(message, "past", {"voting_close_at": message})
 
 
-async def _schedule_awards(session: AsyncSession, contest: Contest) -> None:
+async def _schedule_close(session: AsyncSession, contest: Contest) -> None:
     """A minute after voting closes. A moved deadline gets a job of its own; an early one does nothing."""
     if contest.voting_close_at is None:
         return
@@ -213,7 +225,7 @@ async def update(session: AsyncSession, user: User, slug: str, body: ContestUpda
     if published:
         _check_complete(contest)
         if "voting_close_at" in changes:
-            await _schedule_awards(session, contest)
+            await _schedule_close(session, contest)
     await session.commit()
     return await _view(session, slug, user)
 
@@ -224,7 +236,7 @@ async def publish(session: AsyncSession, user: User, slug: str) -> ContestOut:
         raise Conflict("Опублікувати можна тільки чернетку.", "not_draft")
     _check_complete(contest)
     contest.status = ContestStatus.PUBLISHED
-    await _schedule_awards(session, contest)
+    await _schedule_close(session, contest)
     await session.commit()
     return await _view(session, slug, user)
 
@@ -266,14 +278,21 @@ def _same_title(entries: Sequence[ContestEntry], title: str, apart_from: uuid.UU
 async def entries(
     session: AsyncSession, viewer: User | None, slug: str, limit: int, offset: int
 ) -> tuple[list[EntryOut], int]:
+    """Until submissions close, authors see only their own entries. Those who run the contest see all of
+    them, because they may have to remove one."""
     contest = await _visible(session, viewer, slug)
     manages = _manages(contest, viewer)
-    voting = phase_of(contest, datetime.now(UTC)) == "voting"
+    phase = phase_of(contest, datetime.now(UTC))
+    sealed = phase in ("upcoming", "submissions") and not manages
+    if sealed and viewer is None:
+        return [], 0
+    voting = phase == "voting"
     # Its own order for every viewer, so that no entry is always read first.
     shuffle = f"{contest.id}:{viewer.id if viewer else 'visitor'}" if voting else None
     rows, total = await ContestRepository(session).entries_page(
         contest.id,
         everything=manages,
+        own_only=sealed,
         viewer=viewer.id if viewer else None,
         shuffle=shuffle,
         limit=limit,
@@ -414,8 +433,8 @@ async def _standings(session: AsyncSession, contest: Contest) -> tuple[list[Stan
     return standings, len(ballots)
 
 
-async def issue_awards(session: AsyncSession, contest_id: uuid.UUID) -> str:
-    """Gives out the awards once, when voting is over. The caller commits."""
+async def close_voting(session: AsyncSession, contest_id: uuid.UUID) -> str:
+    """Once, when voting is over: tells the participants. Awards wait for the curator. The caller commits."""
     repository = ContestRepository(session)
     contest = await repository.by_id(contest_id, lock=True)
     if contest is None or contest.status != ContestStatus.PUBLISHED:
@@ -423,21 +442,21 @@ async def issue_awards(session: AsyncSession, contest_id: uuid.UUID) -> str:
     if phase_of(contest, datetime.now(UTC)) != "finished":
         return "voting is not over"
     if contest.results_at is not None:
-        return "already given"
+        return "already announced"
     standings, _ = await _standings(session, contest)
-    winners = [(entry, place, points) for entry, points, _, _, place in standings if place and place <= 3]
-    for entry, place, points in winners:
-        await repository.add_award_once(contest, entry, place, points)
     contest.results_at = datetime.now(UTC)
+    recipients = {entry.author_id for entry, *_ in standings}
     await notify(
         session,
-        {entry.author_id for entry, *_ in standings},
+        recipients,
         contest.curator_id,
         NotificationKind.CONTEST_RESULTS,
         group=f"contest_results:{contest.id}",
         contest_id=contest.id,
     )
-    return f"awards: {len(winners)}"
+    for user_id in sorted(recipients):
+        await honours.refresh(session, user_id)
+    return f"announced: {len(recipients)}"
 
 
 async def results(session: AsyncSession, viewer: User | None, slug: str) -> ResultsOut:
@@ -446,7 +465,7 @@ async def results(session: AsyncSession, viewer: User | None, slug: str) -> Resu
     if contest.status != ContestStatus.PUBLISHED or phase_of(contest, datetime.now(UTC)) != "finished":
         raise Conflict("Результати зʼявляться після кінця голосування.", "not_finished")
     if contest.results_at is None:
-        await issue_awards(session, contest.id)
+        await close_voting(session, contest.id)
         await session.commit()
     standings, ballots = await _standings(session, contest)
     mine, manages = viewer.id if viewer else None, _manages(contest, viewer)
@@ -463,7 +482,164 @@ async def results(session: AsyncSession, viewer: User | None, slug: str) -> Resu
     return ResultsOut(ballots_count=ballots, items=items)
 
 
-async def awards(session: AsyncSession, author_slug: str) -> list[AwardOut]:
-    profile = await publications.author(session, author_slug)
-    rows = await ContestRepository(session).awards_of(profile.user_id)
-    return [AwardOut.of(award, slug) for award, slug in rows]
+# Confirming the results
+
+# A contest counts towards wins and ranks only with at least this many authors, so that a contest made for
+# oneself and a friend earns nothing.
+MIN_AUTHORS = 3
+CURATOR_SIGN = "Організатор конкурсу"
+
+
+async def _finished_for_manager(session: AsyncSession, user: User, slug: str) -> Contest:
+    contest = await _managed(session, user, slug)
+    if contest.status != ContestStatus.PUBLISHED or phase_of(contest, datetime.now(UTC)) != "finished":
+        raise Conflict("Результати підтверджують після кінця голосування.", "not_finished")
+    return contest
+
+
+def _default_title(decision: Decision) -> str:
+    named = {
+        "finalist": "Фіналіст конкурсу",
+        "jury": "Спеціальна відзнака журі",
+        "audience": "Приз глядацьких симпатій",
+    }
+    text = named.get(decision.kind, f"{decision.place} місце")
+    return f"{text} · «{decision.nomination}»" if decision.nomination else text
+
+
+async def decisions(session: AsyncSession, user: User, slug: str) -> DecisionsOut:
+    contest = await _finished_for_manager(session, user, slug)
+    repository = ContestRepository(session)
+    standings, _ = await _standings(session, contest)
+    history = await repository.decisions(contest.id)
+    if history:
+        chosen = [Decision(**item) for item in history[0].decisions if item.get("kind") != "participant"]
+        participants = any(item.get("kind") == "participant" for item in history[0].decisions)
+    else:
+        participants = False
+        chosen = [
+            Decision(entry_id=entry.id, kind="place", place=place)
+            for entry, _, _, _, place in standings
+            if place and place <= 3 and entry.author_id != contest.curator_id
+        ]
+    await session.commit()
+    return DecisionsOut(
+        confirmed_at=contest.results_confirmed_at,
+        decisions=chosen,
+        participants=participants,
+        entries=[
+            EntryOut.of(entry, mine=entry.author_id == user.id, manages=True) for entry, *_ in standings
+        ],
+        history=[
+            RevisionOut(
+                revision=row.revision,
+                actor=row.actor_label.split(" <")[0],
+                reason=row.reason,
+                created_at=row.created_at,
+                decisions=len(row.decisions),
+            )
+            for row in history
+        ],
+    )
+
+
+def _key(
+    contest_id: uuid.UUID, user_id: uuid.UUID, kind: str, place: int | None, nomination: str, entry: str
+) -> str:
+    return f"contest:{contest_id}:{user_id}:{kind}:{place or ''}:{nomination}:{entry}"[:300]
+
+
+async def confirm(session: AsyncSession, user: User, slug: str, body: ConfirmResults) -> None:
+    """Makes the decisions official: awards and certificates appear, what was dropped is revoked (and kept),
+    and every participant's honours are counted again. Saying the same twice changes nothing."""
+    contest = await _finished_for_manager(session, user, slug)
+    repository = ContestRepository(session)
+    history = await repository.decisions(contest.id)
+    if history and len(body.reason) < 3:
+        message = "Напиши, чому виправляєш результати."
+        raise Invalid(message, "reason_required", {"reason": message})
+    standings, _ = await _standings(session, contest)
+    entries = {entry.id: (entry, points) for entry, points, *_ in standings}
+    curator = await users.get(session, contest.curator_id)
+    assert curator is not None
+    counts = len({entry.author_id for entry, *_ in standings}) >= MIN_AUTHORS
+
+    wanted: dict[str, dict[str, Any]] = {}
+    recorded: list[dict[str, Any]] = []
+
+    def want(entry: ContestEntry, points: int, decision: dict[str, Any], title: str) -> None:
+        key = _key(
+            contest.id,
+            entry.author_id,
+            decision["kind"],
+            decision.get("place"),
+            decision.get("nomination", ""),
+            entry.title,
+        )
+        wanted[key] = dict(
+            user_id=entry.author_id,
+            kind=decision["kind"],
+            title=title,
+            place=decision.get("place"),
+            nomination=decision.get("nomination", ""),
+            points=points,
+            entry_title=entry.title,
+            contest_id=contest.id,
+            contest_title=contest.title,
+            issuer=curator.profile.alias,
+            counts=counts,
+        )
+        recorded.append(decision)
+
+    for decision in body.decisions:
+        found = entries.get(decision.entry_id)
+        if found is None:
+            raise Invalid("Такої чинної заявки в конкурсі немає.", "bad_entry")
+        entry, points = found
+        if entry.author_id in (contest.curator_id, user.id):
+            raise Forbidden("Організатор не може нагородити власний твір.", "self_award")
+        if (decision.kind == "place") != (decision.place is not None):
+            raise Invalid("Місце вказують тільки для нагороди за місце.", "bad_place")
+        want(entry, points, decision.model_dump(mode="json"), decision.title or _default_title(decision))
+    if body.participants:
+        recognised = {entries[d.entry_id][0].author_id for d in body.decisions}
+        for entry, points in entries.values():
+            if entry.author_id not in recognised and entry.author_id not in (contest.curator_id, user.id):
+                recognised.add(entry.author_id)
+                want(entry, points, {"entry_id": str(entry.id), "kind": "participant"}, "Учасник конкурсу")
+
+    held = {
+        _key(contest.id, a.user_id, a.kind, a.place, a.nomination, a.entry_title): a
+        for a in await awards.of_contest(session, contest.id)
+        # Awards given by the administration are not the curator's to take back.
+        if a.issuer != awards.PLATFORM
+    }
+    dropped = [award for key, award in held.items() if key not in wanted]
+    for award in dropped:
+        await awards.take_back(session, award, body.reason or "Виправлення результатів")
+    await session.flush()
+    for key, values in wanted.items():
+        if key not in held:
+            await awards.give(session, user, dedupe_key=key, certificate=True, **values)
+
+    contest.results_confirmed_at = datetime.now(UTC)
+    await repository.add_decision(
+        ContestDecision(
+            contest_id=contest.id,
+            revision=history[0].revision + 1 if history else 1,
+            actor_label=audit.label(user),
+            reason=body.reason,
+            decisions=recorded,
+        )
+    )
+    audit.record(session, user, "contest.confirm", "contest", contest.id, contest.title, reason=body.reason)
+    # In one order every time, so two confirmations cannot wait for each other.
+    for user_id in sorted({e.author_id for e, _ in entries.values()} | {a.user_id for a in dropped}):
+        await honours.refresh(session, user_id)
+    await session.commit()
+
+
+async def official(session: AsyncSession, viewer: User | None, slug: str) -> list[AwardOut]:
+    """The confirmed awards of a contest."""
+    contest = await _visible(session, viewer, slug)
+    return await awards.of_contest_public(session, contest.id, contest.slug)

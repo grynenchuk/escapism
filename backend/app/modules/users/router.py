@@ -1,4 +1,5 @@
 import uuid
+from datetime import date
 from typing import Annotated
 
 from fastapi import APIRouter, Query, Response, status
@@ -15,6 +16,7 @@ from app.modules.users.schemas import (
     ProfileChange,
     RolesChange,
     Suspension,
+    UserListItem,
     UserSort,
     UserSummary,
 )
@@ -61,9 +63,40 @@ async def users(
     sort: UserSort = "newest",
     limit: Annotated[int, Query(ge=1, le=100)] = 50,
     offset: Annotated[int, Query(ge=0)] = 0,
-) -> Page[UserSummary]:
-    found, total = await service.find(session, actor, q.strip(), role, status, sort, limit, offset)
-    return Page(items=[UserSummary.of(user) for user in found], total=total)
+    created_from: date | None = None,
+    created_to: date | None = None,
+    active_days: Annotated[int | None, Query(ge=1, le=365)] = None,
+    has_works: bool | None = None,
+) -> Page[UserListItem]:
+    found, total = await service.find(
+        session,
+        actor,
+        q.strip(),
+        role,
+        status,
+        sort,
+        limit,
+        offset,
+        created_from=created_from,
+        created_to=created_to,
+        active_days=active_days,
+        has_works=has_works,
+    )
+    works = await service.published_counts(session, found)
+    items = [UserListItem.listed(user, works.get(user.id, 0)) for user in found]
+    return Page(items=items, total=total)
+
+
+@router.put("/admin/users/{user_id}/publishing-restriction", tags=["administration"])
+async def restrict_publishing(
+    user_id: uuid.UUID, body: Suspension, actor: UserDep, session: SessionDep
+) -> UserSummary:
+    return UserSummary.of(await service.restrict_publishing(session, actor, user_id, body.reason))
+
+
+@router.delete("/admin/users/{user_id}/publishing-restriction", tags=["administration"])
+async def allow_publishing(user_id: uuid.UUID, actor: UserDep, session: SessionDep) -> UserSummary:
+    return UserSummary.of(await service.restrict_publishing(session, actor, user_id, None))
 
 
 @router.get("/admin/users/{user_id}", tags=["administration"])

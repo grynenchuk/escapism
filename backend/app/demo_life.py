@@ -18,7 +18,7 @@ from app.modules.communities.models import Community, CommunityImage, CommunityI
 from app.modules.communities.schemas import CommunityCreate
 from app.modules.contests import service as contests
 from app.modules.contests.models import Contest, ContestEntry
-from app.modules.contests.schemas import Ballot, ContestCreate, EntryCreate
+from app.modules.contests.schemas import Ballot, ConfirmResults, ContestCreate, EntryCreate
 from app.modules.events import service as events
 from app.modules.events import team
 from app.modules.events.models import (
@@ -258,8 +258,12 @@ async def _contests(session: AsyncSession, curator: User, authors: list[User], v
             assert contest is not None
             contest.voting_close_at = now - timedelta(days=1)
             await session.commit()
-            await contests.issue_awards(session, contest.id)
+            await contests.close_voting(session, contest.id)
             await session.commit()
+            proposed = await contests.decisions(session, curator, slug)
+            if proposed.decisions:
+                confirmation = ConfirmResults(decisions=proposed.decisions)
+                await contests.confirm(session, curator, slug, confirmation)
 
 
 async def _posts(

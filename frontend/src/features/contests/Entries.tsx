@@ -1,134 +1,23 @@
-import '@/shared/components/manuscript.css';
-import './contests.css';
+import './poems.css';
 
-import { type ReactNode, type SyntheticEvent, useRef, useState } from 'react';
 import { Link } from 'react-router';
 
-import { ApiError } from '@/shared/api/errors';
-import { Button, ButtonLink } from '@/shared/components/Button';
+import { ButtonLink } from '@/shared/components/Button';
 import { ErrorState } from '@/shared/components/ErrorState';
-import { FormSection, TextArea } from '@/shared/components/Field';
 import { Empty } from '@/shared/components/Listing';
 import { Skeleton } from '@/shared/components/Loader';
 import { Notice } from '@/shared/components/Notice';
-import { TextField } from '@/shared/components/TextField';
-import { plural } from '@/shared/lib/plural';
 
-import { useEntries, useRemoveEntry, useSaveEntry, useVote } from './api';
-import { formatDate } from './labels';
+import { useEntries } from './api';
+import { BallotBar, BallotCast, PlacePicker } from './Ballot';
+import { Poem } from './Poem';
+import { SealedPoems } from './SealedPoems';
 import type { Contest, Entry } from './types';
+import { useBallot } from './useBallot';
 
-const PLACES = ['1 місце', '2 місце', '3 місце'];
-// Longer poems are folded so that a list of hundreds stays readable.
-const FOLD_LINES = 14;
-const FOLD_CHARS = 700;
-const MAX_BODY = 20_000;
-
-export function EntryForm({
-  contest,
-  entry,
-  onDone,
-}: {
-  contest: Contest;
-  entry?: Entry;
-  onDone: () => void;
-}) {
-  const save = useSaveEntry(contest.slug, entry?.id);
-  const [title, setTitle] = useState(entry?.title ?? '');
-  const [body, setBody] = useState(entry?.body ?? '');
-  const [local, setLocal] = useState<{ title?: string; body?: string }>({});
-  const fields = save.error instanceof ApiError ? save.error.fields : {};
-
-  const titleError = local.title ?? fields['title'];
-  const bodyError = local.body ?? fields['body'];
-  const lines = body.split('\n').filter((line) => line.trim()).length;
-  const field = useRef<HTMLTextAreaElement>(null);
-
-  const submit = (event: SyntheticEvent) => {
-    event.preventDefault();
-    const found = {
-      ...(title.trim() ? {} : { title: 'Напиши назву.' }),
-      ...(body.trim() ? {} : { body: 'Додай текст вірша.' }),
-    };
-    setLocal(found);
-    if (Object.keys(found).length) return;
-    save.mutate({ title: title.trim(), body: body.trim() }, { onSuccess: onDone });
-  };
-
-  return (
-    // Written like the other manuscript forms; the writer's own paper from the shop colours the leaf.
-    <form
-      noValidate
-      onSubmit={submit}
-      className="manuscript poem-form writing-paper grid w-full min-w-0"
-    >
-      <FormSection
-        title={entry ? 'Змінити вірш' : 'Твій вірш'}
-        text={
-          entry
-            ? 'Зміни побачать одразу після збереження.'
-            : `Можна змінити або забрати до ${formatDate(contest.submissions_close_at)}.`
-        }
-      >
-        <TextField
-          label="Назва вірша"
-          maxLength={180}
-          value={title}
-          placeholder="Наприклад, «Перший сніг»"
-          // eslint-disable-next-line jsx-a11y/no-autofocus
-          autoFocus={!entry}
-          error={titleError}
-          onChange={(change) => {
-            setTitle(change.target.value);
-          }}
-          onKeyDown={(press) => {
-            // Enter goes on to the poem instead of sending an unfinished one.
-            if (press.key !== 'Enter' || press.nativeEvent.isComposing) return;
-            press.preventDefault();
-            field.current?.focus();
-          }}
-        />
-        <TextArea
-          label="Текст"
-          ref={field}
-          rows={8}
-          maxLength={MAX_BODY}
-          value={body}
-          placeholder="Кожен рядок — з нового рядка, строфи відділяй порожнім."
-          error={bodyError}
-          onChange={(change) => {
-            setBody(change.target.value);
-          }}
-        />
-        {save.error ? (
-          <div className="col-span-full">
-            <Notice tone="error" title={save.error.message} />
-          </div>
-        ) : null}
-        <div className="poem-form-foot col-span-full">
-          <span>
-            {lines ? `${String(lines)} ${plural(lines, 'рядок', 'рядки', 'рядків')}` : null}
-            {body.length > MAX_BODY - 500 ? ` · ще ${String(MAX_BODY - body.length)} знаків` : null}
-          </span>
-          <Button look="quiet" onClick={onDone}>
-            Скасувати
-          </Button>
-          <Button type="submit" busy={save.isPending}>
-            {entry ? 'Зберегти' : 'Подати вірш'}
-          </Button>
-        </div>
-      </FormSection>
-    </form>
-  );
-}
-
-/** The poems of a contest, with the ranked ballot while voting is on. */
+/** The poems of a contest: sealed while they are being sent, then open to read and to vote for. */
 export function Entries({ contest, signedIn }: { contest: Contest; signedIn: boolean }) {
   const entries = useEntries(contest.slug);
-  const vote = useVote(contest.slug);
-  const [choice, setChoice] = useState<(string | null)[]>([null, null, null]);
-  const [confirming, setConfirming] = useState(false);
-
   if (entries.isPending) return <Skeleton count={3} />;
   if (entries.isError)
     return (
@@ -140,61 +29,62 @@ export function Entries({ contest, signedIn }: { contest: Contest; signedIn: boo
       />
     );
   const list = entries.data;
-  const invite =
-    !signedIn && contest.status === 'published' && contest.phase === 'submissions' ? (
-      <ButtonLink to="/sign-in" look="secondary">
-        Увійти, щоб додати вірш
-      </ButtonLink>
-    ) : null;
+  if (contest.phase === 'submissions')
+    return (
+      <div className="contest-verses">
+        <SealedPoems contest={contest} />
+        {signedIn ? null : (
+          <ButtonLink to="/sign-in" look="secondary" className="justify-self-center">
+            Увійти, щоб додати вірш
+          </ButtonLink>
+        )}
+        {list.length ? (
+          <ul className="poems" aria-label={contest.can_manage ? 'Подані вірші' : 'Твої вірші'}>
+            {list.map((entry) => (
+              <Poem key={entry.id} contest={contest} entry={entry} />
+            ))}
+          </ul>
+        ) : null}
+      </div>
+    );
   if (!list.length)
     return (
-      <Empty title="Віршів ще немає">
-        <p>{contest.phase === 'finished' ? 'Ніхто не подав творів.' : 'Ваш може бути першим.'}</p>
-        {invite}
+      <Empty title="Віршів немає">
+        <p>На цей конкурс ніхто не подав творів.</p>
       </Empty>
     );
+  return <OpenPoems contest={contest} list={list} signedIn={signedIn} />;
+}
 
+function OpenPoems({
+  contest,
+  list,
+  signedIn,
+}: {
+  contest: Contest;
+  list: Entry[];
+  signedIn: boolean;
+}) {
+  const ballot = useBallot(contest, list, signedIn);
   const voting = contest.status === 'published' && contest.phase === 'voting';
-  const others = list.filter((item) => !item.mine && item.status === 'active');
-  const needed = Math.min(3, others.length);
-  const canVote = voting && signedIn && !contest.my_ballot && needed > 0;
-  const chosen = choice.slice(0, needed);
-  const picked = chosen.filter(Boolean).length;
-
-  // A poem holds one place, and a place holds one poem.
-  const place = (id: string, at: number) => {
-    setConfirming(false);
-    vote.reset();
-    setChoice((current) =>
-      current.map((held, index) =>
-        index === at ? (held === id ? null : id) : held === id ? null : held,
-      ),
-    );
-  };
+  const sent = contest.my_ballot;
+  const cast = sent ? [sent.first, sent.second, sent.third] : [];
   const titleOf = (id: string) => list.find((item) => item.id === id)?.title ?? 'твір прибрано';
-  const ballot = contest.my_ballot;
 
   return (
-    <div className="grid min-w-0 gap-4">
+    <div className="contest-verses">
       {voting && !signedIn ? (
-        <Notice title="Щоб голосувати, увійдіть">
+        <Notice title="Щоб голосувати, увійди">
           <Link to="/sign-in" className="font-medium text-margin underline">
             Увійти
           </Link>
         </Notice>
       ) : null}
-      {voting && ballot ? (
-        <Notice tone="success" title="Ваш бюлетень прийнято">
-          {[ballot.first, ballot.second, ballot.third]
-            .map((id, at) => (id ? `${PLACES[at] ?? ''}: «${titleOf(id)}»` : null))
-            .filter(Boolean)
-            .join(' · ')}
-        </Notice>
-      ) : null}
-      {canVote ? (
-        <p className="text-center text-quiet">
-          Оберіть місця для {needed === 1 ? 'одного вірша' : `${String(needed)} різних віршів`}.
-          Бюлетень один і остаточний.
+      {voting && sent ? <BallotCast contest={contest} cast={cast} titleOf={titleOf} /> : null}
+      {ballot.open ? (
+        <p className="ballot-hint">
+          Познач {ballot.needed === 1 ? 'один вірш' : `${String(ballot.needed)} різні вірші`}. Щоб
+          зняти позначку, натисни її ще раз. Бюлетень один і остаточний.
         </p>
       ) : null}
       <ul className="poems">
@@ -203,208 +93,16 @@ export function Entries({ contest, signedIn }: { contest: Contest; signedIn: boo
             key={entry.id}
             contest={contest}
             entry={entry}
-            chosen={canVote && chosen.includes(entry.id)}
+            chosen={ballot.open && ballot.chosen.includes(entry.id)}
+            cast={cast.indexOf(entry.id)}
           >
-            {canVote && !entry.mine && entry.status === 'active' ? (
-              <div role="group" aria-label={`Місце для «${entry.title}»`} className="places">
-                {PLACES.slice(0, needed).map((label, at) => (
-                  <button
-                    key={label}
-                    type="button"
-                    aria-pressed={choice[at] === entry.id}
-                    onClick={() => {
-                      place(entry.id, at);
-                    }}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
+            {ballot.open && !entry.mine && entry.status === 'active' ? (
+              <PlacePicker entry={entry} ballot={ballot} />
             ) : null}
           </Poem>
         ))}
       </ul>
-      {canVote ? (
-        <div className="ballot-bar">
-          <p className="text-sm">
-            Обрано {picked} з {needed}
-          </p>
-          {vote.error ? <Notice tone="error" title={vote.error.message} /> : null}
-          {confirming ? (
-            <div className="ballot-confirm">
-              <span className="font-medium">Змінити вже не можна. Подати?</span>
-              <Button
-                busy={vote.isPending}
-                onClick={() => {
-                  const [first, second = null, third = null] = chosen;
-                  if (first) vote.mutate({ first, second, third });
-                }}
-              >
-                Так, подати
-              </Button>
-              <Button
-                look="quiet"
-                onClick={() => {
-                  setConfirming(false);
-                }}
-              >
-                Ні
-              </Button>
-            </div>
-          ) : (
-            <Button
-              disabled={picked < needed}
-              onClick={() => {
-                setConfirming(true);
-              }}
-            >
-              Проголосувати
-            </Button>
-          )}
-        </div>
-      ) : null}
-      {invite}
+      {ballot.open ? <BallotBar contest={contest} ballot={ballot} titleOf={titleOf} /> : null}
     </div>
-  );
-}
-
-function Poem({
-  contest,
-  entry,
-  chosen,
-  children,
-}: {
-  contest: Contest;
-  entry: Entry;
-  chosen: boolean;
-  children: ReactNode;
-}) {
-  const [open, setOpen] = useState(false);
-  const [mode, setMode] = useState<'edit' | 'withdraw' | 'remove' | null>(null);
-  const [reason, setReason] = useState('');
-  const remove = useRemoveEntry(contest.slug);
-  const long = entry.body.length > FOLD_CHARS || entry.body.split('\n').length > FOLD_LINES;
-  const running = contest.status === 'published';
-  const active = entry.status === 'active';
-  const canChange = entry.mine && active && running && contest.phase === 'submissions';
-  const canRemove =
-    contest.can_manage && !entry.mine && active && running && contest.phase !== 'finished';
-  const close = () => {
-    setMode(null);
-  };
-
-  if (mode === 'edit')
-    return (
-      <li>
-        <EntryForm contest={contest} entry={entry} onDone={close} />
-      </li>
-    );
-
-  return (
-    <li className="poem" data-chosen={chosen || undefined}>
-      <div>
-        <h3>{entry.title}</h3>
-        <p className="poem-author">
-          <Link to={`/authors/${entry.author.slug}`} className="hover:text-margin">
-            {entry.author.alias}
-          </Link>
-          {entry.mine ? ' · ваш вірш' : ''}
-        </p>
-      </div>
-      {active ? null : (
-        <Notice tone="warning" title="Заявку прибрано">
-          {entry.removed_reason}
-        </Notice>
-      )}
-      <p className={`poem-body ${long && !open ? 'line-clamp-[10]' : ''}`}>{entry.body}</p>
-      {long ? (
-        <button
-          type="button"
-          aria-expanded={open}
-          className="min-h-11 justify-self-center font-medium text-margin"
-          onClick={() => {
-            setOpen(!open);
-          }}
-        >
-          {open ? 'Згорнути' : 'Читати весь вірш'}
-        </button>
-      ) : null}
-      {children}
-      {remove.error ? <Notice tone="error" title={remove.error.message} /> : null}
-      {mode === 'withdraw' ? (
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="font-medium">Забрати вірш із конкурсу?</span>
-          <Button
-            busy={remove.isPending}
-            onClick={() => {
-              remove.mutate({ id: entry.id });
-            }}
-          >
-            Так, забрати
-          </Button>
-          <Button look="quiet" onClick={close}>
-            Ні
-          </Button>
-        </div>
-      ) : mode === 'remove' ? (
-        <div className="grid gap-2">
-          <TextField
-            label="Причина"
-            maxLength={500}
-            value={reason}
-            onChange={(change) => {
-              setReason(change.target.value);
-            }}
-          />
-          <div className="flex flex-wrap gap-2">
-            <Button
-              disabled={!reason.trim()}
-              busy={remove.isPending}
-              onClick={() => {
-                remove.mutate({ id: entry.id, reason: reason.trim() }, { onSuccess: close });
-              }}
-            >
-              Прибрати
-            </Button>
-            <Button look="quiet" onClick={close}>
-              Скасувати
-            </Button>
-          </div>
-        </div>
-      ) : canChange || canRemove ? (
-        <div className="flex flex-wrap gap-2">
-          {canChange ? (
-            <>
-              <Button
-                look="secondary"
-                onClick={() => {
-                  setMode('edit');
-                }}
-              >
-                Змінити
-              </Button>
-              <Button
-                look="quiet"
-                onClick={() => {
-                  setMode('withdraw');
-                }}
-              >
-                Забрати
-              </Button>
-            </>
-          ) : (
-            <Button
-              look="quiet"
-              aria-label={`Прибрати «${entry.title}»`}
-              onClick={() => {
-                setMode('remove');
-              }}
-            >
-              Прибрати заявку
-            </Button>
-          )}
-        </div>
-      ) : null}
-    </li>
   );
 }

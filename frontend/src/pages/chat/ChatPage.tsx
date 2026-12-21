@@ -1,21 +1,7 @@
 import './chat.css';
 
-import {
-  BookOpen,
-  Check,
-  CornerUpLeft,
-  Flame,
-  Heart,
-  Laugh,
-  type LucideIcon,
-  Pencil,
-  Send,
-  SmilePlus,
-  ThumbsUp,
-  Trash2,
-  X,
-} from 'lucide-react';
-import { type SyntheticEvent, type KeyboardEvent, useEffect, useRef, useState } from 'react';
+import { ArrowDown } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 
 import { useMe } from '@/features/auth/session';
 import {
@@ -27,76 +13,52 @@ import {
   markSeen,
   type Message,
   ONLINE,
-  REACTIONS,
   react,
   remove,
   send,
   useChat,
 } from '@/features/chat/chat';
+import { ChatComposer } from '@/features/inbox/ChatComposer';
+import { MessageShell } from '@/features/inbox/MessageShell';
+import { type ReactionKind, REACTIONS } from '@/features/inbox/reactions';
+import { jumpTo, useChatScroll } from '@/features/inbox/useChatScroll';
 import { Avatar } from '@/features/shell/AppShell';
+import { RichText } from '@/shared/components/RichText';
+import { plain } from '@/shared/lib/rich';
 
 /*
  * The common chat: everyone in one room, with a few themed channels. Messages from the same person in a
  * row are grouped, days are separated, any message can be answered or reacted to.
  */
 
-const ICONS: Record<string, LucideIcon> = {
-  like: Heart,
-  fire: Flame,
-  laugh: Laugh,
-  bravo: ThumbsUp,
-  book: BookOpen,
-};
-const LABELS: Record<string, string> = {
-  like: 'Подобається',
-  fire: 'Вогонь',
-  laugh: 'Смішно',
-  bravo: 'Браво',
-  book: 'До читання',
-};
-
-function ReactionIcon({ id }: { id: string }) {
-  const Icon = ICONS[id];
-  return Icon ? <Icon aria-hidden="true" size={15} /> : null;
-}
-
 export function ChatPage() {
   const me = useMe().data?.alias ?? 'Ти';
   const chat = useChat(me);
   const [channel, setChannel] = useState<ChannelId>('general');
   const [reply, setReply] = useState<Message | null>(null);
-  const [picker, setPicker] = useState<string | null>(null);
-  const [draft, setDraft] = useState('');
-  const [editing, setEditing] = useState<string | null>(null);
-  const [editDraft, setEditDraft] = useState('');
+  const [editing, setEditing] = useState<Message | null>(null);
   const list = useRef<HTMLOListElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
   const messages = chat.inChannel(channel);
   const current = CHANNELS.find((item) => item.id === channel) ?? CHANNELS[0];
   const people = [...new Set([me, ...ONLINE])];
 
+  const lastId = messages.at(-1)?.id;
+  const scroll = useChatScroll(list, lastId, messages.at(-1)?.mine ?? false);
+
   useEffect(() => {
     markSeen(channel);
   }, [channel, messages.length]);
 
-  useEffect(() => {
-    list.current?.scrollTo({ top: list.current.scrollHeight, behavior: 'instant' });
-  }, [channel, messages.length]);
-
-  const submit = (event?: SyntheticEvent) => {
-    event?.preventDefault();
-    send(channel, me, draft, reply ?? undefined);
-    setDraft('');
+  const startEditing = (message: Message | undefined) => {
+    if (!message) return;
     setReply(null);
-    input.current?.focus();
+    setEditing(message);
   };
-
-  const onKey = (event: KeyboardEvent<HTMLTextAreaElement>) => {
-    if (event.key === 'Enter' && !event.shiftKey) {
-      event.preventDefault();
-      submit();
-    }
-    if (event.key === 'Escape') setReply(null);
+  const answer = (message: Message) => {
+    setEditing(null);
+    setReply(message);
+    input.current?.focus();
   };
 
   return (
@@ -120,6 +82,8 @@ export function ChatPage() {
                 onClick={() => {
                   setChannel(item.id);
                   setReply(null);
+                  setEditing(null);
+                  scroll.toFoot();
                 }}
               >
                 <span className="chat-channel-no" aria-hidden="true">
@@ -152,7 +116,13 @@ export function ChatPage() {
           </div>
         </header>
 
-        <ol ref={list} className="chat-list" aria-live="polite">
+        <ol
+          ref={list}
+          className="chat-list"
+          onScroll={scroll.onScroll}
+          data-thread
+          aria-live="polite"
+        >
           {messages.map((message, at) => {
             const prev = messages[at - 1];
             const newDay = !prev || dayLabel(prev.at) !== dayLabel(message.at);
@@ -161,140 +131,94 @@ export function ChatPage() {
               prev.who === message.who &&
               message.at - prev.at < 5 * 60_000 &&
               !message.reply;
+            const mine = message.mine ?? false;
+            const reactions = Object.entries(message.reactions);
+            const chosen = reactions
+              .filter(([, who]) => who.includes(me))
+              .map(([kind]) => kind as ReactionKind);
+            const quote = message.reply;
             return (
               <li key={message.id} className="chat-item">
                 {newDay ? <p className="chat-day">{dayLabel(message.at)}</p> : null}
                 <article
-                  className={`chat-msg ${message.mine ? 'is-mine' : ''} ${grouped ? 'is-grouped' : ''}`}
+                  className={`chat-msg ${mine ? 'is-mine' : ''} ${grouped ? 'is-grouped' : ''}`}
                 >
                   <time className="chat-stamp">{clock(message.at)}</time>
-                  <div className="chat-bubble">
-                    {grouped ? null : (
-                      <header>
-                        <strong>{message.mine ? `${message.who} · ти` : message.who}</strong>
-                      </header>
-                    )}
-                    {message.reply ? (
-                      <blockquote className="chat-quote">
-                        <b>{message.reply.who}</b> {message.reply.text}
-                      </blockquote>
-                    ) : null}
-                    {editing === message.id ? (
-                      <form
-                        className="chat-edit"
-                        onSubmit={(event) => {
-                          event.preventDefault();
-                          if (!editDraft.trim()) return;
-                          edit(message.id, editDraft);
-                          setEditing(null);
-                        }}
-                      >
-                        <textarea
-                          aria-label="Редагувати повідомлення"
-                          maxLength={2000}
-                          value={editDraft}
-                          onChange={(event) => {
-                            setEditDraft(event.target.value);
-                          }}
-                        />
-                        <button type="submit" aria-label="Зберегти" disabled={!editDraft.trim()}>
-                          <Check size={15} />
-                        </button>
-                        <button
-                          type="button"
-                          aria-label="Скасувати"
-                          onClick={() => {
-                            setEditing(null);
-                          }}
-                        >
-                          <X size={15} />
-                        </button>
-                      </form>
-                    ) : (
-                      <p>{message.text}</p>
-                    )}
-                    {Object.keys(message.reactions).length ? (
-                      <div className="chat-reactions">
-                        {Object.entries(message.reactions).map(([emoji, who]) => (
+                  <div className="chat-column">
+                    <MessageShell
+                      id={message.id}
+                      text={message.text}
+                      chosen={chosen}
+                      canEdit={mine}
+                      canDelete={mine}
+                      tabbable={message.id === lastId}
+                      onReact={(kind) => {
+                        react(message.id, kind);
+                      }}
+                      onReply={() => {
+                        answer(message);
+                      }}
+                      onEdit={() => {
+                        startEditing(message);
+                      }}
+                      onRemove={() => {
+                        remove(message.id);
+                        if (editing?.id === message.id) setEditing(null);
+                        if (reply?.id === message.id) setReply(null);
+                      }}
+                    >
+                      <div className="chat-bubble">
+                        {grouped ? null : (
+                          <header>
+                            <strong>{mine ? `${message.who} · ти` : message.who}</strong>
+                          </header>
+                        )}
+                        {quote ? (
                           <button
-                            data-kind={emoji}
-                            key={emoji}
                             type="button"
-                            className={who.includes(me) ? 'is-on' : ''}
-                            aria-pressed={who.includes(me)}
-                            title={who.join(', ')}
-                            aria-label={`${LABELS[emoji] ?? emoji}: ${String(who.length)}`}
-                            onClick={() => {
-                              react(message.id, emoji);
+                            className="chat-quote"
+                            tabIndex={-1}
+                            title="До повідомлення"
+                            onClick={(event) => {
+                              // Saved replies keep the words, not the id of what they answer.
+                              const source = messages.find(
+                                (item) =>
+                                  item.who === quote.who && item.text.startsWith(quote.text),
+                              );
+                              if (source) jumpTo(event.currentTarget, source.id);
                             }}
                           >
-                            <ReactionIcon id={emoji} /> {who.length}
+                            <b>{quote.who}</b> {plain(quote.text)}
                           </button>
-                        ))}
+                        ) : null}
+                        <p>
+                          <RichText text={message.text} />
+                        </p>
                       </div>
-                    ) : null}
-                  </div>
-                  <div className="chat-tools">
-                    <button
-                      type="button"
-                      aria-label="Реакція"
-                      onClick={() => {
-                        setPicker(picker === message.id ? null : message.id);
-                      }}
-                    >
-                      <SmilePlus aria-hidden="true" size={16} />
-                    </button>
-                    <button
-                      type="button"
-                      aria-label="Відповісти"
-                      onClick={() => {
-                        setReply(message);
-                        input.current?.focus();
-                      }}
-                    >
-                      <CornerUpLeft aria-hidden="true" size={16} />
-                    </button>
-                    {message.mine ? (
-                      <button
-                        type="button"
-                        aria-label="Редагувати"
-                        onClick={() => {
-                          setEditDraft(message.text);
-                          setEditing(message.id);
-                        }}
-                      >
-                        <Pencil aria-hidden="true" size={16} />
-                      </button>
-                    ) : null}
-                    {message.mine ? (
-                      <button
-                        type="button"
-                        aria-label="Видалити"
-                        onClick={() => {
-                          remove(message.id);
-                        }}
-                      >
-                        <Trash2 aria-hidden="true" size={16} />
-                      </button>
-                    ) : null}
-                    {picker === message.id ? (
-                      <span className="chat-picker" role="menu">
-                        {REACTIONS.map((emoji) => (
-                          <button
-                            data-kind={emoji}
-                            key={emoji}
-                            type="button"
-                            role="menuitem"
-                            aria-label={LABELS[emoji]}
-                            onClick={() => {
-                              react(message.id, emoji);
-                              setPicker(null);
-                            }}
-                          >
-                            <ReactionIcon id={emoji} />
-                          </button>
-                        ))}
-                      </span>
+                    </MessageShell>
+                    {reactions.length ? (
+                      <div className="chat-reactions">
+                        {reactions.map(([kind, who]) => {
+                          const found = REACTIONS.find((item) => item.kind === kind);
+                          if (!found) return null;
+                          return (
+                            <button
+                              data-kind={kind}
+                              key={kind}
+                              type="button"
+                              className={who.includes(me) ? 'is-on' : ''}
+                              aria-pressed={who.includes(me)}
+                              title={who.join(', ')}
+                              aria-label={`${found.label}: ${String(who.length)}`}
+                              onClick={() => {
+                                react(message.id, kind);
+                              }}
+                            >
+                              <found.Icon aria-hidden="true" size={15} /> {who.length}
+                            </button>
+                          );
+                        })}
+                      </div>
                     ) : null}
                   </div>
                 </article>
@@ -305,52 +229,40 @@ export function ChatPage() {
             <li className="chat-empty">Тут ще тихо. Напиши перше повідомлення.</li>
           ) : null}
         </ol>
-
-        <form className="chat-compose" onSubmit={submit}>
-          {reply ? (
-            <p className="chat-replying">
-              <CornerUpLeft aria-hidden="true" size={14} />
-              <span>
-                Відповідь для <b>{reply.who}</b>: {reply.text}
-              </span>
-              <button
-                type="button"
-                aria-label="Скасувати відповідь"
-                onClick={() => {
-                  setReply(null);
-                }}
-              >
-                <X aria-hidden="true" size={14} />
-              </button>
-            </p>
-          ) : null}
-          <div className="chat-compose-row">
-            <label htmlFor="chat-input" className="sr-only">
-              Повідомлення в #{current.name}
-            </label>
-            <textarea
-              id="chat-input"
-              ref={input}
-              rows={1}
-              maxLength={2000}
-              value={draft}
-              placeholder={`Написати в #${current.name}…`}
-              onChange={(event) => {
-                setDraft(event.target.value);
-              }}
-              onKeyDown={onKey}
-            />
-            <button
-              type="submit"
-              className="chat-send"
-              disabled={!draft.trim()}
-              aria-label="Надіслати"
-            >
-              <Send aria-hidden="true" size={19} />
+        {scroll.away ? (
+          <div className="msg-down">
+            <button type="button" aria-label="До останніх повідомлень" onClick={scroll.toFoot}>
+              <ArrowDown aria-hidden="true" size={20} />
             </button>
           </div>
-          <p className="chat-hint">Enter — надіслати · Shift+Enter — новий рядок</p>
-        </form>
+        ) : null}
+
+        <ChatComposer
+          key={channel}
+          field={input}
+          placeholder={`Написати в #${current.name}…`}
+          answering={reply?.text}
+          onStopAnswering={() => {
+            setReply(null);
+          }}
+          editing={editing ? { id: editing.id, body: editing.text } : null}
+          onStopEditing={() => {
+            setEditing(null);
+          }}
+          onSave={(body, done) => {
+            if (editing) edit(editing.id, body);
+            done();
+          }}
+          onEditLast={() => {
+            startEditing(messages.findLast((message) => message.mine));
+          }}
+          busy={false}
+          onSend={(body, done) => {
+            send(channel, me, body, reply ?? undefined);
+            setReply(null);
+            done();
+          }}
+        />
       </section>
     </div>
   );

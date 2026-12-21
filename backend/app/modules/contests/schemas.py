@@ -10,7 +10,6 @@ from app.api.schemas import In
 from app.modules.communities.schemas import ProfileSlug
 from app.modules.contests.models import (
     Contest,
-    ContestAward,
     ContestBallot,
     ContestEntry,
     ContestStatus,
@@ -111,6 +110,7 @@ class ContestOut(In):
     my_entries_count: int
     my_ballot: BallotOut | None
     can_manage: bool
+    results_confirmed_at: datetime | None
     created_at: datetime
     updated_at: datetime
 
@@ -146,6 +146,7 @@ class ContestOut(In):
             my_entries_count=my_entries,
             my_ballot=BallotOut.of(ballot) if ballot else None,
             can_manage=can_manage,
+            results_confirmed_at=row.results_confirmed_at,
             created_at=row.created_at,
             updated_at=row.updated_at,
         )
@@ -190,24 +191,38 @@ class ResultsOut(In):
     items: list[ResultOut]
 
 
-class AwardOut(In):
-    id: uuid.UUID
-    contest_title: str
-    # Null once the contest is gone.
-    contest_slug: str | None
-    entry_title: str
-    place: int
-    points: int
-    created_at: datetime
+class Decision(In):
+    """One recognition the curator gives to one entry."""
 
-    @classmethod
-    def of(cls, row: ContestAward, slug: str | None) -> "AwardOut":
-        return cls(
-            id=row.id,
-            contest_title=row.contest_title,
-            contest_slug=slug,
-            entry_title=row.entry_title,
-            place=row.place,
-            points=row.points,
-            created_at=row.created_at,
-        )
+    entry_id: uuid.UUID
+    kind: Literal["place", "finalist", "jury", "audience"]
+    place: int | None = Field(None, ge=1, le=100)
+    nomination: str = Field("", max_length=120)
+    # The award's name; a usual one is made when left empty.
+    title: str = Field("", max_length=180)
+
+
+class ConfirmResults(In):
+    decisions: list[Decision] = Field(min_length=1, max_length=1000)
+    # Give every other participant a certificate of taking part.
+    participants: bool = False
+    # Why the results are being corrected; required from the second confirmation on.
+    reason: str = Field("", max_length=500)
+
+
+class RevisionOut(In):
+    revision: int
+    actor: str
+    reason: str
+    created_at: datetime
+    decisions: int
+
+
+class DecisionsOut(In):
+    """What the curator confirms: the confirmed decisions, or a proposal from the readers' ballots."""
+
+    confirmed_at: datetime | None
+    decisions: list[Decision]
+    participants: bool
+    entries: list[EntryOut]
+    history: list[RevisionOut]

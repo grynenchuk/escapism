@@ -1,0 +1,161 @@
+import type { components } from '@/shared/api/schema';
+
+type Schemas = components['schemas'];
+
+export const METRIC_LABELS: Record<Schemas['Metric']['key'], string> = {
+  registrations: 'Реєстрації',
+  active_users: 'Активні користувачі',
+  new_authors: 'Нові автори',
+  publications: 'Публікації',
+  views: 'Перегляди',
+  readers: 'Читачі',
+  discussions: 'Обговорення',
+  comments: 'Коментарі',
+  reactions: 'Реакції',
+  follows: 'Підписки',
+};
+
+/** What exactly each number counts, shown next to it. */
+export const METRIC_HINTS: Record<Schemas['Metric']['key'], string> = {
+  registrations: 'Нові облікові записи.',
+  active_users: 'Люди, які входили або продовжували сеанс у ці дні. Один раз за період.',
+  new_authors: 'Ті, хто вперше опублікував твір.',
+  publications: 'Опубліковані твори, крім прихованих адміністрацією.',
+  views: 'Один перегляд на читача, твір і день. Автори, модератори й боти не враховуються.',
+  readers: 'Різні читачі з хоча б одним переглядом.',
+  discussions: 'Нові дописи в стрічці та під творами.',
+  comments: 'Відповіді в обговореннях і під творами.',
+  reactions: 'Реакції на дописи й коментарі.',
+  follows: 'Нові підписки на авторів.',
+};
+
+export const FORMAT_LABELS: Record<string, string> = {
+  post: 'Допис',
+  article: 'Стаття',
+  book: 'Книга',
+};
+
+export const STATE_LABELS: Record<Schemas['AdminWork']['state'], string> = {
+  published: 'Опубліковано',
+  draft: 'Чернетка',
+  hidden: 'Приховано',
+};
+
+export const USER_STATUS_LABELS: Record<Schemas['UserStatus'], string> = {
+  active: 'Активний',
+  suspended: 'Заблокований',
+  deactivated: 'Деактивований',
+};
+
+export const FEATURE_LABELS: Record<string, string> = {
+  works: 'Публікації творів',
+  posts: 'Дописи',
+  replies: 'Коментарі',
+  reactions: 'Реакції',
+  follows: 'Підписки',
+  stories: 'Історії',
+  story_comments: 'Коментарі до історій',
+  community_chat: 'Чати спільнот',
+  private_messages: 'Особисті повідомлення',
+  contest_entries: 'Заявки на конкурси',
+  contest_votes: 'Голосування в конкурсах',
+  event_signups: 'Записи на події',
+};
+
+export const AWARD_LABELS: Record<string, string> = {
+  place: 'Призові місця',
+  finalist: 'Фіналісти',
+  participant: 'Участь',
+  jury: 'Відзнаки журі',
+  audience: 'Приз глядацьких симпатій',
+  debut: 'Дебют',
+  discovery: 'Відкриття',
+  contribution: 'Внесок',
+  laureate: 'Лауреати',
+};
+
+export const ACTION_LABELS: Record<string, string> = {
+  'achievement.create': 'Створено досягнення',
+  'achievement.remove': 'Видалено досягнення',
+  'achievement.revoke': 'Відкликано досягнення',
+  'achievement.update': 'Змінено досягнення',
+  'award.grant': 'Вручено нагороду',
+  'award.revoke': 'Відкликано нагороду',
+  'category.create': 'Створено категорію',
+  'category.delete': 'Видалено категорію',
+  'category.update': 'Змінено категорію',
+  'certificate.issue': 'Видано сертифікат',
+  'certificate.reissue': 'Перевидано сертифікат',
+  'certificate.revoke': 'Відкликано сертифікат',
+  'certificate.template': 'Змінено шаблон сертифіката',
+  'community.delete': 'Видалено спільноту',
+  'community.image_delete': 'Видалено зображення спільноти',
+  'contest.cancel': 'Скасовано конкурс',
+  'contest.confirm': 'Підтверджено підсумки конкурсу',
+  'contest.delete': 'Видалено конкурс',
+  'contest.entry_remove': 'Знято заявку з конкурсу',
+  'contest.transfer': 'Передано конкурс',
+  'duel.cancel': 'Скасовано дуель',
+  'event.cancel': 'Скасовано подію',
+  'event.delete': 'Видалено подію',
+  'event.image_delete': 'Видалено зображення події',
+  'honours.recount': 'Перераховано відзнаки автора',
+  'honours.recount_all': 'Перераховано всі відзнаки',
+  'job.retry': 'Повторено фонове завдання',
+  'post.hide': 'Приховано допис',
+  'post.remove': 'Видалено допис',
+  'post.restore': 'Повернено допис',
+  'shop.item_create': 'Додано товар',
+  'shop.item_grant': 'Видано товар',
+  'shop.item_preview': 'Змінено прев’ю товару',
+  'shop.item_update': 'Змінено товар',
+  'title.create': 'Створено титул',
+  'title.grant': 'Надано титул',
+  'title.revoke': 'Відкликано титул',
+  'title.update': 'Змінено титул',
+  'user.deactivate': 'Деактивовано обліковий запис',
+  'user.delete_self': 'Користувач видалив свій запис',
+  'user.password_change': 'Змінено пароль',
+  'user.password_reset': 'Скинуто пароль',
+  'user.publishing_allow': 'Повернено право публікувати',
+  'user.publishing_restrict': 'Обмежено публікацію',
+  'user.reactivate': 'Відновлено обліковий запис',
+  'user.restore': 'Розблоковано користувача',
+  'user.roles': 'Змінено ролі',
+  'user.suspend': 'Заблоковано користувача',
+  'wallet.deduct': 'Списано з гаманця',
+  'wallet.grant': 'Нараховано в гаманець',
+  'work.category': 'Змінено категорію твору',
+  'work.hide': 'Приховано твір',
+  'work.restore': 'Повернено твір',
+};
+
+export const actionLabel = (action: string) => ACTION_LABELS[action] ?? action;
+
+export const TARGET_LABELS: Record<string, string> = {
+  user: 'Користувач',
+  work: 'Твір',
+  post: 'Допис',
+  category: 'Категорія',
+  contest: 'Конкурс',
+  event: 'Подія',
+  community: 'Спільнота',
+  job: 'Фонове завдання',
+  achievement: 'Досягнення',
+  award: 'Нагорода',
+  certificate: 'Сертифікат',
+  certificate_template: 'Шаблон сертифіката',
+  duel: 'Дуель',
+  shop_item: 'Товар',
+  system: 'Система',
+  title: 'Титул',
+  wallet: 'Гаманець',
+};
+
+/** Names of the common extra facts of an audit entry. */
+export const DETAIL_LABELS: Record<string, string> = {
+  reason: 'причина',
+  from: 'було',
+  to: 'стало',
+  status: 'стан був',
+};

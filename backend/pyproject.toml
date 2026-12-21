@@ -10,6 +10,7 @@ dependencies = [
   "celery[redis]==5.7.0",
   "email-validator==2.3.0",
   "fastapi==0.167.0",
+  "fpdf2==2.8.9",
   "httpx==0.29.0",
   "pillow==13.0.0",
   "psycopg[binary]==3.3.10",

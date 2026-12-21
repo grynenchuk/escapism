@@ -1,4 +1,4 @@
-import type { RouteObject } from 'react-router';
+import { Navigate, type RouteObject } from 'react-router';
 
 import { RequireAuth } from '@/features/auth/RequireAuth';
 import { RequirePermission } from '@/features/workspaces/RequirePermission';
@@ -50,6 +50,12 @@ const authRoutes: RouteObject[] = [
   {
     element: <RequireAuth />,
     children: [
+      {
+        path: 'achievements',
+        lazy: async () => ({
+          Component: (await import('@/pages/achievements/AchievementsPage')).AchievementsPage,
+        }),
+      },
       {
         path: 'account',
         lazy: async () => ({
@@ -175,6 +181,17 @@ const authRoutes: RouteObject[] = [
           },
         ],
       },
+      {
+        element: <RequirePermission permission="honours.manage" />,
+        children: [
+          {
+            path: 'honours-admin',
+            lazy: async () => ({
+              Component: (await import('@/pages/honours/HonoursAdminPage')).HonoursAdminPage,
+            }),
+          },
+        ],
+      },
       { path: 'workspace', element: <WorkspaceLanding /> },
       {
         element: <RequirePermission permission="work.create" />,
@@ -221,40 +238,78 @@ const authRoutes: RouteObject[] = [
         ],
       },
       {
-        element: <RequirePermission permission="work.review" />,
+        // The layout sends away whoever may open none of the sections; the API checks each request.
+        path: 'admin',
+        lazy: async () => ({
+          Component: (await import('@/pages/admin/AdminLayout')).AdminLayout,
+        }),
         children: [
           {
-            path: 'editor',
+            index: true,
             lazy: async () => ({
-              Component: (await import('@/pages/workspaces/RoleWorkspacePage')).EditorWorkspacePage,
+              Component: (await import('@/pages/admin/DashboardPage')).DashboardPage,
+            }),
+          },
+          {
+            path: 'analytics',
+            lazy: async () => ({
+              Component: (await import('@/pages/admin/AnalyticsPage')).AnalyticsPage,
+            }),
+          },
+          {
+            path: 'users',
+            lazy: async () => ({
+              Component: (await import('@/pages/admin/UsersPage')).UsersPage,
+            }),
+          },
+          {
+            path: 'users/:user_id',
+            lazy: async () => ({
+              Component: (await import('@/pages/admin/UserPage')).UserPage,
+            }),
+          },
+          {
+            path: 'works',
+            lazy: async () => ({
+              Component: (await import('@/pages/admin/WorksPage')).WorksPage,
+            }),
+          },
+          {
+            path: 'works/:work_id',
+            lazy: async () => ({
+              Component: (await import('@/pages/admin/WorkAdminPage')).WorkAdminPage,
+            }),
+          },
+          {
+            path: 'comments',
+            lazy: async () => ({
+              Component: (await import('@/pages/admin/CommentsPage')).CommentsPage,
+            }),
+          },
+          {
+            path: 'categories',
+            lazy: async () => ({
+              Component: (await import('@/pages/admin/CategoriesPage')).CategoriesPage,
+            }),
+          },
+          {
+            path: 'audit',
+            lazy: async () => ({
+              Component: (await import('@/pages/admin/AuditPage')).AuditPage,
+            }),
+          },
+          {
+            path: 'system',
+            lazy: async () => ({
+              Component: (await import('@/pages/admin/SystemPage')).SystemPage,
             }),
           },
         ],
       },
-      {
-        element: <RequirePermission permission="user.view" />,
-        children: [
-          {
-            path: 'moderation',
-            lazy: async () => ({
-              Component: (await import('@/pages/workspaces/RoleWorkspacePage'))
-                .ModeratorWorkspacePage,
-            }),
-          },
-        ],
-      },
-      {
-        element: <RequirePermission permission="settings.manage" />,
-        children: [
-          {
-            path: 'administration',
-            lazy: async () => ({
-              Component: (await import('@/pages/workspaces/RoleWorkspacePage'))
-                .AdministrationWorkspacePage,
-            }),
-          },
-        ],
-      },
+      // The former placeholder workspaces.
+      { path: 'editor', element: <Navigate to="/admin/works" replace /> },
+      { path: 'moderation', element: <Navigate to="/admin/comments" replace /> },
+      { path: 'administration', element: <Navigate to="/admin" replace /> },
     ],
   },
 ];
@@ -292,6 +347,12 @@ export const routes: RouteObject[] = [
             }),
           },
           {
+            path: 'certificates/:number',
+            lazy: async () => ({
+              Component: (await import('@/pages/certificates/CertificatePage')).CertificatePage,
+            }),
+          },
+          {
             path: 'contests',
             lazy: async () => ({
               Component: (await import('@/pages/contests/ContestsPage')).ContestsPage,
@@ -301,6 +362,18 @@ export const routes: RouteObject[] = [
             path: 'contests/:slug',
             lazy: async () => ({
               Component: (await import('@/pages/contests/ContestPage')).ContestPage,
+            }),
+          },
+          {
+            path: 'duels',
+            lazy: async () => ({
+              Component: (await import('@/pages/duels/DuelsPage')).DuelsPage,
+            }),
+          },
+          {
+            path: 'duels/:id',
+            lazy: async () => ({
+              Component: (await import('@/pages/duels/DuelPage')).DuelPage,
             }),
           },
           {

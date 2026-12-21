@@ -436,6 +436,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/users/{user_id}/publishing-restriction": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Restrict Publishing */
+        put: operations["restrict_publishing_api_v1_admin_users__user_id__publishing_restriction_put"];
+        post?: never;
+        /** Allow Publishing */
+        delete: operations["allow_publishing_api_v1_admin_users__user_id__publishing_restriction_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/users/{user_id}": {
         parameters: {
             query?: never;
@@ -2403,6 +2421,316 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/contests/{slug}/decisions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Contest Decisions */
+        get: operations["contest_decisions_api_v1_contests__slug__decisions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/contests/{slug}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Confirm Results */
+        post: operations["confirm_results_api_v1_contests__slug__confirm_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/contests/{slug}/awards": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Contest Awards */
+        get: operations["contest_awards_api_v1_contests__slug__awards_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/duels": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Duels */
+        get: operations["duels_api_v1_duels_get"];
+        put?: never;
+        /** Challenge */
+        post: operations["challenge_api_v1_duels_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/duels/{duel_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Duel */
+        get: operations["duel_api_v1_duels__duel_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/duels/{duel_id}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Accept */
+        post: operations["accept_api_v1_duels__duel_id__accept_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/duels/{duel_id}/decline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Decline */
+        post: operations["decline_api_v1_duels__duel_id__decline_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/duels/{duel_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel */
+        post: operations["cancel_api_v1_duels__duel_id__cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/duels/{duel_id}/text": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Submit */
+        put: operations["submit_api_v1_duels__duel_id__text_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/duels/{duel_id}/vote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Vote */
+        post: operations["vote_api_v1_duels__duel_id__vote_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/authors/{slug}/honours": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Author Honours */
+        get: operations["author_honours_api_v1_authors__slug__honours_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/honours": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Own Honours */
+        get: operations["own_honours_api_v1_me_honours_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Change Honours Settings */
+        patch: operations["change_honours_settings_api_v1_me_honours_patch"];
+        trace?: never;
+    };
+    "/api/v1/admin/metrics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Metrics */
+        get: operations["metrics_api_v1_admin_metrics_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/achievements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Achievements */
+        get: operations["achievements_api_v1_admin_achievements_get"];
+        put?: never;
+        /** Create Achievement */
+        post: operations["create_achievement_api_v1_admin_achievements_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/achievements/{achievement_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove Achievement */
+        delete: operations["remove_achievement_api_v1_admin_achievements__achievement_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Achievement */
+        patch: operations["update_achievement_api_v1_admin_achievements__achievement_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/admin/authors/{slug}/achievements/{achievement_id}/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Revoke Achievement */
+        post: operations["revoke_achievement_api_v1_admin_authors__slug__achievements__achievement_id__revoke_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/authors/{slug}/recount": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Recount Author */
+        post: operations["recount_author_api_v1_admin_authors__slug__recount_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/recount": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Recount Everyone */
+        post: operations["recount_everyone_api_v1_admin_recount_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/authors/{slug}/awards": {
         parameters: {
             query?: never;
@@ -2418,6 +2746,264 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/api/v1/awards/{award_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Award */
+        get: operations["award_api_v1_awards__award_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/awards": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Awards */
+        get: operations["awards_api_v1_admin_awards_get"];
+        put?: never;
+        /** Grant Award */
+        post: operations["grant_award_api_v1_admin_awards_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/awards/{award_id}/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Revoke Award */
+        post: operations["revoke_award_api_v1_admin_awards__award_id__revoke_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/titles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Titles */
+        get: operations["titles_api_v1_admin_titles_get"];
+        put?: never;
+        /** Create Title */
+        post: operations["create_title_api_v1_admin_titles_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/titles/{title_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update Title */
+        patch: operations["update_title_api_v1_admin_titles__title_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/admin/titles/{title_id}/grant": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Grant Title */
+        post: operations["grant_title_api_v1_admin_titles__title_id__grant_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/user-titles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Title Holders */
+        get: operations["title_holders_api_v1_admin_user_titles_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/user-titles/{grant_id}/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Revoke Title */
+        post: operations["revoke_title_api_v1_admin_user_titles__grant_id__revoke_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/certificates/{number}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Verify Certificate */
+        get: operations["verify_certificate_api_v1_certificates__number__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/certificates/{number}/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Certificate Pdf */
+        get: operations["certificate_pdf_api_v1_certificates__number__pdf_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/certificates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Certificates */
+        get: operations["certificates_api_v1_admin_certificates_get"];
+        put?: never;
+        /** Issue Certificate */
+        post: operations["issue_certificate_api_v1_admin_certificates_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/certificates/{number}/reissue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reissue Certificate */
+        post: operations["reissue_certificate_api_v1_admin_certificates__number__reissue_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/certificates/{number}/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Revoke Certificate */
+        post: operations["revoke_certificate_api_v1_admin_certificates__number__revoke_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/certificate-templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Certificate Templates */
+        get: operations["certificate_templates_api_v1_admin_certificate_templates_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/certificate-templates/{kind}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Change Certificate Template */
+        patch: operations["change_certificate_template_api_v1_admin_certificate_templates__kind__patch"];
         trace?: never;
     };
     "/api/v1/media": {
@@ -2478,6 +3064,319 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/dashboard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Dashboard */
+        get: operations["dashboard_api_v1_admin_dashboard_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/analytics/audience": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Audience */
+        get: operations["audience_api_v1_admin_analytics_audience_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/analytics/authors": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Authors */
+        get: operations["authors_api_v1_admin_analytics_authors_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/analytics/works": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Works */
+        get: operations["works_api_v1_admin_analytics_works_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/analytics/readers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Readers */
+        get: operations["readers_api_v1_admin_analytics_readers_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/analytics/engagement": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Engagement */
+        get: operations["engagement_api_v1_admin_analytics_engagement_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/analytics/contests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Contests */
+        get: operations["contests_api_v1_admin_analytics_contests_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/works": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Works */
+        get: operations["works_api_v1_admin_works_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/works/{work_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Work */
+        get: operations["work_api_v1_admin_works__work_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/works/{work_id}/hidden": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Hide Work
+         * @description The work leaves every public page at once, whatever its author does next.
+         */
+        put: operations["hide_work_api_v1_admin_works__work_id__hidden_put"];
+        post?: never;
+        /** Restore Work */
+        delete: operations["restore_work_api_v1_admin_works__work_id__hidden_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/works/{work_id}/category": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set Work Category */
+        put: operations["set_work_category_api_v1_admin_works__work_id__category_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/posts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Posts */
+        get: operations["posts_api_v1_admin_posts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/posts/{post_id}/hidden": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Hide Post */
+        put: operations["hide_post_api_v1_admin_posts__post_id__hidden_put"];
+        post?: never;
+        /** Restore Post */
+        delete: operations["restore_post_api_v1_admin_posts__post_id__hidden_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Categories */
+        get: operations["categories_api_v1_admin_categories_get"];
+        put?: never;
+        /** Create Category */
+        post: operations["create_category_api_v1_admin_categories_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/categories/{category_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Category */
+        delete: operations["delete_category_api_v1_admin_categories__category_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Category */
+        patch: operations["update_category_api_v1_admin_categories__category_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/admin/users/{user_id}/activity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** User Activity */
+        get: operations["user_activity_api_v1_admin_users__user_id__activity_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/system": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** System */
+        get: operations["system_api_v1_admin_system_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/jobs/{job_id}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Retry Job */
+        post: operations["retry_job_api_v1_admin_jobs__job_id__retry_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2487,6 +3386,102 @@ export interface components {
          * @enum {string}
          */
         Access: "free" | "paid" | "exclusive";
+        /** AchievementAdminOut */
+        AchievementAdminOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Code */
+            code: string;
+            /** Title */
+            title: string;
+            /** Description */
+            description: string;
+            /** Meaning */
+            meaning: string;
+            /** Category */
+            category: string;
+            /** Icon */
+            icon: string;
+            rarity: components["schemas"]["app__modules__achievements__models__Rarity"];
+            /** Conditions */
+            conditions: components["schemas"]["Condition"][];
+            /** Position */
+            position: number;
+            /** Is Active */
+            is_active: boolean;
+            /** Archived */
+            archived: boolean;
+            /** Holders */
+            holders: number;
+        };
+        /** AchievementIn */
+        AchievementIn: {
+            /** Code */
+            code: string;
+            /** Title */
+            title: string;
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /**
+             * Meaning
+             * @default
+             */
+            meaning: string;
+            /** Category */
+            category: string;
+            /**
+             * Icon
+             * @default feather
+             * @enum {string}
+             */
+            icon: "feather" | "book" | "scroll" | "library" | "flame" | "trophy" | "users" | "calendar" | "star" | "crown";
+            /** @default common */
+            rarity: components["schemas"]["app__modules__achievements__models__Rarity"];
+            /** Conditions */
+            conditions: components["schemas"]["Condition"][];
+            /**
+             * Position
+             * @default 0
+             */
+            position: number;
+            /**
+             * Is Active
+             * @default true
+             */
+            is_active: boolean;
+        };
+        /**
+         * AchievementItemOut
+         * @description One achievement on an author's page, earned or still ahead.
+         */
+        AchievementItemOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Title */
+            title: string;
+            /** Description */
+            description: string;
+            /** Meaning */
+            meaning: string;
+            /** Category */
+            category: string;
+            /** Icon */
+            icon: string;
+            rarity: components["schemas"]["app__modules__achievements__models__Rarity"];
+            /** Earned At */
+            earned_at: string | null;
+            /** Progress */
+            progress: components["schemas"]["ProgressOut"][];
+        };
         /** AchievementOut */
         AchievementOut: {
             /** Code */
@@ -2504,6 +3499,28 @@ export interface components {
             /** Claimed */
             claimed: boolean;
         };
+        /** AchievementUpdate */
+        AchievementUpdate: {
+            /** Title */
+            title?: string | null;
+            /** Description */
+            description?: string | null;
+            /** Meaning */
+            meaning?: string | null;
+            /** Category */
+            category?: string | null;
+            /** Icon */
+            icon?: ("feather" | "book" | "scroll" | "library" | "flame" | "trophy" | "users" | "calendar" | "star" | "crown") | null;
+            rarity?: components["schemas"]["app__modules__achievements__models__Rarity"] | null;
+            /** Conditions */
+            conditions?: components["schemas"]["Condition"][] | null;
+            /** Position */
+            position?: number | null;
+            /** Is Active */
+            is_active?: boolean | null;
+            /** Archived */
+            archived?: boolean | null;
+        };
         /** Adjustment */
         Adjustment: {
             /** Amount */
@@ -2515,6 +3532,21 @@ export interface components {
              * Format: uuid
              */
             request_id: string;
+        };
+        /** AdminCategory */
+        AdminCategory: {
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
+            /** Parent Id */
+            parent_id: string | null;
+            /** Position */
+            position: number;
+            /** Works */
+            works: number;
+            /** Fixed */
+            fixed: boolean;
         };
         /** AdminItemOut */
         AdminItemOut: {
@@ -2539,7 +3571,7 @@ export interface components {
             access: components["schemas"]["Access"];
             /** Price */
             price: number;
-            rarity: components["schemas"]["Rarity"];
+            rarity: components["schemas"]["app__modules__shop__models__Rarity"];
             /** Unlock Rule */
             unlock_rule: string | null;
             /** Available Until */
@@ -2562,12 +3594,107 @@ export interface components {
             /** Owners */
             owners: number;
         };
+        /** AdminPost */
+        AdminPost: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "post" | "reply";
+            /** Body */
+            body: string;
+            /** Title */
+            title: string | null;
+            /** Hidden */
+            hidden: boolean;
+            /**
+             * Author Id
+             * Format: uuid
+             */
+            author_id: string;
+            /** Author */
+            author: string;
+            /** Work Id */
+            work_id: string | null;
+            /** Work Title */
+            work_title: string | null;
+            /** Parent Id */
+            parent_id: string | null;
+            /** Published At */
+            published_at: string | null;
+        };
+        /** AdminWork */
+        AdminWork: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Slug */
+            slug: string;
+            /** Title */
+            title: string;
+            format: components["schemas"]["WorkFormat"];
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "published" | "draft" | "hidden";
+            /**
+             * Author Id
+             * Format: uuid
+             */
+            author_id: string;
+            /** Author */
+            author: string;
+            /** Category Id */
+            category_id: string | null;
+            /** Category */
+            category: string | null;
+            /** View Count */
+            view_count: number;
+            /** Word Count */
+            word_count: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Published At */
+            published_at: string | null;
+            /** Hidden At */
+            hidden_at: string | null;
+            /** Hidden Reason */
+            hidden_reason: string | null;
+        };
         /** AppearanceOut */
         AppearanceOut: {
             /** Appearance */
             appearance: {
                 [key: string]: string;
             };
+        };
+        /** Audience */
+        Audience: {
+            period: components["schemas"]["PeriodOut"];
+            /** Metrics */
+            metrics: components["schemas"]["Metric"][];
+            totals: components["schemas"]["Totals"];
+            /** Daily Active */
+            daily_active: number | null;
+            /** Weekly Active */
+            weekly_active: number | null;
+            /** Monthly Active */
+            monthly_active: number | null;
+            /** Returning Users */
+            returning_users: number | null;
+            /** Retention */
+            retention: components["schemas"]["Retention"][];
         };
         /** AuditEntryOut */
         AuditEntryOut: {
@@ -2632,6 +3759,124 @@ export interface components {
             categories: components["schemas"]["CategoryOut"][];
             works: components["schemas"]["Page_WorkCard_"];
         };
+        /** AuthorRow */
+        AuthorRow: {
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+            /** Alias */
+            alias: string;
+            /** Slug */
+            slug: string;
+            /** Works */
+            works: number;
+            /** New Works */
+            new_works: number;
+            /**
+             * Last Published At
+             * Format: date-time
+             */
+            last_published_at: string;
+            /** Views */
+            views: number;
+            /** Readers */
+            readers: number;
+            /** Comments */
+            comments: number;
+            /** Reactions */
+            reactions: number;
+            /** Followers */
+            followers: number;
+            /** Engagement */
+            engagement: number | null;
+        };
+        /** AuthorSummary */
+        AuthorSummary: {
+            /** Authors */
+            authors: number;
+            /** New Authors */
+            new_authors: number;
+            /** Active Authors */
+            active_authors: number;
+            /** Quiet Authors */
+            quiet_authors: number;
+            /** Without Works */
+            without_works: number;
+            /** Works */
+            works: number;
+            /** Views */
+            views: number;
+        };
+        /** Authors */
+        Authors: {
+            period: components["schemas"]["PeriodOut"];
+            summary: components["schemas"]["AuthorSummary"];
+            growth: components["schemas"]["Metric"];
+            /** Items */
+            items: components["schemas"]["AuthorRow"][];
+            /** Total */
+            total: number;
+            /** Views Tracked Since */
+            views_tracked_since: string | null;
+            /** Min Readers */
+            min_readers: number;
+            /** Quiet Days */
+            quiet_days: number;
+        };
+        /** AwardAdminOut */
+        AwardAdminOut: {
+            award: components["schemas"]["AwardOut"];
+            /** Author Alias */
+            author_alias: string;
+            /** Author Slug */
+            author_slug: string;
+            /** Revoke Reason */
+            revoke_reason: string | null;
+            /** Revoked At */
+            revoked_at: string | null;
+        };
+        /**
+         * AwardIn
+         * @description An award given by the administration.
+         */
+        AwardIn: {
+            /** Author Slug */
+            author_slug: string;
+            kind: components["schemas"]["AwardKind"];
+            /** Title */
+            title: string;
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /** Contest Slug */
+            contest_slug?: string | null;
+            /**
+             * Nomination
+             * @default
+             */
+            nomination: string;
+            /** Place */
+            place?: number | null;
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+            /**
+             * Certificate
+             * @default true
+             */
+            certificate: boolean;
+        };
+        /**
+         * AwardKind
+         * @enum {string}
+         */
+        AwardKind: "place" | "finalist" | "participant" | "jury" | "audience" | "debut" | "discovery" | "contribution" | "laureate";
         /** AwardOut */
         AwardOut: {
             /**
@@ -2639,22 +3884,41 @@ export interface components {
              * Format: uuid
              */
             id: string;
+            kind: components["schemas"]["AwardKind"];
+            /** Title */
+            title: string;
+            /** Description */
+            description: string;
             /** Contest Title */
             contest_title: string;
             /** Contest Slug */
             contest_slug: string | null;
             /** Entry Title */
             entry_title: string;
+            /** Nomination */
+            nomination: string;
             /** Place */
-            place: number;
+            place: number | null;
             /** Points */
-            points: number;
+            points: number | null;
+            /** Issuer */
+            issuer: string;
+            /** Note */
+            note: string;
+            status: components["schemas"]["AwardStatus"];
             /**
              * Created At
              * Format: date-time
              */
             created_at: string;
+            /** Certificate */
+            certificate: string | null;
         };
+        /**
+         * AwardStatus
+         * @enum {string}
+         */
+        AwardStatus: "confirmed" | "revoked";
         /** BalanceOut */
         BalanceOut: {
             /** Balance */
@@ -2690,6 +3954,11 @@ export interface components {
          * @enum {string}
          */
         Category: "theme" | "accent" | "font" | "background" | "badge" | "frame" | "icon" | "cover" | "effect" | "paper";
+        /** CategoryChange */
+        CategoryChange: {
+            /** Category Id */
+            category_id: string;
+        };
         /** CategoryOut */
         CategoryOut: {
             /** Id */
@@ -2702,6 +3971,91 @@ export interface components {
             parent_id: string | null;
             /** Work Count */
             work_count: number;
+        };
+        /** CategoryUpdate */
+        CategoryUpdate: {
+            /** Label */
+            label?: string | null;
+            /** Position */
+            position?: number | null;
+        };
+        /** CertificateAdminOut */
+        CertificateAdminOut: {
+            certificate: components["schemas"]["CertificateOut"];
+            /** Author Slug */
+            author_slug: string;
+            /** Revoke Reason */
+            revoke_reason: string | null;
+        };
+        /**
+         * CertificateIssue
+         * @description For an award, or for an achievement an author holds.
+         */
+        CertificateIssue: {
+            /** Award Id */
+            award_id?: string | null;
+            /** Author Slug */
+            author_slug?: string | null;
+            /** Achievement Id */
+            achievement_id?: string | null;
+        };
+        /**
+         * CertificateOut
+         * @description What anyone holding the number may check.
+         */
+        CertificateOut: {
+            /** Number */
+            number: string;
+            status: components["schemas"]["CertificateStatus"];
+            /** Heading */
+            heading: string;
+            /** Line */
+            line: string;
+            /** Recipient */
+            recipient: string;
+            /** Title */
+            title: string;
+            /** Contest Title */
+            contest_title: string;
+            /** Nomination */
+            nomination: string;
+            /** Entry Title */
+            entry_title: string;
+            /** Place */
+            place: string;
+            /** Signer Name */
+            signer_name: string;
+            /** Signer Title */
+            signer_title: string;
+            /**
+             * Issued At
+             * Format: date-time
+             */
+            issued_at: string;
+            /** Replaced By */
+            replaced_by: string | null;
+        };
+        /**
+         * CertificateStatus
+         * @enum {string}
+         */
+        CertificateStatus: "issued" | "superseded" | "revoked";
+        /** ChallengeIn */
+        ChallengeIn: {
+            /** Opponent Slug */
+            opponent_slug: string;
+            /** Theme */
+            theme: string;
+            /**
+             * Message
+             * @default
+             */
+            message: string;
+            /**
+             * Writing Days
+             * @default 3
+             */
+            writing_days: number;
         };
         /** ChapterCreate */
         ChapterCreate: {
@@ -3026,6 +4380,28 @@ export interface components {
             language?: string | null;
             privacy?: components["schemas"]["CommunityPrivacy"] | null;
         };
+        /** Condition */
+        Condition: {
+            /** Metric */
+            metric: string;
+            /** Threshold */
+            threshold: number;
+        };
+        /** ConfirmResults */
+        ConfirmResults: {
+            /** Decisions */
+            decisions: components["schemas"]["Decision"][];
+            /**
+             * Participants
+             * @default false
+             */
+            participants: boolean;
+            /**
+             * Reason
+             * @default
+             */
+            reason: string;
+        };
         /**
          * ContestCreate
          * @description A draft. Publishing needs the description and all three dates.
@@ -3115,6 +4491,8 @@ export interface components {
             my_ballot: components["schemas"]["BallotOut"] | null;
             /** Can Manage */
             can_manage: boolean;
+            /** Results Confirmed At */
+            results_confirmed_at: string | null;
             /**
              * Created At
              * Format: date-time
@@ -3125,6 +4503,28 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+        };
+        /** ContestPart */
+        ContestPart: {
+            /** Slug */
+            slug: string;
+            /** Title */
+            title: string;
+            /** Entries */
+            entries: number;
+        };
+        /** ContestRow */
+        ContestRow: {
+            /** Slug */
+            slug: string;
+            /** Title */
+            title: string;
+            /** Participants */
+            participants: number;
+            /** Entries */
+            entries: number;
+            /** Ballots */
+            ballots: number;
         };
         /**
          * ContestStatus
@@ -3158,6 +4558,33 @@ export interface components {
             max_participants?: number | null;
             /** Curator Slug */
             curator_slug?: string | null;
+        };
+        /** Contests */
+        Contests: {
+            /** Total */
+            total: number;
+            /** Drafts */
+            drafts: number;
+            /** Cancelled */
+            cancelled: number;
+            /** Active */
+            active: number;
+            /** Finished */
+            finished: number;
+            /** Confirmed */
+            confirmed: number;
+            /** Entries */
+            entries: number;
+            /** Participants */
+            participants: number;
+            /** Ballots */
+            ballots: number;
+            /** Average Participants */
+            average_participants: number | null;
+            /** Top */
+            top: components["schemas"]["ContestRow"][];
+            /** Awards */
+            awards: components["schemas"]["Slice"][];
         };
         /** ConversationOpen */
         ConversationOpen: {
@@ -3198,6 +4625,73 @@ export interface components {
             /** Password */
             password: string;
         };
+        /** Dashboard */
+        Dashboard: {
+            period: components["schemas"]["PeriodOut"];
+            /** Metrics */
+            metrics: components["schemas"]["Metric"][];
+            totals: components["schemas"]["Totals"];
+            /** Formats */
+            formats: components["schemas"]["Slice"][];
+            /** Genres */
+            genres: components["schemas"]["Slice"][];
+            /** Weekdays */
+            weekdays: number[] | null;
+            /** Latest Users */
+            latest_users: components["schemas"]["Person"][];
+            /** Latest Works */
+            latest_works: components["schemas"]["RecentWork"][];
+            /** Top Works */
+            top_works: components["schemas"]["WorkRow"][];
+            /** Top Authors */
+            top_authors: components["schemas"]["AuthorRow"][];
+            /** Failed Jobs */
+            failed_jobs: number;
+        };
+        /**
+         * Decision
+         * @description One recognition the curator gives to one entry.
+         */
+        Decision: {
+            /**
+             * Entry Id
+             * Format: uuid
+             */
+            entry_id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "place" | "finalist" | "jury" | "audience";
+            /** Place */
+            place?: number | null;
+            /**
+             * Nomination
+             * @default
+             */
+            nomination: string;
+            /**
+             * Title
+             * @default
+             */
+            title: string;
+        };
+        /**
+         * DecisionsOut
+         * @description What the curator confirms: the confirmed decisions, or a proposal from the readers' ballots.
+         */
+        DecisionsOut: {
+            /** Confirmed At */
+            confirmed_at: string | null;
+            /** Decisions */
+            decisions: components["schemas"]["Decision"][];
+            /** Participants */
+            participants: boolean;
+            /** Entries */
+            entries: components["schemas"]["EntryOut"][];
+            /** History */
+            history: components["schemas"]["RevisionOut"][];
+        };
         /** DeleteAccount */
         DeleteAccount: {
             /** Email */
@@ -3217,6 +4711,81 @@ export interface components {
             /** Preview Url */
             preview_url: string | null;
         };
+        /** DuelOut */
+        DuelOut: {
+            /** Id */
+            id: string;
+            /** Theme */
+            theme: string;
+            /** Message */
+            message: string;
+            /**
+             * Phase
+             * @enum {string}
+             */
+            phase: "pending" | "expired" | "declined" | "cancelled" | "writing" | "voting" | "finished";
+            /** Writing Days */
+            writing_days: number;
+            challenger: components["schemas"]["AuthorOut"];
+            opponent: components["schemas"]["AuthorOut"];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Respond By
+             * Format: date-time
+             */
+            respond_by: string;
+            /** Writing Close At */
+            writing_close_at: string | null;
+            /** Voting Close At */
+            voting_close_at: string | null;
+            /** Submitted */
+            submitted: string[];
+            /** Texts */
+            texts: components["schemas"]["DuelTextOut"][];
+            /** My Role */
+            my_role: ("challenger" | "opponent") | null;
+            /** My Vote */
+            my_vote: string | null;
+            /** Can Vote */
+            can_vote: boolean;
+            /** Can Moderate */
+            can_moderate: boolean;
+            /** Votes */
+            votes: {
+                [key: string]: number;
+            } | null;
+            /** Outcome */
+            outcome: ("win" | "draw" | "few_votes" | "no_contest") | null;
+            /** Winner */
+            winner: string | null;
+            /** Min Votes */
+            min_votes: number;
+        };
+        /** DuelTextIn */
+        DuelTextIn: {
+            /** Title */
+            title: string;
+            /** Body */
+            body: string;
+        };
+        /** DuelTextOut */
+        DuelTextOut: {
+            /** Author Slug */
+            author_slug: string;
+            /** Title */
+            title: string;
+            /** Body */
+            body: string;
+        };
+        /** DuelVoteIn */
+        DuelVoteIn: {
+            /** Author Slug */
+            author_slug: string;
+        };
         /** EmailOnly */
         EmailOnly: {
             /**
@@ -3224,6 +4793,21 @@ export interface components {
              * Format: email
              */
             email: string;
+        };
+        /** Engagement */
+        Engagement: {
+            period: components["schemas"]["PeriodOut"];
+            /** Metrics */
+            metrics: components["schemas"]["Metric"][];
+            /** Active Users */
+            active_users: number | null;
+            participation: components["schemas"]["Participation"];
+            /** Features */
+            features: components["schemas"]["app__modules__analytics__schemas__Feature"][];
+            /** Discussed Works */
+            discussed_works: components["schemas"]["WorkRow"][];
+            /** Views Tracked Since */
+            views_tracked_since: string | null;
         };
         /** EntryCreate */
         EntryCreate: {
@@ -3397,7 +4981,7 @@ export interface components {
              */
             currency: string;
             /** Features */
-            features?: components["schemas"]["Feature"][] | null;
+            features?: components["schemas"]["Feature-Input"][] | null;
         };
         /**
          * EventFormat
@@ -3510,7 +5094,7 @@ export interface components {
             /** Images */
             images: components["schemas"]["EventImageOut"][];
             /** Features */
-            features: components["schemas"]["Feature"][];
+            features: components["schemas"]["app__modules__events__models__Feature"][];
             /** Co Communities */
             co_communities: components["schemas"]["EventCohost"][];
             /** My Roles */
@@ -3583,14 +5167,14 @@ export interface components {
             /** Currency */
             currency?: string | null;
             /** Features */
-            features?: components["schemas"]["Feature"][] | null;
+            features?: components["schemas"]["Feature-Input"][] | null;
         };
         /**
          * Feature
          * @description The parts of an event's page that are switched on.
          * @enum {string}
          */
-        Feature: "discussion" | "competitions" | "jury" | "voting" | "results";
+        "Feature-Input": "discussion" | "competitions" | "jury" | "voting" | "results";
         /** FeedPage */
         FeedPage: {
             /** Items */
@@ -3612,6 +5196,30 @@ export interface components {
             latest: components["schemas"]["WorkCard"][];
             /** Categories */
             categories: components["schemas"]["CategoryOut"][];
+        };
+        /** HonoursOut */
+        HonoursOut: {
+            primary_title: components["schemas"]["UserTitleOut"] | null;
+            top_award: components["schemas"]["AwardOut"] | null;
+            /** Awards */
+            awards: components["schemas"]["AwardOut"][];
+            next_rank: components["schemas"]["NextRankOut"] | null;
+            stats: components["schemas"]["StatsOut"];
+            /** Achievements */
+            achievements: components["schemas"]["AchievementItemOut"][];
+            /** Titles */
+            titles: components["schemas"]["UserTitleOut"][];
+            /** Mine */
+            mine: boolean;
+            /** Hide Locked */
+            hide_locked: boolean;
+        };
+        /** HonoursSettings */
+        HonoursSettings: {
+            /** Hide Locked */
+            hide_locked?: boolean | null;
+            /** Primary Title Id */
+            primary_title_id?: string | null;
         };
         /**
          * ImageKind
@@ -3642,7 +5250,7 @@ export interface components {
              */
             price: number;
             /** @default common */
-            rarity: components["schemas"]["Rarity"];
+            rarity: components["schemas"]["app__modules__shop__models__Rarity"];
             /** Value */
             value: {
                 [key: string]: unknown;
@@ -3687,7 +5295,7 @@ export interface components {
             access: components["schemas"]["Access"];
             /** Price */
             price: number;
-            rarity: components["schemas"]["Rarity"];
+            rarity: components["schemas"]["app__modules__shop__models__Rarity"];
             /** Unlock Rule */
             unlock_rule: string | null;
             /** Available Until */
@@ -3713,7 +5321,7 @@ export interface components {
             access?: components["schemas"]["Access"] | null;
             /** Price */
             price?: number | null;
-            rarity?: components["schemas"]["Rarity"] | null;
+            rarity?: components["schemas"]["app__modules__shop__models__Rarity"] | null;
             /** Value */
             value?: {
                 [key: string]: unknown;
@@ -3728,6 +5336,27 @@ export interface components {
             available_until?: string | null;
             /** Position */
             position?: number | null;
+        };
+        /** JobRow */
+        JobRow: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Kind */
+            kind: string;
+            /** Attempts */
+            attempts: number;
+            /** Last Error */
+            last_error: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Finished At */
+            finished_at: string | null;
         };
         /** Live */
         Live: {
@@ -3897,22 +5526,73 @@ export interface components {
             /** Mine */
             mine: boolean;
         };
+        /** Metric */
+        Metric: {
+            /**
+             * Key
+             * @enum {string}
+             */
+            key: "registrations" | "active_users" | "new_authors" | "publications" | "views" | "readers" | "discussions" | "comments" | "reactions" | "follows";
+            /** Value */
+            value: number | null;
+            /** Previous */
+            previous: number | null;
+            /** Series */
+            series: components["schemas"]["Point"][];
+            /** Tracked Since */
+            tracked_since: string | null;
+            /** Tracked */
+            tracked: boolean;
+        };
+        /** MetricOut */
+        MetricOut: {
+            /** Code */
+            code: string;
+            /** Label */
+            label: string;
+        };
+        /** MonthOut */
+        MonthOut: {
+            /** Month */
+            month: string;
+            /** Works */
+            works: number;
+        };
         /** MyRole */
         MyRole: {
             role: components["schemas"]["TeamRole"];
             status: components["schemas"]["TeamStatus"];
+        };
+        /** NewCategory */
+        NewCategory: {
+            /** Label */
+            label: string;
+            /** Parent Id */
+            parent_id?: string | null;
+        };
+        /**
+         * NextRankOut
+         * @description The closest rank still ahead.
+         */
+        NextRankOut: {
+            /** Name */
+            name: string;
+            /** Description */
+            description: string;
+            /** Progress */
+            progress: components["schemas"]["ProgressOut"][];
         };
         /**
          * NotificationCategory
          * @description What a person switches on and off.
          * @enum {string}
          */
-        NotificationCategory: "mentions" | "replies" | "reactions" | "follows" | "invitations" | "event_updates" | "contest_results";
+        NotificationCategory: "mentions" | "replies" | "reactions" | "follows" | "invitations" | "event_updates" | "contest_results" | "duels";
         /**
          * NotificationKind
          * @enum {string}
          */
-        NotificationKind: "like" | "reply" | "follow" | "mention" | "community_invite" | "event_invite" | "team_invite" | "event_changed" | "event_cancelled" | "contest_results";
+        NotificationKind: "like" | "reply" | "follow" | "mention" | "community_invite" | "event_invite" | "team_invite" | "event_changed" | "event_cancelled" | "contest_results" | "duel_challenge" | "duel_update";
         /** NotificationOut */
         NotificationOut: {
             /**
@@ -3974,7 +5654,7 @@ export interface components {
              * Type
              * @enum {string}
              */
-            type: "post" | "profile" | "community" | "event" | "contest";
+            type: "post" | "profile" | "community" | "event" | "contest" | "duel";
             /** Id */
             id: string | null;
             /** Slug */
@@ -3986,6 +5666,20 @@ export interface components {
         OneTimeToken: {
             /** Token */
             token: string;
+        };
+        /** Page[AdminPost] */
+        Page_AdminPost_: {
+            /** Items */
+            items: components["schemas"]["AdminPost"][];
+            /** Total */
+            total: number;
+        };
+        /** Page[AdminWork] */
+        Page_AdminWork_: {
+            /** Items */
+            items: components["schemas"]["AdminWork"][];
+            /** Total */
+            total: number;
         };
         /** Page[AuditEntryOut] */
         Page_AuditEntryOut_: {
@@ -4001,6 +5695,20 @@ export interface components {
             /** Total */
             total: number;
         };
+        /** Page[AwardAdminOut] */
+        Page_AwardAdminOut_: {
+            /** Items */
+            items: components["schemas"]["AwardAdminOut"][];
+            /** Total */
+            total: number;
+        };
+        /** Page[CertificateAdminOut] */
+        Page_CertificateAdminOut_: {
+            /** Items */
+            items: components["schemas"]["CertificateAdminOut"][];
+            /** Total */
+            total: number;
+        };
         /** Page[CommunityOut] */
         Page_CommunityOut_: {
             /** Items */
@@ -4012,6 +5720,13 @@ export interface components {
         Page_ContestOut_: {
             /** Items */
             items: components["schemas"]["ContestOut"][];
+            /** Total */
+            total: number;
+        };
+        /** Page[DuelOut] */
+        Page_DuelOut_: {
+            /** Items */
+            items: components["schemas"]["DuelOut"][];
             /** Total */
             total: number;
         };
@@ -4050,6 +5765,13 @@ export interface components {
             /** Total */
             total: number;
         };
+        /** Page[TitleHolderOut] */
+        Page_TitleHolderOut_: {
+            /** Items */
+            items: components["schemas"]["TitleHolderOut"][];
+            /** Total */
+            total: number;
+        };
         /** Page[TransactionOut] */
         Page_TransactionOut_: {
             /** Items */
@@ -4057,10 +5779,10 @@ export interface components {
             /** Total */
             total: number;
         };
-        /** Page[UserSummary] */
-        Page_UserSummary_: {
+        /** Page[UserListItem] */
+        Page_UserListItem_: {
             /** Items */
-            items: components["schemas"]["UserSummary"][];
+            items: components["schemas"]["UserListItem"][];
             /** Total */
             total: number;
         };
@@ -4102,6 +5824,21 @@ export interface components {
              */
             status: "going";
         };
+        /** Participation */
+        Participation: {
+            /** Readers */
+            readers: number;
+            /** Readers Interacted */
+            readers_interacted: number;
+            /** Readers Authors */
+            readers_authors: number;
+            /** Commenters */
+            commenters: number;
+            /** Reactors */
+            reactors: number;
+            /** Publishers */
+            publishers: number;
+        };
         /** PasswordChange */
         PasswordChange: {
             /**
@@ -4119,11 +5856,54 @@ export interface components {
             /** Password */
             password: string;
         };
+        /** PeriodOut */
+        PeriodOut: {
+            /**
+             * Start
+             * Format: date
+             */
+            start: string;
+            /**
+             * End
+             * Format: date
+             */
+            end: string;
+            /**
+             * Previous Start
+             * Format: date
+             */
+            previous_start: string;
+            /**
+             * Previous End
+             * Format: date
+             */
+            previous_end: string;
+            /**
+             * Bucket
+             * @enum {string}
+             */
+            bucket: "day" | "week" | "month";
+        };
         /**
          * Permission
          * @enum {string}
          */
-        Permission: "work.create" | "work.review" | "work.publish" | "work.feature" | "work.edit_any" | "work.delete_any" | "comment.moderate" | "media.manage" | "taxonomy.manage" | "user.view" | "user.suspend" | "role.assign" | "role.assign_admin" | "settings.manage" | "announce" | "audit.view" | "analytics.view" | "jobs.manage" | "economy.manage" | "event.manage_any";
+        Permission: "work.create" | "work.review" | "work.publish" | "work.feature" | "work.edit_any" | "work.delete_any" | "comment.moderate" | "media.manage" | "taxonomy.manage" | "user.view" | "user.suspend" | "role.assign" | "role.assign_admin" | "settings.manage" | "announce" | "audit.view" | "analytics.view" | "jobs.manage" | "economy.manage" | "event.manage_any" | "honours.manage";
+        /** Person */
+        Person: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Alias */
+            alias: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
         /** PersonOut */
         PersonOut: {
             /** Alias */
@@ -4136,6 +5916,16 @@ export interface components {
             appearance: {
                 [key: string]: string;
             };
+        };
+        /** Point */
+        Point: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Value */
+            value: number | null;
         };
         /** PostCommunity */
         PostCommunity: {
@@ -4302,6 +6092,17 @@ export interface components {
             /** Bio */
             bio?: string | null;
         };
+        /** ProgressOut */
+        ProgressOut: {
+            /** Metric */
+            metric: string;
+            /** Label */
+            label: string;
+            /** Value */
+            value: number;
+            /** Threshold */
+            threshold: number;
+        };
         /** Purchase */
         Purchase: {
             /** Expected Price */
@@ -4332,11 +6133,6 @@ export interface components {
             author: string;
         };
         /**
-         * Rarity
-         * @enum {string}
-         */
-        Rarity: "common" | "rare" | "epic" | "legendary" | "mythic";
-        /**
          * ReactionKind
          * @enum {string}
          */
@@ -4349,6 +6145,38 @@ export interface components {
         ReadNotifications: {
             /** Ids */
             ids?: string[] | null;
+        };
+        /** ReaderSummary */
+        ReaderSummary: {
+            /** Members */
+            members: number;
+            /** New Members */
+            new_members: number;
+            /** Returning */
+            returning: number;
+            /** Member Views */
+            member_views: number;
+            /** Guest Views */
+            guest_views: number;
+            /** One Work */
+            one_work: number;
+            /** Few Works */
+            few_works: number;
+            /** Many Works */
+            many_works: number;
+        };
+        /** Readers */
+        Readers: {
+            period: components["schemas"]["PeriodOut"];
+            /** Metrics */
+            metrics: components["schemas"]["Metric"][];
+            summary: components["schemas"]["ReaderSummary"];
+            /** Genres */
+            genres: components["schemas"]["Slice"][];
+            /** Top Works */
+            top_works: components["schemas"]["WorkRow"][];
+            /** Views Tracked Since */
+            views_tracked_since: string | null;
         };
         /** Readiness */
         Readiness: {
@@ -4367,6 +6195,28 @@ export interface components {
              * @enum {string}
              */
             redis: "ok" | "failed";
+        };
+        /** Reason */
+        Reason: {
+            /** Reason */
+            reason: string;
+        };
+        /** RecentWork */
+        RecentWork: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Title */
+            title: string;
+            /** Author */
+            author: string;
+            /**
+             * Published At
+             * Format: date-time
+             */
+            published_at: string;
         };
         /** Registration */
         Registration: {
@@ -4408,6 +6258,31 @@ export interface components {
             ballots_count: number;
             /** Items */
             items: components["schemas"]["ResultOut"][];
+        };
+        /** Retention */
+        Retention: {
+            /** Days */
+            days: number;
+            /** Eligible */
+            eligible: number;
+            /** Returned */
+            returned: number;
+        };
+        /** RevisionOut */
+        RevisionOut: {
+            /** Revision */
+            revision: number;
+            /** Actor */
+            actor: string;
+            /** Reason */
+            reason: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Decisions */
+            decisions: number;
         };
         /** RewardsOut */
         RewardsOut: {
@@ -4488,6 +6363,13 @@ export interface components {
             /** Items */
             items: components["schemas"]["ItemOut"][];
         };
+        /** Slice */
+        Slice: {
+            /** Label */
+            label: string;
+            /** Value */
+            value: number;
+        };
         /** SpinIn */
         SpinIn: {
             /**
@@ -4508,6 +6390,29 @@ export interface components {
             item_name: string | null;
             /** Balance */
             balance: number;
+        };
+        /** StatsOut */
+        StatsOut: {
+            /** Works */
+            works: number;
+            /** Poems */
+            poems: number;
+            /** Prose */
+            prose: number;
+            /** Words */
+            words: number;
+            /** Contests */
+            contests: number;
+            /** Wins */
+            wins: number;
+            /** Awards */
+            awards: number;
+            /** Achievements */
+            achievements: number;
+            /** Active Days */
+            active_days: number;
+            /** Activity */
+            activity: components["schemas"]["MonthOut"][];
         };
         /** StoryCommentCreate */
         StoryCommentCreate: {
@@ -4577,6 +6482,19 @@ export interface components {
             /** Reason */
             reason: string;
         };
+        /** System */
+        System: {
+            /** Database */
+            database: string;
+            /** Redis */
+            redis: string;
+            /** Pending Jobs */
+            pending_jobs: number;
+            /** Failed */
+            failed: components["schemas"]["JobRow"][];
+            /** Failed Total */
+            failed_total: number;
+        };
         /** TeamAnswer */
         TeamAnswer: {
             role: components["schemas"]["TeamRole"];
@@ -4637,6 +6555,45 @@ export interface components {
          * @enum {string}
          */
         TeamStatus: "invited" | "accepted" | "declined";
+        /**
+         * TemplateKind
+         * @enum {string}
+         */
+        TemplateKind: "winner" | "place" | "finalist" | "participant" | "jury" | "honour" | "achievement";
+        /** TemplateOut */
+        TemplateOut: {
+            kind: components["schemas"]["TemplateKind"];
+            /** Heading */
+            heading: string;
+            /** Line */
+            line: string;
+            /** Signer Name */
+            signer_name: string;
+            /** Signer Title */
+            signer_title: string;
+            /** Accent */
+            accent: string;
+        };
+        /** TemplateUpdate */
+        TemplateUpdate: {
+            /** Heading */
+            heading?: string | null;
+            /** Line */
+            line?: string | null;
+            /** Signer Name */
+            signer_name?: string | null;
+            /** Signer Title */
+            signer_title?: string | null;
+            /** Accent */
+            accent?: string | null;
+        };
+        /** Text */
+        Text: {
+            /** Title */
+            title: string;
+            /** Body */
+            body: string;
+        };
         /** ThreadOut */
         ThreadOut: {
             /** Ancestors */
@@ -4644,6 +6601,112 @@ export interface components {
             post: components["schemas"]["PostOut"];
             /** Replies */
             replies: components["schemas"]["PostOut"][];
+        };
+        /** TitleGrant */
+        TitleGrant: {
+            /** Author Slug */
+            author_slug: string;
+            /**
+             * Reason
+             * @default
+             */
+            reason: string;
+            /** Expires At */
+            expires_at?: string | null;
+            /**
+             * Primary
+             * @default false
+             */
+            primary: boolean;
+        };
+        /** TitleHolderOut */
+        TitleHolderOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            title: components["schemas"]["UserTitleOut"];
+            /** Author Alias */
+            author_alias: string;
+            /** Author Slug */
+            author_slug: string;
+            /** Reason */
+            reason: string;
+            /** Revoked At */
+            revoked_at: string | null;
+            /** Revoke Reason */
+            revoke_reason: string | null;
+        };
+        /** TitleIn */
+        TitleIn: {
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            kind: components["schemas"]["TitleKind"];
+            /**
+             * Priority
+             * @default 0
+             */
+            priority: number;
+            /** Conditions */
+            conditions?: components["schemas"]["Condition"][];
+            /** Duration Days */
+            duration_days?: number | null;
+            /**
+             * Is Active
+             * @default true
+             */
+            is_active: boolean;
+        };
+        /**
+         * TitleKind
+         * @enum {string}
+         */
+        TitleKind: "rank" | "honorary" | "status";
+        /** TitleOut */
+        TitleOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /** Description */
+            description: string;
+            kind: components["schemas"]["TitleKind"];
+            /** Priority */
+            priority: number;
+            /** Conditions */
+            conditions: components["schemas"]["Condition"][];
+            /** Duration Days */
+            duration_days: number | null;
+            /** Is Active */
+            is_active: boolean;
+        };
+        /** TitleUpdate */
+        TitleUpdate: {
+            /** Name */
+            name?: string | null;
+            /** Description */
+            description?: string | null;
+            /** Priority */
+            priority?: number | null;
+            /** Conditions */
+            conditions?: components["schemas"]["Condition"][] | null;
+            /** Duration Days */
+            duration_days?: number | null;
+            /** Is Active */
+            is_active?: boolean | null;
         };
         /** TopicCreate */
         TopicCreate: {
@@ -4665,6 +6728,25 @@ export interface components {
             last_author: string | null;
             /** Last Message At */
             last_message_at: string | null;
+        };
+        /** Totals */
+        Totals: {
+            /** Users */
+            users: number;
+            /** Authors */
+            authors: number;
+            /** Works Published */
+            works_published: number;
+            /** Works Draft */
+            works_draft: number;
+            /** Works Hidden */
+            works_hidden: number;
+            /** Posts Hidden */
+            posts_hidden: number;
+            /** Publishing Restricted */
+            publishing_restricted: number;
+            /** Active Contests */
+            active_contests: number;
         };
         /**
          * TransactionKind
@@ -4699,6 +6781,70 @@ export interface components {
             /** User Slug */
             user_slug: string;
         };
+        /** UserActivity */
+        UserActivity: {
+            /** Bio */
+            bio: string;
+            /** Is Public */
+            is_public: boolean;
+            /** Publishing Restricted */
+            publishing_restricted: boolean;
+            /** Publishing Restriction Reason */
+            publishing_restriction_reason: string | null;
+            works: components["schemas"]["UserWorks"];
+            /** Recent Works */
+            recent_works: components["schemas"]["AdminWork"][];
+            /** Posts */
+            posts: number;
+            /** Reactions Given */
+            reactions_given: number;
+            /** Followers */
+            followers: number;
+            /** Following */
+            following: number;
+            /** Active Days 30 */
+            active_days_30: number;
+            /** Contests */
+            contests: components["schemas"]["ContestPart"][];
+            /** Awards */
+            awards: components["schemas"]["AwardOut"][];
+            /** Titles */
+            titles: components["schemas"]["UserTitleOut"][];
+            /** History */
+            history: components["schemas"]["AuditEntryOut"][] | null;
+            /** Actions */
+            actions: components["schemas"]["AuditEntryOut"][] | null;
+        };
+        /** UserListItem */
+        UserListItem: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Email */
+            email: string;
+            /** Alias */
+            alias: string;
+            /** Slug */
+            slug: string;
+            status: components["schemas"]["UserStatus"];
+            /** Status Reason */
+            status_reason: string | null;
+            /** Roles */
+            roles: components["schemas"]["Role"][];
+            /** Email Verified */
+            email_verified: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Last Seen At */
+            last_seen_at: string | null;
+            /** Published Works */
+            published_works: number;
+        };
         /**
          * UserStatus
          * @enum {string}
@@ -4731,6 +6877,41 @@ export interface components {
             created_at: string;
             /** Last Seen At */
             last_seen_at: string | null;
+        };
+        /** UserTitleOut */
+        UserTitleOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Description */
+            description: string;
+            kind: components["schemas"]["TitleKind"];
+            /** Priority */
+            priority: number;
+            /**
+             * Granted At
+             * Format: date-time
+             */
+            granted_at: string;
+            /** Expires At */
+            expires_at: string | null;
+            /** Active */
+            active: boolean;
+            /** Primary */
+            primary: boolean;
+        };
+        /** UserWorks */
+        UserWorks: {
+            /** Published */
+            published: number;
+            /** Drafts */
+            drafts: number;
+            /** Hidden */
+            hidden: number;
         };
         /** WalletOut */
         WalletOut: {
@@ -4814,6 +6995,20 @@ export interface components {
             word_count: number;
             /** Minutes */
             minutes: number;
+            /** View Count */
+            view_count: number;
+        };
+        /** WorkCardAdmin */
+        WorkCardAdmin: {
+            work: components["schemas"]["AdminWork"];
+            /** Texts */
+            texts: components["schemas"]["Text"][];
+            /** Views */
+            views: components["schemas"]["Point"][];
+            /** Views Tracked Since */
+            views_tracked_since: string | null;
+            /** History */
+            history: components["schemas"]["AuditEntryOut"][];
         };
         /** WorkCreate */
         WorkCreate: {
@@ -4846,6 +7041,8 @@ export interface components {
             cover_url: string | null;
             /** Pinned */
             pinned: boolean;
+            /** Hidden Reason */
+            hidden_reason: string | null;
             /**
              * Created At
              * Format: date-time
@@ -4895,12 +7092,52 @@ export interface components {
             word_count: number;
             /** Minutes */
             minutes: number;
+            /** View Count */
+            view_count: number;
             /** Body */
             body: string;
             /** Chapters */
             chapters: components["schemas"]["ChapterHead"][];
-            /** View Count */
-            view_count: number;
+        };
+        /** WorkRow */
+        WorkRow: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Slug */
+            slug: string;
+            /** Title */
+            title: string;
+            /** Format */
+            format: string;
+            /**
+             * Published At
+             * Format: date-time
+             */
+            published_at: string;
+            /** Author */
+            author: string;
+            /**
+             * Author Id
+             * Format: uuid
+             */
+            author_id: string;
+            /** Category */
+            category: string | null;
+            /** Views */
+            views: number;
+            /** Readers */
+            readers: number;
+            /** Comments */
+            comments: number;
+            /** Reactions */
+            reactions: number;
+            /** Shares */
+            shares: number;
+            /** Engagement */
+            engagement: number | null;
         };
         /**
          * WorkStatus
@@ -4920,6 +7157,49 @@ export interface components {
             /** Tags */
             tags?: string[] | null;
         };
+        /** Works */
+        Works: {
+            period: components["schemas"]["PeriodOut"];
+            totals: components["schemas"]["Totals"];
+            /** Formats */
+            formats: components["schemas"]["Slice"][];
+            /** Genres */
+            genres: components["schemas"]["Slice"][];
+            publications: components["schemas"]["Metric"];
+            /** Items */
+            items: components["schemas"]["WorkRow"][];
+            /** Total */
+            total: number;
+            /** Views Tracked Since */
+            views_tracked_since: string | null;
+            /** Min Readers */
+            min_readers: number;
+        };
+        /**
+         * Rarity
+         * @enum {string}
+         */
+        app__modules__achievements__models__Rarity: "common" | "uncommon" | "rare" | "epic" | "legendary";
+        /** Feature */
+        app__modules__analytics__schemas__Feature: {
+            /** Key */
+            key: string;
+            /** Actions */
+            actions: number;
+            /** People */
+            people: number;
+        };
+        /**
+         * Feature
+         * @description The parts of an event's page that are switched on.
+         * @enum {string}
+         */
+        app__modules__events__models__Feature: "discussion" | "competitions" | "jury" | "voting" | "results";
+        /**
+         * Rarity
+         * @enum {string}
+         */
+        app__modules__shop__models__Rarity: "common" | "rare" | "epic" | "legendary" | "mythic";
     };
     responses: never;
     parameters: never;
@@ -5770,9 +8050,13 @@ export interface operations {
                 q?: string;
                 role?: components["schemas"]["Role"] | null;
                 status?: components["schemas"]["UserStatus"] | null;
-                sort?: "newest" | "oldest" | "active" | "alias";
+                sort?: "newest" | "oldest" | "active" | "alias" | "works";
                 limit?: number;
                 offset?: number;
+                created_from?: string | null;
+                created_to?: string | null;
+                active_days?: number | null;
+                has_works?: boolean | null;
             };
             header?: never;
             path?: never;
@@ -5786,7 +8070,73 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Page_UserSummary_"];
+                    "application/json": components["schemas"]["Page_UserListItem_"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    restrict_publishing_api_v1_admin_users__user_id__publishing_restriction_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Suspension"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserSummary"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    allow_publishing_api_v1_admin_users__user_id__publishing_restriction_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserSummary"];
                 };
             };
             /** @description Default Response */
@@ -5937,6 +8287,11 @@ export interface operations {
             query?: {
                 action?: string | null;
                 target_id?: string | null;
+                target_type?: string | null;
+                actor_id?: string | null;
+                q?: string;
+                date_from?: string | null;
+                date_to?: string | null;
                 limit?: number;
                 offset?: number;
             };
@@ -10784,6 +13139,701 @@ export interface operations {
             };
         };
     };
+    contest_decisions_api_v1_contests__slug__decisions_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DecisionsOut"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    confirm_results_api_v1_contests__slug__confirm_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmResults"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    contest_awards_api_v1_contests__slug__awards_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AwardOut"][];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    duels_api_v1_duels_get: {
+        parameters: {
+            query?: {
+                mine?: boolean;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_DuelOut_"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    challenge_api_v1_duels_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChallengeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DuelOut"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    duel_api_v1_duels__duel_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                duel_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DuelOut"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    accept_api_v1_duels__duel_id__accept_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                duel_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DuelOut"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    decline_api_v1_duels__duel_id__decline_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                duel_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DuelOut"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    cancel_api_v1_duels__duel_id__cancel_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                duel_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DuelOut"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    submit_api_v1_duels__duel_id__text_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                duel_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DuelTextIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DuelOut"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    vote_api_v1_duels__duel_id__vote_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                duel_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DuelVoteIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DuelOut"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    author_honours_api_v1_authors__slug__honours_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HonoursOut"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    own_honours_api_v1_me_honours_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HonoursOut"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    change_honours_settings_api_v1_me_honours_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HonoursSettings"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    metrics_api_v1_admin_metrics_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MetricOut"][];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    achievements_api_v1_admin_achievements_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AchievementAdminOut"][];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    create_achievement_api_v1_admin_achievements_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AchievementIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AchievementAdminOut"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    remove_achievement_api_v1_admin_achievements__achievement_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                achievement_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    update_achievement_api_v1_admin_achievements__achievement_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                achievement_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AchievementUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AchievementAdminOut"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    revoke_achievement_api_v1_admin_authors__slug__achievements__achievement_id__revoke_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+                achievement_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Reason"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    recount_author_api_v1_admin_authors__slug__recount_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    recount_everyone_api_v1_admin_recount_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: number;
+                    };
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     author_awards_api_v1_authors__slug__awards_get: {
         parameters: {
             query?: never;
@@ -10802,6 +13852,588 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AwardOut"][];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    award_api_v1_awards__award_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                award_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AwardOut"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    awards_api_v1_admin_awards_get: {
+        parameters: {
+            query?: {
+                author?: string | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_AwardAdminOut_"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    grant_award_api_v1_admin_awards_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AwardIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AwardOut"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    revoke_award_api_v1_admin_awards__award_id__revoke_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                award_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Reason"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    titles_api_v1_admin_titles_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TitleOut"][];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    create_title_api_v1_admin_titles_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TitleIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TitleOut"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    update_title_api_v1_admin_titles__title_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                title_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TitleUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TitleOut"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    grant_title_api_v1_admin_titles__title_id__grant_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                title_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TitleGrant"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserTitleOut"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    title_holders_api_v1_admin_user_titles_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_TitleHolderOut_"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    revoke_title_api_v1_admin_user_titles__grant_id__revoke_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                grant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Reason"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    verify_certificate_api_v1_certificates__number__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                number: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CertificateOut"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    certificate_pdf_api_v1_certificates__number__pdf_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                number: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": unknown;
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    certificates_api_v1_admin_certificates_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_CertificateAdminOut_"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    issue_certificate_api_v1_admin_certificates_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CertificateIssue"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CertificateOut"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    reissue_certificate_api_v1_admin_certificates__number__reissue_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                number: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CertificateOut"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    revoke_certificate_api_v1_admin_certificates__number__revoke_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                number: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Reason"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    certificate_templates_api_v1_admin_certificate_templates_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TemplateOut"][];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    change_certificate_template_api_v1_admin_certificate_templates__kind__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: components["schemas"]["TemplateKind"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TemplateUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TemplateOut"];
                 };
             };
             /** @description Default Response */
@@ -10921,6 +14553,714 @@ export interface operations {
         responses: {
             /** @description Successful Response */
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    dashboard_api_v1_admin_dashboard_get: {
+        parameters: {
+            query?: {
+                start?: string | null;
+                end?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Dashboard"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    audience_api_v1_admin_analytics_audience_get: {
+        parameters: {
+            query?: {
+                start?: string | null;
+                end?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Audience"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    authors_api_v1_admin_analytics_authors_get: {
+        parameters: {
+            query?: {
+                sort?: "publications" | "new_works" | "readers" | "views" | "followers" | "engagement";
+                q?: string;
+                limit?: number;
+                offset?: number;
+                start?: string | null;
+                end?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Authors"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    works_api_v1_admin_analytics_works_get: {
+        parameters: {
+            query?: {
+                sort?: "views" | "readers" | "comments" | "reactions" | "engagement" | "newest";
+                category_id?: string | null;
+                format?: components["schemas"]["WorkFormat"] | null;
+                limit?: number;
+                offset?: number;
+                start?: string | null;
+                end?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Works"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    readers_api_v1_admin_analytics_readers_get: {
+        parameters: {
+            query?: {
+                start?: string | null;
+                end?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Readers"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    engagement_api_v1_admin_analytics_engagement_get: {
+        parameters: {
+            query?: {
+                start?: string | null;
+                end?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Engagement"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    contests_api_v1_admin_analytics_contests_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Contests"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    works_api_v1_admin_works_get: {
+        parameters: {
+            query?: {
+                q?: string;
+                state?: ("published" | "draft" | "hidden") | null;
+                category_id?: string | null;
+                format?: components["schemas"]["WorkFormat"] | null;
+                author_id?: string | null;
+                created_from?: string | null;
+                created_to?: string | null;
+                sort?: "newest" | "oldest" | "published" | "views" | "title";
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_AdminWork_"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    work_api_v1_admin_works__work_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                work_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkCardAdmin"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    hide_work_api_v1_admin_works__work_id__hidden_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                work_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Reason"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    restore_work_api_v1_admin_works__work_id__hidden_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                work_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    set_work_category_api_v1_admin_works__work_id__category_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                work_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CategoryChange"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    posts_api_v1_admin_posts_get: {
+        parameters: {
+            query?: {
+                q?: string;
+                kind?: ("post" | "reply") | null;
+                hidden?: boolean | null;
+                user_id?: string | null;
+                work_id?: string | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_AdminPost_"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    hide_post_api_v1_admin_posts__post_id__hidden_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                post_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Reason"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    restore_post_api_v1_admin_posts__post_id__hidden_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                post_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    categories_api_v1_admin_categories_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminCategory"][];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    create_category_api_v1_admin_categories_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewCategory"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminCategory"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    delete_category_api_v1_admin_categories__category_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                category_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    update_category_api_v1_admin_categories__category_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                category_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CategoryUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    user_activity_api_v1_admin_users__user_id__activity_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserActivity"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    system_api_v1_admin_system_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["System"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    retry_job_api_v1_admin_jobs__job_id__retry_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
                 headers: {
                     [name: string]: unknown;
                 };

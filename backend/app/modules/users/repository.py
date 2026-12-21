@@ -5,11 +5,13 @@ from collections.abc import Iterable, Sequence
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import func, or_, select, update
+from sqlalchemy import and_, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload, selectinload
 from sqlalchemy.sql import ColumnElement, Select
 
+from app.modules.analytics import tracking
+from app.modules.publications.models import Work, WorkStatus
 from app.modules.users.models import LegalConsent, LegalDocument, Profile, Role, User, UserRole
 
 
@@ -53,7 +55,18 @@ class UserRepository:
         return len((await self.session.scalars(query)).all())
 
     async def search(
-        self, text: str, role: str | None, status: str | None, sort: str, limit: int, offset: int
+        self,
+        text: str,
+        role: str | None,
+        status: str | None,
+        sort: str,
+        limit: int,
+        offset: int,
+        *,
+        created_since: datetime | None = None,
+        created_before: datetime | None = None,
+        seen_since: datetime | None = None,
+        has_works: bool | None = None,
     ) -> tuple[Sequence[User], int]:
         query = select(User).join(Profile, Profile.user_id == User.id)
         if text:
@@ -63,17 +76,36 @@ class UserRepository:
             query = query.where(User.role_rows.any(UserRole.role == role))
         if status:
             query = query.where(User.status == status)
+        if created_since:
+            query = query.where(User.created_at >= created_since)
+        if created_before:
+            query = query.where(User.created_at < created_before)
+        if seen_since:
+            query = query.where(User.last_seen_at >= seen_since)
+        published = and_(Work.author_id == User.id, Work.status == WorkStatus.PUBLISHED)
+        if has_works is not None:
+            some = select(Work.id).where(published).exists()
+            query = query.where(some if has_works else ~some)
         total = await self.session.scalar(select(func.count()).select_from(query.subquery())) or 0
         orders: dict[str, ColumnElement[Any]] = {
             "newest": User.created_at.desc(),
             "oldest": User.created_at.asc(),
             "active": User.last_seen_at.desc().nulls_last(),
             "alias": Profile.alias.asc(),
+            "works": select(func.count()).where(published).scalar_subquery().desc(),
         }
         found = await self.session.scalars(
             _with_everything(query).order_by(orders[sort], User.id).limit(limit).offset(offset)
         )
         return found.unique().all(), total
+
+    async def published_counts(self, user_ids: Sequence[uuid.UUID]) -> dict[uuid.UUID, int]:
+        rows = await self.session.execute(
+            select(Work.author_id, func.count())
+            .where(Work.author_id.in_(user_ids), Work.status == WorkStatus.PUBLISHED)
+            .group_by(Work.author_id)
+        )
+        return {author: int(count) for author, count in rows.all()}
 
     # Writing
 
@@ -126,6 +158,7 @@ class UserRepository:
             .values(last_seen_at=func.now(), updated_at=User.updated_at)
             .execution_options(synchronize_session=False)
         )
+        await tracking.mark_active(self.session, user_id)
 
     async def delete(self, user: User) -> None:
         await self.session.delete(user)

@@ -1,4 +1,4 @@
-import { ArrowRight, Clock, Pin, Send } from 'lucide-react';
+import { ArrowRight, Clock, Eye, Pin, Send } from 'lucide-react';
 import { Link } from 'react-router';
 
 import { UserBadge } from '@/features/economy/Cosmetics';
@@ -17,6 +17,7 @@ export function WorkCard({
   showAuthor = true,
   showPinned = false,
   to = `/works/${work.slug}`,
+  state,
 }: {
   work: Work;
   showAuthor?: boolean;
@@ -24,6 +25,8 @@ export function WorkCard({
   showPinned?: boolean;
   /** Where the card opens; the catalogue opens the text in place of the cards. */
   to?: string;
+  /** Passed along with the link, so the work knows where it was opened from. */
+  state?: unknown;
 }) {
   const opening = work.excerpt || work.summary;
   return (
@@ -38,7 +41,7 @@ export function WorkCard({
         {work.category?.label ?? work.format}
       </p>
       <h2>
-        <Link to={to} preventScrollReset className="reader-work-link">
+        <Link to={to} state={state} preventScrollReset className="reader-work-link">
           {work.title}
         </Link>
       </h2>
@@ -53,6 +56,10 @@ export function WorkCard({
         <span className="reader-work-time">
           <Clock aria-hidden="true" size={14} />
           {work.minutes} хв
+        </span>
+        <span className="reader-work-time" title="Перегляди">
+          <Eye role="img" aria-label="Перегляди" size={14} />
+          {work.view_count}
         </span>
         <ShareToStory
           work={work}

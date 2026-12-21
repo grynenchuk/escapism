@@ -4,6 +4,7 @@ import './profile.css';
 
 import { useQuery } from '@tanstack/react-query';
 import {
+  Award as Medal,
   BookOpen,
   Check,
   Link2,
@@ -12,6 +13,7 @@ import {
   PenLine,
   Reply,
   Settings,
+  Swords,
   Trophy,
 } from 'lucide-react';
 import { type CSSProperties, useState } from 'react';
@@ -20,9 +22,12 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { AwardsBadges } from '@/features/contests/AwardsBadges';
 import { useMe } from '@/features/auth/session';
 import { FollowButton } from '@/features/follows/FollowButton';
+import { HonoursSections } from '@/features/honours/HonoursSections';
+import { ProfileSummary } from '@/features/honours/ProfileSummary';
 import { useDesigns } from '@/features/economy/api';
 import { coverStyle, dress, UserBadge } from '@/features/economy/Cosmetics';
 import { hue, initials } from '@/features/shell/AppShell';
+import { StoryViewer } from '@/features/stories/StoryViewer';
 import { FeedList } from '@/features/social/FeedList';
 import { useAuthorPosts, useOpenConversation } from '@/features/social/social';
 import { api, unwrap } from '@/shared/api/client';
@@ -33,10 +38,11 @@ import { plural } from '@/shared/lib/plural';
 
 import { AuthorWorks } from './AuthorWorks';
 
-type Tab = 'works' | 'discussions' | 'replies';
+type Tab = 'works' | 'honours' | 'discussions' | 'replies';
 
 const TABS: [Tab, string, LucideIcon][] = [
   ['works', 'Твори', BookOpen],
+  ['honours', 'Відзнаки', Medal],
   ['discussions', 'Обговорення', MessageCircle],
   ['replies', 'Відповіді', Reply],
 ];
@@ -61,8 +67,8 @@ function Conversations({ slug, replies }: { slug: string; replies: boolean }) {
 }
 
 /**
- * An author's page: a cover in their colour, the person with what is known about them (a few lines,
- * the numbers, prizes) and the actions, then their work in one column.
+ * An author's page, laid out like a social profile: a cover in their colour, the portrait with its
+ * story ring, the numbers, a few lines like an epigraph, then their work as a grid of leaves.
  */
 export function AuthorPage() {
   const { slug = '' } = useParams();
@@ -72,8 +78,15 @@ export function AuthorPage() {
   const navigate = useNavigate();
   const openChat = useOpenConversation();
   const [copied, setCopied] = useState(false);
+  const [viewing, setViewing] = useState<string | null>(null);
+  // Stories are for signed-in readers; the same list the home page shows, narrowed to this author.
+  const stories = useQuery({
+    queryKey: ['stories', 'profile'],
+    queryFn: () => unwrap(api.GET('/api/v1/stories', { params: { query: { limit: 50 } } })),
+    enabled: Boolean(me),
+  });
   const tabParam = params.get('tab');
-  const tab: Tab = tabParam === 'discussions' || tabParam === 'replies' ? tabParam : 'works';
+  const tab: Tab = TABS.find(([id]) => id === tabParam)?.[0] ?? 'works';
   const query = useQuery({
     queryKey: ['author', slug],
     queryFn: () => unwrap(api.GET('/api/v1/authors/{slug}', { params: { path: { slug } } })),
@@ -120,6 +133,7 @@ export function AuthorPage() {
     const copy = new URLSearchParams(params);
     if (next === 'works') copy.delete('tab');
     else copy.set('tab', next);
+    copy.delete('award');
     // A tab is a place: Back returns to the previous one.
     setParams(copy, { preventScrollReset: true });
   };
@@ -143,6 +157,13 @@ export function AuthorPage() {
   const worn = author.appearance['cover'];
   const cover = coverStyle(worn ? designs?.get(worn) : undefined);
 
+  const own = (stories.data ?? []).filter((story) => story.author.slug === slug);
+  const portrait = (
+    <span className={`ap-avatar ${dressed.className}`} style={dressed.style} aria-hidden="true">
+      {dressed.Icon ? <dressed.Icon size="55%" /> : initials(author.alias)}
+    </span>
+  );
+
   const stats: [number, string][] = [
     [author.works.total, plural(author.works.total, 'твір', 'твори', 'творів')],
     [author.followers, plural(author.followers, 'підписник', 'підписники', 'підписників')],
@@ -163,13 +184,28 @@ export function AuthorPage() {
           {cover ? null : <span>{initials(author.alias)}</span>}
         </div>
         <div className="ap-person">
-          <span
-            className={`ap-avatar ${dressed.className}`}
-            style={dressed.style}
-            aria-hidden="true"
-          >
-            {dressed.Icon ? <dressed.Icon size="55%" /> : initials(author.alias)}
-          </span>
+          {/* With a story up, the ring lights up and the portrait opens it. */}
+          {own.length ? (
+            <button
+              type="button"
+              className="ap-ring has-story"
+              aria-label={`Історії автора ${author.alias}`}
+              onClick={() => {
+                setViewing(own[0]?.id ?? null);
+              }}
+            >
+              {portrait}
+            </button>
+          ) : (
+            <span className="ap-ring">{portrait}</span>
+          )}
+          <div className="ap-name">
+            <h1>
+              {author.alias}
+              <UserBadge appearance={author.appearance} size={24} />
+            </h1>
+            <p className="ap-handle">@{author.slug}</p>
+          </div>
           <div className="ap-actions">
             {isOwnPage ? (
               <>
@@ -195,6 +231,9 @@ export function AuthorPage() {
                 >
                   <MessageCircle aria-hidden="true" size={16} /> Написати
                 </button>
+                <Link to={`/duels?opponent=${slug}`} className="sp-button is-quiet">
+                  <Swords aria-hidden="true" size={16} /> Дуель
+                </Link>
               </>
             ) : (
               <Link className="sp-button" to="/sign-in">
@@ -214,20 +253,6 @@ export function AuthorPage() {
               )}
             </button>
           </div>
-          <div className="ap-name">
-            <h1>
-              {author.alias}
-              <UserBadge appearance={author.appearance} size={24} />
-            </h1>
-            <p className="ap-handle">@{author.slug}</p>
-          </div>
-          {author.bio ? (
-            <p className="ap-bio">{author.bio}</p>
-          ) : isOwnPage ? (
-            <Link to="/account" className="ap-bio-add">
-              <PenLine aria-hidden="true" size={16} /> Додай кілька рядків про себе
-            </Link>
-          ) : null}
           <dl className="ap-stats">
             {stats.map(([value, label]) => (
               <div key={label}>
@@ -236,9 +261,32 @@ export function AuthorPage() {
               </div>
             ))}
           </dl>
+          <div className="ap-about">
+            {author.bio ? (
+              <p className="ap-bio">{author.bio}</p>
+            ) : isOwnPage ? (
+              <Link to="/account" className="ap-bio-add">
+                <PenLine aria-hidden="true" size={16} /> Додай кілька рядків про себе
+              </Link>
+            ) : null}
+            <ProfileSummary slug={slug} />
+          </div>
           <AwardsBadges slug={slug} />
         </div>
       </header>
+      {viewing ? (
+        <StoryViewer
+          stories={own}
+          start={viewing}
+          onClose={() => {
+            setViewing(null);
+          }}
+        />
+      ) : null}
+
+      <p className="ap-divider" aria-hidden="true">
+        ⁂
+      </p>
 
       <section className="ap-main" aria-label="Творчість">
         <nav className="sp-tabs ap-tabs" aria-label="Розділи сторінки автора">
@@ -260,6 +308,8 @@ export function AuthorPage() {
 
         {tab === 'works' ? (
           <AuthorWorks slug={slug} categories={author.categories} initial={author.works} />
+        ) : tab === 'honours' ? (
+          <HonoursSections slug={slug} />
         ) : (
           <div className="ap-feed">
             <Conversations key={tab} slug={slug} replies={tab === 'replies'} />

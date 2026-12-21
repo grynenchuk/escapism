@@ -92,6 +92,14 @@ class UserSummary(BaseModel):
         )
 
 
+class UserListItem(UserSummary):
+    published_works: int
+
+    @classmethod
+    def listed(cls, user: User, published_works: int) -> "UserListItem":
+        return cls(**UserSummary.of(user).model_dump(), published_works=published_works)
+
+
 class RolesChange(In):
     roles: set[Role] = Field(max_length=6)
 
@@ -100,4 +108,4 @@ class Suspension(In):
     reason: str = Field(min_length=3, max_length=500)
 
 
-UserSort = Literal["newest", "oldest", "active", "alias"]
+UserSort = Literal["newest", "oldest", "active", "alias", "works"]

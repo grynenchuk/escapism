@@ -7,10 +7,13 @@ from datetime import UTC, datetime
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm.attributes import set_committed_value
 
 from app.core.errors import Conflict, Forbidden, Invalid, NotFound
 from app.core.text import count_words, excerpt, slugify
+from app.modules.analytics import tracking
 from app.modules.publications import chapters as book_chapters
+from app.modules.publications.facts import WorkFacts, facts_of
 from app.modules.publications.models import (
     Category,
     Chapter,
@@ -56,12 +59,20 @@ async def author_categories(session: AsyncSession, author_id: uuid.UUID) -> list
     return await PublicationRepository(session).author_categories(author_id)
 
 
-async def get_public(session: AsyncSession, slug: str) -> Work:
+async def _viewed(session: AsyncSession, work: Work, visitor: tracking.Visitor | None) -> None:
+    """Counts a view once per reader and day; see app/modules/analytics/tracking.py."""
+    if visitor is not None and await tracking.record_view(session, work.id, work.author_id, visitor):
+        # A view is not an edit: `updated_at` stays.
+        await PublicationRepository(session).count_view(work.id)
+        set_committed_value(work, "view_count", work.view_count + 1)
+    await session.commit()
+
+
+async def get_public(session: AsyncSession, slug: str, visitor: tracking.Visitor | None = None) -> Work:
     work = await PublicationRepository(session).by_slug(slug)
     if work is None:
         raise NotFound("Твір не знайдено.")
-    work.view_count += 1
-    await session.commit()
+    await _viewed(session, work, visitor)
     return work
 
 
@@ -84,10 +95,11 @@ async def public_chapter(session: AsyncSession, slug: str, position: int) -> Cha
     return chapter
 
 
-async def get_chapter(session: AsyncSession, slug: str, position: int) -> Chapter:
+async def get_chapter(
+    session: AsyncSession, slug: str, position: int, visitor: tracking.Visitor | None = None
+) -> Chapter:
     chapter = await public_chapter(session, slug, position)
-    chapter.work.view_count += 1
-    await session.commit()
+    await _viewed(session, chapter.work, visitor)
     return chapter
 
 
@@ -103,6 +115,24 @@ async def author(session: AsyncSession, slug: str) -> Profile:
     if profile is None:
         raise NotFound("Автора не знайдено.")
     return profile
+
+
+async def is_public_author(session: AsyncSession, user_id: uuid.UUID) -> bool:
+    return await PublicationRepository(session).is_public_author(user_id)
+
+
+async def _facts(session: AsyncSession, works: list[Work]) -> list[WorkFacts]:
+    rubrics = await PublicationRepository(session).top_rubrics()
+    return [facts_of(work, rubrics.get(work.category_id or "")) for work in works]
+
+
+async def work_facts(session: AsyncSession, work_id: uuid.UUID) -> WorkFacts | None:
+    found = await _facts(session, await PublicationRepository(session).with_texts(work_id=work_id))
+    return found[0] if found else None
+
+
+async def facts_of_author(session: AsyncSession, author_id: uuid.UUID) -> list[WorkFacts]:
+    return await _facts(session, await PublicationRepository(session).with_texts(author_id=author_id))
 
 
 MAX_TAGS = 8
@@ -147,6 +177,14 @@ async def get_draft(session: AsyncSession, user: User, work_id: uuid.UUID) -> Wo
     return work
 
 
+async def _count(session: AsyncSession, work_id: uuid.UUID) -> None:
+    """Keeps the author's statistics in step with what readers can open."""
+    # Imported here: the honours read works, so they import this module.
+    from app.modules.achievements import service as honours
+
+    await honours.work_changed(session, work_id)
+
+
 async def publish_draft(session: AsyncSession, user: User, work_id: uuid.UUID) -> Work:
     require(permissions_of(user), Permission.WORK_CREATE)
     work = await PublicationRepository(session).draft_for(work_id, user.id)
@@ -165,9 +203,11 @@ async def publish_draft(session: AsyncSession, user: User, work_id: uuid.UUID) -
                 chapter.status = ChapterStatus.PUBLISHED
         book_chapters.recount(work, chapters)
     # Imported here: the wallet counts works, so it imports this module's models.
+    from app.modules.achievements import service as honours
     from app.modules.wallet import rewards
 
     await rewards.award(session, user.id, "publication", str(work.id))
+    await honours.work_changed(session, work.id)
     await session.commit()
     await session.refresh(work)
     return work
@@ -182,6 +222,7 @@ async def unpublish_draft(session: AsyncSession, user: User, work_id: uuid.UUID)
     work.status = WorkStatus.DRAFT
     work.published_at = None
     work.pinned_at = None
+    await _count(session, work.id)
     await session.commit()
     await session.refresh(work)
     return work
@@ -276,6 +317,8 @@ async def update_draft(
         work.category_id = category_id or None
     if tags is not None:
         work.tags = await repository.tags_named(clean_tags(tags))
+    if published:
+        await _count(session, work.id)
     await session.commit()
     await session.refresh(work)
     return work
@@ -288,6 +331,9 @@ async def delete_draft(session: AsyncSession, user: User, work_id: uuid.UUID) ->
     if work is None:
         raise NotFound("Чернетку не знайдено.")
     cover = work.cover
+    from app.modules.achievements import service as honours
+
+    await honours.work_removed(session, work.id)
     await session.delete(work)
     await session.commit()
     return cover

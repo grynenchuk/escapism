@@ -5,7 +5,7 @@ import uuid
 from collections.abc import Sequence
 from typing import Any
 
-from sqlalchemy import Select, func, or_, select
+from sqlalchemy import Select, func, or_, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import InstrumentedAttribute, defer, selectinload, undefer
@@ -99,6 +99,19 @@ class PublicationRepository:
         rows = await self.session.scalars(query.order_by(*ordering).limit(limit).offset(offset))
         return list(rows.unique()), total
 
+    async def for_moderation(self, work_id: uuid.UUID) -> Work | None:
+        query = select(Work).where(Work.id == work_id).with_for_update(of=Work)
+        found: Work | None = (await self.session.scalars(query)).unique().one_or_none()
+        return found
+
+    async def count_view(self, work_id: uuid.UUID) -> None:
+        await self.session.execute(
+            update(Work)
+            .where(Work.id == work_id)
+            .values(view_count=Work.view_count + 1, updated_at=Work.updated_at)
+            .execution_options(synchronize_session=False)
+        )
+
     async def by_slug(self, slug: str) -> Work | None:
         query = self.public_query(include_body=True).where(Work.slug == slug)
         result = await self.session.scalars(query)
@@ -153,6 +166,41 @@ class PublicationRepository:
             category_id: count for category_id, count in await self.session.execute(counts) if category_id
         }
         return list(rows), category_counts
+
+    async def with_texts(
+        self, *, work_id: uuid.UUID | None = None, author_id: uuid.UUID | None = None
+    ) -> list[Work]:
+        """Works with their chapters, by one id or by author."""
+        where = Work.id == work_id if work_id else Work.author_id == author_id
+        result = await self.session.scalars(
+            select(Work)
+            .where(where)
+            .options(selectinload(Work.chapters))
+            .execution_options(populate_existing=True)
+        )
+        return list(result.unique())
+
+    async def top_rubrics(self) -> dict[str, str]:
+        """The top rubric of every rubric."""
+        rows = (await self.session.execute(select(Category.id, Category.parent_id, Category.slug))).all()
+        parent = {row[0]: row[1] for row in rows}
+        slug = {row[0]: row[2] for row in rows}
+        found: dict[str, str] = {}
+        for start in parent:
+            node, seen = start, {start}
+            while (above := parent.get(node)) and above not in seen:
+                node = above
+                seen.add(node)
+            found[start] = slug[node]
+        return found
+
+    async def is_public_author(self, user_id: uuid.UUID) -> bool:
+        query = (
+            select(Profile.user_id)
+            .join(User, User.id == Profile.user_id)
+            .where(Profile.user_id == user_id, Profile.is_public.is_(True), User.status == UserStatus.ACTIVE)
+        )
+        return await self.session.scalar(query) is not None
 
     async def author_by_slug(self, slug: str) -> Profile | None:
         result = await self.session.scalars(

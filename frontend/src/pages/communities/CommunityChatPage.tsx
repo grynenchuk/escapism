@@ -2,8 +2,8 @@ import '@/features/social/social.css';
 import '@/pages/inbox/inbox.css';
 import './community-chat.css';
 
-import { ArrowLeft, Hash, Plus, Trash2 } from 'lucide-react';
-import { useLayoutEffect, useRef, useState } from 'react';
+import { ArrowDown, ArrowLeft, Hash, Plus, Trash2 } from 'lucide-react';
+import { useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 
 import { useCommunity } from '@/features/communities/api';
@@ -17,11 +17,13 @@ import {
 } from '@/features/communities/chat';
 import { ChatComposer } from '@/features/inbox/ChatComposer';
 import { MessageItem } from '@/features/inbox/MessageItem';
+import { useChatScroll } from '@/features/inbox/useChatScroll';
 import { clock, dayLabel } from '@/features/social/social';
 import { ErrorState } from '@/shared/components/ErrorState';
 import { Loader, Skeleton } from '@/shared/components/Loader';
 import { useBack } from '@/shared/lib/useBack';
 import { useFullScreenChat } from '@/shared/lib/useFullScreenChat';
+import { plain } from '@/shared/lib/rich';
 
 /** /communities/:slug/chat: the threads of a community beside the one that is open. */
 export function CommunityChatPage() {
@@ -103,7 +105,9 @@ function Topics({
             <span className="sp-row-text">
               <strong>{item.title}</strong>
               <small>
-                {item.last_message ? `${item.last_author ?? ''}: ${item.last_message}` : 'Ще тихо'}
+                {item.last_message
+                  ? `${item.last_author ?? ''}: ${plain(item.last_message)}`
+                  : 'Ще тихо'}
               </small>
             </span>
             {item.last_message_at ? (
@@ -161,10 +165,14 @@ function Thread({ slug, topic, host }: { slug: string; topic: Topic; host: boole
   const field = useRef<HTMLTextAreaElement>(null);
   const list = messages.data ?? [];
 
-  useLayoutEffect(() => {
-    const el = scroller.current;
-    if (el) el.scrollTop = el.scrollHeight;
-  }, [list.length]);
+  const [editing, setEditing] = useState<ChatPost | null>(null);
+  const lastId = list.at(-1)?.id;
+  const scroll = useChatScroll(scroller, lastId, list.at(-1)?.mine ?? false);
+  const startEditing = (message: ChatPost | undefined) => {
+    if (!message) return;
+    setReplyTo(null);
+    setEditing(message);
+  };
 
   return (
     <section className="msg-chat" aria-label={`Гілка ${topic.title}`}>
@@ -199,7 +207,13 @@ function Thread({ slug, topic, host }: { slug: string; topic: Topic; host: boole
         ) : null}
       </header>
 
-      <div className="msg-chat-body" ref={scroller} aria-live="polite">
+      <div
+        className="msg-chat-body"
+        ref={scroller}
+        onScroll={scroll.onScroll}
+        data-thread
+        aria-live="polite"
+      >
         {messages.isPending ? <Skeleton variant="line" count={4} /> : null}
         {messages.isError ? (
           <ErrorState
@@ -210,6 +224,11 @@ function Thread({ slug, topic, host }: { slug: string; topic: Topic; host: boole
         ) : null}
         {messages.data && !list.length ? (
           <p className="sp-empty">Почніть розмову першими.</p>
+        ) : null}
+        {list.length ? (
+          <p className="msg-hint">
+            Торкнися повідомлення — реакції й дії. Потягни праворуч — відповідь.
+          </p>
         ) : null}
         {list.map((message, index) => {
           const before = list[index - 1];
@@ -229,7 +248,12 @@ function Thread({ slug, topic, host }: { slug: string; topic: Topic; host: boole
                   message={message}
                   actions={actions.forMessage(message.id)}
                   canDelete={message.can_delete}
+                  tabbable={message.id === lastId}
+                  onEdit={() => {
+                    startEditing(message);
+                  }}
                   onReply={() => {
+                    setEditing(null);
                     setReplyTo(message);
                     field.current?.focus();
                   }}
@@ -241,6 +265,13 @@ function Thread({ slug, topic, host }: { slug: string; topic: Topic; host: boole
         })}
       </div>
 
+      {scroll.away ? (
+        <div className="msg-down">
+          <button type="button" aria-label="До останніх повідомлень" onClick={scroll.toFoot}>
+            <ArrowDown aria-hidden="true" size={20} />
+          </button>
+        </div>
+      ) : null}
       {actions.failed || actions.send.isError ? (
         <p className="sp-composer-error msg-error" role="alert">
           Не вдалося. Спробуй ще раз.
@@ -248,6 +279,16 @@ function Thread({ slug, topic, host }: { slug: string; topic: Topic; host: boole
       ) : null}
       <ChatComposer
         field={field}
+        editing={editing}
+        onStopEditing={() => {
+          setEditing(null);
+        }}
+        onSave={(body, done) => {
+          if (editing) actions.forMessage(editing.id).edit(body, done);
+        }}
+        onEditLast={() => {
+          startEditing(list.findLast((message) => message.mine));
+        }}
         answering={replyTo?.body}
         onStopAnswering={() => {
           setReplyTo(null);

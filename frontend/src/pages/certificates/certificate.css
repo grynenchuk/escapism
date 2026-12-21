@@ -1,0 +1,100 @@
+/* A certificate as a leaf from a rare edition: the whole width, a double frame, everything on one axis. */
+.cert {
+  display: grid;
+  width: 100%;
+  max-width: var(--page-wide);
+  min-width: 0;
+  min-height: calc(100svh - 10rem);
+  margin-inline: auto;
+  align-content: center;
+  justify-items: center;
+  gap: 1.1rem;
+  border: 3px double var(--margin);
+  border-radius: var(--radius-lg);
+  background:
+    radial-gradient(
+      60% 45% at 50% 0%,
+      color-mix(in srgb, var(--margin) 14%, transparent),
+      transparent
+    ),
+    var(--raised);
+  padding: clamp(1.5rem, 5vw, 4rem) clamp(1rem, 5vw, 4rem);
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+.cert > * {
+  margin: 0;
+}
+.cert-kicker {
+  color: var(--margin);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+}
+.cert h1 {
+  font-family: var(--font-display);
+  font-size: clamp(2.8rem, 2rem + 5vw, 6.5rem);
+  font-style: italic;
+  font-weight: 500;
+  line-height: 1;
+}
+.cert-line {
+  color: var(--ink-quiet);
+  font-family: var(--font-reading);
+  font-style: italic;
+}
+.cert-name {
+  font-family: var(--font-display);
+  font-size: clamp(1.8rem, 1.4rem + 2vw, 3.2rem);
+  line-height: 1.15;
+}
+.cert-for {
+  max-width: 40rem;
+  font-family: var(--font-display);
+  font-size: clamp(1.25rem, 1.1rem + 0.8vw, 1.8rem);
+}
+.cert-ornament {
+  display: flex;
+  width: min(100%, 36rem);
+  align-items: center;
+  gap: 1rem;
+  color: var(--margin);
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+}
+.cert-ornament::before,
+.cert-ornament::after {
+  content: '';
+  height: 1px;
+  flex: 1;
+  background: linear-gradient(90deg, transparent, var(--margin));
+}
+.cert-ornament::after {
+  scale: -1 1;
+}
+/* The particulars spread across the page, as many to a row as fit. */
+.cert dl {
+  display: flex;
+  width: 100%;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 1.25rem 3rem;
+  border-block: 1px solid var(--rule);
+  padding-block: 1.5rem;
+}
+.cert dl > div {
+  display: grid;
+  min-width: 0;
+  gap: 0.2rem;
+}
+.cert dt {
+  color: var(--ink-quiet);
+  font-size: 0.75rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.cert dd {
+  margin: 0;
+  font-family: var(--font-reading);
+}

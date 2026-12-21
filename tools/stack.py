@@ -98,6 +98,7 @@ def main() -> None:
             compose("exec", "-e", "ESC_SITE_URL=https://localhost", "api", "python", "-m",
                     "app.modules.users.commands", "seed-test-works")
             compose("exec", "-e", "ESC_SITE_URL=https://localhost", "api", "python", "-m", "app.demo")
+            compose("exec", "-e", "ESC_SITE_URL=https://localhost", "api", "python", "-m", "app.demo_honours")
         case "health":
             compose("exec", "nginx", "wget", "-q", "-O", "-", "--no-check-certificate",
                     "https://127.0.0.1:8443/health/ready")

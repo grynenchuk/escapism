@@ -1,4 +1,4 @@
-import './contests.css';
+import './results.css';
 
 import { ErrorState } from '@/shared/components/ErrorState';
 import { Empty } from '@/shared/components/Listing';

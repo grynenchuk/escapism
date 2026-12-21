@@ -143,6 +143,8 @@ class NotificationKind(StrEnum):
     EVENT_CHANGED = "event_changed"  # its time or place
     EVENT_CANCELLED = "event_cancelled"
     CONTEST_RESULTS = "contest_results"
+    DUEL_CHALLENGE = "duel_challenge"
+    DUEL_UPDATE = "duel_update"  # accepted, declined or decided
 
 
 class NotificationCategory(StrEnum):
@@ -155,6 +157,7 @@ class NotificationCategory(StrEnum):
     INVITATIONS = "invitations"
     EVENT_UPDATES = "event_updates"
     CONTEST_RESULTS = "contest_results"
+    DUELS = "duels"
 
 
 class NotificationChannel(StrEnum):
@@ -178,6 +181,8 @@ CATEGORY_OF = {
     NotificationKind.EVENT_CHANGED: NotificationCategory.EVENT_UPDATES,
     NotificationKind.EVENT_CANCELLED: NotificationCategory.EVENT_UPDATES,
     NotificationKind.CONTEST_RESULTS: NotificationCategory.CONTEST_RESULTS,
+    NotificationKind.DUEL_CHALLENGE: NotificationCategory.DUELS,
+    NotificationKind.DUEL_UPDATE: NotificationCategory.DUELS,
 }
 
 
@@ -213,6 +218,7 @@ class Notification(Base):
     community_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("communities.id", ondelete="CASCADE"))
     event_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("events.id", ondelete="CASCADE"))
     contest_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("contests.id", ondelete="CASCADE"))
+    duel_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("duels.id", ondelete="CASCADE"))
     # What notifications are gathered by: the same key means the same matter.
     group_key: Mapped[str] = mapped_column(String(80))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

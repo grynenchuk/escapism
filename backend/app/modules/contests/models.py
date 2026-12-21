@@ -1,8 +1,9 @@
-"""Contests, their entries, ballots and awards."""
+"""Contests, their entries, ballots and confirmed results. Awards live in modules/awards."""
 
 import uuid
 from datetime import datetime
 from enum import StrEnum
+from typing import Any
 
 from sqlalchemy import (
     CheckConstraint,
@@ -12,9 +13,9 @@ from sqlalchemy import (
     Integer,
     String,
     Text,
-    UniqueConstraint,
     func,
 )
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.infrastructure.database import Base, one_of
@@ -49,8 +50,10 @@ class Contest(Base):
     points_third: Mapped[int] = mapped_column(Integer, default=1, server_default="1")
     max_entries_per_author: Mapped[int] = mapped_column(Integer, default=1, server_default="1")
     max_participants: Mapped[int | None] = mapped_column(Integer)
-    # When the awards were given out. Set once.
+    # When voting was found to be over and participants were told. Set once.
     results_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # When the curator last confirmed the results. Null: no awards yet.
+    results_confirmed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
@@ -128,21 +131,16 @@ class ContestBallot(Base):
     )
 
 
-class ContestAward(Base):
-    """A prize place in a profile. It keeps the titles, so it outlives the contest."""
+class ContestDecision(Base):
+    """One confirmation of the results. A correction adds a row; the earlier ones stay."""
 
-    __tablename__ = "contest_awards"
+    __tablename__ = "contest_decisions"
 
-    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
-    contest_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("contests.id", ondelete="SET NULL"))
-    contest_title: Mapped[str] = mapped_column(String(180))
-    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
-    entry_title: Mapped[str] = mapped_column(String(180))
-    place: Mapped[int] = mapped_column(Integer)
-    points: Mapped[int] = mapped_column(Integer)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
-
-    __table_args__ = (
-        UniqueConstraint("contest_id", "user_id", "entry_title"),
-        CheckConstraint("place between 1 and 3", name="place"),
+    contest_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("contests.id", ondelete="CASCADE"), primary_key=True
     )
+    revision: Mapped[int] = mapped_column(Integer, primary_key=True)
+    actor_label: Mapped[str] = mapped_column(String(320))
+    reason: Mapped[str] = mapped_column(String(500), default="", server_default="")
+    decisions: Mapped[list[dict[str, Any]]] = mapped_column(JSONB)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

@@ -1,7 +1,7 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { BookOpen, LayoutGrid, List, Pin } from 'lucide-react';
 import { useEffect, useEffectEvent, useState } from 'react';
-import { Link, useSearchParams } from 'react-router';
+import { Link, useLocation, useSearchParams } from 'react-router';
 
 import { SearchField } from '@/shared/components/SearchField';
 import { api, unwrap } from '@/shared/api/client';
@@ -34,6 +34,9 @@ export function AuthorWorks({
   initial: Page;
 }) {
   const [params, setParams] = useSearchParams();
+  const location = useLocation();
+  // A work opened from here leads back here, with the same filters and view.
+  const origin = { from: location.pathname + location.search };
   const q = params.get('q') ?? '';
   const rubric = params.get('rubric') ?? '';
   const sort = params.get('sort') === 'oldest' ? 'oldest' : 'newest';
@@ -126,6 +129,7 @@ export function AuthorWorks({
                   update({ rubric: '' });
                 }}
               >
+                <b aria-hidden="true">⁂</b>
                 Усі
               </button>
               {categories.map((category) => (
@@ -137,6 +141,7 @@ export function AuthorWorks({
                     update({ rubric: category.id });
                   }}
                 >
+                  <b aria-hidden="true">{category.label.charAt(0)}</b>
                   {category.label} <span>{category.work_count}</span>
                 </button>
               ))}
@@ -225,24 +230,22 @@ export function AuthorWorks({
           aria-busy={works.isFetching}
         >
           {view === 'tiles'
-            ? page.items.map((work, at) => (
+            ? page.items.map((work) => (
                 <Link
                   key={work.id}
                   to={`/works/${work.slug}`}
-                  // With nothing filtered out, the newest work opens the shelf, set larger.
-                  className={`author-tile ${at === 0 && !filtered ? 'is-featured' : ''}`}
+                  state={origin}
+                  className="author-tile"
                 >
                   <Leaf work={work} className="author-tile-leaf" />
+                  {work.pinned ? (
+                    <Pin className="author-tile-pin" aria-label="Закріплено" role="img" size={16} />
+                  ) : null}
                   <span className="author-tile-text">
                     <span className="author-tile-kicker">
-                      {work.pinned ? <Pin aria-label="Закріплено" role="img" size={13} /> : null}
-                      {at === 0 && !filtered && !work.pinned ? 'Найновіше · ' : ''}
                       {work.category?.label ?? FORMAT_LABEL[work.format]}
                     </span>
                     <span className="author-tile-title">{work.title}</span>
-                    {work.summary || work.excerpt ? (
-                      <span className="author-tile-opening">{work.summary || work.excerpt}</span>
-                    ) : null}
                     <small>
                       {DATE.format(new Date(work.published_at))} · {work.minutes} хв читання
                     </small>
@@ -250,7 +253,7 @@ export function AuthorWorks({
                 </Link>
               ))
             : page.items.map((work) => (
-                <WorkCard key={work.id} work={work} showAuthor={false} showPinned />
+                <WorkCard key={work.id} work={work} showAuthor={false} showPinned state={origin} />
               ))}
         </div>
       ) : null}

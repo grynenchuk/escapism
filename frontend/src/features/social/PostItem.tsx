@@ -4,6 +4,8 @@ import { Link, useNavigate } from 'react-router';
 
 import { UserBadge } from '@/features/economy/Cosmetics';
 import { Avatar, hue } from '@/features/shell/AppShell';
+import { RichText } from '@/shared/components/RichText';
+import { plain } from '@/shared/lib/rich';
 
 import { Reactions } from './Reactions';
 import { type Post, since, useDeletePost, useLike, usePinPost } from './social';
@@ -144,7 +146,7 @@ export function PostItem({
                 <span className="sp-work-ctx-label">Про твір загалом</span>
                 {post.work.excerpt ? (
                   <span className="sp-work-ctx-quote is-excerpt">
-                    {post.work.excerpt.slice(0, 180)}
+                    {plain(post.work.excerpt).slice(0, 180)}
                     {post.work.excerpt.length > 180 ? '…' : ''}
                   </span>
                 ) : null}
@@ -169,11 +171,13 @@ export function PostItem({
         ) : null}
 
         {post.quote && !(showSubject && post.work) ? (
-          <blockquote className="sp-quote">{post.quote}</blockquote>
+          <blockquote className="sp-quote">{plain(post.quote)}</blockquote>
         ) : null}
 
         {topicOnly ? null : focus ? (
-          <p className="sp-post-body">{post.body}</p>
+          <p className="sp-post-body">
+            <RichText text={post.body} />
+          </p>
         ) : (
           // The text opens the thread for pointer users; the time link does it for the keyboard.
           // eslint-disable-next-line jsx-a11y/click-events-have-key-events
@@ -188,7 +192,7 @@ export function PostItem({
                   }
             }
           >
-            {post.body}
+            <RichText text={post.body} />
           </p>
         )}
 

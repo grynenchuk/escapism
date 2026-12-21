@@ -9,6 +9,8 @@ export const PHASE_LABELS: Record<ContestPhase, string> = {
   finished: 'Завершено',
 };
 
+export const PLACES = ['1 місце', '2 місце', '3 місце'];
+
 /** What a contest is doing now, its state before its stage. */
 export function stateOf(contest: Contest): string {
   if (contest.status === 'draft') return 'Чернетка';

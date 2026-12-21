@@ -1,4 +1,4 @@
-"""Linear contests and the awards they give."""
+"""Linear contests and their results."""
 
 import uuid
 from typing import Annotated
@@ -7,14 +7,16 @@ from fastapi import APIRouter, Query, Response, status
 
 from app.api.dependencies import OptionalUserDep, SessionDep, UserDep
 from app.api.schemas import Page
+from app.modules.awards.schemas import AwardOut
 from app.modules.contests import service
 from app.modules.contests.schemas import (
-    AwardOut,
     Ballot,
+    ConfirmResults,
     ContestCreate,
     ContestOut,
     ContestPhase,
     ContestUpdate,
+    DecisionsOut,
     EntryCreate,
     EntryOut,
     EntryRemoval,
@@ -113,6 +115,17 @@ async def contest_results(slug: str, session: SessionDep, viewer: OptionalUserDe
     return await service.results(session, viewer, slug)
 
 
-@router.get("/authors/{slug}/awards")
-async def author_awards(slug: str, session: SessionDep) -> list[AwardOut]:
-    return await service.awards(session, slug)
+@router.get("/contests/{slug}/decisions")
+async def contest_decisions(slug: str, user: UserDep, session: SessionDep) -> DecisionsOut:
+    return await service.decisions(session, user, slug)
+
+
+@router.post("/contests/{slug}/confirm", status_code=status.HTTP_204_NO_CONTENT)
+async def confirm_results(slug: str, body: ConfirmResults, user: UserDep, session: SessionDep) -> Response:
+    await service.confirm(session, user, slug, body)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.get("/contests/{slug}/awards")
+async def contest_awards(slug: str, session: SessionDep, viewer: OptionalUserDep) -> list[AwardOut]:
+    return await service.official(session, viewer, slug)

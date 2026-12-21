@@ -12,6 +12,8 @@ import { api, unwrap } from '@/shared/api/client';
 import type { components } from '@/shared/api/schema';
 import { Loader } from '@/shared/components/Loader';
 import { smooth } from '@/shared/lib/smooth';
+import { plain } from '@/shared/lib/rich';
+import { RichText } from '@/shared/components/RichText';
 
 type Work = components['schemas']['WorkCard'];
 type Verdict = 'like' | 'skip';
@@ -302,7 +304,7 @@ export function LiteraryTinder({ works }: { works: Work[] }) {
                     </p>
                     <h2>{top.title}</h2>
                     <p className="tnd-text">
-                      {top.excerpt || top.summary || 'Відкрий, щоб прочитати повністю.'}
+                      {plain(top.excerpt || top.summary || 'Відкрий, щоб прочитати повністю.')}
                     </p>
                     <footer className="tnd-card-foot">
                       <span className="tnd-author">
@@ -486,7 +488,11 @@ function TinderReading({ work, onClose }: { work: Work; onClose: () => void }) {
         </Link>
       </p>
       {full.isPending ? <Loader label="Відкриваємо текст…" /> : null}
-      {detail?.body ? <div className="tnd-read-prose">{detail.body}</div> : null}
+      {detail?.body ? (
+        <div className="tnd-read-prose">
+          <RichText text={detail.body} />
+        </div>
+      ) : null}
       {detail && !detail.body && detail.chapters.length ? (
         <ol className="tnd-read-chapters">
           {detail.chapters.map((chapter) => (
@@ -499,7 +505,9 @@ function TinderReading({ work, onClose }: { work: Work; onClose: () => void }) {
         </ol>
       ) : null}
       {full.isError ? (
-        <p className="tnd-text">{work.excerpt || work.summary || 'Текст не завантажився.'}</p>
+        <p className="tnd-text">
+          {plain(work.excerpt || work.summary || 'Текст не завантажився.')}
+        </p>
       ) : null}
       <p className="tnd-read-end">
         Вирішуй кнопками нижче або{' '}

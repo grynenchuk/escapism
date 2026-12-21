@@ -21,6 +21,7 @@ import { Empty, Listing } from '@/shared/components/Listing';
 import { Skeleton } from '@/shared/components/Loader';
 import { Masthead } from '@/shared/components/Masthead';
 import { plural } from '@/shared/lib/plural';
+import { plain } from '@/shared/lib/rich';
 
 /*
  * The evening room of Escapism: a line from someone's text at the door, then stories, clubs, talks, the
@@ -49,7 +50,7 @@ function ofTheDay(works: Work[]): Work | undefined {
 
 /** What a talk is about: its topic, the quoted lines or the first words of the post. */
 function subjectOf(post: Post): string {
-  return post.title ?? post.topic ?? post.quote ?? post.body;
+  return post.title ?? post.topic ?? plain(post.quote ?? post.body);
 }
 
 export function CommunityPage() {

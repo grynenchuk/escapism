@@ -1,4 +1,5 @@
 import {
+  Award,
   Bell,
   BookOpen,
   CalendarDays,
@@ -7,7 +8,7 @@ import {
   Gift,
   Hash,
   Home,
-  Library,
+  Medal,
   type LucideIcon,
   MessageCircle,
   MessagesSquare,
@@ -16,14 +17,15 @@ import {
   Shirt,
   Telescope,
   Store,
+  Swords,
   Trophy,
   UserPlus,
   UserRound,
   Users,
-  UsersRound,
   Wallet,
 } from 'lucide-react';
 
+import { ADMIN_PERMISSIONS } from '@/features/admin/sections';
 import type { Me } from '@/features/auth/session';
 import type { components } from '@/shared/api/schema';
 
@@ -50,6 +52,8 @@ export interface NavItem {
   group: NavGroup;
   /** Shown only to people who have it. */
   permission?: Permission;
+  /** Shown to people who have at least one of these. */
+  anyOf?: Permission[];
   /** Also active on these paths (whole segments), e.g. a work page belongs to "Читати". */
   also?: string[];
   /** Exact match only: "/reader" is not active on "/reader/anything". */
@@ -133,6 +137,13 @@ export const NAVIGATION: NavItem[] = [
     group: 'primary',
   },
   {
+    id: 'duels',
+    to: '/duels',
+    label: 'Дуелі',
+    icon: Swords,
+    group: 'primary',
+  },
+  {
     id: 'chat',
     to: '/chat',
     label: 'Загальний чат',
@@ -183,28 +194,12 @@ export const NAVIGATION: NavItem[] = [
     group: 'primary',
   },
   {
-    id: 'editor',
-    to: '/editor',
-    label: 'Редакція',
-    icon: Library,
-    group: 'workspace',
-    permission: 'work.review',
-  },
-  {
-    id: 'moderation',
-    to: '/moderation',
-    label: 'Модерація',
-    icon: UsersRound,
-    group: 'workspace',
-    permission: 'user.view',
-  },
-  {
     id: 'administration',
-    to: '/administration',
+    to: '/admin',
     label: 'Адміністрування',
     icon: Shield,
     group: 'workspace',
-    permission: 'settings.manage',
+    anyOf: ADMIN_PERMISSIONS,
   },
   {
     id: 'economy',
@@ -215,6 +210,14 @@ export const NAVIGATION: NavItem[] = [
     permission: 'economy.manage',
   },
   {
+    id: 'honours-admin',
+    to: '/honours-admin',
+    label: 'Відзнаки',
+    icon: Medal,
+    group: 'workspace',
+    permission: 'honours.manage',
+  },
+  {
     id: 'profile',
     to: '/account',
     toFor: (me) => `/authors/${me.slug}`,
@@ -222,6 +225,13 @@ export const NAVIGATION: NavItem[] = [
     icon: UserRound,
     group: 'personal',
     tab: 5,
+  },
+  {
+    id: 'achievements',
+    to: '/achievements',
+    label: 'Досягнення',
+    icon: Award,
+    group: 'personal',
   },
   {
     id: 'wallet',
@@ -261,7 +271,10 @@ export function isActive(item: NavItem, pathname: string, me?: Me | null): boole
 }
 
 export function allowedFor(me: Me | null | undefined) {
-  return (item: NavItem) => !item.permission || Boolean(me?.permissions.includes(item.permission));
+  return (item: NavItem) => {
+    const needed = item.anyOf ?? (item.permission ? [item.permission] : []);
+    return !needed.length || needed.some((permission) => me?.permissions.includes(permission));
+  };
 }
 
 /** Everything a person may open, split the way the menus need it. */

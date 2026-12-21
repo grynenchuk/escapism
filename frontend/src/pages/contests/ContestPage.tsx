@@ -1,14 +1,21 @@
-import { useState } from 'react';
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
+import '@/features/contests/contest-page.css';
+
+import { ArrowLeft } from 'lucide-react';
+import { type ReactNode, useState } from 'react';
+import { Link, useParams, useSearchParams } from 'react-router';
 
 import { useMe } from '@/features/auth/session';
-import { useContest, useContestAction } from '@/features/contests/api';
+import { useContest } from '@/features/contests/api';
 import { ContestGone } from '@/features/contests/ContestGone';
-import { Entries, EntryForm } from '@/features/contests/Entries';
-import { entriesLabel, formatDate, stateOf, timeLeft } from '@/features/contests/labels';
+import { ContestManage } from '@/features/contests/ContestManage';
+import { Entries } from '@/features/contests/Entries';
+import { EntryForm } from '@/features/contests/EntryForm';
+import { entriesLabel, stateOf, timeLeft } from '@/features/contests/labels';
 import { ResultsBoard } from '@/features/contests/Results';
+import { ContestHonours } from '@/features/honours/ContestHonours';
+import { Stages } from '@/features/contests/Stages';
 import type { Contest } from '@/features/contests/types';
-import { Button, ButtonLink } from '@/shared/components/Button';
+import { Button } from '@/shared/components/Button';
 import { Loader } from '@/shared/components/Loader';
 import { Masthead } from '@/shared/components/Masthead';
 import { Notice } from '@/shared/components/Notice';
@@ -32,42 +39,21 @@ function View({ contest }: { contest: Contest }) {
     running &&
     contest.phase === 'submissions' &&
     contest.my_entries_count < contest.max_entries_per_author;
+  // A contest cancelled before its poems were opened keeps them closed.
+  const readable =
+    contest.status !== 'draft' &&
+    contest.phase !== 'upcoming' &&
+    (running || contest.phase !== 'submissions');
   const left = timeLeft(contest);
-
-  const facts: [string, string][] = [
-    ['Прийом віршів з', formatDate(contest.submissions_open_at)],
-    ['Прийом до', formatDate(contest.submissions_close_at)],
-    ['Голосування до', formatDate(contest.voting_close_at)],
-    [
-      'Бали за 1, 2, 3 місце',
-      [contest.points_first, contest.points_second, contest.points_third].join(' · '),
-    ],
-    ['Віршів від автора', `до ${String(contest.max_entries_per_author)}`],
-    ...(contest.max_participants
-      ? [['Учасників', `не більше ${String(contest.max_participants)}`] as [string, string]]
-      : []),
-    ['Подано', entriesLabel(contest.entries_count)],
-  ];
+  const points = [contest.points_first, contest.points_second, contest.points_third].join(' · ');
 
   return (
-    <article className="contest-page mx-auto grid w-full max-w-(--page-wide) min-w-0 gap-6 wrap-anywhere">
+    <article className="contest-page mx-auto grid w-full max-w-(--page-wide) min-w-0 wrap-anywhere">
       <title>{`${contest.title} — Escapism`}</title>
-      <Masthead
-        kicker={`Конкурс · ${stateOf(contest)}${left ? ` · ${left}` : ''}`}
-        title={contest.title}
-        actions={
-          canAdd && !adding ? (
-            <Button
-              onClick={() => {
-                setAdding(true);
-              }}
-            >
-              Додати вірш
-            </Button>
-          ) : null
-        }
-      />
-      {contest.can_manage ? <Manage contest={contest} /> : null}
+      <Link to="/contests" className="contest-back">
+        <ArrowLeft aria-hidden="true" size={18} /> Назад до конкурсів
+      </Link>
+      {contest.can_manage ? <ContestManage contest={contest} /> : null}
       {contest.status === 'cancelled' ? <Notice tone="warning" title="Конкурс скасовано" /> : null}
       {running && contest.phase === 'voting' && me && !me.email_verified ? (
         <Notice tone="warning" title="Щоб голосувати, підтвердь пошту">
@@ -77,25 +63,34 @@ function View({ contest }: { contest: Contest }) {
         </Notice>
       ) : null}
 
-      <p className="contest-epigraph">{contest.description || 'Опису поки немає.'}</p>
-
-      {running ? <p className="text-center text-quiet">{NOW[contest.phase]}</p> : null}
-
-      <dl className="contest-colophon">
-        {facts.map(([term, value]) => (
-          <div key={term}>
-            <dt>{term}</dt>
-            <dd>{value}</dd>
-          </div>
-        ))}
-        <div>
-          <dt>Куратор</dt>
-          <dd>
-            <Link to={`/authors/${contest.curator.slug}`} className="hover:text-margin">
-              {contest.curator.alias}
-            </Link>
-          </dd>
-        </div>
+      <div className="contest-hero" data-phase={running ? contest.phase : 'off'}>
+        <Masthead
+          kicker={`Конкурс · ${stateOf(contest)}${left ? ` · ${left}` : ''}`}
+          title={contest.title}
+        />
+        <Description text={contest.description || 'Опису поки немає.'} />
+        {canAdd && !adding ? (
+          <Button
+            className="justify-self-center"
+            onClick={() => {
+              setAdding(true);
+            }}
+          >
+            Додати вірш
+          </Button>
+        ) : null}
+        {contest.status === 'cancelled' ? null : <Stages contest={contest} />}
+      </div>
+      <dl className="contest-facts">
+        <Fact term="Подано">{entriesLabel(contest.entries_count)}</Fact>
+        <Fact term="Бали за місця">{points}</Fact>
+        <Fact term="Від автора">до {contest.max_entries_per_author}</Fact>
+        {contest.max_participants ? (
+          <Fact term="Учасників">не більше {contest.max_participants}</Fact>
+        ) : null}
+        <Fact term="Куратор">
+          <Link to={`/authors/${contest.curator.slug}`}>{contest.curator.alias}</Link>
+        </Fact>
       </dl>
 
       {canAdd && adding ? (
@@ -106,92 +101,52 @@ function View({ contest }: { contest: Contest }) {
           }}
         />
       ) : null}
-      {running && contest.phase === 'finished' ? <ResultsBoard slug={contest.slug} /> : null}
-      {contest.status === 'draft' || (running && contest.phase === 'upcoming') ? null : (
-        <section aria-labelledby="poems" className="grid min-w-0 gap-4">
+      {running && contest.phase === 'finished' ? (
+        <>
+          <ResultsBoard slug={contest.slug} />
+          <ContestHonours slug={contest.slug} canManage={contest.can_manage} />
+        </>
+      ) : null}
+      {readable ? (
+        <section aria-labelledby="poems" className="grid min-w-0 gap-3">
           <h2 id="poems" className="contest-heading">
             Вірші
           </h2>
           <Entries contest={contest} signedIn={Boolean(me)} />
         </section>
-      )}
+      ) : null}
     </article>
   );
 }
 
-/** What a visitor can do right now, in one line. */
-const NOW: Record<Contest['phase'], string> = {
-  upcoming: 'Прийом віршів ще не почався: дати нижче.',
-  submissions: 'Зараз приймають вірші. Голосування почнеться після кінця прийому.',
-  voting: 'Зараз голосують читачі: познач три перші місця під віршами. Суддів тут немає.',
-  finished: 'Голосування завершене: переможців визначили читачі.',
-};
-
-const CONFIRM = {
-  cancel: { ask: 'Скасувати конкурс? Відновити його не можна.', yes: 'Так, скасувати' },
-  delete: { ask: 'Видалити чернетку назавжди?', yes: 'Так, видалити' },
-};
-
-function Manage({ contest }: { contest: Contest }) {
-  const action = useContestAction(contest.slug);
-  const navigate = useNavigate();
-  const [asked, setAsked] = useState<keyof typeof CONFIRM | null>(null);
-  const draft = contest.status === 'draft';
-  if (!draft && !(contest.status === 'published' && contest.phase !== 'finished')) return null;
+/** The curator's terms. Long ones are folded, so the stages and the poems stay near the top. */
+function Description({ text }: { text: string }) {
+  const [open, setOpen] = useState(false);
+  const long = text.length > 400 || text.split('\n').length > 6;
   return (
-    <div className="grid gap-3 rounded-sm bg-raised p-3">
-      {action.error ? <Notice tone="error" title={action.error.message} /> : null}
-      {asked ? (
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="font-medium">{CONFIRM[asked].ask}</span>
-          <Button
-            busy={action.isPending}
-            onClick={() => {
-              action.mutate(asked, {
-                onSuccess: () => {
-                  if (asked === 'delete') void navigate('/contests');
-                  setAsked(null);
-                },
-              });
-            }}
-          >
-            {CONFIRM[asked].yes}
-          </Button>
-          <Button
-            look="quiet"
-            onClick={() => {
-              setAsked(null);
-            }}
-          >
-            Ні
-          </Button>
-        </div>
-      ) : (
-        <div className="flex flex-wrap gap-2">
-          {draft ? (
-            <Button
-              busy={action.isPending}
-              onClick={() => {
-                action.mutate('publish');
-              }}
-            >
-              Опублікувати
-            </Button>
-          ) : null}
-          <ButtonLink to={`/contests/${contest.slug}/edit`} look="secondary">
-            Редагувати
-          </ButtonLink>
-          <Button
-            look="quiet"
-            onClick={() => {
-              action.reset();
-              setAsked(draft ? 'delete' : 'cancel');
-            }}
-          >
-            {draft ? 'Видалити' : 'Скасувати конкурс'}
-          </Button>
-        </div>
-      )}
+    <div className="grid min-w-0 justify-items-center">
+      <p className={`contest-epigraph ${long && !open ? 'line-clamp-4' : ''}`}>{text}</p>
+      {long ? (
+        <button
+          type="button"
+          aria-expanded={open}
+          className="contest-more"
+          onClick={() => {
+            setOpen(!open);
+          }}
+        >
+          {open ? 'Згорнути опис' : 'Читати весь опис'}
+        </button>
+      ) : null}
+    </div>
+  );
+}
+
+function Fact({ term, children }: { term: string; children: ReactNode }) {
+  return (
+    <div>
+      <dt>{term}</dt>
+      <dd>{children}</dd>
     </div>
   );
 }

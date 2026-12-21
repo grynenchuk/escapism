@@ -41,6 +41,13 @@ def recount(work: Work, chapters: list[Chapter]) -> None:
     )
 
 
+async def _count(session: AsyncSession, work_id: uuid.UUID) -> None:
+    # Imported here: the honours read works, so they import the publications.
+    from app.modules.achievements import service as honours
+
+    await honours.work_changed(session, work_id)
+
+
 async def listing(session: AsyncSession, user: User, work_id: uuid.UUID) -> list[Chapter]:
     repository = PublicationRepository(session)
     work = await _book(repository, user, work_id)
@@ -88,6 +95,7 @@ async def update(
         chapter.word_count = count_words(body)
         if published:
             recount(work, await repository.chapters_of(work.id))
+            await _count(session, work.id)
     await session.commit()
     await session.refresh(chapter)
     return chapter
@@ -106,6 +114,7 @@ async def set_published(
             raise Conflict("Порожній розділ не можна опублікувати.", "chapter_empty")
     chapter.status = ChapterStatus.PUBLISHED if published else ChapterStatus.DRAFT
     recount(work, chapters)
+    await _count(session, work.id)
     await session.commit()
     await session.refresh(chapter)
     return chapter
@@ -122,4 +131,5 @@ async def delete(session: AsyncSession, user: User, work_id: uuid.UUID, chapter_
     for position, other in enumerate(rest, start=1):
         other.position = position
     recount(work, rest)
+    await _count(session, work.id)
     await session.commit()

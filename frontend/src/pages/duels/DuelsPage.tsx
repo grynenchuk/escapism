@@ -1,0 +1,122 @@
+import '@/features/duels/duels.css';
+
+import { Swords } from 'lucide-react';
+import { useState } from 'react';
+import { Link, useSearchParams } from 'react-router';
+
+import { useMe } from '@/features/auth/session';
+import { useDuels } from '@/features/duels/api';
+import { ChallengeForm } from '@/features/duels/ChallengeForm';
+import { DuelCard } from '@/features/duels/DuelParts';
+import { Button } from '@/shared/components/Button';
+import { ErrorState } from '@/shared/components/ErrorState';
+import { Skeleton } from '@/shared/components/Loader';
+import { Masthead } from '@/shared/components/Masthead';
+
+const RITE = [
+  {
+    title: 'Виклик',
+    text: 'Назви тему й того, з ким хочеш зійтися. Суперник вирішує, чи приймати.',
+  },
+  {
+    title: 'Два аркуші',
+    text: 'Обоє пишуть наосліп: чужі рядки відкриються лише разом із твоїми.',
+  },
+  { title: 'Голоси', text: 'Читачі обирають, чиї слова влучили глибше. Голос один.' },
+];
+
+/** Literary duels: the ones going on, one's own, and the form that calls somebody out. */
+export function DuelsPage() {
+  const me = useMe().data;
+  const [params] = useSearchParams();
+  const opponent = params.get('opponent') ?? '';
+  const [mine, setMine] = useState(false);
+  const [asked, setAsked] = useState<boolean>();
+  const open = asked ?? opponent !== '';
+  const duels = useDuels(mine);
+
+  return (
+    <div className="duels mx-auto grid w-full min-w-0 gap-8 wrap-anywhere">
+      <title>Дуелі — Escapism</title>
+      <Masthead
+        kicker="Літературний двобій"
+        title="Дуелі"
+        lead="Двоє пишуть на одну тему, читачі обирають."
+        actions={
+          !me ? (
+            <p>
+              <Link to="/sign-in" className="underline">
+                Увійди
+              </Link>
+              , щоб викликати когось на дуель або проголосувати.
+            </p>
+          ) : open ? null : (
+            <Button
+              onClick={() => {
+                setAsked(true);
+              }}
+            >
+              <Swords aria-hidden="true" size={16} /> Викликати на дуель
+            </Button>
+          )
+        }
+      />
+      {me && open ? (
+        <ChallengeForm
+          key={opponent}
+          opponent={opponent}
+          onClose={() => {
+            setAsked(false);
+          }}
+        />
+      ) : (
+        <ol className="duel-rite" aria-label="Як відбувається дуель">
+          {RITE.map((step) => (
+            <li key={step.title}>
+              <h2>{step.title}</h2>
+              <p>{step.text}</p>
+            </li>
+          ))}
+        </ol>
+      )}
+      {me ? (
+        <div className="segmented flex" role="group" aria-label="Які дуелі показати">
+          {[false, true].map((own) => (
+            <button
+              key={String(own)}
+              type="button"
+              aria-pressed={mine === own}
+              onClick={() => {
+                setMine(own);
+              }}
+            >
+              {own ? 'Мої' : 'Усі'}
+            </button>
+          ))}
+        </div>
+      ) : null}
+      {duels.isPending ? (
+        <Skeleton count={3} />
+      ) : duels.isError ? (
+        <ErrorState compact title="Дуелі не завантажились" onRetry={() => void duels.refetch()} />
+      ) : duels.data.items.length ? (
+        <ul aria-label="Дуелі" className="duel-grid">
+          {duels.data.items.map((duel) => (
+            <li key={duel.id}>
+              <DuelCard duel={duel} />
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <div className="duel-empty">
+          <span aria-hidden="true">❦</span>
+          <p>{mine ? 'Твої аркуші ще чисті' : 'Дуелей ще немає'}</p>
+          <p>
+            Жодної рукавички не кинуто. Виклич автора на його сторінці або тут — і нехай одна тема
+            прозвучить двома голосами.
+          </p>
+        </div>
+      )}
+    </div>
+  );
+}

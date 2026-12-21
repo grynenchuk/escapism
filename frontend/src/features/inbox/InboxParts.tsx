@@ -10,6 +10,7 @@ import {
   Heart,
   type LucideIcon,
   MessageCircle,
+  Swords,
   Trophy,
   UserPlus,
   Users,
@@ -28,6 +29,7 @@ import {
   useReadNotifications,
 } from '@/features/social/social';
 import { smooth } from '@/shared/lib/smooth';
+import { plain } from '@/shared/lib/rich';
 
 /*
  * Rows for notifications and conversations, shared by the top-bar popups and the full pages, and the
@@ -47,6 +49,8 @@ export const KIND: Record<Kind, { icon: LucideIcon; tone: string }> = {
   event_changed: { icon: CalendarDays, tone: 'hsl(35 70% 42%)' },
   event_cancelled: { icon: CalendarDays, tone: 'hsl(350 65% 52%)' },
   contest_results: { icon: Trophy, tone: 'hsl(35 70% 42%)' },
+  duel_challenge: { icon: Swords, tone: 'hsl(350 65% 52%)' },
+  duel_update: { icon: Swords, tone: 'hsl(35 70% 42%)' },
 };
 
 /** What happened, said of one person and of several. */
@@ -61,6 +65,8 @@ const VERBS: Record<Kind, [string, string]> = {
   event_changed: ['змінює подію', 'змінюють подію'],
   event_cancelled: ['скасовує подію', 'скасовують подію'],
   contest_results: ['підбиває підсумки конкурсу', 'підбивають підсумки конкурсу'],
+  duel_challenge: ['викликає тебе на дуель', 'викликають тебе на дуель'],
+  duel_update: ['— новини вашої дуелі', '— новини ваших дуелей'],
 };
 
 /** These are about a post; the community or event it sits in is only where that happened. */
@@ -102,6 +108,7 @@ export function targetOf(note: Notification): string {
   if (slug && type === 'community') return `/communities/${slug}`;
   if (slug && type === 'event') return `/events/${slug}`;
   if (slug && type === 'contest') return `/contests/${slug}`;
+  if (type === 'duel' && note.target.id) return `/duels/${note.target.id}`;
   if (slug && type === 'profile') return `/authors/${slug}`;
   return note.post_id ? `/posts/${note.post_id}` : '/notifications';
 }
@@ -135,7 +142,7 @@ export function NoteRow({ note, onOpen }: { note: Notification; onOpen?: () => v
           {subjectOf(note)}
           {note.work_title ? <> до «{note.work_title}»</> : null}
         </span>
-        {note.snippet ? <small>«{note.snippet}»</small> : null}
+        {note.snippet ? <small>«{plain(note.snippet)}»</small> : null}
       </span>
       <span className="sp-row-meta">
         <time dateTime={note.created_at}>{since(note.created_at)}</time>
@@ -171,7 +178,7 @@ export function ConversationRow({
         </strong>
         <small>
           {chat.last_mine ? 'Ти: ' : ''}
-          {chat.last_message ?? 'Розмова без повідомлень'}
+          {chat.last_message ? plain(chat.last_message) : 'Розмова без повідомлень'}
         </small>
       </span>
       <span className="sp-row-meta">

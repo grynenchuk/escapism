@@ -2,13 +2,14 @@ import './draft.css';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, Plus, Send, Trash2, Undo2 } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
 
 import { api, unwrap } from '@/shared/api/client';
 import type { components } from '@/shared/api/schema';
 import { Loader } from '@/shared/components/Loader';
 import { Notice } from '@/shared/components/Notice';
+import { FormatBar } from '@/shared/components/FormatBar';
 
 type Chapter = components['schemas']['ChapterDraft'];
 
@@ -114,6 +115,7 @@ function ChapterEditor({
   const client = useQueryClient();
   const [title, setTitle] = useState(chapter.title);
   const [body, setBody] = useState(chapter.body);
+  const bodyField = useRef<HTMLTextAreaElement>(null);
   const [saved, setSaved] = useState({ title: chapter.title, body: chapter.body });
   const published = chapter.status === 'published';
   const dirty = title !== saved.title || body !== saved.body;
@@ -212,7 +214,16 @@ function ChapterEditor({
       <label htmlFor="chapter-body" className="sr-only">
         Текст розділу
       </label>
+      <FormatBar
+        field={bodyField}
+        always
+        onChange={(next) => {
+          if (save.isError) save.reset();
+          setBody(next);
+        }}
+      />
       <textarea
+        ref={bodyField}
         id="chapter-body"
         className="draft-body"
         value={body}

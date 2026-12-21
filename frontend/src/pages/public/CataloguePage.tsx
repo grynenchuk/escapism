@@ -1,5 +1,5 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { Clock, Send } from 'lucide-react';
+import { Clock, Eye, Send } from 'lucide-react';
 import { type CSSProperties, useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router';
 
@@ -19,6 +19,7 @@ import '@/pages/public/home/home.css';
 import './catalogue.css';
 
 import { MoodPicker } from '@/pages/public/home/MoodPicker';
+import { QuickView } from '@/pages/public/QuickView';
 import { Leaf } from '@/pages/reader/Leaf';
 import { WorkReading } from '@/pages/reader/WorkPage';
 
@@ -50,12 +51,32 @@ function when(iso: string): string {
 }
 
 /** A work as a card: its face, its title and opening, and who wrote it. The title covers the card. */
-function CatalogueItem({ work, to, lead }: { work: Work; to: string; lead: boolean }) {
+function CatalogueItem({
+  work,
+  to,
+  lead,
+  onPeek,
+}: {
+  work: Work;
+  to: string;
+  lead: boolean;
+  onPeek: () => void;
+}) {
   const opening = work.summary || work.excerpt;
   const { alias, slug, appearance } = work.author;
   return (
     <li className={`cat-card ${lead ? 'is-lead' : ''}`}>
       <Leaf work={work} className="cat-card-leaf" />
+      <button
+        type="button"
+        className="cat-peek"
+        aria-label={`Швидкий перегляд твору «${work.title}»`}
+        aria-haspopup="dialog"
+        title="Швидкий перегляд"
+        onClick={onPeek}
+      >
+        <Eye aria-hidden="true" size={19} />
+      </button>
       <div className="cat-card-text">
         <p className="cat-card-kicker">
           {lead ? 'Найновіше · ' : ''}
@@ -114,6 +135,9 @@ export function CataloguePage() {
     const query = next.toString();
     return `/read${query ? `?${query}` : ''}`;
   };
+
+  // The work looked at in a window over the list.
+  const [peeked, setPeeked] = useState<Work | null>(null);
 
   const results = useRef<HTMLElement>(null);
   const input = useRef<HTMLInputElement>(null);
@@ -372,6 +396,9 @@ export function CataloguePage() {
                       work={work}
                       to={withWork(work.slug)}
                       lead={index === 0 && !filtered}
+                      onPeek={() => {
+                        setPeeked(work);
+                      }}
                     />
                   ))}
                 </ul>
@@ -392,6 +419,16 @@ export function CataloguePage() {
           </div>
         )}
       </section>
+
+      {peeked ? (
+        <QuickView
+          work={peeked}
+          to={withWork(peeked.slug)}
+          onClose={() => {
+            setPeeked(null);
+          }}
+        />
+      ) : null}
 
       {guest ? (
         <p className="cat-foot">

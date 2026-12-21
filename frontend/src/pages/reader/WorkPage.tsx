@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { Link, useParams } from 'react-router';
+import { Link, useLocation, useParams } from 'react-router';
 
 import { api, unwrap } from '@/shared/api/client';
 
@@ -9,12 +9,19 @@ import { WorkReading } from './WorkReading';
 export { WorkReading };
 import { Loader } from '@/shared/components/Loader';
 import { ErrorState } from '@/shared/components/ErrorState';
+import { RichText } from '@/shared/components/RichText';
 
 export function WorkPage() {
   const { slug = '' } = useParams();
+  // Where the reader came from: an author's page leads back to itself, everything else to the catalogue.
+  const from = (useLocation().state as { from?: string } | null)?.from;
   return (
     <div className="reader-page reader-reading">
-      <WorkReading slug={slug} back="/read" />
+      {from?.startsWith('/authors/') ? (
+        <WorkReading slug={slug} back={from} backLabel="До сторінки автора" />
+      ) : (
+        <WorkReading slug={slug} back="/read" />
+      )}
     </div>
   );
 }
@@ -22,6 +29,8 @@ export function WorkPage() {
 export function ChapterPage() {
   const { slug = '', position = '' } = useParams();
   const chapterNumber = Number(position);
+  // Carried through the chapters, so the contents page still knows the way back.
+  const state: unknown = useLocation().state;
   const query = useQuery({
     queryKey: ['chapter', slug, chapterNumber],
     queryFn: () =>
@@ -70,15 +79,17 @@ export function ChapterPage() {
       {book.data ? (
         <title>{`${query.data.title || `Розділ ${String(query.data.position)}`} — ${book.data.title} — Escapism`}</title>
       ) : null}
-      <Link className="reader-back" to={`/works/${slug}`}>
+      <Link className="reader-back" to={`/works/${slug}`} state={state}>
         ← До змісту
       </Link>
       <header>
         <p className="reader-kicker">РОЗДІЛ {query.data.position}</p>
         <h1>{query.data.title}</h1>
       </header>
-      <article className="reader-prose">{query.data.body}</article>
-      <Link className="reader-back" to={`/works/${slug}`}>
+      <article className="reader-prose">
+        <RichText text={query.data.body} />
+      </article>
+      <Link className="reader-back" to={`/works/${slug}`} state={state}>
         До змісту твору →
       </Link>
     </div>

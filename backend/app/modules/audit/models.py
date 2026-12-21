@@ -28,4 +28,5 @@ class AuditEntry(Base):
         Index("ix_audit_log_created_at", text("created_at desc")),
         Index("ix_audit_log_actor_id", "actor_id"),
         Index("ix_audit_log_target", "target_type", "target_id"),
+        Index("ix_audit_log_action", "action", text("created_at desc")),
     )

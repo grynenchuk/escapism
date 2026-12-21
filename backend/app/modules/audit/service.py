@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.audit.models import AuditEntry
 from app.modules.audit.repository import AuditRepository
+from app.modules.audit.repository import Search as Search
 from app.modules.users.models import User
 from app.modules.users.permissions import Permission, permissions_of, require
 
@@ -37,15 +38,10 @@ def record(
 
 
 async def entries(
-    session: AsyncSession,
-    actor: User,
-    action: str | None,
-    target_id: str | None,
-    limit: int,
-    offset: int,
+    session: AsyncSession, actor: User, wanted: Search, limit: int, offset: int
 ) -> tuple[Sequence[AuditEntry], int]:
     require(permissions_of(actor), Permission.AUDIT_VIEW)
-    return await AuditRepository(session).search(action, target_id, limit, offset)
+    return await AuditRepository(session).search(wanted, limit, offset)
 
 
 async def history(

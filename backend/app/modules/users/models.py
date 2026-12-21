@@ -64,6 +64,7 @@ class User(Base):
     __table_args__ = (
         Index("uq_users_email_lower", text("lower(email)"), unique=True),
         CheckConstraint(one_of("status", UserStatus), name="status"),
+        Index("ix_users_created_at", "created_at"),
     )
 
 

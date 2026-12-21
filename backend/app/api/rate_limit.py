@@ -28,6 +28,8 @@ LIMITS = {
     "password": (Limit(20, 3600), Limit(10, 3600)),
     "comment": (Limit(120, 3600), Limit(60, 3600)),
     "upload": (Limit(60, 3600), Limit(40, 3600)),
+    "pdf": (Limit(60, 3600), Limit(60, 3600)),
+    "duel": (Limit(40, 3600), Limit(10, 3600)),
 }
 
 

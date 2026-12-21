@@ -2,11 +2,17 @@ from fastapi import APIRouter, Depends
 
 from app.api.dependencies import check_origin
 from app.api.errors import ErrorResponse
+from app.modules.achievements.router import router as honours
+from app.modules.admin.router import router as admin
+from app.modules.analytics.router import router as analytics
 from app.modules.audit.router import router as audit
 from app.modules.auth.router import router as auth
+from app.modules.awards.router import router as awards
+from app.modules.certificates.router import router as certificates
 from app.modules.communities.chat_router import router as community_chat
 from app.modules.communities.router import router as communities
 from app.modules.contests.router import router as contests
+from app.modules.duels.router import router as duels
 from app.modules.events.router import router as events
 from app.modules.follows.router import router as follows
 from app.modules.media.router import router as media
@@ -15,6 +21,7 @@ from app.modules.publications.router import router as publications
 from app.modules.shop.router import router as shop
 from app.modules.social.router import router as social
 from app.modules.stories.router import router as stories
+from app.modules.titles.router import router as titles
 from app.modules.users.router import router as users
 from app.modules.wallet.router import router as wallet
 
@@ -36,4 +43,11 @@ router.include_router(shop)
 router.include_router(communities)
 router.include_router(events)
 router.include_router(contests)
+router.include_router(duels)
+router.include_router(honours)
+router.include_router(awards)
+router.include_router(titles)
+router.include_router(certificates)
 router.include_router(media)
+router.include_router(analytics)
+router.include_router(admin)

@@ -3,13 +3,14 @@ import '@/features/social/social.css';
 import './inbox.css';
 
 import { useQuery } from '@tanstack/react-query';
-import { ArrowLeft, Bell, CheckCheck, MessageCircle } from 'lucide-react';
-import { type CSSProperties, Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { ArrowDown, ArrowLeft, Bell, CheckCheck, MessageCircle, Settings2 } from 'lucide-react';
+import { type CSSProperties, Fragment, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 
 import { ConversationRow, KIND, NoteRow } from '@/features/inbox/InboxParts';
 import { ChatComposer } from '@/features/inbox/ChatComposer';
 import { MessageItem } from '@/features/inbox/MessageItem';
+import { useChatScroll } from '@/features/inbox/useChatScroll';
 import { Avatar } from '@/features/shell/AppShell';
 import {
   type ChatMessage,
@@ -59,6 +60,8 @@ const KIND_LABELS: Record<Kind, string> = {
   event_changed: 'Зміни в подіях',
   event_cancelled: 'Скасовані події',
   contest_results: 'Конкурси',
+  duel_challenge: 'Виклики на дуель',
+  duel_update: 'Дуелі',
 };
 
 export function NotificationsPage() {
@@ -98,16 +101,26 @@ export function NotificationsPage() {
                 : 'Усе прочитано'
             }
             actions={
-              <button
-                type="button"
-                className="sp-button is-quiet nt-read-all"
-                disabled={!unreadCount || read.isPending}
-                onClick={() => {
-                  read.mutate(undefined);
-                }}
-              >
-                <CheckCheck aria-hidden="true" size={16} /> Прочитати всі
-              </button>
+              <>
+                <button
+                  type="button"
+                  className="sp-button is-quiet nt-read-all"
+                  disabled={!unreadCount || read.isPending}
+                  onClick={() => {
+                    read.mutate(undefined);
+                  }}
+                >
+                  <CheckCheck aria-hidden="true" size={16} /> Прочитати всі
+                </button>
+                <Link
+                  to="/account#notifications"
+                  className="sp-button is-quiet nt-settings"
+                  aria-label="Налаштувати сповіщення"
+                  title="Налаштувати сповіщення"
+                >
+                  <Settings2 aria-hidden="true" size={18} />
+                </Link>
+              </>
             }
           />
         </div>
@@ -199,7 +212,7 @@ export function NotificationsPage() {
                 <button
                   key={id}
                   type="button"
-                  className="nt-kind"
+                  className={count ? 'nt-kind' : 'nt-kind is-empty'}
                   aria-pressed={kind === id}
                   style={{ '--tone': KIND[id].tone } as CSSProperties}
                   onClick={() => {
@@ -215,9 +228,6 @@ export function NotificationsPage() {
               );
             })}
           </div>
-          <Link to="/account#notifications" className="sp-button is-quiet">
-            Налаштувати сповіщення
-          </Link>
         </aside>
       </div>
     </div>
@@ -349,14 +359,16 @@ function ChatView({ id }: { id: string }) {
   const [replyTo, setReplyTo] = useState<ChatMessage | null>(null);
   const scroller = useRef<HTMLDivElement>(null);
   const field = useRef<HTMLTextAreaElement>(null);
-  const count = messages.data?.length ?? 0;
+  const [editing, setEditing] = useState<ChatMessage | null>(null);
   const lastId = messages.data?.at(-1)?.id;
+  const scroll = useChatScroll(scroller, lastId, messages.data?.at(-1)?.mine ?? false);
+  const startEditing = (message: ChatMessage | undefined) => {
+    if (!message) return;
+    setReplyTo(null);
+    setEditing(message);
+  };
 
-  // New messages: keep the view at the bottom, and mark the conversation read.
-  useLayoutEffect(() => {
-    const el = scroller.current;
-    if (el) el.scrollTop = el.scrollHeight;
-  }, [count]);
+  // A new message in an open conversation is a read one.
   const { mutate: read } = markRead;
   useEffect(() => {
     if (lastId) read(id);
@@ -391,7 +403,13 @@ function ChatView({ id }: { id: string }) {
         )}
       </header>
 
-      <div className="msg-chat-body" ref={scroller} aria-live="polite">
+      <div
+        className="msg-chat-body"
+        ref={scroller}
+        onScroll={scroll.onScroll}
+        data-thread
+        aria-live="polite"
+      >
         {messages.isPending ? (
           <Skeleton variant="line" count={4} label="Завантажуємо повідомлення…" />
         ) : null}
@@ -412,6 +430,11 @@ function ChatView({ id }: { id: string }) {
             <p>Це початок вашої розмови. Привітайся!</p>
           </div>
         ) : null}
+        {messages.data?.length ? (
+          <p className="msg-hint">
+            Торкнися повідомлення — реакції й дії. Потягни праворуч — відповідь.
+          </p>
+        ) : null}
         {chatGroups.map((group, index) => {
           const first = group.items[0];
           const last = group.items.at(-1);
@@ -426,6 +449,10 @@ function ChatView({ id }: { id: string }) {
                     key={message.id}
                     message={message}
                     receipt
+                    tabbable={message.id === lastId}
+                    onEdit={() => {
+                      startEditing(message);
+                    }}
                     actions={{
                       edit: (body, done) => {
                         edit.mutate({ messageId: message.id, body }, { onSuccess: done });
@@ -439,6 +466,7 @@ function ChatView({ id }: { id: string }) {
                       busy: edit.isPending || remove.isPending,
                     }}
                     onReply={() => {
+                      setEditing(null);
                       setReplyTo(message);
                       field.current?.focus();
                     }}
@@ -451,13 +479,41 @@ function ChatView({ id }: { id: string }) {
         })}
       </div>
 
+      {scroll.away ? (
+        <div className="msg-down">
+          <button type="button" aria-label="До останніх повідомлень" onClick={scroll.toFoot}>
+            <ArrowDown aria-hidden="true" size={20} />
+          </button>
+        </div>
+      ) : null}
+
+      {edit.isError || react.isError || remove.isError ? (
+        <p className="sp-composer-error msg-error" role="alert">
+          Не вдалося. Спробуй ще раз.
+        </p>
+      ) : null}
+      {send.isError ? (
+        <p className="sp-composer-error msg-error" role="alert">
+          Не вдалося надіслати. Спробуй ще раз.
+        </p>
+      ) : null}
       <ChatComposer
         field={field}
+        editing={editing}
+        onStopEditing={() => {
+          setEditing(null);
+        }}
+        onSave={(body, done) => {
+          if (editing) edit.mutate({ messageId: editing.id, body }, { onSuccess: done });
+        }}
+        onEditLast={() => {
+          startEditing(messages.data?.findLast((message) => message.mine));
+        }}
         answering={replyTo?.body}
         onStopAnswering={() => {
           setReplyTo(null);
         }}
-        busy={send.isPending}
+        busy={send.isPending || edit.isPending}
         onSend={(body, done) => {
           send.mutate(
             { body, replyTo: replyTo?.id },
@@ -470,16 +526,6 @@ function ChatView({ id }: { id: string }) {
           );
         }}
       />
-      {edit.isError || react.isError || remove.isError ? (
-        <p className="sp-composer-error msg-error" role="alert">
-          Не вдалося. Спробуй ще раз.
-        </p>
-      ) : null}
-      {send.isError ? (
-        <p className="sp-composer-error msg-error" role="alert">
-          Не вдалося надіслати. Спробуй ще раз.
-        </p>
-      ) : null}
     </section>
   );
 }

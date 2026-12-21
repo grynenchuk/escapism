@@ -33,6 +33,7 @@ class Permission(StrEnum):
     JOBS_MANAGE = "jobs.manage"
     ECONOMY_MANAGE = "economy.manage"
     EVENT_MANAGE_ANY = "event.manage_any"
+    HONOURS_MANAGE = "honours.manage"
 
 
 P = Permission
@@ -52,6 +53,7 @@ _ADMINISTRATOR = (
         P.JOBS_MANAGE,
         P.ECONOMY_MANAGE,
         P.EVENT_MANAGE_ANY,
+        P.HONOURS_MANAGE,
     }
 )
 

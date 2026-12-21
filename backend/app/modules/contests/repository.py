@@ -1,4 +1,4 @@
-"""Every query and every new or deleted contest, entry, ballot or award."""
+"""Every query and every new or deleted contest, entry, ballot or decision."""
 
 import uuid
 from collections.abc import Sequence
@@ -10,8 +10,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.contests.models import (
     Contest,
-    ContestAward,
     ContestBallot,
+    ContestDecision,
     ContestEntry,
     ContestStatus,
     EntryStatus,
@@ -134,15 +134,18 @@ class ContestRepository:
         contest_id: uuid.UUID,
         *,
         everything: bool,
+        own_only: bool,
         viewer: uuid.UUID | None,
         shuffle: str | None,
         limit: int,
         offset: int,
     ) -> tuple[list[ContestEntry], int]:
-        """Unless `everything`, removed entries are shown only to their author. With `shuffle`, the order
-        is random but the same for the same seed."""
+        """Unless `everything`, removed entries are shown only to their author. With `own_only`, nobody
+        else's are given. With `shuffle`, the order is random but the same for the same seed."""
         query = select(ContestEntry).where(ContestEntry.contest_id == contest_id)
-        if not everything:
+        if own_only:
+            query = query.where(ContestEntry.author_id == viewer)
+        elif not everything:
             shown = ContestEntry.status == EntryStatus.ACTIVE
             query = query.where(shown if viewer is None else or_(shown, ContestEntry.author_id == viewer))
         total = await self.session.scalar(select(func.count()).select_from(query.subquery()))
@@ -153,7 +156,7 @@ class ContestRepository:
         rows = await self.session.scalars(ordered.limit(limit).offset(offset))
         return list(rows), total or 0
 
-    # Ballots and awards
+    # Ballots and results
 
     async def ballot(self, contest_id: uuid.UUID, user_id: uuid.UUID) -> ContestBallot | None:
         return (await self.ballots_of(user_id, [contest_id])).get(contest_id)
@@ -191,29 +194,32 @@ class ContestRepository:
         )
         return (await self.session.execute(statement)).first() is not None
 
-    async def add_award_once(self, contest: Contest, entry: ContestEntry, place: int, points: int) -> None:
-        await self.session.execute(
-            insert(ContestAward)
-            .values(
-                id=uuid.uuid4(),
-                contest_id=contest.id,
-                contest_title=contest.title,
-                user_id=entry.author_id,
-                entry_title=entry.title,
-                place=place,
-                points=points,
+    async def participation_count(self, user_id: uuid.UUID, now: datetime) -> int:
+        """Contests whose submissions closed with an active entry of this person still in."""
+        found = await self.session.scalar(
+            select(func.count(func.distinct(Contest.id)))
+            .select_from(ContestEntry)
+            .join(Contest, Contest.id == ContestEntry.contest_id)
+            .where(
+                ContestEntry.author_id == user_id,
+                ContestEntry.status == EntryStatus.ACTIVE,
+                Contest.status == ContestStatus.PUBLISHED,
+                Contest.submissions_close_at <= now,
             )
-            .on_conflict_do_nothing(index_elements=["contest_id", "user_id", "entry_title"])
         )
+        return found or 0
 
-    async def awards_of(self, user_id: uuid.UUID) -> list[tuple[ContestAward, str | None]]:
-        rows = await self.session.execute(
-            select(ContestAward, Contest.slug)
-            .outerjoin(Contest, Contest.id == ContestAward.contest_id)
-            .where(ContestAward.user_id == user_id)
-            .order_by(ContestAward.created_at.desc(), ContestAward.place, ContestAward.id)
+    async def decisions(self, contest_id: uuid.UUID) -> list[ContestDecision]:
+        rows = await self.session.scalars(
+            select(ContestDecision)
+            .where(ContestDecision.contest_id == contest_id)
+            .order_by(ContestDecision.revision.desc())
         )
-        return [(award, slug) for award, slug in rows]
+        return list(rows)
+
+    async def add_decision(self, row: ContestDecision) -> None:
+        self.session.add(row)
+        await self.session.flush()
 
     async def add(self, row: Contest | ContestEntry) -> None:
         self.session.add(row)

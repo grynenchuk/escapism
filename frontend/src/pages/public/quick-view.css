@@ -1,0 +1,232 @@
+/* The eye on a catalogue card and the window it opens. */
+
+/* ---- The eye ---- */
+.cat-peek {
+  position: absolute;
+  z-index: 1;
+  top: 0.6rem;
+  right: 0.6rem;
+  display: grid;
+  width: 2.5rem;
+  height: 2.5rem;
+  place-items: center;
+  border: 1px solid rgb(255 255 255 / 0.25);
+  border-radius: var(--radius-pill);
+  background: rgb(20 14 24 / 0.55);
+  backdrop-filter: blur(8px);
+  color: #fff;
+  cursor: pointer;
+  transition:
+    opacity var(--motion-fast),
+    background var(--motion-fast),
+    scale var(--motion-fast);
+}
+.cat-peek:hover {
+  background: rgb(20 14 24 / 0.82);
+  scale: 1.08;
+}
+.cat-peek:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+/* With a mouse the eye waits for the card to be pointed at; on touch screens it is always there. */
+@media (hover: hover) {
+  .cat-peek {
+    opacity: 0;
+  }
+  .cat-card:hover .cat-peek,
+  .cat-peek:focus-visible {
+    opacity: 1;
+  }
+}
+/* The leading card keeps its face on the left, and the eye stays on the face. */
+@media (min-width: 48rem) {
+  .cat-card.is-lead .cat-peek {
+    right: calc(56% + 0.6rem);
+  }
+}
+
+/* ---- The window ---- */
+html:has(.qv[open]) {
+  overflow: hidden;
+}
+.qv {
+  width: min(44rem, calc(100vw - 2rem));
+  max-width: none;
+  max-height: min(48rem, calc(100dvh - 2rem));
+  margin: auto;
+  overflow: hidden;
+  border: 1px solid var(--rule);
+  border-radius: 1.25rem;
+  background: var(--paper);
+  padding: 0;
+  color: var(--ink);
+  box-shadow: 0 40px 80px -30px rgb(0 0 0 / 0.55);
+}
+.qv::backdrop {
+  background: rgb(18 12 22 / 0.6);
+  backdrop-filter: blur(6px);
+}
+.qv[open] {
+  display: flex;
+  animation: qv-in 0.32s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.qv[open]::backdrop {
+  animation: qv-fade 0.32s ease;
+}
+.qv-box {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+}
+.qv-face {
+  position: relative;
+  flex: none;
+}
+.qv-leaf {
+  height: clamp(8rem, 24dvh, 13rem);
+}
+.qv-close {
+  position: absolute;
+  top: 0.75rem;
+  right: 0.75rem;
+  display: grid;
+  width: 2.75rem;
+  height: 2.75rem;
+  place-items: center;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: rgb(20 14 24 / 0.6);
+  color: #fff;
+  cursor: pointer;
+}
+.qv-close:hover {
+  background: rgb(20 14 24 / 0.85);
+}
+.qv-scroll {
+  min-height: 0;
+  flex: 1;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 1.25rem clamp(1.1rem, 5vw, 2.5rem) 1.5rem;
+}
+.qv-kicker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.9rem;
+  margin: 0 0 0.6rem;
+  color: var(--ink-quiet);
+  font-size: 0.85rem;
+}
+.qv-kicker > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+.qv-chip {
+  color: var(--margin);
+  font-weight: 600;
+}
+.qv h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.6rem, 1.3rem + 1.4vw, 2.2rem);
+  font-weight: 500;
+  line-height: 1.12;
+  overflow-wrap: anywhere;
+}
+.qv-author {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  gap: 0.6rem;
+  margin-top: 0.5rem;
+  color: var(--ink);
+  font-size: 0.92rem;
+  text-decoration: none;
+}
+.qv-author:hover strong {
+  color: var(--margin);
+}
+.qv-summary {
+  margin: 0.6rem 0 0;
+  border-bottom: 1px solid var(--rule);
+  padding-bottom: 1rem;
+  color: var(--ink-quiet);
+  font-family: var(--font-reading);
+  line-height: 1.55;
+}
+.qv-prose {
+  margin-top: 1.1rem;
+  font-family: var(--font-reading);
+  font-size: 1.08rem;
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+.qv-chapters {
+  margin: 1.1rem 0 0;
+  padding-inline-start: 1.25rem;
+  line-height: 2;
+}
+.qv-chapters a {
+  color: var(--ink);
+}
+.qv-foot {
+  display: flex;
+  flex: none;
+  justify-content: flex-end;
+  border-top: 1px solid var(--rule);
+  padding: 0.75rem clamp(1.1rem, 5vw, 2.5rem) calc(0.75rem + env(safe-area-inset-bottom));
+}
+.qv .qv-read {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  gap: 0.45rem;
+  border-radius: var(--radius-pill);
+  background: var(--ink);
+  padding-inline: 1.4rem;
+  color: var(--paper);
+  font-weight: 600;
+  text-decoration: none;
+}
+.qv .qv-read:hover {
+  background: var(--margin);
+}
+
+/* On a phone the window rises from the bottom edge and takes the whole width. */
+@media (max-width: 40rem) {
+  .qv {
+    width: 100%;
+    max-height: 92dvh;
+    margin-bottom: 0;
+    border-width: 1px 0 0;
+    border-radius: 1.25rem 1.25rem 0 0;
+  }
+  .qv .qv-read {
+    flex: 1;
+    justify-content: center;
+  }
+}
+
+@keyframes qv-in {
+  from {
+    opacity: 0;
+    translate: 0 1.5rem;
+    scale: 0.98;
+  }
+}
+@keyframes qv-fade {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .qv[open],
+  .qv[open]::backdrop {
+    animation: none;
+  }
+}

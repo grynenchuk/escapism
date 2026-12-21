@@ -811,7 +811,7 @@
 /* ---- Editorial composition: a wide opening, figures as a ledger, no boxes ---- */
 .studio .studio-hero,
 .studio-hero {
-  padding: clamp(1.5rem, 4vw, 3.5rem) 0 0;
+  padding: clamp(0.25rem, 1vw, 1rem) 0 0;
   border: 0;
   border-radius: 0;
   background: none;

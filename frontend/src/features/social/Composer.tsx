@@ -6,6 +6,7 @@ import { UserBadge } from '@/features/economy/Cosmetics';
 import { Avatar } from '@/features/shell/AppShell';
 import { ApiError } from '@/shared/api/errors';
 import { IMAGE_TYPES, shrinkImage } from '@/shared/lib/shrinkImage';
+import { FormatBar } from '@/shared/components/FormatBar';
 
 import {
   type Media,
@@ -229,6 +230,14 @@ export function Composer({
         <label htmlFor={id} className="sr-only">
           {replyTo ? `Відповідь для ${replyTo}` : space ? 'Допис' : 'Коментар'}
         </label>
+        <FormatBar
+          field={field}
+          always={Boolean(space) || long}
+          onChange={(next) => {
+            setText(next);
+            grow();
+          }}
+        />
         <textarea
           id={id}
           ref={field}

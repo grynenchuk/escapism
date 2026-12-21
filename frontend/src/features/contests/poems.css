@@ -1,0 +1,206 @@
+/*
+ * Verses. Every poem is a leaf of its own: the title above, the lines as one block in the middle of the
+ * page with their left edge kept, and the author's name signed under the last line.
+ */
+.contest-verses {
+  display: grid;
+  min-width: 0;
+  gap: 1rem;
+  container: verses / inline-size;
+}
+
+.poems {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: poem;
+}
+
+/* An opened long poem must not stretch its neighbours to its own height. */
+.poems:has(> .poem[data-open]) {
+  align-items: start;
+}
+
+.poem {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 1.15rem 1rem 1rem;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--raised) 38%, var(--paper));
+  overflow-wrap: anywhere;
+  counter-increment: poem;
+  scroll-margin-block: 6rem;
+  transition:
+    border-color var(--motion-base),
+    background-color var(--motion-base);
+}
+
+.poem::before {
+  color: var(--margin);
+  content: counter(poem);
+  font-family: var(--font-display);
+  font-size: 0.95rem;
+  font-style: italic;
+  line-height: 1;
+}
+
+.poem:hover {
+  border-color: color-mix(in srgb, var(--margin) 40%, var(--rule));
+}
+
+.poem[data-chosen] {
+  border-color: var(--margin);
+  background: color-mix(in srgb, var(--margin) 6%, var(--paper));
+}
+
+/* A place in the ballot stands where the number was, so titles of a spread stay on one line. */
+.poem:has(> .poem-mark)::before {
+  content: none;
+}
+
+.poem-mark {
+  margin: -0.4rem 0;
+  padding: 0 0.7rem;
+  border-radius: var(--radius-pill);
+  background: var(--margin);
+  color: var(--on-margin);
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 0.9rem;
+  line-height: 1.75rem;
+}
+
+.poem-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.3rem;
+  font-style: italic;
+  font-weight: 500;
+  line-height: 1.2;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.poem-title::after {
+  display: block;
+  width: 1.75rem;
+  height: 1px;
+  margin: 0.6rem auto 0;
+  background: var(--margin);
+  content: '';
+  opacity: 0.55;
+}
+
+/* As wide as its longest line, so the whole verse stands in the middle and the signature ends with it. */
+.poem-text {
+  width: fit-content;
+  max-width: min(100%, 38rem);
+  margin-block: auto;
+}
+
+.poem-body {
+  margin: 0;
+  font-family: var(--font-reading);
+  font-size: 0.98rem;
+  line-height: 1.7;
+  text-align: left;
+  /* Indents are part of a verse, not only its line breaks. */
+  white-space: pre-wrap;
+}
+
+.poem-body[data-folded] {
+  mask-image: linear-gradient(#000 60%, transparent);
+}
+
+.poem-author {
+  margin: 0.6rem 0 0;
+  color: var(--ink-quiet);
+  font-family: var(--font-display);
+  font-size: 0.95rem;
+  font-style: italic;
+  text-align: right;
+}
+
+.poem-author::before {
+  content: '— ';
+}
+
+.poem-author a {
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-underline-offset: 0.18em;
+  transition:
+    color var(--motion-fast),
+    text-decoration-color var(--motion-fast);
+}
+
+.poem-author a:hover {
+  color: var(--margin);
+  text-decoration-color: currentColor;
+}
+
+.poem-unfold {
+  min-height: 2.75rem;
+  padding-inline: 1rem;
+  color: var(--margin);
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-style: italic;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
+  text-underline-offset: 0.25em;
+}
+
+.poem-unfold:hover {
+  text-decoration-color: currentColor;
+}
+
+.poem-actions {
+  display: grid;
+  justify-items: center;
+  gap: 0.5rem;
+  font-size: 0.9rem;
+}
+
+/* ---- Before the poems are opened ---- */
+.poems-sealed {
+  display: grid;
+  justify-items: center;
+  gap: 0.35rem;
+  padding: 1.5rem 1rem;
+  border: 1px dashed var(--rule);
+  border-radius: var(--radius-sm);
+  color: var(--ink-quiet);
+  font-size: 0.92rem;
+  text-align: center;
+}
+
+.poems-sealed > svg {
+  color: var(--margin);
+}
+
+.poems-sealed p {
+  margin: 0;
+}
+
+.poems-sealed-title {
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-style: italic;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .poem,
+  .poem-author a {
+    transition: none;
+  }
+}

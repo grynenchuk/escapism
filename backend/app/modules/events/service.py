@@ -32,7 +32,7 @@ from app.modules.events.models import (
     TeamStatus,
 )
 from app.modules.events.permissions import OWNER, EventPermission, permissions_of_team
-from app.modules.events.repository import EventRepository, Filters
+from app.modules.events.repository import EventRepository, Filters, count_joined
 from app.modules.events.schemas import (
     EventCreate,
     EventImageOut,
@@ -63,6 +63,10 @@ CLEARABLE = frozenset(
         "price_minor",
     }
 )
+
+
+async def joined_count(session: AsyncSession, user_id: uuid.UUID) -> int:
+    return await count_joined(session, user_id)
 
 
 def phase_of(event: Event, now: datetime) -> Phase:

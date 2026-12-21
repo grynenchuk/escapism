@@ -7,10 +7,10 @@ export interface GuideItem {
   text: ReactNode;
 }
 
-/** «Як це працює»: a short answer to each question a newcomer has, foldable once read. */
-export function Guide({ items }: { items: GuideItem[] }) {
+/** «Як це працює»: a short answer to each question a newcomer has, foldable once read. With `folded` it waits closed. */
+export function Guide({ items, folded = false }: { items: GuideItem[]; folded?: boolean }) {
   return (
-    <details open className="guide">
+    <details open={!folded} className="guide">
       <summary>Як це працює</summary>
       <ul>
         {items.map((item) => (

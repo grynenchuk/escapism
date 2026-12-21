@@ -111,7 +111,7 @@ async def test_mentions_replies_and_preferences(world: World) -> None:
 
         url = f"{API}/me/notification-preferences"
         chosen = (await boyan.get(url)).json()["preferences"]
-        assert {item["frequency"] for item in chosen} == {"instant"} and len(chosen) == 7
+        assert {item["frequency"] for item in chosen} == {"instant"} and len(chosen) == 8
         off = {"preferences": [{"category": "mentions", "frequency": "off"}]}
         saved = (await boyan.put(url, json=off)).json()["preferences"]
         assert [i["category"] for i in saved if i["frequency"] == "off"] == ["mentions"]

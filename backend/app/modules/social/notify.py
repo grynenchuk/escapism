@@ -32,6 +32,7 @@ async def notify(
     community_id: uuid.UUID | None = None,
     event_id: uuid.UUID | None = None,
     contest_id: uuid.UUID | None = None,
+    duel_id: uuid.UUID | None = None,
     at: datetime | None = None,
 ) -> None:
     """Nobody is told of what they did themselves, or of what they have switched off. Saying the same
@@ -78,6 +79,7 @@ async def notify(
                 community_id=community_id,
                 event_id=event_id,
                 contest_id=contest_id,
+                duel_id=duel_id,
                 created_at=when,
             )
         )

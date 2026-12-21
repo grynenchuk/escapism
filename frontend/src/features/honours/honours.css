@@ -1,0 +1,686 @@
+/* The literary portfolio: achievements as quiet cards, awards as something more solemn. */
+.hn {
+  display: grid;
+  min-width: 0;
+  gap: 2.5rem;
+}
+.hn > section,
+.hn section[aria-label] {
+  display: grid;
+  min-width: 0;
+  gap: 1rem;
+}
+.hn h3 {
+  margin: 0;
+  border-bottom: 1px solid var(--rule);
+  padding-bottom: 0.4rem;
+  font-family: var(--font-display);
+  font-size: 1.6rem;
+  font-weight: 500;
+}
+.hn h4 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  font-weight: 500;
+}
+.hn ul,
+.hn ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.hn-subheading {
+  color: var(--ink-quiet);
+}
+.hn-quiet {
+  color: var(--ink-quiet);
+  font-size: 0.9rem;
+}
+.hn-date {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  color: var(--ink-quiet);
+  font-size: 0.78rem;
+}
+.hn-kicker {
+  margin: 0;
+  color: var(--margin);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.hn-grid,
+.hn-awards,
+.hn-titles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
+  align-items: start;
+  gap: 0.75rem;
+}
+/* Seals are a set: every one the size of the largest, whatever the length of its title. */
+.hn-awards {
+  grid-auto-rows: 1fr;
+  align-items: stretch;
+}
+.hn-card {
+  display: flex;
+  min-width: 0;
+  gap: 0.85rem;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-lg);
+  background: var(--paper);
+  padding: 1rem;
+  overflow-wrap: anywhere;
+}
+.hn-card-text {
+  display: grid;
+  min-width: 0;
+  flex: 1;
+  gap: 0.3rem;
+}
+.hn-card-text p {
+  margin: 0;
+}
+.hn-badge {
+  display: grid;
+  width: 3rem;
+  height: 3rem;
+  flex: none;
+  place-items: center;
+  border: 1px solid var(--margin);
+  border-radius: 999px;
+  color: var(--margin);
+}
+.hn-card[data-rarity='rare'],
+.hn-card[data-rarity='legendary'] {
+  border-color: var(--margin);
+}
+.hn-card[data-rarity='legendary'] .hn-badge,
+.hn-card[data-rarity='rare'] .hn-badge {
+  background: var(--margin);
+  color: var(--on-margin);
+}
+.hn-card[data-rarity='legendary'] {
+  outline: 1px solid var(--margin);
+  outline-offset: 2px;
+}
+.hn-card[data-earned='false'] {
+  border-style: dashed;
+  outline: 0;
+}
+.hn-card[data-earned='false'] .hn-badge {
+  border-color: var(--rule);
+  background: var(--raised);
+  color: var(--ink-quiet);
+}
+.hn-way {
+  display: grid;
+  gap: 0.35rem;
+  margin-block: 0.25rem;
+}
+.hn-total {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-variant-numeric: tabular-nums;
+}
+.hn-total progress {
+  min-width: 0;
+  height: 0.55rem;
+  flex: 1;
+  appearance: none;
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--raised);
+}
+.hn-total progress::-webkit-progress-bar {
+  background: var(--raised);
+}
+.hn-total progress::-webkit-progress-value {
+  border-radius: var(--radius-pill);
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--margin) 60%, var(--paper)),
+    var(--margin)
+  );
+}
+.hn-total progress::-moz-progress-bar {
+  border-radius: var(--radius-pill);
+  background: var(--margin);
+}
+.hn .hn-steps {
+  display: grid;
+  gap: 0.1rem;
+  color: var(--ink-quiet);
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+}
+.hn-steps li {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+.hn-link {
+  justify-self: start;
+  color: var(--margin);
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+/* Epic and legendary: warmer, with light falling from a corner. */
+.hn-card[data-rarity='epic'],
+.hn-card[data-rarity='legendary'] {
+  --glow: hsl(268 55% 55%);
+  border-color: color-mix(in srgb, var(--glow) 55%, var(--rule));
+  background: radial-gradient(
+      120% 90% at 0% 0%,
+      color-mix(in srgb, var(--glow) 18%, var(--paper)),
+      transparent 70%
+    )
+    var(--paper);
+  box-shadow: 0 0.9rem 2rem -1.4rem var(--glow);
+  outline: 0;
+}
+.hn-card[data-rarity='legendary'] {
+  --glow: hsl(38 80% 48%);
+}
+.hn-card[data-rarity='epic'] .hn-badge,
+.hn-card[data-rarity='legendary'] .hn-badge {
+  border-color: var(--glow);
+  background: var(--glow);
+  color: var(--paper);
+}
+.hn-card[data-rarity='epic'] .hn-kicker,
+.hn-card[data-rarity='legendary'] .hn-kicker {
+  color: var(--glow);
+}
+.hn-card[data-rarity='epic'] .hn-total progress::-webkit-progress-value,
+.hn-card[data-rarity='legendary'] .hn-total progress::-webkit-progress-value {
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--glow) 55%, var(--paper)),
+    var(--glow)
+  );
+}
+
+.hn .hn-hero {
+  display: grid;
+  gap: 0.75rem;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-lg);
+  background: linear-gradient(
+    150deg,
+    color-mix(in srgb, var(--margin) 9%, var(--paper)),
+    var(--paper)
+  );
+  padding: 1.25rem;
+}
+.hn-hero-count {
+  margin: 0;
+  color: var(--ink-quiet);
+}
+.hn-hero-count strong {
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 2.75rem;
+  font-weight: 500;
+}
+.hn .hn-rarities {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(6.5rem, 1fr));
+  gap: 0.5rem;
+}
+.hn-rarities li {
+  display: grid;
+  border-block-start: 2px solid var(--rule);
+  padding-block-start: 0.35rem;
+  font-size: 0.8rem;
+}
+.hn-rarities li[data-rarity='rare'] {
+  border-color: var(--margin);
+}
+.hn-rarities li[data-rarity='epic'] {
+  border-color: hsl(268 55% 55%);
+}
+.hn-rarities li[data-rarity='legendary'] {
+  border-color: hsl(38 80% 48%);
+}
+.hn-rarities strong {
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+  font-weight: 500;
+}
+.hn-rank {
+  border-color: var(--margin);
+  background: var(--raised);
+}
+.hn-legend {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  gap: 0 2rem;
+}
+.hn-legend dl {
+  margin: 0;
+}
+.hn-legend div {
+  border-bottom: 1px solid var(--rule);
+  padding-block: 0.6rem;
+}
+.hn-legend dt {
+  font-weight: 600;
+}
+.hn-legend dd {
+  margin: 0;
+  color: var(--ink-quiet);
+  font-size: 0.9rem;
+}
+
+.hn-award {
+  border: 3px double var(--margin);
+  border-radius: var(--radius-md);
+  background: var(--raised);
+  overflow-wrap: anywhere;
+}
+.hn-award > button {
+  display: grid;
+  width: 100%;
+  height: 100%;
+  align-content: start;
+  justify-items: center;
+  gap: 0.3rem;
+  border: 0;
+  border-radius: inherit;
+  background: none;
+  padding: 1.25rem 1rem;
+  color: inherit;
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+}
+.hn-award {
+  transition: translate var(--motion-base);
+}
+.hn-award:hover,
+.hn-award:focus-within {
+  translate: 0 -3px;
+}
+.hn-seal {
+  display: grid;
+  width: 3.5rem;
+  height: 3.5rem;
+  place-items: center;
+  border: 1px solid var(--margin);
+  border-radius: 999px;
+  color: var(--margin);
+  font-family: var(--font-display);
+  font-size: 1.6rem;
+}
+:is(.hn-award, .hn-viewer)[data-place='1'] .hn-seal {
+  background: var(--margin);
+  color: var(--on-margin);
+}
+.hn-award-title {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  line-height: 1.2;
+}
+.hn-facts {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0 1rem 0.75rem;
+  font-size: 0.9rem;
+}
+.hn-facts div {
+  display: grid;
+  grid-template-columns: 7rem minmax(0, 1fr);
+  gap: 0.5rem;
+}
+.hn-facts dt {
+  color: var(--ink-quiet);
+}
+.hn-facts dd {
+  margin: 0;
+}
+.hn-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin: 0;
+  padding: 0 1rem 1rem;
+}
+.hn-actions a {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  gap: 0.35rem;
+  color: var(--margin);
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.hn-titles li {
+  display: grid;
+  min-width: 0;
+  justify-items: start;
+  gap: 0.25rem;
+  border-inline-start: 3px solid var(--rule);
+  padding: 0.5rem 0.9rem;
+  overflow-wrap: anywhere;
+}
+.hn-titles li[data-main='true'] {
+  border-color: var(--margin);
+  background: var(--raised);
+}
+.hn-titles li[data-active='false'] strong {
+  color: var(--ink-quiet);
+}
+.hn-titles strong {
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+  font-weight: 500;
+}
+
+.hn-check {
+  display: flex;
+  min-height: 2.75rem;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.9rem;
+}
+.hn-more {
+  min-height: 2.75rem;
+  justify-self: start;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-pill);
+  padding-inline: 1rem;
+  font-size: 0.88rem;
+}
+
+.hn-numbers {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr));
+  gap: 0.75rem;
+  margin: 0;
+}
+.hn-numbers div {
+  display: flex;
+  flex-direction: column-reverse;
+}
+.hn-numbers dt {
+  color: var(--ink-quiet);
+  font-size: 0.8rem;
+}
+.hn-numbers dd {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.6rem;
+  font-variant-numeric: tabular-nums;
+}
+.hn-months {
+  display: grid;
+  height: 7rem;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 0.25rem;
+}
+.hn-months li {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  overflow: hidden;
+}
+.hn-bar {
+  width: 100%;
+  max-width: 2rem;
+  min-height: 2px;
+  flex: 0 1 auto;
+  background: var(--margin);
+}
+
+.hn-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.9rem;
+  margin: 0;
+}
+.hn-title-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  border: 1px solid var(--margin);
+  border-radius: var(--radius-pill);
+  padding: 0.25rem 0.8rem;
+  color: var(--margin);
+  font-size: 0.85rem;
+}
+
+/* A curator's decisions and the administration's lists. */
+.hn-rows {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.hn-row {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.5rem 1rem;
+  border-bottom: 1px solid var(--rule);
+  padding-bottom: 0.75rem;
+  overflow-wrap: anywhere;
+}
+.hn-row > :first-child {
+  flex: 1 1 14rem;
+}
+
+/*
+ * One's own achievements as a chronicle: the whole width of the page, chapters centred between two
+ * rules and set in italic. Scoped to that page, so profiles and administration stay as they are.
+ */
+:root .hn-page .masthead {
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  gap: 0.75rem;
+  border-bottom: 0;
+  padding-bottom: 0;
+  text-align: center;
+}
+:root .hn-page .masthead-title {
+  display: grid;
+  min-width: 0;
+  justify-items: center;
+}
+:root .hn-page .masthead-kicker::after {
+  width: 2.5rem;
+  height: 1px;
+  background: currentColor;
+  content: '';
+}
+:root .hn-page .masthead h1 {
+  font-style: italic;
+}
+:root .hn-page .masthead-aside {
+  justify-items: center;
+}
+:root .hn-page .masthead::after {
+  color: var(--margin);
+  content: '❦';
+  font-family: var(--font-display);
+  font-size: 1.6rem;
+  line-height: 1;
+}
+.hn-page .hn {
+  gap: clamp(2.5rem, 5vw, 4.5rem);
+}
+.hn-page .hn > section {
+  gap: 1.25rem;
+}
+.hn-page .hn h3 {
+  display: flex;
+  align-items: center;
+  gap: clamp(0.75rem, 2vw, 1.5rem);
+  border: 0;
+  padding: 0;
+  font-size: clamp(1.6rem, 1.3rem + 1vw, 2.3rem);
+  font-style: italic;
+  justify-content: center;
+  text-align: center;
+  text-wrap: balance;
+}
+.hn-page .hn h3::before,
+.hn-page .hn h3::after {
+  min-width: 1.5rem;
+  flex: 1;
+  border-top: 3px double var(--rule);
+  content: '';
+}
+.hn-page .hn > section > p {
+  margin: 0;
+  text-align: center;
+}
+.hn-page .hn-epigraph,
+.hn-page .hn-hero-verse {
+  color: var(--ink-quiet);
+  font-family: var(--font-reading);
+  font-style: italic;
+}
+.hn-page .hn .hn-hero {
+  justify-items: center;
+  gap: 1rem;
+  border: 0;
+  border-block: 3px double var(--rule);
+  border-radius: 0;
+  background: radial-gradient(
+    60% 90% at 50% 0%,
+    color-mix(in srgb, var(--margin) 11%, transparent),
+    transparent 75%
+  );
+  padding: clamp(1.5rem, 4vw, 3rem) 0;
+  text-align: center;
+}
+.hn-page .hn-hero-verse {
+  margin: 0;
+  font-size: 1.15rem;
+}
+.hn-page .hn-hero-count strong {
+  font-size: clamp(3.5rem, 2rem + 5vw, 6rem);
+  font-style: italic;
+  line-height: 1;
+}
+.hn-page .hn-hero > .hn-total {
+  width: min(100%, 48rem);
+}
+.hn-page .hn .hn-rarities {
+  width: 100%;
+  gap: 0.75rem;
+}
+.hn-page .hn-rarities li {
+  justify-items: center;
+}
+.hn-page .hn-rarities strong {
+  font-size: 1.6rem;
+  font-style: italic;
+}
+.hn-page .hn-grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));
+  align-items: stretch;
+  gap: 1rem;
+}
+.hn-page .hn h4 {
+  font-size: 1.3rem;
+  font-style: italic;
+}
+.hn-page .hn .segmented {
+  justify-content: center;
+}
+.hn-page .hn-legend {
+  column-gap: clamp(2rem, 6vw, 6rem);
+}
+.hn-page .hn-legend dt {
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+  font-style: italic;
+  font-weight: 500;
+}
+
+/* One award up close. */
+.hn-viewer {
+  width: min(28rem, calc(100vw - 1.5rem));
+  max-height: calc(100dvh - 1.5rem);
+  margin: auto;
+  overflow-y: auto;
+  border: 3px double var(--margin);
+  border-radius: var(--radius-lg);
+  background: var(--paper);
+  padding: 0;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.hn-viewer::backdrop {
+  background: rgb(10 8 14 / 0.65);
+  backdrop-filter: blur(3px);
+}
+.hn-viewer-body {
+  display: grid;
+  justify-items: center;
+  gap: 0.6rem;
+  padding: 1.75rem 0.5rem 0.75rem;
+  text-align: center;
+}
+.hn-viewer h3 {
+  margin: 0;
+  padding-inline: 1.5rem;
+  font-size: 1.6rem;
+}
+.hn-viewer :is(.hn-date, .hn-actions) {
+  margin: 0;
+}
+.hn-viewer .hn-facts {
+  justify-self: stretch;
+  padding-block: 0.5rem 0;
+  text-align: start;
+}
+.hn-viewer-close,
+.hn-viewer-steps button {
+  display: grid;
+  width: 2.75rem;
+  height: 2.75rem;
+  place-items: center;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  background: var(--paper);
+  color: var(--ink);
+  cursor: pointer;
+}
+.hn-viewer-close {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  border-color: transparent;
+}
+.hn-viewer-steps {
+  display: flex;
+  justify-self: stretch;
+  align-items: center;
+  justify-content: space-between;
+  padding-inline: 0.5rem;
+  color: var(--ink-quiet);
+  font-variant-numeric: tabular-nums;
+}
+.hn-viewer-steps button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}

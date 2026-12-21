@@ -25,6 +25,7 @@ from app.modules.media import service as media_service
 from app.modules.media.models import MediaPurpose
 from app.modules.media.schemas import MediaOut
 from app.modules.publications import service as publications
+from app.modules.publications.models import Work
 from app.modules.publications.schemas import AuthorOut, WorkCard
 from app.modules.social.models import (
     Notification,
@@ -149,6 +150,10 @@ async def _author_rank(session: AsyncSession, post: Post) -> int:
 # Reading
 
 
+def _attachable(work: Work) -> bool:
+    return work.published_at is not None and work.hidden_at is None
+
+
 async def _hydrate(session: AsyncSession, posts: Sequence[Post], viewer: User | None) -> list[PostOut]:
     """Everything shown with many posts, in a fixed number of queries and one per place."""
     if not posts:
@@ -218,7 +223,7 @@ async def _hydrate(session: AsyncSession, posts: Sequence[Post], viewer: User | 
                     ranks[who] = await _author_rank(session, post)
                 author_rank = ranks[who]
         parent = parents.get(post.parent_id) if post.parent_id else None
-        work = post.work if post.work is not None and post.work.published_at is not None else None
+        work = post.work if post.work is not None and _attachable(post.work) else None
         counted = reactions.get(post.id, {})
         community = community_names.get(post.community_id) if post.community_id else None
         event = event_names.get(post.event_id) if post.event_id else None
@@ -618,6 +623,8 @@ async def update(session: AsyncSession, user: User, post_id: uuid.UUID, body: Po
     out = post.published_at is not None and post.published_at <= now
     if body.status is not None and out and body.status != "published":
         raise Conflict("Опублікований допис не повертають у чернетки.", "published")
+    if post.status == PostStatus.HIDDEN and (body.status is not None or body.publish_at is not None):
+        raise Forbidden("Допис приховала адміністрація.", "hidden")
     place = await _place(session, user, post.community_id, post.event_id)
     _require_writing(place, post.kind)
     sent = body.model_fields_set
@@ -719,3 +726,17 @@ async def _shows(session: AsyncSession, viewer: User | None, media_id: uuid.UUID
 
 
 media_service.register_reader(MediaPurpose.POST, _shows)
+
+
+async def project_post_count(session: AsyncSession, author_id: uuid.UUID) -> int:
+    """Published posts in communities and events: taking part in a shared project."""
+    found = await session.scalar(
+        select(func.count())
+        .select_from(Post)
+        .where(
+            Post.user_id == author_id,
+            Post.status == PostStatus.PUBLISHED,
+            or_(Post.community_id.is_not(None), Post.event_id.is_not(None)),
+        )
+    )
+    return found or 0

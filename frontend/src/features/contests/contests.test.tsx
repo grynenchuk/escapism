@@ -38,6 +38,7 @@ const CONTEST: Contest = {
   phase: 'voting',
   curator: author,
   curator_id: 'u2',
+  results_confirmed_at: null,
   submissions_open_at: '2030-01-01T10:00:00Z',
   submissions_close_at: '2030-01-10T10:00:00Z',
   voting_close_at: '2030-01-20T10:00:00Z',
@@ -166,6 +167,18 @@ describe('submissions and results', () => {
     await waitFor(() => {
       expect(asked.some((request) => request.method === 'POST')).toBe(true);
     });
+  });
+
+  it('keeps the poems of others sealed until submissions close', async () => {
+    server({
+      'GET /api/v1/contests/autumn': () => json(200, { ...CONTEST, phase: 'submissions' }),
+      'GET /api/v1/contests/autumn/entries': () => json(200, page([entry('mine', 'Мій', true)])),
+    });
+    open('/contests/autumn');
+    expect(await screen.findByText('3 вірші вже чекають на читачів')).toBeVisible();
+    const own = within(screen.getByRole('list', { name: 'Твої вірші' }));
+    expect(own.getByRole('heading', { name: 'Мій' })).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Проголосувати' })).not.toBeInTheDocument();
   });
 
   it('shows the winners once the contest is finished', async () => {

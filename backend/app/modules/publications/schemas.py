@@ -63,6 +63,7 @@ class WorkCard(In):
     published_at: datetime
     word_count: int
     minutes: int
+    view_count: int
 
     @classmethod
     def of(cls, work: Work, category_count: int = 0) -> "WorkCard":
@@ -81,6 +82,7 @@ class WorkCard(In):
             published_at=work.published_at,
             word_count=work.word_count,
             minutes=max(1, (work.word_count + 179) // 180),
+            view_count=work.view_count,
         )
 
 
@@ -94,7 +96,6 @@ class ChapterHead(In):
 class WorkPage(WorkCard):
     body: str
     chapters: list[ChapterHead]
-    view_count: int
 
     @classmethod
     def from_work(cls, work: Work) -> "WorkPage":
@@ -111,7 +112,6 @@ class WorkPage(WorkCard):
                 for chapter in work.chapters
                 if chapter.status == "published"
             ],
-            view_count=work.view_count,
         )
 
 
@@ -183,6 +183,8 @@ class WorkDraft(In):
     tags: list[str]
     cover_url: str | None
     pinned: bool
+    # Set while the administration keeps the work out of public view.
+    hidden_reason: str | None
     created_at: datetime
     updated_at: datetime
 
@@ -200,6 +202,7 @@ class WorkDraft(In):
             tags=[tag.name for tag in work.tags],
             cover_url=covers.url(work.cover),
             pinned=work.pinned_at is not None,
+            hidden_reason=work.hidden_reason,
             created_at=work.created_at,
             updated_at=work.updated_at,
         )

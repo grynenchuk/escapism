@@ -6,13 +6,14 @@ Reads and writes through `UserRepository` only. Other modules change an account 
 import re
 import uuid
 from collections.abc import Sequence
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime, time, timedelta
 
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import Conflict, Forbidden, Invalid, NotFound
 from app.core.text import slugify
+from app.modules.analytics.tracking import KYIV
 from app.modules.audit import service as audit
 from app.modules.users.models import LegalDocument, Role, User, UserStatus
 from app.modules.users.permissions import (
@@ -190,9 +191,49 @@ async def find(
     sort: str,
     limit: int,
     offset: int,
+    *,
+    created_from: date | None = None,
+    created_to: date | None = None,
+    active_days: int | None = None,
+    has_works: bool | None = None,
 ) -> tuple[Sequence[User], int]:
     require(permissions_of(actor), Permission.USER_VIEW)
-    return await UserRepository(session).search(text, role, status, sort, limit, offset)
+    return await UserRepository(session).search(
+        text,
+        role,
+        status,
+        sort,
+        limit,
+        offset,
+        created_since=datetime.combine(created_from, time.min, KYIV) if created_from else None,
+        created_before=datetime.combine(created_to + timedelta(days=1), time.min, KYIV)
+        if created_to
+        else None,
+        seen_since=datetime.now(UTC) - timedelta(days=active_days) if active_days else None,
+        has_works=has_works,
+    )
+
+
+async def published_counts(session: AsyncSession, found: Sequence[User]) -> dict[uuid.UUID, int]:
+    return await UserRepository(session).published_counts([user.id for user in found])
+
+
+async def restrict_publishing(
+    session: AsyncSession, actor: User, user_id: uuid.UUID, reason: str | None
+) -> User:
+    """With a reason, the author may not publish or change what is published; without one, may again."""
+    require(permissions_of(actor), Permission.USER_SUSPEND)
+    user = await _target(UserRepository(session), actor, user_id)
+    profile, restrict = user.profile, reason is not None
+    if profile.publishing_restricted == restrict:
+        message = "Публікування вже обмежено." if restrict else "Публікування не обмежено."
+        raise Conflict(message, "already_restricted" if restrict else "not_restricted")
+    profile.publishing_restricted, profile.publishing_restriction_reason = restrict, reason
+    action = "user.publishing_restrict" if restrict else "user.publishing_allow"
+    details = {"reason": reason} if reason else {}
+    audit.record(session, actor, action, "user", user.id, profile.alias, **details)
+    await session.commit()
+    return user
 
 
 async def get_for(session: AsyncSession, actor: User, user_id: uuid.UUID) -> User:

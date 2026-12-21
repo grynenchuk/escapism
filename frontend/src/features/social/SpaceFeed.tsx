@@ -1,11 +1,13 @@
 import './social.css';
 
 import { MessageCircle } from 'lucide-react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 
 import { Button } from '@/shared/components/Button';
 import { Notice } from '@/shared/components/Notice';
+import { FormatBar } from '@/shared/components/FormatBar';
+import { plain } from '@/shared/lib/rich';
 
 import { Composer } from './Composer';
 import { FeedList } from './FeedList';
@@ -109,21 +111,26 @@ function Draft({ post }: { post: Post }) {
   const remove = useDeletePost();
   const navigate = useNavigate();
   const [text, setText] = useState<string | null>(null);
+  const field = useRef<HTMLTextAreaElement>(null);
   const failed = edit.error ?? remove.error;
   return (
     <li>
       {text === null ? (
-        <p>{post.title ?? (post.body || post.link_url || 'Зображення без тексту')}</p>
+        <p>{post.title ?? (plain(post.body) || post.link_url || 'Зображення без тексту')}</p>
       ) : (
-        <textarea
-          className="writing-paper"
-          aria-label="Текст чернетки"
-          rows={4}
-          value={text}
-          onChange={(event) => {
-            setText(event.target.value);
-          }}
-        />
+        <>
+          <FormatBar field={field} onChange={setText} />
+          <textarea
+            ref={field}
+            className="writing-paper"
+            aria-label="Текст чернетки"
+            rows={4}
+            value={text}
+            onChange={(event) => {
+              setText(event.target.value);
+            }}
+          />
+        </>
       )}
       {post.status === 'scheduled' && post.published_at ? (
         <small>Вийде {new Date(post.published_at).toLocaleString('uk-UA')}</small>

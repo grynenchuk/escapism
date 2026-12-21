@@ -10,7 +10,8 @@ from typing import Any
 import httpx
 from sqlalchemy import func, select, update
 
-from app.modules.contests.models import Contest, ContestAward
+from app.modules.awards.models import Award
+from app.modules.contests.models import Contest
 from app.modules.jobs.models import Job
 from app.modules.users.models import Role, User
 from app.workers.handlers import HANDLERS
@@ -178,6 +179,35 @@ async def test_entries_are_changed_until_submissions_close_and_then_only_removed
         assert [(item["status"], item["removed_reason"]) for item in own] == [("removed", "Не вірш")]
 
 
+async def test_poems_stay_sealed_until_submissions_close(world: World) -> None:
+    await person(world, world.client, "curator@example.com", "Марта")
+    slug = await contest(world.client)
+    url = f"{CONTESTS}/{slug}/entries"
+
+    async def titles(client: httpx.AsyncClient) -> list[str]:
+        page = (await client.get(url)).json()
+        assert page["total"] == len(page["items"])
+        return sorted(item["title"] for item in page["items"])
+
+    async with (
+        someone(world, "a@example.com", "Ада") as ada,
+        someone(world, "b@example.com", "Богдан") as bohdan,
+        world.other_client() as visitor,
+    ):
+        await enter(ada, slug, "Адин")
+        await enter(bohdan, slug, "Богданів")
+        assert await titles(visitor) == []
+        assert await titles(ada) == ["Адин"]
+        # The curator may have to remove one.
+        assert await titles(world.client) == ["Адин", "Богданів"]
+        # Everyone is still told how many there are.
+        assert (await visitor.get(f"{CONTESTS}/{slug}")).json()["entries_count"] == 2
+
+        await move_to(world, slug, "voting")
+        for client in (visitor, ada, world.client):
+            assert await titles(client) == ["Адин", "Богданів"]
+
+
 async def test_a_ballot_is_one_complete_final_and_never_for_oneself(world: World) -> None:
     await person(world, world.client, "curator@example.com", "Марта")
     slug = await contest(world.client)
@@ -239,7 +269,7 @@ async def test_results_stay_hidden_until_voting_ends_and_the_order_is_each_viewe
     assert not {"points", "place", "votes", "ballots_count"} & (set(shown) | set(listed))
 
 
-async def test_places_ties_removed_entries_and_awards_given_once(world: World) -> None:
+async def test_places_ties_removed_entries_and_awards_confirmed_once(world: World) -> None:
     await person(world, world.client, "curator@example.com", "Марта")
     slug = await contest(world.client, max_entries_per_author=3)
     base = f"{CONTESTS}/{slug}"
@@ -276,20 +306,25 @@ async def test_places_ties_removed_entries_and_awards_given_once(world: World) -
             async with world.database.session() as session:
                 summary = await HANDLERS["contests.awards"](session, {"contest": str(contest_id)})
                 await session.commit()
-                assert summary == "already given"
-        async with world.database.session() as session:
-            assert await session.scalar(select(func.count()).select_from(ContestAward)) == 4
-
+                assert summary == "already announced"
+        # The ballots alone give nothing: the curator has to confirm.
         slug_of_ada = (await ada.get(f"{API}/me")).json()["slug"]
+        assert (await one.get(f"{API}/authors/{slug_of_ada}/awards")).json() == []
+
+        proposed = (await world.client.get(f"{base}/decisions")).json()
+        assert [d["place"] for d in proposed["decisions"]] == [1, 2, 3, 3]
+        confirmed = await world.client.post(f"{base}/confirm", json={"decisions": proposed["decisions"]})
+        assert confirmed.status_code == 204, confirmed.text
         awards = (await one.get(f"{API}/authors/{slug_of_ada}/awards")).json()
         assert sorted((a["entry_title"], a["place"]) for a in awards) == [("X", 2), ("Y", 3), ("Z", 1)]
         assert {(a["contest_title"], a["contest_slug"]) for a in awards} == {("Осінь", slug)}
+        assert all(a["certificate"] for a in awards)
+        async with world.database.session() as session:
+            assert await session.scalar(select(func.count()).select_from(Award)) == 4
         assert code(await world.client.patch(base, json={"title": "Пізно"})) == (409, "closed")
 
 
-async def test_the_job_gives_awards_without_anyone_looking_and_entries_without_points_have_no_place(
-    world: World,
-) -> None:
+async def test_the_job_announces_results_and_entries_without_points_have_no_place(world: World) -> None:
     await person(world, world.client, "curator@example.com", "Марта")
     slug = await contest(world.client, max_entries_per_author=2)
     async with someone(world, "a@example.com", "Ада") as ada, someone(world, "r@example.com", "Р") as one:
@@ -302,10 +337,10 @@ async def test_the_job_gives_awards_without_anyone_looking_and_entries_without_p
             assert early == "voting is not over"
         await move_to(world, slug, "finished")
         async with world.database.session() as session:
-            assert await HANDLERS["contests.awards"](session, {"contest": contest_id}) == "awards: 1"
+            assert await HANDLERS["contests.awards"](session, {"contest": contest_id}) == "announced: 1"
             await session.commit()
         slug_of_ada = (await ada.get(f"{API}/me")).json()["slug"]
-        assert len((await one.get(f"{API}/authors/{slug_of_ada}/awards")).json()) == 1
+        assert (await one.get(f"{API}/authors/{slug_of_ada}/awards")).json() == []
 
     empty = await contest(world.client)
     await enter(world.client, empty, "Тиша")

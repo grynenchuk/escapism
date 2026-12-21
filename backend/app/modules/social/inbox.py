@@ -13,6 +13,7 @@ from sqlalchemy.sql.elements import ColumnElement
 from app.modules.communities.models import Community
 from app.modules.communities.visibility import invited_or_member_ids
 from app.modules.contests.models import Contest, ContestStatus
+from app.modules.duels.models import Duel
 from app.modules.events.models import Event
 from app.modules.events.visibility import open_event_ids
 from app.modules.publications.schemas import AuthorOut
@@ -94,6 +95,7 @@ async def notifications(
     communities = await _named(session, Community.id, Community.slug, Community.name, heads, "community_id")
     events = await _named(session, Event.id, Event.slug, Event.title, heads, "event_id")
     contests = await _named(session, Contest.id, Contest.slug, Contest.title, heads, "contest_id")
+    duels = await _named(session, Duel.id, Duel.id, Duel.theme, heads, "duel_id")
 
     out = []
     for row in heads:
@@ -109,6 +111,9 @@ async def notifications(
         elif row.contest_id:
             slug, title = contests[row.contest_id]
             target = NotificationTarget(type="contest", id=row.contest_id, slug=slug, title=title)
+        elif row.duel_id:
+            _, title = duels[row.duel_id]
+            target = NotificationTarget(type="duel", id=row.duel_id, slug=None, title=title)
         elif row.post_id:
             target = NotificationTarget(type="post", id=row.post_id, slug=None, title=None)
         else:

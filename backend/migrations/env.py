@@ -4,10 +4,15 @@ from typing import Any
 from alembic import context
 from sqlalchemy import Connection, text
 
+import app.modules.achievements.models
+import app.modules.analytics.models
 import app.modules.audit.models
 import app.modules.auth.models
+import app.modules.awards.models
+import app.modules.certificates.models
 import app.modules.communities.models
 import app.modules.contests.models
+import app.modules.duels.models
 import app.modules.events.models
 import app.modules.follows.models
 import app.modules.jobs.models
@@ -16,6 +21,7 @@ import app.modules.publications.models
 import app.modules.shop.models
 import app.modules.social.models
 import app.modules.stories.models
+import app.modules.titles.models
 import app.modules.users.models
 import app.modules.wallet.models  # noqa: F401  (each registers its tables)
 from app.core.config import get_settings

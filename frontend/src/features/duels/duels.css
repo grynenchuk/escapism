@@ -1,0 +1,452 @@
+/*
+ * Duels read like two manuscripts laid side by side: one theme in the middle, a margin of red ink,
+ * and the whole width of the page for the two voices. Colours come from the theme tokens only.
+ */
+
+/* ---- The three steps ---- */
+.duel-rite {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: 1.5rem clamp(1.25rem, 3vw, 3rem);
+  counter-reset: rite;
+}
+.duel-rite li {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 0.35rem;
+  padding: 0 0.5rem;
+  text-align: center;
+  counter-increment: rite;
+}
+.duel-rite li::before {
+  color: var(--margin);
+  content: counter(rite, upper-roman);
+  font-family: var(--font-display);
+  font-size: 2.2rem;
+  font-style: italic;
+  line-height: 1;
+}
+.duel-rite h2 {
+  font-size: 1.4rem;
+  font-style: italic;
+  font-weight: 500;
+}
+.duel-rite p {
+  max-width: 26rem;
+  color: var(--ink-quiet);
+  font-family: var(--font-reading);
+  font-size: 0.95rem;
+  line-height: 1.6;
+}
+
+/* ---- Cards ---- */
+.duel-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), 1fr));
+  gap: clamp(1rem, 2vw, 1.75rem);
+}
+.duel-grid > li {
+  display: grid;
+  min-width: 0;
+}
+.duel-card {
+  display: grid;
+  min-width: 0;
+  align-content: start;
+  justify-items: center;
+  gap: 1rem;
+  padding: 1.5rem clamp(1rem, 2vw, 1.75rem);
+  border: 1px solid var(--rule);
+  border-top: 3px solid var(--rule);
+  border-radius: var(--radius-sm);
+  background:
+    radial-gradient(
+      80% 55% at 50% 0%,
+      color-mix(in srgb, var(--margin) 9%, transparent),
+      transparent 75%
+    ),
+    var(--raised);
+  text-align: center;
+  transition:
+    border-color var(--motion-base),
+    translate var(--motion-base);
+}
+.duel-card:hover {
+  border-color: var(--margin);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .duel-card:hover {
+    translate: 0 -0.2rem;
+  }
+}
+.duel-card[data-phase='writing'] {
+  border-top-color: var(--margin);
+}
+.duel-card[data-phase='voting'] {
+  border-top-color: var(--success);
+}
+.duel-phase,
+.duel-caps {
+  color: var(--ink-quiet);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+}
+.duel-card[data-phase='writing'] .duel-phase {
+  color: var(--margin);
+}
+.duel-card[data-phase='voting'] .duel-phase {
+  color: var(--success);
+}
+.duel-card-theme {
+  font-family: var(--font-display);
+  font-size: clamp(1.5rem, 1.2rem + 0.9vw, 2.1rem);
+  font-style: italic;
+  font-weight: 500;
+  line-height: 1.15;
+  text-wrap: balance;
+}
+.duel-card-foot {
+  width: 100%;
+  margin-top: auto;
+  padding-top: 0.75rem;
+  border-top: 3px double var(--rule);
+  color: var(--ink-quiet);
+  font-size: 0.85rem;
+}
+
+/* ---- Two authors facing each other ---- */
+.duel-versus {
+  display: grid;
+  width: 100%;
+  max-width: 40rem;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: start;
+  gap: 0.75rem;
+}
+.duel-side {
+  display: grid;
+  min-width: 0;
+  justify-items: center;
+  gap: 0.35rem;
+  text-align: center;
+}
+.duel-name {
+  max-width: 100%;
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+}
+a.duel-name:hover {
+  color: var(--margin);
+  text-decoration: underline;
+}
+.duel-against {
+  align-self: center;
+  color: var(--margin);
+  font-family: var(--font-display);
+  font-size: 1.3rem;
+  font-style: italic;
+}
+.duel-laurel {
+  color: var(--success);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+/* ---- Nothing here yet ---- */
+.duel-empty,
+.duel-note {
+  display: grid;
+  justify-items: center;
+  gap: 0.75rem;
+  padding: clamp(2rem, 6vw, 5rem) 1rem;
+  border-block: 3px double var(--rule);
+  text-align: center;
+}
+.duel-note {
+  padding-block: clamp(1.5rem, 3vw, 2.5rem);
+}
+.duel-empty > span {
+  color: var(--margin);
+  font-family: var(--font-display);
+  font-size: 3rem;
+  line-height: 1;
+}
+.duel-empty > p:first-of-type,
+.duel-note > p {
+  font-family: var(--font-display);
+  font-size: clamp(1.4rem, 1.2rem + 0.8vw, 2rem);
+  font-style: italic;
+}
+.duel-empty > p:last-of-type {
+  max-width: 34rem;
+  color: var(--ink-quiet);
+  font-family: var(--font-reading);
+  line-height: 1.65;
+}
+
+/* ---- The duel's own page ---- */
+.duel-back {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  gap: 0.5rem;
+  justify-self: start;
+  color: var(--margin);
+  font-weight: 500;
+}
+.duel-back:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.duel-head {
+  display: grid;
+  justify-items: center;
+  gap: 1.25rem;
+  text-align: center;
+}
+:root .duel-head .masthead {
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  padding-block: 0;
+  border-bottom: 0;
+}
+:root .duel-head .masthead-title {
+  display: grid;
+  min-width: 0;
+  justify-items: center;
+}
+:root .duel-head .masthead-kicker {
+  margin-bottom: 0.6rem;
+}
+:root .duel-head .masthead-kicker::after {
+  width: 2.5rem;
+  height: 1px;
+  background: currentColor;
+  content: '';
+}
+:root .duel-head .masthead h1 {
+  font-style: italic;
+}
+.duel-deadline {
+  color: var(--ink-quiet);
+  text-align: center;
+}
+.duel-message {
+  max-width: 40rem;
+  font-family: var(--font-reading);
+  font-size: 1.1rem;
+  font-style: italic;
+  line-height: 1.7;
+}
+.duel-message figcaption {
+  margin-top: 0.35rem;
+  color: var(--ink-quiet);
+  font-size: 0.85rem;
+  font-style: normal;
+}
+
+/* Two halves of the page, a line of ink between them. */
+.duel-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(1.5rem, 4vw, 4rem);
+}
+@media (min-width: 56rem) {
+  .duel-pair {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .duel-pair > * + * {
+    position: relative;
+  }
+  .duel-pair > * + *::before {
+    position: absolute;
+    inset-block: 0;
+    left: calc(clamp(1.5rem, 4vw, 4rem) / -2);
+    width: 1px;
+    background: color-mix(in srgb, var(--margin) 35%, transparent);
+    content: '';
+  }
+}
+
+/* A sheet waiting for, or already holding, a text nobody else may read yet. */
+.duel-sheet {
+  --line: 2.1rem;
+  display: grid;
+  min-height: calc(var(--line) * 6);
+  place-content: center;
+  justify-items: center;
+  gap: 0.75rem;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-sm);
+  background:
+    repeating-linear-gradient(
+      transparent 0 calc(var(--line) - 1px),
+      var(--rule) calc(var(--line) - 1px) var(--line)
+    ),
+    var(--raised);
+  color: var(--ink-quiet);
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  font-style: italic;
+  text-align: center;
+}
+.duel-sheet[data-done] {
+  border-color: var(--success);
+  color: var(--success);
+}
+.duel-sheet p {
+  padding-inline: 0.75rem;
+  background: var(--raised);
+}
+
+.duel-poem {
+  display: grid;
+  min-width: 0;
+  grid-template-rows: auto auto 1fr;
+  align-content: start;
+  gap: 1rem;
+  padding-block: 0.5rem;
+  text-align: center;
+}
+.duel-poem h2 {
+  font-size: clamp(1.6rem, 1.3rem + 1vw, 2.3rem);
+  font-style: italic;
+  font-weight: 500;
+}
+.duel-byline {
+  color: var(--margin);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+}
+.duel-byline a:hover {
+  text-decoration: underline;
+}
+/* The lines stay flush left, as written, while the block itself sits in the middle of its half. */
+.duel-verse {
+  width: fit-content;
+  max-width: min(100%, 38rem);
+  justify-self: center;
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  line-height: 1.75;
+  text-align: start;
+  white-space: pre-wrap;
+}
+.duel-poem.is-blank {
+  grid-template-rows: none;
+  place-content: center;
+  color: var(--ink-quiet);
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+  font-style: italic;
+}
+.duel-tally {
+  display: grid;
+  width: min(100%, 22rem);
+  justify-self: center;
+  gap: 0.35rem;
+  color: var(--ink-quiet);
+  font-size: 0.85rem;
+}
+.duel-tally > span {
+  height: 0.3rem;
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: var(--rule);
+}
+.duel-tally > span > span {
+  display: block;
+  height: 100%;
+  background: var(--margin);
+}
+.duel-mine {
+  color: var(--margin);
+  font-family: var(--font-display);
+  font-style: italic;
+}
+
+/* ---- The form that calls somebody out, on top of the manuscript look ---- */
+.duel-form .form-section h2 {
+  text-wrap: balance;
+}
+.duel-days {
+  display: grid;
+  min-width: 0;
+  align-content: start;
+  gap: 0.75rem;
+}
+.duel-days > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+  gap: 0.5rem;
+}
+:root .manuscript .duel-days label {
+  display: grid;
+  min-height: 4rem;
+  place-content: center;
+  justify-items: center;
+  padding: 0.5rem;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  letter-spacing: normal;
+  text-align: center;
+  text-transform: none;
+}
+.duel-days label strong {
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 1.3rem;
+  font-style: italic;
+  font-weight: 500;
+}
+:root .manuscript .duel-days label:has(:checked) {
+  border-color: var(--margin);
+  background: color-mix(in srgb, var(--margin) 12%, transparent);
+}
+.duel-days label:has(:focus-visible) {
+  outline: 2px solid var(--margin);
+  outline-offset: 2px;
+}
+.duel-found {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.duel-found button {
+  display: flex;
+  min-height: 2.75rem;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.25rem 0.9rem 0.25rem 0.35rem;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-pill);
+}
+.duel-found button:hover {
+  border-color: var(--margin);
+}
+.duel-preview {
+  max-width: 40rem;
+  font-family: var(--font-reading);
+  font-size: 1.05rem;
+  line-height: 1.7;
+  text-align: center;
+}
+.duel-preview em {
+  color: var(--margin);
+}
+
+/* The writer's own sheet: the full width, ruled. */
+.duel-writing {
+  padding: clamp(1.25rem, 3vw, 2.75rem);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-sm);
+  background: var(--raised);
+}

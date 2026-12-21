@@ -10,6 +10,7 @@ from app.modules.users.models import Profile, User, UserStatus
 def public_work_filter() -> ColumnElement[bool]:
     return and_(
         Work.status == WorkStatus.PUBLISHED,
+        Work.hidden_at.is_(None),
         Profile.is_public.is_(True),
         User.status == UserStatus.ACTIVE,
     )

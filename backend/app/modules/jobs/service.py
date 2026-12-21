@@ -14,9 +14,12 @@ from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.errors import NotFound
 from app.infrastructure.database import Database
+from app.modules.audit import service as audit
 from app.modules.jobs.models import Job
 from app.modules.jobs.repository import JobRepository
+from app.modules.users.models import User
 
 logger = logging.getLogger(__name__)
 
@@ -61,6 +64,28 @@ async def commit(session: AsyncSession, dispatch: Dispatch) -> None:
             await dispatch(job_ids)
         except Exception:
             logger.warning("jobs saved but not announced", exc_info=True, extra={"data": {"jobs": job_ids}})
+
+
+async def dead(session: AsyncSession, limit: int) -> tuple[Sequence[Job], int]:
+    return await JobRepository(session).dead(limit)
+
+
+async def dead_count(session: AsyncSession) -> int:
+    return (await JobRepository(session).dead(0))[1]
+
+
+async def pending_count(session: AsyncSession) -> int:
+    return await JobRepository(session).pending_count()
+
+
+async def revive(session: AsyncSession, dispatch: Dispatch, actor: User, job_id: uuid.UUID) -> None:
+    """Gives a buried job another set of attempts. The caller has checked `jobs.manage`."""
+    kind = await JobRepository(session).revive(job_id)
+    if kind is None:
+        raise NotFound("Невдалу задачу не знайдено.")
+    audit.record(session, actor, "job.retry", "job", job_id, kind)
+    session.info.setdefault("announce", []).append(job_id)
+    await commit(session, dispatch)
 
 
 @dataclass

@@ -29,6 +29,7 @@ EXPECTED = {
         "jobs.manage",
         "economy.manage",
         "event.manage_any",
+        "honours.manage",
     },
     Role.SUPER_ADMINISTRATOR: {p.value for p in Permission},
 }

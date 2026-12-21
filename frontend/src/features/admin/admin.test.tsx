@@ -1,0 +1,168 @@
+import { QueryClientProvider } from '@tanstack/react-query';
+import { render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { createMemoryRouter, RouterProvider } from 'react-router';
+import { describe, expect, it, vi } from 'vitest';
+
+import { createQueryClient } from '@/app/queryClient';
+import { routes } from '@/app/routes';
+
+import { change, count } from './format';
+import { rangeOf } from './period';
+
+function json(status: number, body: unknown): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { 'Content-Type': 'application/json' },
+  });
+}
+
+const missing = () => json(404, { error: { code: 'not_found', message: 'Немає', fields: {} } });
+
+function server(permissions: string[], answers: Record<string, () => Response> = {}) {
+  const asked: Request[] = [];
+  const me = {
+    id: 'me',
+    email: 'staff@example.test',
+    email_verified: true,
+    has_password: true,
+    has_google: false,
+    alias: 'Служба',
+    slug: 'staff',
+    is_public: true,
+    bio: '',
+    roles: [],
+    permissions,
+    may_publish_directly: true,
+    appearance: {},
+  };
+  vi.spyOn(globalThis, 'fetch').mockImplementation((input) => {
+    const request = input instanceof Request ? input : new Request(input);
+    asked.push(request.clone());
+    const key = `${request.method} ${new URL(request.url).pathname}`;
+    if (key === 'GET /api/v1/me') return Promise.resolve(json(200, me));
+    return Promise.resolve((answers[key] ?? missing)());
+  });
+  return asked;
+}
+
+function open(path: string) {
+  const router = createMemoryRouter(routes, { initialEntries: [path] });
+  render(
+    <QueryClientProvider client={createQueryClient()}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>,
+  );
+  return router;
+}
+
+const EMPTY = () => json(200, { items: [], total: 0 });
+
+const WORK = {
+  id: 'w1',
+  slug: 'lystia',
+  title: 'Листя',
+  format: 'post',
+  state: 'published',
+  author_id: 'a1',
+  author: 'Леся',
+  category_id: null,
+  category: null,
+  view_count: 7,
+  word_count: 120,
+  created_at: '2026-12-01T10:00:00Z',
+  published_at: '2026-12-02T10:00:00Z',
+  hidden_at: null,
+  hidden_reason: null,
+};
+
+describe('administration numbers', () => {
+  it('counts periods in calendar days', () => {
+    expect(rangeOf('7', '', '', '2026-03-02')).toEqual({ start: '2026-02-24', end: '2026-03-02' });
+    expect(rangeOf('prev_month', '', '', '2026-01-15')).toEqual({
+      start: '2025-12-01',
+      end: '2025-12-31',
+    });
+    expect(rangeOf('year', '', '', '2026-12-21').start).toBe('2026-01-01');
+    // A reversed choice is not sent to the server.
+    expect(rangeOf('custom', '2026-05-02', '2026-05-01', '2026-05-31')).toEqual({
+      start: '2026-05-02',
+      end: '2026-05-31',
+    });
+  });
+
+  it('keeps the unknown apart from zero', () => {
+    expect(count(null)).toBe('—');
+    expect(count(0)).toBe('0');
+    expect(change(null, 3)).toBeNull();
+    expect(change(5, 0)).toEqual({ percent: null, direction: 'up' });
+    expect(change(5, 10)).toEqual({ percent: -50, direction: 'down' });
+  });
+});
+
+describe('administration access', () => {
+  it('sends a reader away without asking for anything', async () => {
+    const asked = server([]);
+    const router = open('/admin');
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe('/reader');
+    });
+    expect(asked.some((request) => request.url.includes('/api/v1/admin/'))).toBe(false);
+  });
+
+  it('shows a moderator only their sections, starting with the first one', async () => {
+    server(['comment.moderate', 'user.view'], { 'GET /api/v1/admin/users': EMPTY });
+    const router = open('/admin');
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe('/admin/users');
+    });
+    const nav = await screen.findByRole('navigation', { name: 'Розділи адміністрування' });
+    expect(
+      within(nav)
+        .getAllByRole('link')
+        .map((link) => link.textContent),
+    ).toEqual(['Користувачі', 'Коментарі']);
+  });
+
+  it('moves the old moderation address to the comments', async () => {
+    server(['comment.moderate'], { 'GET /api/v1/admin/posts': EMPTY });
+    const router = open('/moderation');
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe('/admin/comments');
+    });
+    expect(await screen.findByText('За цими умовами нічого немає.')).toBeInTheDocument();
+  });
+});
+
+describe('administration of works', () => {
+  it('hides a work only with a reason', async () => {
+    const asked = server(['work.edit_any'], {
+      'GET /api/v1/admin/works/w1': () =>
+        json(200, {
+          work: WORK,
+          texts: [{ title: 'Листя', body: 'Текст' }],
+          views: [],
+          views_tracked_since: null,
+          history: [],
+        }),
+      'GET /api/v1/categories': () => json(200, []),
+      'PUT /api/v1/admin/works/w1/hidden': () => new Response(null, { status: 204 }),
+    });
+    open('/admin/works/w1');
+    await userEvent.click(await screen.findByRole('button', { name: 'Приховати твір: Листя' }));
+    expect(asked.some((request) => request.method === 'PUT')).toBe(false);
+    await userEvent.type(screen.getByRole('textbox', { name: 'Причина' }), 'Порушення правил');
+    await userEvent.click(screen.getByRole('button', { name: 'Приховати твір' }));
+    await waitFor(() => {
+      expect(asked.some((request) => request.method === 'PUT')).toBe(true);
+    });
+    const sent = asked.find((request) => request.method === 'PUT');
+    expect(await sent?.json()).toEqual({ reason: 'Порушення правил' });
+  });
+
+  it('offers to retry when the list does not load', async () => {
+    server(['work.edit_any']);
+    open('/admin/works');
+    expect(await screen.findByText('Не вдалося завантажити')).toBeInTheDocument();
+  });
+});

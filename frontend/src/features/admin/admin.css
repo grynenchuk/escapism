@@ -1,0 +1,365 @@
+/* The administration only: every rule is under an adm- class, so the public pages are untouched. */
+
+.adm-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  border-bottom: 1px solid var(--rule);
+}
+.adm-nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding-inline: 0.85rem;
+  border-bottom: 2px solid transparent;
+  white-space: nowrap;
+  color: var(--ink-quiet);
+}
+.adm-nav a:hover {
+  color: var(--ink);
+}
+.adm-nav a[aria-current='page'] {
+  border-bottom-color: var(--margin);
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.adm-stack {
+  display: grid;
+  gap: 1.25rem;
+  min-width: 0;
+}
+.adm-stack[aria-busy='true'] {
+  opacity: 0.6;
+}
+.adm-tiles {
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: repeat(auto-fill, minmax(min(13rem, 100%), 1fr));
+}
+.adm-grid {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(26rem, 100%), 1fr));
+  align-items: start;
+}
+.adm-wide {
+  grid-column: 1 / -1;
+}
+
+.adm-panel,
+.adm-tile {
+  min-width: 0;
+  border: 1px solid var(--rule);
+  border-radius: 0.5rem;
+  background: var(--paper);
+}
+.adm-panel {
+  display: grid;
+  gap: 0.85rem;
+  align-content: start;
+  padding: 1.1rem;
+}
+.adm-panel-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+}
+.adm-panel h2 {
+  font-size: 1.25rem;
+  font-weight: 500;
+}
+.adm-hint,
+.adm-note,
+.adm-empty {
+  color: var(--ink-quiet);
+  font-size: 0.875rem;
+}
+.adm-empty {
+  padding-block: 1rem;
+}
+
+.adm-tile {
+  display: grid;
+  gap: 0.35rem;
+  align-content: start;
+  padding: 0.9rem 1rem;
+}
+.adm-tile h3 {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: var(--ink-quiet);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+.adm-tile h3 a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.adm-value {
+  font-size: 1.9rem;
+  line-height: 1.1;
+  font-weight: 600;
+}
+.adm-delta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.2rem;
+  font-size: 0.8125rem;
+}
+.adm-delta span {
+  color: var(--ink-quiet);
+}
+.adm-delta[data-direction='up'] svg {
+  color: var(--success);
+}
+.adm-delta[data-direction='down'] svg {
+  color: var(--margin);
+}
+.adm-spark {
+  width: 100%;
+  height: 2rem;
+  fill: none;
+  stroke: var(--margin);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.adm-tip {
+  position: relative;
+  display: inline-flex;
+}
+.adm-tip button {
+  display: inline-grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  color: var(--ink-quiet);
+}
+.adm-tip [role='tooltip'] {
+  position: absolute;
+  z-index: 5;
+  top: 100%;
+  inset-inline-start: -4rem;
+  width: 14rem;
+  padding: 0.5rem 0.65rem;
+  border: 1px solid var(--rule);
+  border-radius: 0.4rem;
+  background: var(--raised);
+  color: var(--ink);
+  font-size: 0.8125rem;
+  font-weight: 400;
+  visibility: hidden;
+}
+.adm-tip:hover [role='tooltip'],
+.adm-tip:focus-within [role='tooltip'] {
+  visibility: visible;
+}
+
+.adm-chart {
+  display: grid;
+  gap: 0.5rem;
+  min-width: 0;
+}
+.adm-plot {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  gap: 2px;
+  height: 11rem;
+  border-bottom: 1px solid var(--field);
+  /* The middle and top lines of the scale. */
+  background: linear-gradient(var(--rule) 1px, transparent 1px) 0 0 / 100% 50%;
+}
+.adm-column {
+  display: flex;
+  flex: 1 1 0;
+  min-width: 0;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+}
+.adm-column:hover,
+.adm-column:focus-visible {
+  background: var(--raised);
+}
+.adm-bar {
+  display: block;
+  width: 100%;
+  max-width: 2.25rem;
+  border-radius: 4px 4px 0 0;
+  background: var(--margin);
+}
+.adm-unknown {
+  width: 100%;
+  height: 0;
+  border-bottom: 2px dotted var(--ink-quiet);
+}
+.adm-float {
+  position: absolute;
+  z-index: 5;
+  top: 0;
+  display: grid;
+  padding: 0.35rem 0.6rem;
+  border: 1px solid var(--rule);
+  border-radius: 0.4rem;
+  background: var(--raised);
+  white-space: nowrap;
+  font-size: 0.8125rem;
+  pointer-events: none;
+}
+.adm-float[data-side='end'] {
+  translate: -100% 0;
+}
+.adm-axis {
+  display: flex;
+  justify-content: space-between;
+  color: var(--ink-quiet);
+  font-size: 0.8125rem;
+}
+.adm-data summary {
+  cursor: pointer;
+  color: var(--ink-quiet);
+  font-size: 0.875rem;
+}
+.adm-data .adm-scroll {
+  max-height: 16rem;
+  margin-top: 0.5rem;
+}
+
+.adm-bars {
+  display: grid;
+  gap: 0.65rem;
+}
+.adm-bars li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.15rem 0.75rem;
+  font-size: 0.9375rem;
+}
+.adm-bars-name {
+  overflow-wrap: anywhere;
+}
+.adm-bars-value {
+  font-variant-numeric: tabular-nums;
+}
+.adm-bars-track {
+  grid-column: 1 / -1;
+  height: 0.5rem;
+}
+.adm-bars-track span {
+  display: block;
+  height: 100%;
+  min-width: 2px;
+  border-radius: 0 4px 4px 0;
+  background: var(--margin);
+}
+
+.adm-scroll {
+  overflow: auto;
+  min-width: 0;
+}
+.adm-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9375rem;
+}
+.adm-table th,
+.adm-table td {
+  padding: 0.55rem 0.65rem;
+  border-bottom: 1px solid var(--rule);
+  text-align: start;
+  vertical-align: top;
+}
+.adm-table th {
+  color: var(--ink-quiet);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.adm-table [data-numeric] {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.adm-table tbody tr:hover {
+  background: var(--raised);
+}
+.adm-table a,
+.adm-link {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.adm-sub {
+  display: block;
+  color: var(--ink-quiet);
+  font-size: 0.8125rem;
+}
+
+.adm-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.75rem;
+}
+.adm-filters > * {
+  flex: 0 1 12rem;
+}
+.adm-filters > .search-field {
+  flex: 1 1 18rem;
+}
+.adm-pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+.adm-pager p {
+  margin-inline-end: auto;
+  color: var(--ink-quiet);
+  font-size: 0.875rem;
+}
+.adm-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(14rem, 100%), 1fr));
+  gap: 0.75rem 1.5rem;
+}
+.adm-facts dt {
+  color: var(--ink-quiet);
+  font-size: 0.8125rem;
+}
+.adm-facts dd {
+  overflow-wrap: anywhere;
+}
+.adm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.5rem;
+}
+.adm-quote {
+  max-width: 70ch;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* On a phone the sections are one row to swipe, not four rows of menu above the page. */
+@media (max-width: 40rem) {
+  .adm-nav {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .adm-filters > * {
+    flex: 1 1 9rem;
+  }
+  .adm-filters > .search-field {
+    flex-basis: 100%;
+  }
+}

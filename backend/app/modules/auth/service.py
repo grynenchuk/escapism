@@ -21,6 +21,7 @@ from app.core import security
 from app.core.config import Settings
 from app.core.errors import AppError, Forbidden, Invalid, NotAuthenticated
 from app.infrastructure.email import Letter, send
+from app.modules.analytics import tracking
 from app.modules.audit import service as audit
 from app.modules.auth.google import Google, GoogleAccount
 from app.modules.auth.models import Session, SessionEndReason, TokenPurpose
@@ -82,7 +83,7 @@ async def register(
     user = await users.create(session, email, alias, password_hash=await security.hash_password(password))
     await rewards.award(session, user.id, "welcome", "once")
     await _send_link(session, user, TokenPurpose.VERIFY_EMAIL)
-    tokens = _start(session, settings, user, user_agent)
+    tokens = await _start(session, settings, user, user_agent)
     await commit(session, dispatch)
     return user, tokens
 
@@ -94,7 +95,7 @@ async def login(
     # The password is checked even without an account, so the answer takes as long either way.
     if not await security.verify_password(password, user.password_hash if user else None) or user is None:
         raise BadCredentials("Неправильна адреса або пароль.")
-    tokens = _start(session, settings, user, user_agent)
+    tokens = await _start(session, settings, user, user_agent)
     await session.commit()
     return user, tokens
 
@@ -228,7 +229,7 @@ async def _login_google(
                 users.set_password_hash(user, None)
                 await AuthRepository(session).revoke(user.id, SessionEndReason.EMAIL_CLAIMED)
             users.link_google(user, account.sub)
-    tokens = _start(session, settings, user, user_agent)
+    tokens = await _start(session, settings, user, user_agent)
     await session.commit()
     return tokens
 
@@ -334,8 +335,9 @@ async def send_link(
 # Helpers
 
 
-def _start(session: AsyncSession, settings: Settings, user: User, user_agent: str) -> Tokens:
+async def _start(session: AsyncSession, settings: Settings, user: User, user_agent: str) -> Tokens:
     users.sign_in(session, user)
+    await tracking.mark_active(session, user.id)
     refresh_token, now = security.new_token(), datetime.now(UTC)
     device = AuthRepository(session).open_session(
         user.id, security.hash_token(refresh_token), user_agent[:300], now, now + settings.refresh_lifetime

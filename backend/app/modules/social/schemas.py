@@ -120,7 +120,7 @@ class ThreadOut(In):
 class NotificationTarget(In):
     """What a gathered notification is about, and where it leads."""
 
-    type: Literal["post", "profile", "community", "event", "contest"]
+    type: Literal["post", "profile", "community", "event", "contest", "duel"]
     id: uuid.UUID | None
     slug: str | None
     title: str | None

@@ -6,10 +6,12 @@ from typing import Any
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
+from app.modules.achievements import service as honours
 from app.modules.auth import service as auth
 from app.modules.auth.models import TokenPurpose
 from app.modules.communities.models import CommunityImage
 from app.modules.contests import service as contests
+from app.modules.duels import service as duels
 from app.modules.events.models import EventImage
 from app.modules.jobs.service import Handler
 from app.modules.media import service as media
@@ -22,8 +24,17 @@ async def email_link(session: AsyncSession, payload: dict[str, Any]) -> str:
     )
 
 
-async def contest_awards(session: AsyncSession, payload: dict[str, Any]) -> str:
-    return await contests.issue_awards(session, uuid.UUID(payload["contest"]))
+async def honours_recount(session: AsyncSession, payload: dict[str, Any]) -> str:
+    await honours.rebuild(session, uuid.UUID(payload["user"]))
+    return "recounted"
+
+
+async def contest_results(session: AsyncSession, payload: dict[str, Any]) -> str:
+    return await contests.close_voting(session, uuid.UUID(payload["contest"]))
+
+
+async def duel_results(session: AsyncSession, payload: dict[str, Any]) -> str:
+    return await duels.close(session, uuid.UUID(payload["duel"]))
 
 
 # Every column that points at an uploaded picture. A picture none of them names is removed.
@@ -36,6 +47,8 @@ async def media_cleanup(session: AsyncSession, payload: dict[str, Any]) -> str:
 
 HANDLERS: dict[str, Handler] = {
     auth.EMAIL_LINK_JOB: email_link,
-    contests.AWARDS_JOB: contest_awards,
+    contests.AWARDS_JOB: contest_results,
+    duels.CLOSE_JOB: duel_results,
+    honours.RECOUNT_JOB: honours_recount,
     media.CLEANUP_JOB: media_cleanup,
 }

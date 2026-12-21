@@ -37,6 +37,23 @@ class Filters:
     community_id: uuid.UUID | None = None
 
 
+async def count_joined(session: AsyncSession, user_id: uuid.UUID) -> int:
+    """Events already begun, organised by someone else, that this person signed up for."""
+    found = await session.scalar(
+        select(func.count())
+        .select_from(EventParticipant)
+        .join(Event, Event.id == EventParticipant.event_id)
+        .where(
+            EventParticipant.user_id == user_id,
+            EventParticipant.status == ParticipantStatus.GOING,
+            Event.status == EventStatus.PUBLISHED,
+            Event.organizer_id != user_id,
+            Event.starts_at <= func.now(),
+        )
+    )
+    return found or 0
+
+
 def _escape_like(text: str) -> str:
     return text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
 
