@@ -210,3 +210,23 @@ class CharacterLink(Base):
         UniqueConstraint("from_id", "to_id", "relation"),
         CheckConstraint("from_id <> to_id", name="two_people"),
     )
+
+
+class WorkLike(Base):
+    __tablename__ = "work_likes"
+
+    work_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("works.id", ondelete="CASCADE"), primary_key=True)
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+    __table_args__ = (Index("ix_work_likes_user_id", "user_id"),)
+
+
+class WorkSave(Base):
+    __tablename__ = "work_saves"
+
+    work_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("works.id", ondelete="CASCADE"), primary_key=True)
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+    __table_args__ = (Index("ix_work_saves_user_id", "user_id"),)

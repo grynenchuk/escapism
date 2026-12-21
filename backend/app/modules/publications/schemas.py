@@ -93,6 +93,11 @@ class ChapterHead(In):
     word_count: int
 
 
+class WorkMarks(In):
+    liked: bool
+    saved: bool
+
+
 class WorkPage(WorkCard):
     body: str
     chapters: list[ChapterHead]

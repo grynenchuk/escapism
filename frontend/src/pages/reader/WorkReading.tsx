@@ -31,6 +31,7 @@ import '@/features/social/social.css';
 import { useWorkDiscussion } from '@/features/social/social';
 import { ShareToStory } from '@/features/stories/ShareToStory';
 import { WorkDiscussion } from '@/features/social/WorkDiscussion';
+import { useWorkMarks } from '@/features/works/marks';
 import { api, unwrap } from '@/shared/api/client';
 import { ErrorState } from '@/shared/components/ErrorState';
 import { Loader } from '@/shared/components/Loader';
@@ -40,8 +41,8 @@ import { usePersisted } from '@/shared/lib/usePersisted';
 import { RichText } from '@/shared/components/RichText';
 
 /*
- * Reading a work. Likes and saves are not in the API yet and are kept on this device. The discussion
- * under the text is real: comments, replies and likes, and a reader can select lines to discuss them.
+ * Reading a work. Likes and saves belong to the reader's account. Under the text is the discussion:
+ * comments, replies and likes, and a reader can select lines to discuss them.
  */
 
 /** Runs an action for a signed-in reader; a guest is asked to join instead. `why` finishes "Зареєструйся, щоб …". */
@@ -141,8 +142,7 @@ export function WorkReading({
   });
   const progress = useProgress(Boolean(query.data));
   const [size, setSize] = usePersisted('escapism.reading-size', 1.15);
-  const [liked, setLiked] = usePersisted(`escapism.like.${slug}`, false);
-  const [saved, setSaved] = usePersisted(`escapism.save.${slug}`, false);
+  const { liked, saved, toggleLike, toggleSave } = useWorkMarks(slug);
   const [copied, setCopied] = useState(false);
   const guest = useMe().data === null;
   const [asking, setAsking] = useState<string | null>(null);
@@ -277,9 +277,7 @@ export function WorkReading({
           aria-pressed={liked}
           className={`wk-like ${liked ? 'is-on is-love' : ''}`}
           onClick={() => {
-            gate('вподобати твір', () => {
-              setLiked(!liked);
-            });
+            gate('вподобати твір', toggleLike);
           }}
         >
           <Heart aria-hidden="true" size={18} fill={liked ? 'currentColor' : 'none'} />
@@ -290,9 +288,7 @@ export function WorkReading({
           aria-pressed={saved}
           className={saved ? 'is-on' : ''}
           onClick={() => {
-            gate('зберегти твір на полицю', () => {
-              setSaved(!saved);
-            });
+            gate('зберегти твір на полицю', toggleSave);
           }}
         >
           <Bookmark aria-hidden="true" size={18} fill={saved ? 'currentColor' : 'none'} />

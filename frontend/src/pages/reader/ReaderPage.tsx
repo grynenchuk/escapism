@@ -22,13 +22,13 @@ import { ErrorState } from '@/shared/components/ErrorState';
 import { UserBadge } from '@/features/economy/Cosmetics';
 import { useMe } from '@/features/auth/session';
 import { ContestBlock } from '@/features/contests/ContestBlock';
+import { useWorkMarks } from '@/features/works/marks';
 import { Avatar } from '@/features/shell/AppShell';
 import { StoryStrip } from '@/features/stories/StoryStrip';
 import { EchoExplorer } from '@/features/workspaces/EchoExplorer';
 import { api, unwrap } from '@/shared/api/client';
 import type { components } from '@/shared/api/schema';
 import { Picture } from '@/shared/components/Picture';
-import { usePersisted } from '@/shared/lib/usePersisted';
 
 import { HomeHub } from './HomeHub';
 import { Leaf } from './Leaf';
@@ -192,10 +192,9 @@ function DayCard({ work }: { work: Work }) {
   );
 }
 
-/** A post in the feed. Likes and saves are not in the API yet: kept on this device, shared with the work page. */
+/** A post in the feed. */
 function Post({ work }: { work: Work }) {
-  const [liked, setLiked] = usePersisted(`escapism.like.${work.slug}`, false);
-  const [saved, setSaved] = usePersisted(`escapism.save.${work.slug}`, false);
+  const { liked, saved, toggleLike, toggleSave } = useWorkMarks(work.slug);
   const [copied, setCopied] = useState(false);
   const text = work.excerpt || work.summary;
   return (
@@ -223,9 +222,7 @@ function Post({ work }: { work: Work }) {
           type="button"
           aria-pressed={liked}
           aria-label="Подобається"
-          onClick={() => {
-            setLiked(!liked);
-          }}
+          onClick={toggleLike}
           className={liked ? 'is-on' : ''}
         >
           <Heart aria-hidden="true" size={18} fill={liked ? 'currentColor' : 'none'} />{' '}
@@ -238,9 +235,7 @@ function Post({ work }: { work: Work }) {
           type="button"
           aria-pressed={saved}
           aria-label="Зберегти"
-          onClick={() => {
-            setSaved(!saved);
-          }}
+          onClick={toggleSave}
           className={saved ? 'is-on' : ''}
         >
           <Bookmark aria-hidden="true" size={18} fill={saved ? 'currentColor' : 'none'} />{' '}

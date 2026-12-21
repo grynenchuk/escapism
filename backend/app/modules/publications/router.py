@@ -13,8 +13,8 @@ from app.core.config import Settings
 from app.core.errors import Invalid, NotFound
 from app.modules.analytics import tracking
 from app.modules.follows import service as follows
-from app.modules.publications import chapters, covers, service
-from app.modules.publications.models import WorkFormat
+from app.modules.publications import chapters, covers, marks, service
+from app.modules.publications.models import WorkFormat, WorkLike, WorkSave
 from app.modules.publications.schemas import (
     AuthorPage,
     CategoryOut,
@@ -26,6 +26,7 @@ from app.modules.publications.schemas import (
     WorkCard,
     WorkCreate,
     WorkDraft,
+    WorkMarks,
     WorkPage,
     WorkUpdate,
 )
@@ -99,6 +100,36 @@ async def work(
 ) -> WorkPage:
     visitor = _visitor(request, settings, viewer)
     return WorkPage.from_work(await service.get_public(session, slug, visitor))
+
+
+@router.get("/works/{slug}/marks", tags=["publishing"])
+async def work_marks(slug: str, user: UserDep, session: SessionDep) -> WorkMarks:
+    liked, saved = await marks.marks(session, user, slug)
+    return WorkMarks(liked=liked, saved=saved)
+
+
+@router.put("/works/{slug}/like", status_code=status.HTTP_204_NO_CONTENT, tags=["publishing"])
+async def add_work_like(slug: str, user: UserDep, session: SessionDep) -> Response:
+    await marks.set_mark(session, user, slug, WorkLike, True)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.delete("/works/{slug}/like", status_code=status.HTTP_204_NO_CONTENT, tags=["publishing"])
+async def remove_work_like(slug: str, user: UserDep, session: SessionDep) -> Response:
+    await marks.set_mark(session, user, slug, WorkLike, False)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.put("/works/{slug}/save", status_code=status.HTTP_204_NO_CONTENT, tags=["publishing"])
+async def add_work_save(slug: str, user: UserDep, session: SessionDep) -> Response:
+    await marks.set_mark(session, user, slug, WorkSave, True)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.delete("/works/{slug}/save", status_code=status.HTTP_204_NO_CONTENT, tags=["publishing"])
+async def remove_work_save(slug: str, user: UserDep, session: SessionDep) -> Response:
+    await marks.set_mark(session, user, slug, WorkSave, False)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.get("/authors/{slug}", tags=["publishing"])
