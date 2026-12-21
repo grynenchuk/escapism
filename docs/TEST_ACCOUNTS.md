@@ -58,4 +58,7 @@ docker compose -f docker-compose.dev.yml exec api python -m app.modules.users.co
 `python tools/stack.py seed` also writes activity between these accounts (`backend/app/demo.py`): works with
 chapters and covers, follows, posts with replies and likes, notifications, three conversations, stories with
 reactions, Sparks and worn shop items. Sign in as `author@example.com` to see most of it. Stories live a day:
-run the command again to bring them back. There are no contests on the new platform, so none are seeded.
+run the command again to bring them back.
+
+It also fills communities, events, contests (one taking entries, one voting, one finished with awards) and
+their posts, with generated placeholder pictures (`backend/app/demo_life.py`).

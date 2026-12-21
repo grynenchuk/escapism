@@ -270,6 +270,8 @@ async def _posts(
             continue
         owner = next(user for user in everyone if user.id == community.owner_id)
         others = [user for user in everyone if user.id != owner.id]
+        # Only posts from public profiles are seen by others; the reader (second) has none.
+        writers = [user for user in others if user.id != everyone[1].id]
         picture_id = (await media.upload(session, owner, "image/png", picture(number + 3))).id
         await posts.create(
             session,
@@ -284,11 +286,11 @@ async def _posts(
         )
         post = await posts.create(
             session,
-            others[number],
+            writers[number],
             PostCreate(community=community.slug, body="Поділіться, що читаєте цього тижня?"),
         )
         await posts.create(
-            session, others[number + 1], PostCreate(parent_id=post.id, body="Перечитую улюблене.")
+            session, writers[number + 1], PostCreate(parent_id=post.id, body="Перечитую улюблене.")
         )
         for user, kind in zip(
             others, (ReactionKind.LIKE, ReactionKind.LOVE, ReactionKind.SUPPORT), strict=False

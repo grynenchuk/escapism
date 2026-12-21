@@ -72,6 +72,8 @@ async def test_the_test_activity_fills_every_part_and_is_written_once(world: Wor
     async with world.database.session() as session:
         await seed.seed(session, world.settings)
         await works_seed.seed(session, world.settings)
+        # As the seed command does: communities that are already there belong to other people.
+        await events_seed.seed(session, world.settings)
     async with world.database.session() as session:
         assert await demo.seed(session, world.settings) is True
     async with world.database.session() as session:
