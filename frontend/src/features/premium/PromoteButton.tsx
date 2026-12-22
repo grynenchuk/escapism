@@ -142,7 +142,7 @@ export function PromotePlans({ target, onClose }: { target: Target; onClose: () 
             <p className="pr-upsell">
               <Crown aria-hidden="true" size={18} />
               <span>
-                З <Link to="/premium">Преміумом</Link> — на 30% дешевше і одне просування щомісяця
+                З <Link to="/premium">Преміумом</Link> — на 40% дешевше і два безкоштовні на місяць
                 безкоштовно.
               </span>
             </p>

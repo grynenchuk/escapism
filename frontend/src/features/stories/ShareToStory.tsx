@@ -7,6 +7,7 @@ import { createPortal } from 'react-dom';
 import { Link, useLocation, useNavigate } from 'react-router';
 
 import { useMe } from '@/features/auth/session';
+import { useIsPremium } from '@/features/premium/api';
 import { hue } from '@/features/shell/AppShell';
 import { api, unwrap } from '@/shared/api/client';
 import type { components } from '@/shared/api/schema';
@@ -62,6 +63,7 @@ export function ShareToStory({
 
 function ShareSheet({ work, onClose }: { work: Work; onClose: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const premium = useIsPremium();
   const client = useQueryClient();
   const [caption, setCaption] = useState('');
   const share = useMutation({
@@ -87,7 +89,7 @@ function ShareSheet({ work, onClose }: { work: Work; onClose: () => void }) {
       {share.isSuccess ? (
         <div className="st-done" role="status">
           <Check aria-hidden="true" size={32} />
-          <p>Це твоя особиста історія: її видно 24 години.</p>
+          <p>Це твоя особиста історія: її видно {premium ? '48 годин' : '24 години'}.</p>
           <Link to="/community" className="st-primary">
             Переглянути
           </Link>

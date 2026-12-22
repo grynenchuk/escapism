@@ -4,9 +4,11 @@ import { Link } from 'react-router';
 import { useMe } from '@/features/auth/session';
 import { PersonPicker } from '@/features/people/PersonPicker';
 import { Avatar } from '@/features/shell/AppShell';
+import { MoreOnScroll } from '@/shared/components/MoreOnScroll';
 import { Button } from '@/shared/components/Button';
 import { Skeleton } from '@/shared/components/Loader';
 import { Notice } from '@/shared/components/Notice';
+import { askConfirm } from '@/shared/popups/popups';
 
 import {
   delegatable,
@@ -274,8 +276,21 @@ function Member({
             disabled={action.isPending}
             aria-label={`${self ? 'Залишити роль' : 'Прибрати'}: ${what}`}
             onClick={() => {
-              if (!self || window.confirm('Залишити цю роль?'))
+              const leave = () => {
                 action.mutate({ type: 'remove', user: user.slug, role });
+              };
+              if (!self) {
+                leave();
+                return;
+              }
+              void askConfirm({
+                title: 'Залишити цю роль?',
+                message: what,
+                confirmLabel: 'Залишити',
+                danger: true,
+              }).then((yes) => {
+                if (yes) leave();
+              });
             }}
           >
             {self ? 'Залишити роль' : 'Прибрати'}
@@ -502,9 +517,11 @@ function Log({ slug }: { slug: string }) {
         ))}
       </ul>
       {log.hasNextPage ? (
-        <Button look="quiet" onClick={() => void log.fetchNextPage()}>
-          Показати ще
-        </Button>
+        <MoreOnScroll
+          busy={log.isFetchingNextPage}
+          failed={log.isFetchNextPageError}
+          onMore={log.fetchNextPage}
+        />
       ) : null}
     </section>
   );

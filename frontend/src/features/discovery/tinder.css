@@ -3,7 +3,6 @@
  * deck and its buttons fit one screen across the page, with the queue and the shelf of liked texts
  * beside it. Phone: one column, the deck fills the width and the rest follows below.
  */
-
 .discover {
   width: 100%;
   padding-bottom: calc(2rem + env(safe-area-inset-bottom));
@@ -115,29 +114,6 @@
 }
 .tnd-top.is-leaving {
   opacity: 0;
-}
-
-.tnd-stamp {
-  position: absolute;
-  top: 1.25rem;
-  border: 2px solid currentColor;
-  border-radius: var(--radius-md);
-  padding: 0.2rem 0.6rem;
-  font-size: 0.8rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  pointer-events: none;
-}
-.tnd-stamp-like {
-  left: 1.25rem;
-  color: var(--margin);
-  opacity: var(--like, 0);
-}
-.tnd-stamp-skip {
-  right: 1.25rem;
-  color: var(--ink-quiet);
-  opacity: var(--skip, 0);
 }
 
 .tnd-meta {
@@ -276,14 +252,6 @@
   cursor: default;
   opacity: 0.4;
 }
-.tnd-act.is-like svg {
-  border-color: var(--margin);
-  background: var(--margin);
-  color: var(--on-margin);
-}
-.tnd-act.is-like {
-  color: var(--margin);
-}
 .tnd-act.is-read[aria-pressed='true'] svg {
   border-color: var(--ink);
   background: var(--ink);
@@ -397,17 +365,10 @@
   border-top: 1px solid var(--rule);
   padding-top: 1.25rem;
 }
-.tnd-shelf-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-}
 .tnd-queue {
   margin-bottom: 1.75rem;
 }
-.tnd-queue h2,
-.tnd-shelf-head h2 {
+.tnd-queue h2 {
   margin: 0;
   font-family: var(--font-display);
   font-size: 1.4rem;
@@ -459,50 +420,10 @@
   font-size: 0.8rem;
   overflow-wrap: anywhere;
 }
-.tnd-shelf-empty {
-  margin: 0.75rem 0 0;
-  color: var(--ink-quiet);
-  font-size: 0.92rem;
-  line-height: 1.5;
-}
-
-.tnd-ring {
-  position: relative;
-  display: inline-grid;
-  width: 3.25rem;
-  height: 3.25rem;
-  flex: none;
-  place-items: center;
-  align-content: center;
-  line-height: 1;
-}
-.tnd-ring svg {
-  position: absolute;
-  inset: 0;
-  transform: rotate(-90deg);
-}
-.tnd-ring circle {
-  fill: none;
-  stroke: var(--rule);
-  stroke-width: 3;
-}
-.tnd-ring circle + circle {
-  stroke: var(--margin);
-  stroke-linecap: round;
-  transition: stroke-dashoffset var(--motion-base);
-}
-.tnd-ring strong {
-  font-size: 0.95rem;
-}
-.tnd-ring small {
-  color: var(--ink-quiet);
-  font-size: 0.6rem;
-}
 
 @media (prefers-reduced-motion: reduce) {
   .tnd-top,
-  .tnd-act svg,
-  .tnd-ring circle + circle {
+  .tnd-act svg {
     transition: none;
   }
 }
