@@ -46,22 +46,100 @@ function Mention({ slug }: { slug: string }) {
   );
 }
 
-function withMentions(text: string): ReactNode[] {
+// A tag as the server reads it: letters of any alphabet, digits and underscores.
+const NAMED = new RegExp(`${MENTION.source}|(?<![\\p{L}\\p{N}_#])#([\\p{L}\\p{N}_]{1,50})`, 'gu');
+
+/** A tag leads to everything written under it. */
+function Tag({ name }: { name: string }) {
+  const routed = useInRouterContext();
+  if (!routed) return <span className="rt-tag">#{name}</span>;
+  return (
+    <Link
+      to={`/discussions?tag=${encodeURIComponent(name.toLowerCase())}`}
+      className="rt-tag"
+      onClick={(event) => {
+        event.stopPropagation();
+      }}
+    >
+      #{name}
+    </Link>
+  );
+}
+
+/** A link with words of its own. The site's pages open in place; others in a new tab. */
+function Labelled({ href, children }: { href: string; children: ReactNode }) {
+  const routed = useInRouterContext();
+  const here = href.startsWith('/') || href.startsWith(`${window.location.origin}/`);
+  const stop = (event: { stopPropagation: () => void }) => {
+    event.stopPropagation();
+  };
+  if (here && routed)
+    return (
+      <Link to={href.replace(window.location.origin, '')} className="rt-link" onClick={stop}>
+        {children}
+      </Link>
+    );
+  return (
+    <a
+      className="rt-link"
+      href={href}
+      // The words are the writer's own: the address shows where they really lead.
+      title={href}
+      target="_blank"
+      rel="noopener noreferrer nofollow ugc"
+      onClick={stop}
+    >
+      {children}
+    </a>
+  );
+}
+
+function withNames(text: string, tags: boolean): ReactNode[] {
   const out: ReactNode[] = [];
   let from = 0;
-  for (const found of text.matchAll(MENTION)) {
+  for (const found of text.matchAll(NAMED)) {
+    const [whole, slug, tag] = found;
+    if (tag !== undefined && !tags) continue;
     if (found.index > from) out.push(text.slice(from, found.index));
-    out.push(<Mention key={found.index} slug={found[1] ?? ''} />);
-    from = found.index + found[0].length;
+    out.push(
+      slug !== undefined ? (
+        <Mention key={found.index} slug={slug} />
+      ) : (
+        <Tag key={found.index} name={tag ?? ''} />
+      ),
+    );
+    from = found.index + whole.length;
   }
   if (from < text.length) out.push(text.slice(from));
   return out;
 }
 
-function draw(nodes: Node[], mentions: boolean): ReactNode[] {
+interface How {
+  mentions: boolean;
+  tags: boolean;
+}
+
+/** Inside the words of a link nothing else may be a link. */
+const BARE: How = { mentions: false, tags: false };
+
+function draw(nodes: Node[], how: How): ReactNode[] {
+  const { mentions, tags } = how;
   return nodes.map((node, at) => {
     if (typeof node === 'string') {
-      return mentions ? <Fragment key={at}>{withMentions(node)}</Fragment> : node;
+      return mentions ? <Fragment key={at}>{withNames(node, tags)}</Fragment> : node;
+    }
+    if (node.mark === 'link' && node.href !== undefined) {
+      const words = draw(node.children, BARE);
+      return mentions ? (
+        <Labelled key={at} href={node.href}>
+          {words}
+        </Labelled>
+      ) : (
+        // In a work the text stays as it was typed.
+        <Fragment key={at}>
+          [{words}]({node.href})
+        </Fragment>
+      );
     }
     if (node.mark === 'link') {
       const [address = ''] = node.children.filter((child) => typeof child === 'string');
@@ -83,7 +161,7 @@ function draw(nodes: Node[], mentions: boolean): ReactNode[] {
       );
     }
     // Words in code are shown as they were typed.
-    const children = draw(node.children, mentions && node.mark !== 'mono');
+    const children = draw(node.children, node.mark === 'mono' ? BARE : how);
     if (node.mark === 'spoiler') return <Spoiler key={at}>{children}</Spoiler>;
     if (node.mark === 'quote')
       return (
@@ -98,8 +176,17 @@ function draw(nodes: Node[], mentions: boolean): ReactNode[] {
 /**
  * What someone wrote, with its marks. The parent keeps line breaks (`white-space: pre-wrap`).
  * `mentions` is for what people say to each other: names and web addresses become links.
+ * `tags` is for posts, whose hashtags can be followed.
  */
-export function RichText({ text, mentions = false }: { text: string; mentions?: boolean }) {
+export function RichText({
+  text,
+  mentions = false,
+  tags = false,
+}: {
+  text: string;
+  mentions?: boolean;
+  tags?: boolean;
+}) {
   const nodes = useMemo(() => parse(text), [text]);
-  return draw(nodes, mentions);
+  return draw(nodes, { mentions, tags });
 }

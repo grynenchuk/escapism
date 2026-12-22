@@ -320,3 +320,30 @@ async def test_one_reaction_each(world: World) -> None:
         assert (await reader.delete(f"{url}/reaction")).status_code == 204
         assert await seen() == (0, {}, None, False)
         assert (await world.client.get(f"{API}/me/counts")).json()["notifications"] == 0
+
+
+async def test_addresses_behind_words_take_no_room_and_tags_gather_posts(world: World) -> None:
+    await seed_author(world)
+    address = "https://t.me/" + "a" * 900
+    body = "а" * 900 + f" [Конкурс]({address}) #OWL_Drafts2"
+    made = await write(world.client, body, topic="Т")
+    assert made["body"] == body and made["tags"] == ["owl_drafts2"]
+    # A tag inside an address is no tag, and the words themselves still count.
+    hidden = await write(world.client, "[тут](https://a.test/#чуже)", topic="Т")
+    assert hidden["tags"] == []
+    too_long = await world.client.post(
+        f"{API}/posts", json={"body": f"[{'а' * 1001}](https://a.test)", "topic": "Т"}
+    )
+    assert code(too_long) == (422, "too_long")
+
+    assert await bodies(world.client, "/discussions", tag="OWL_drafts2") == [body]
+    assert await bodies(world.client, "/discussions", tag="чуже") == []
+
+
+async def test_a_tag_shows_nothing_private(world: World) -> None:
+    await seed_author(world)
+    made = await community(world.client, privacy="private")
+    await write(world.client, f"{SECRET} #дах", community=made["slug"])
+    assert await bodies(world.client, "/discussions", tag="дах") == [f"{SECRET} #дах"]
+    async with someone(world, "o@example.com", "Чужий") as (outsider, _):
+        assert await bodies(outsider, "/discussions", tag="дах") == []

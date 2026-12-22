@@ -58,9 +58,13 @@ async def create_post(body: PostCreate, user: UserDep, session: SessionDep) -> P
 
 @router.get("/discussions", tags=["social"])
 async def discussions(
-    user: OptionalUserDep, session: SessionDep, before: Before = None, limit: Limit = 20
+    user: OptionalUserDep,
+    session: SessionDep,
+    before: Before = None,
+    limit: Limit = 20,
+    tag: Annotated[str | None, Query(max_length=50)] = None,
 ) -> FeedPage:
-    return await posts.discussions(session, user, before, limit)
+    return await posts.discussions(session, user, before, limit, tag)
 
 
 @router.get("/works/{slug}/discussion", tags=["social"])

@@ -205,9 +205,21 @@ export function PostItem({
           <blockquote className="sp-quote">{plain(post.quote)}</blockquote>
         ) : null}
 
+        {post.media.length ? (
+          <ul className="sp-post-media">
+            {post.media.map((media, at) => (
+              <li key={media.id}>
+                <a href={media.url} target="_blank" rel="noreferrer">
+                  <img src={media.thumb_url} alt={`Зображення ${String(at + 1)}`} loading="lazy" />
+                </a>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+
         {topicOnly || !post.body ? null : focus ? (
           <p className="sp-post-body">
-            <RichText text={post.body} mentions />
+            <RichText text={post.body} mentions tags />
           </p>
         ) : (
           // The text opens the thread for pointer users; the time link does it for the keyboard.
@@ -224,22 +236,11 @@ export function PostItem({
                   }
             }
           >
-            <RichText text={post.body} mentions />
+            <RichText text={post.body} mentions tags />
           </p>
         )}
 
         {post.contest ? <OutcomeCard outcome={post.contest} /> : null}
-        {post.media.length ? (
-          <ul className="sp-post-media">
-            {post.media.map((media, at) => (
-              <li key={media.id}>
-                <a href={media.url} target="_blank" rel="noreferrer">
-                  <img src={media.thumb_url} alt={`Зображення ${String(at + 1)}`} loading="lazy" />
-                </a>
-              </li>
-            ))}
-          </ul>
-        ) : null}
         {post.link_url ? <AttachedLink url={post.link_url} /> : null}
 
         <footer className="sp-post-actions">

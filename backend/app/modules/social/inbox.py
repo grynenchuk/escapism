@@ -156,7 +156,8 @@ async def notifications(
                 created_at=row.created_at,
                 read=row.read_at is not None,
                 post_id=row.post_id,
-                snippet=post.body[:140] if post else None,
+                # Long enough to be cut again once the marks and addresses are taken out.
+                snippet=post.body[:600] if post else None,
                 work_slug=work.slug if work else None,
                 work_title=work.title if work else None,
                 group_key=row.group_key,

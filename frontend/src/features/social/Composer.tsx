@@ -1,14 +1,15 @@
-import { BookOpen, ImagePlus, Link2, X } from 'lucide-react';
+import { BookOpen, Eye, ImagePlus, Link2, PenLine, X } from 'lucide-react';
 import { useId, useRef, useState } from 'react';
 
 import { useMe } from '@/features/auth/session';
 import { UserBadge } from '@/features/economy/Cosmetics';
 import { Avatar } from '@/features/shell/AppShell';
 import { ApiError } from '@/shared/api/errors';
-import { hrefOf } from '@/shared/lib/rich';
+import { hrefOf, readLength } from '@/shared/lib/rich';
 import { IMAGE_TYPES, shrinkImage } from '@/shared/lib/shrinkImage';
 import { MentionList, useMentions } from '@/features/inbox/mentions';
 import { FormatBar } from '@/shared/components/FormatBar';
+import { RichText } from '@/shared/components/RichText';
 
 import {
   type Media,
@@ -22,6 +23,8 @@ import {
 const LIMIT = 1000;
 /** Inside a community or an event a post may be longer. */
 const LONG_LIMIT = 5000;
+/** What the server stores at most, the addresses behind links included. */
+const STORED_LIMIT = 5000;
 const MOST_PICTURES = 10;
 
 type Mode = 'published' | 'draft' | 'scheduled';
@@ -85,6 +88,7 @@ export function Composer({
   const [when, setWhen] = useState('');
   const [pictures, setPictures] = useState<Media[]>([]);
   const [problem, setProblem] = useState('');
+  const [previewing, setPreviewing] = useState(false);
   const [sending, setSending] = useState(false);
   const upload = useUploadMedia();
   const drop = useDeleteMedia();
@@ -92,7 +96,9 @@ export function Composer({
   const id = useId();
   const mentions = useMentions({ field, value: text, write: setText });
   const limit = space || long ? LONG_LIMIT : LIMIT;
-  const left = limit - text.length;
+  // In the common feed the address behind a link's words takes no room.
+  const length = space || long ? text.length : readLength(text);
+  const left = Math.min(limit - length, STORED_LIMIT - text.length);
   // A picture or a link is enough for a post of a community or an event.
   const something =
     text.trim().length > 0 ||
@@ -163,6 +169,7 @@ export function Composer({
           setMode('published');
           setWhen('');
           setPictures([]);
+          setPreviewing(false);
           onClearQuote?.();
           requestAnimationFrame(grow);
           onDone?.();
@@ -238,14 +245,17 @@ export function Composer({
         <label htmlFor={id} className="sr-only">
           {replyTo ? `Відповідь для ${replyTo}` : space ? 'Допис' : 'Коментар'}
         </label>
-        <FormatBar
-          field={field}
-          always={Boolean(space) || long}
-          onChange={(next) => {
-            setText(next);
-            grow();
-          }}
-        />
+        {previewing ? null : (
+          <FormatBar
+            field={field}
+            always
+            links
+            onChange={(next) => {
+              setText(next);
+              grow();
+            }}
+          />
+        )}
         <textarea
           id={id}
           ref={field}
@@ -253,7 +263,8 @@ export function Composer({
           value={text}
           // eslint-disable-next-line jsx-a11y/no-autofocus
           autoFocus={autoFocus}
-          maxLength={limit + 200}
+          maxLength={STORED_LIMIT + 200}
+          hidden={previewing}
           placeholder={
             placeholder ?? (replyTo ? `Відповісти ${replyTo}…` : 'Твоє враження від тексту…')
           }
@@ -274,6 +285,30 @@ export function Composer({
           }}
         />
         <MentionList mentions={mentions} />
+        {previewing ? (
+          <section
+            className="sp-composer-preview"
+            aria-label="Перегляд допису"
+            // A link followed from here would lose what is being written.
+            onClickCapture={(event) => {
+              if ((event.target as Element).closest('a')) event.preventDefault();
+            }}
+          >
+            {announce && title.trim() ? <h3 className="sp-post-title">{title.trim()}</h3> : null}
+            {pictures.length ? (
+              <ul className="sp-post-media">
+                {pictures.map((picture, at) => (
+                  <li key={picture.id}>
+                    <img src={picture.thumb_url} alt={`Зображення ${String(at + 1)}`} />
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+            <p className="sp-post-body">
+              <RichText text={text.trim()} mentions tags />
+            </p>
+          </section>
+        ) : null}
         {work ? (
           <div className="sp-composer-work">
             <BookOpen aria-hidden="true" size={16} />
@@ -285,7 +320,7 @@ export function Composer({
             ) : null}
           </div>
         ) : null}
-        {pictures.length ? (
+        {pictures.length && !previewing ? (
           <ul className="sp-composer-pictures">
             {pictures.map((picture, at) => (
               <li key={picture.id}>
@@ -396,6 +431,23 @@ export function Composer({
                 <option value="draft">Чернетка</option>
               </select>
             </div>
+          ) : null}
+          {something || previewing ? (
+            <button
+              type="button"
+              className="sp-composer-tool sp-composer-look"
+              aria-pressed={previewing}
+              onClick={() => {
+                setPreviewing(!previewing);
+              }}
+            >
+              {previewing ? (
+                <PenLine aria-hidden="true" size={17} />
+              ) : (
+                <Eye aria-hidden="true" size={17} />
+              )}
+              {previewing ? 'Редагувати' : 'Перегляд'}
+            </button>
           ) : null}
           {left < 100 ? (
             <span className={`sp-composer-left ${left < 0 ? 'is-over' : ''}`} aria-live="polite">

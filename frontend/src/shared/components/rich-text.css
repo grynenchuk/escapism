@@ -87,3 +87,40 @@ a.rt-mention:focus-visible {
 .rt-link:focus-visible {
   text-decoration-thickness: 2px;
 }
+
+/* A hashtag of a post. */
+.rt-tag {
+  color: var(--margin);
+  text-decoration: none;
+}
+a.rt-tag:hover,
+a.rt-tag:focus-visible {
+  text-decoration: underline;
+}
+
+/* The little form under the bar that makes a link with words of its own. */
+.rt-linking {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  padding-block: 0.35rem;
+}
+.rt-linking input {
+  min-width: 0;
+  min-height: 2.5rem;
+  flex: 1 1 11rem;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  padding-inline: 0.6rem;
+  color: var(--ink);
+  font: inherit;
+  font-size: 1rem;
+}
+.rt-linking p {
+  flex: 1 1 100%;
+  margin: 0;
+  color: var(--margin);
+  font-size: 0.85rem;
+}

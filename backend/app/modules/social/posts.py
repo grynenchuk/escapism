@@ -16,7 +16,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import Conflict, Forbidden, Invalid, NotFound
-from app.core.text import MENTION
+from app.core.text import MENTION, without_addresses
 from app.modules.audit import service as audit
 from app.modules.communities import service as communities
 from app.modules.contests import summary as contest_summary
@@ -308,9 +308,13 @@ async def feed(
 
 
 async def discussions(
-    session: AsyncSession, viewer: User | None, before: datetime | None, limit: int
+    session: AsyncSession, viewer: User | None, before: datetime | None, limit: int, tag: str | None = None
 ) -> FeedPage:
-    """Every discussion that starts a thread: about a work or about a literary topic."""
+    """Every discussion that starts a thread: about a work or about a literary topic. With a tag,
+    instead, everything the viewer may read that carries it, replies and places of their own included."""
+    if tag:
+        tagged = select(PostTag.post_id).where(PostTag.tag == tag.lower())
+        return await _page(session, visible_posts(viewer).where(Post.id.in_(tagged)), viewer, before, limit)
     query = visible_posts(viewer).where(
         Post.parent_id.is_(None), is_context_free(), or_(Post.work_id.is_not(None), Post.topic.is_not(None))
     )
@@ -481,7 +485,7 @@ def _check_text(
 ) -> None:
     if not body and not media and not link:
         raise Invalid("Коментар не може бути порожнім.", "empty")
-    if context_free and len(body) > SHORT:
+    if context_free and len(without_addresses(body)) > SHORT:
         message = f"Тут допис може мати до {SHORT} знаків."
         raise Invalid(message, "too_long", {"body": message})
 
@@ -512,7 +516,7 @@ async def _index(session: AsyncSession, post: Post, media: Sequence[uuid.UUID] |
         await session.execute(delete(PostMedia).where(PostMedia.post_id == post.id))
         for position, media_id in enumerate(media):
             session.add(PostMedia(post_id=post.id, media_id=media_id, position=position))
-    text = f"{post.title or ''} {post.body}"
+    text = without_addresses(f"{post.title or ''} {post.body}")
     await session.execute(delete(PostTag).where(PostTag.post_id == post.id))
     for tag in sorted({tag.lower() for tag in TAG.findall(text)})[:MOST_TAGS]:
         session.add(PostTag(post_id=post.id, tag=tag))

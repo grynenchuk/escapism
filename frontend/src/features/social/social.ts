@@ -56,13 +56,19 @@ export function useWorkDiscussion(slug: string, sort: 'top' | 'new') {
 }
 
 /** Every discussion that opens a thread, about a work or a literary topic. */
-export function useDiscussions() {
+export function useDiscussions(tag = '') {
   return useInfiniteQuery({
-    queryKey: ['discussions'],
+    queryKey: ['discussions', tag],
     queryFn: ({ pageParam }) =>
       unwrap(
         api.GET('/api/v1/discussions', {
-          params: { query: { limit: 20, ...(pageParam ? { before: pageParam } : {}) } },
+          params: {
+            query: {
+              limit: 20,
+              ...(tag ? { tag } : {}),
+              ...(pageParam ? { before: pageParam } : {}),
+            },
+          },
         }),
       ),
     initialPageParam: '',

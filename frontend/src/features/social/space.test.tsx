@@ -1,5 +1,5 @@
 import { QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { describe, expect, it, vi } from 'vitest';
@@ -169,6 +169,43 @@ describe('posts of a community', () => {
     'GET /api/v1/events': empty,
     'GET /api/v1/me/posts': empty,
   };
+
+  it('marks the text, makes a link with its own words and shows the post before sending', async () => {
+    const called = server({
+      ...answers,
+      'POST /api/v1/posts': () => json(201, { ...POST, id: 'p2', mine: true }),
+    });
+    open('/communities/verse');
+    const user = userEvent.setup();
+    const field = await screen.findByRole<HTMLTextAreaElement>('textbox', { name: 'Допис' });
+
+    await user.type(field, 'Підтримати #OWL ');
+    field.setSelectionRange(0, 10);
+    await user.click(screen.getByRole('button', { name: 'Посилання в тексті' }));
+    await user.type(
+      screen.getByRole('textbox', { name: 'Адреса посилання' }),
+      'javascript:1{Enter}',
+    );
+    expect(screen.getByRole('alert')).toBeInTheDocument();
+    await user.clear(screen.getByRole('textbox', { name: 'Адреса посилання' }));
+    await user.type(screen.getByRole('textbox', { name: 'Адреса посилання' }), 't.me/owl{Enter}');
+    expect(field.value).toBe('[Підтримати](https://t.me/owl) #OWL ');
+    // Enter in the address did not send the post.
+    expect(called('POST /api/v1/posts')).toBeUndefined();
+
+    await user.click(screen.getByRole('button', { name: 'Перегляд' }));
+    const look = within(screen.getByRole('region', { name: 'Перегляд допису' }));
+    expect(look.getByRole('link', { name: 'Підтримати' })).toHaveAttribute(
+      'href',
+      'https://t.me/owl',
+    );
+    expect(look.getByRole('link', { name: '#OWL' })).toHaveAttribute(
+      'href',
+      '/discussions?tag=owl',
+    );
+    await user.click(screen.getByRole('button', { name: 'Редагувати' }));
+    expect(field).toBeVisible();
+  });
 
   it('lets a member write into the community, and react', async () => {
     const called = server({

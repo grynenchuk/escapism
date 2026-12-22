@@ -1380,3 +1380,20 @@
 .sp-post-actions .sp-action {
   white-space: nowrap;
 }
+
+/* The bar of marks comes with the writing, as the rest of the field's tools do. */
+.sp-composer:not(.is-space) .rt-bar {
+  display: none;
+}
+.sp-composer:not(.is-space):focus-within .rt-bar,
+.sp-composer:not(.is-space):has(textarea:not(:placeholder-shown)) .rt-bar {
+  display: flex;
+}
+.sp-composer-look {
+  margin-inline-end: auto;
+}
+.sp-composer-preview {
+  min-width: 0;
+  border-block: 1px dashed var(--rule);
+  padding-block: 0.5rem;
+}

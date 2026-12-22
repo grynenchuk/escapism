@@ -120,7 +120,7 @@ function Draft({ post }: { post: Post }) {
         <p>{post.title ?? (plain(post.body) || post.link_url || 'Зображення без тексту')}</p>
       ) : (
         <>
-          <FormatBar field={field} onChange={setText} />
+          <FormatBar field={field} onChange={setText} links />
           <textarea
             ref={field}
             className="writing-paper"

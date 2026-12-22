@@ -230,7 +230,7 @@ export function NoteRow({ note, onOpen }: { note: Notification; onOpen?: () => v
                 : `Причина: ${note.note}`}
           </small>
         ) : null}
-        {note.snippet ? <small>«{plain(note.snippet)}»</small> : null}
+        {note.snippet ? <small>«{plain(note.snippet).slice(0, 140)}»</small> : null}
       </span>
       <span className="sp-row-meta">
         <time dateTime={note.created_at}>{since(note.created_at)}</time>

@@ -34,9 +34,10 @@ const MATCH: Record<Kind, ((post: Post) => boolean) | undefined> = {
  * menu, the back button and shared links all land on the same view.
  */
 export function DiscussionsPage() {
-  const discussions = useDiscussions();
   const me = useMe().data;
   const [params, setParams] = useSearchParams();
+  const tag = params.get('tag') ?? '';
+  const discussions = useDiscussions(tag);
   const opening = params.get('new') === '1' && Boolean(me);
   const kindParam = params.get('kind');
   const kind: Kind = kindParam === 'works' || kindParam === 'topics' ? kindParam : 'all';
@@ -140,7 +141,12 @@ export function DiscussionsPage() {
           ) : null}
 
           <section className="dp-panel" aria-label="Розмови">
-            <div className="dp-filter" role="group" aria-label="Показати">
+            {tag ? (
+              <p className="dp-tag">
+                <strong>#{tag}</strong> <Link to="/discussions">Усі розмови</Link>
+              </p>
+            ) : null}
+            <div className="dp-filter" role="group" aria-label="Показати" hidden={Boolean(tag)}>
               {KINDS.map((item) => (
                 <button
                   key={item.id}
@@ -159,14 +165,19 @@ export function DiscussionsPage() {
               ))}
             </div>
 
-            <PromotedShelf />
+            {tag ? null : <PromotedShelf />}
 
             <div className="dp-feed">
               <FeedList
                 query={discussions}
-                filter={MATCH[kind]}
+                filter={tag ? undefined : MATCH[kind]}
                 empty={
-                  kind === 'all' ? (
+                  tag ? (
+                    <div className="sp-empty">
+                      <Hash aria-hidden="true" size={40} />
+                      <strong>Дописів із цією міткою не видно</strong>
+                    </div>
+                  ) : kind === 'all' ? (
                     <div className="sp-empty">
                       <MessagesSquare aria-hidden="true" size={40} />
                       <strong>Розмови ще попереду</strong>

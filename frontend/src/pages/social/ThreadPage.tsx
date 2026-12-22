@@ -12,6 +12,7 @@ import { useThread } from '@/features/social/social';
 import { ApiError } from '@/shared/api/errors';
 import { ErrorState } from '@/shared/components/ErrorState';
 import { Skeleton } from '@/shared/components/Loader';
+import { plain } from '@/shared/lib/rich';
 
 /** A post with the posts it answers above it (joined by a line) and its replies below. */
 export function ThreadPage() {
@@ -68,7 +69,7 @@ export function ThreadPage() {
 
       {thread.data ? (
         <>
-          <title>{`${thread.data.post.author.alias}: ${thread.data.post.body.slice(0, 40)} · Escapism`}</title>
+          <title>{`${thread.data.post.author.alias}: ${plain(thread.data.post.body).slice(0, 40)} · Escapism`}</title>
           {thread.data.ancestors.map((post, index) => (
             <PostItem key={post.id} post={post} threadDown showSubject={index === 0} openOnTap />
           ))}

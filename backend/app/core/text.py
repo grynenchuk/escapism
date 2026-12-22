@@ -63,6 +63,17 @@ def excerpt(value: str, limit: int = 220) -> str:
     return flat[:limit].rsplit(" ", 1)[0].rstrip(" ,.;:—-") + "…"
 
 
+# [words](address), as the application reads it (frontend/src/shared/lib/rich.ts).
+LABELLED = re.compile(
+    r"\[([^\[\]\n]+)\]\((?:https?://|/(?![/\\]))(?:[^\s()<>\"\\]|\([^\s()<>\"\\]*\))*\)", re.IGNORECASE
+)
+
+
+def without_addresses(value: str) -> str:
+    """A text as its reader sees it: links keep their words and lose the address behind them."""
+    return LABELLED.sub(r"\1", value)
+
+
 # `@slug` in a post or a message: a person named by their address.
 MENTION = re.compile(r"(?<![\w@])@([\w-]{1,90})")
 

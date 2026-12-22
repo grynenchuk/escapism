@@ -5,14 +5,21 @@ import {
   Code,
   EyeOff,
   Italic,
+  Link2,
   type LucideIcon,
   Quote,
   Strikethrough,
   Underline,
 } from 'lucide-react';
-import { type RefObject, useEffect, useRef, useState } from 'react';
+import {
+  type KeyboardEvent as ReactKeyboardEvent,
+  type RefObject,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
 
-import { type Mark, MARKS } from '@/shared/lib/rich';
+import { linkAddress, type Mark, MARKS } from '@/shared/lib/rich';
 
 type Kind = Mark | 'quote';
 
@@ -75,8 +82,12 @@ export function format(value: string, start: number, end: number, kind: Kind): C
     const found = value.indexOf('\n', end);
     const to = found === -1 ? value.length : found;
     const lines = value.slice(from, to).split('\n');
-    const off = lines.every((line) => line.startsWith('> '));
-    const next = lines.map((line) => (off ? line.slice(2) : `> ${line}`)).join('\n');
+    const quoted = (line: string) => /^>(?: |$)/.test(line);
+    const off = lines.every(quoted);
+    // Empty lines are quoted too: that is what keeps several paragraphs in one quote.
+    const next = lines
+      .map((line) => (off ? line.replace(/^> ?/, '') : quoted(line) ? line : `> ${line}`))
+      .join('\n');
     return {
       value: value.slice(0, from) + next + value.slice(to),
       start: from,
@@ -85,21 +96,59 @@ export function format(value: string, start: number, end: number, kind: Kind): C
   }
   const sign = MARKS[kind];
   const size = sign.length;
-  // Marks hug their words, so spaces caught by the selection stay outside.
-  while (start < end && /\s/.test(value.charAt(start))) start += 1;
+  // Marks hug their words, so spaces and quote signs caught by the selection stay outside.
+  const ahead = /^(?:\s|> )/;
+  for (;;) {
+    const lead = ahead.exec(value.slice(start, end));
+    if (!lead) break;
+    start += lead[0].length;
+  }
   while (end > start && /\s/.test(value.charAt(end - 1))) end -= 1;
   const picked = value.slice(start, end);
-  if (value.slice(start - size, start) === sign && value.slice(end, end + size) === sign)
+  // The mark may stand around the selection, with other marks between: **__words__**.
+  let from = start;
+  let to = end;
+  for (;;) {
+    if (value.slice(from - size, from) === sign && value.slice(to, to + size) === sign)
+      return {
+        value: value.slice(0, from - size) + value.slice(from, to) + value.slice(to + size),
+        start: start - size,
+        end: end - size,
+      };
+    const other = Object.values(MARKS).find(
+      (one) => value.slice(from - one.length, from) === one && value.startsWith(one, to),
+    );
+    if (!other) break;
+    from -= other.length;
+    to += other.length;
+  }
+  // …or be caught by the selection itself.
+  if (picked.length > size * 2 && picked.startsWith(sign) && picked.endsWith(sign))
     return {
-      value: value.slice(0, start - size) + picked + value.slice(end + size),
-      start: start - size,
-      end: end - size,
+      value: value.slice(0, start) + picked.slice(size, -size) + value.slice(end),
+      start,
+      end: end - size * 2,
     };
   return {
     value: value.slice(0, start) + sign + picked + sign + value.slice(end),
     start: start + size,
     end: end + size,
   };
+}
+
+/** Words that lead to an address, in place of the selection. */
+export function link(
+  value: string,
+  start: number,
+  end: number,
+  words: string,
+  address: string,
+): Change {
+  // Square brackets and line breaks would break the link apart.
+  const label = words.replace(/[[\]]/g, '').replace(/\s+/g, ' ').trim() || address;
+  const made = `[${label}](${address})`;
+  const after = start + made.length;
+  return { value: value.slice(0, start) + made + value.slice(end), start: after, end: after };
 }
 
 /**
@@ -110,29 +159,81 @@ export function FormatBar({
   field,
   onChange,
   always = false,
+  links = false,
 }: {
   field: RefObject<HTMLTextAreaElement | null>;
   onChange: (value: string) => void;
   always?: boolean;
+  /** For posts: a button that makes a link with words of its own. */
+  links?: boolean;
 }) {
   const [selected, setSelected] = useState(false);
+  // The link being made, with the place in the field it will take.
+  const [linking, setLinking] = useState<{
+    start: number;
+    end: number;
+    words: string;
+    address: string;
+    wrong?: boolean;
+  } | null>(null);
   const change = useRef(onChange);
   useEffect(() => {
     change.current = onChange;
   });
 
-  const apply = (kind: Kind) => {
+  const put = (next: Change) => {
     const el = field.current;
-    if (!el) return;
-    const next = format(el.value, el.selectionStart, el.selectionEnd, kind);
-    if (el.maxLength > 0 && next.value.length > el.maxLength) return;
+    if (!el) return false;
+    if (el.maxLength > 0 && next.value.length > el.maxLength) return false;
     change.current(next.value);
     // After the new value is in the field.
     requestAnimationFrame(() => {
       el.focus();
       el.setSelectionRange(next.start, next.end);
     });
+    return true;
   };
+
+  const apply = (kind: Kind) => {
+    const el = field.current;
+    if (el) put(format(el.value, el.selectionStart, el.selectionEnd, kind));
+  };
+
+  const ask = () => {
+    const el = field.current;
+    if (!el) return;
+    const { selectionStart: start, selectionEnd: end } = el;
+    const picked = el.value.slice(start, end);
+    // A selected address is the address; anything else is the words.
+    const isAddress = /^(?:https?:\/\/|www\.)\S+$/i.test(picked.trim());
+    setLinking({ start, end, words: isAddress ? '' : picked, address: isAddress ? picked : '' });
+  };
+
+  const insert = () => {
+    const el = field.current;
+    if (!el || !linking) return;
+    const address = linkAddress(linking.address);
+    if (!address) {
+      setLinking({ ...linking, wrong: true });
+      return;
+    }
+    if (put(link(el.value, linking.start, linking.end, linking.words, address))) setLinking(null);
+  };
+  const enter = (event: ReactKeyboardEvent) => {
+    if (event.key === 'Escape') {
+      event.stopPropagation();
+      setLinking(null);
+      field.current?.focus();
+    }
+    if (event.key !== 'Enter') return;
+    // Not the form of the post around it.
+    event.preventDefault();
+    insert();
+  };
+  const asking = useRef(ask);
+  useEffect(() => {
+    asking.current = ask;
+  });
   const run = useRef(apply);
   useEffect(() => {
     run.current = apply;
@@ -146,6 +247,11 @@ export function FormatBar({
     };
     const key = (event: KeyboardEvent) => {
       if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
+      if (links && event.code === 'KeyK' && !event.shiftKey) {
+        event.preventDefault();
+        asking.current();
+        return;
+      }
       const tool = TOOLS.find(
         (item) => item.code === event.code && (item.shift ?? false) === event.shiftKey,
       );
@@ -166,10 +272,10 @@ export function FormatBar({
       document.removeEventListener('selectionchange', look);
       el.removeEventListener('keydown', key);
     };
-  }, [field]);
+  }, [field, links]);
 
-  if (!always && !selected) return null;
-  return (
+  if (!always && !selected && !linking) return null;
+  const bar = (
     <div className="rt-bar" role="toolbar" aria-label="Форматування тексту">
       {TOOLS.map(({ kind, label, Icon, keys }) => (
         <button
@@ -188,6 +294,68 @@ export function FormatBar({
           <Icon aria-hidden="true" size={17} />
         </button>
       ))}
+      {links ? (
+        <button
+          type="button"
+          aria-label="Посилання в тексті"
+          title="Посилання в тексті (Ctrl+K)"
+          aria-expanded={Boolean(linking)}
+          onPointerDown={(event) => {
+            event.preventDefault();
+          }}
+          onClick={() => {
+            if (linking) setLinking(null);
+            else ask();
+          }}
+        >
+          <Link2 aria-hidden="true" size={17} />
+        </button>
+      ) : null}
     </div>
+  );
+  return (
+    <>
+      {bar}
+      {linking ? (
+        <div className="rt-linking" role="group" aria-label="Нове посилання">
+          <input
+            aria-label="Текст посилання"
+            placeholder="Текст посилання"
+            value={linking.words}
+            onChange={(event) => {
+              setLinking({ ...linking, words: event.target.value });
+            }}
+            onKeyDown={enter}
+          />
+          <input
+            aria-label="Адреса посилання"
+            placeholder="example.com або /authors/імʼя"
+            inputMode="url"
+            // eslint-disable-next-line jsx-a11y/no-autofocus
+            autoFocus
+            value={linking.address}
+            onChange={(event) => {
+              setLinking({ ...linking, address: event.target.value, wrong: false });
+            }}
+            onKeyDown={enter}
+          />
+          <button type="button" className="sp-button" onClick={insert}>
+            Вставити
+          </button>
+          <button
+            type="button"
+            className="sp-button is-quiet"
+            onClick={() => {
+              setLinking(null);
+            }}
+          >
+            Скасувати
+          </button>
+          {linking.wrong ? (
+            <p role="alert">Потрібна веб-адреса або сторінка Escapism, що починається з «/».</p>
+          ) : null}
+        </div>
+      ) : null}
+    </>
   );
 }
