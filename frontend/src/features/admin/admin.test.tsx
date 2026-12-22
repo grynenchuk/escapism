@@ -166,3 +166,61 @@ describe('administration of works', () => {
     expect(await screen.findByText('Не вдалося завантажити')).toBeInTheDocument();
   });
 });
+
+describe('administration of organisers', () => {
+  it('grants a right to a person found by name', async () => {
+    const person = {
+      id: 'u1',
+      email: 'lesia@example.test',
+      alias: 'Леся',
+      slug: 'lesia',
+      status: 'active',
+      status_reason: null,
+      roles: ['reader'],
+      email_verified: true,
+      created_at: '2026-12-01T10:00:00Z',
+      last_seen_at: null,
+      published_works: 0,
+    };
+    const asked = server(['organizers.manage', 'user.view'], {
+      'GET /api/v1/admin/contest-qualifications': EMPTY,
+      'GET /api/v1/admin/users': () => json(200, { items: [person], total: 1 }),
+      'POST /api/v1/admin/contest-qualifications': () => json(201, {}),
+    });
+    open('/admin/organizers');
+    expect(await screen.findByRole('button', { name: 'Спершу обери людину' })).toBeDisabled();
+    await userEvent.type(screen.getByRole('searchbox', { name: 'Пошук людини' }), 'Лес');
+    await userEvent.click(await screen.findByRole('button', { name: /Леся.*Обрати/ }));
+    await userEvent.click(screen.getByRole('radio', { name: /Суддя/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Надати: Леся' }));
+    expect(await screen.findByText('Повноваження надано: Леся')).toBeInTheDocument();
+    const sent = asked.find(
+      (request) => request.method === 'POST' && request.url.endsWith('contest-qualifications'),
+    );
+    expect(await sent?.json()).toMatchObject({ user: 'lesia', kind: 'judge', level: null });
+  });
+});
+
+describe('administration filters', () => {
+  it('folds the rare filters, counts the chosen ones and resets them', async () => {
+    server(['user.view'], { 'GET /api/v1/admin/users': EMPTY });
+    const router = open('/admin/users?role=author');
+    const more = await screen.findByRole('button', { name: /Фільтри/ });
+    expect(more).toHaveAttribute('aria-expanded', 'true');
+    expect(more).toHaveTextContent('1');
+    await userEvent.click(screen.getByRole('button', { name: 'Скинути фільтри' }));
+    expect(router.state.location.search).toBe('');
+    await userEvent.click(more);
+    expect(more).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('keeps the menu on the pages with addresses of their own', async () => {
+    server(['economy.manage']);
+    open('/economy');
+    const nav = await screen.findByRole('navigation', { name: 'Розділи адміністрування' });
+    expect(within(nav).getByRole('link', { name: 'Економіка' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+  });
+});

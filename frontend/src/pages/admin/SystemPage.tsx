@@ -20,11 +20,32 @@ export function SystemPage() {
     <Data query={system}>
       {(data) => (
         <>
+          {data.database === 'ok' && data.redis === 'ok' && data.failed_total === 0 ? (
+            <Notice tone="success" title="Усе працює. Нічого робити не треба." />
+          ) : (
+            <Notice tone="warning" title="Щось потребує уваги">
+              {data.failed_total
+                ? 'Нижче є завдання зі збоєм: натисни «Повторити» біля кожного.'
+                : 'Одна зі служб недоступна: повідом того, хто відповідає за сервер.'}
+            </Notice>
+          )}
           <div className="adm-tiles">
-            <Figure label="База даних" value={service(data.database)} />
-            <Figure label="Redis" value={service(data.redis)} />
+            <Figure
+              label="База даних"
+              value={service(data.database)}
+              tone={data.database === 'ok' ? 'good' : 'bad'}
+            />
+            <Figure
+              label="Redis"
+              value={service(data.redis)}
+              tone={data.redis === 'ok' ? 'good' : 'bad'}
+            />
             <Figure label="Завдань у черзі" value={count(data.pending_jobs)} />
-            <Figure label="Збої" value={count(data.failed_total)} />
+            <Figure
+              label="Збої"
+              value={count(data.failed_total)}
+              tone={data.failed_total ? 'bad' : 'good'}
+            />
           </div>
           <Panel
             title="Фонові завдання зі збоєм"

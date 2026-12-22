@@ -113,11 +113,10 @@ function CatalogueItem({
             className="cat-peek"
             aria-label={`Швидкий перегляд ${work.format === 'book' ? 'книжки' : 'твору'} «${work.title}»`}
             aria-haspopup="dialog"
-            title="Швидкий перегляд"
+            title={work.format === 'book' ? 'Зазирнути в книжку' : 'Переглянути'}
             onClick={onPeek}
           >
             <Eye aria-hidden="true" size={17} />
-            <span>{work.format === 'book' ? 'Зазирнути' : 'Переглянути'}</span>
           </button>
           <span className="cat-share">
             <ShareToStory work={work} label={`Поділитися твором «${work.title}» в історії`}>

@@ -1,3 +1,4 @@
+import { ArrowRight, Gavel, TriangleAlert } from 'lucide-react';
 import { Link } from 'react-router';
 
 import { useAdminData } from '@/features/admin/api';
@@ -5,11 +6,14 @@ import { Bars, Columns, Figure, StatTile } from '@/features/admin/charts';
 import { count, longDay, moment } from '@/features/admin/format';
 import { usePeriod } from '@/features/admin/hooks';
 import { FORMAT_LABELS, METRIC_LABELS } from '@/features/admin/labels';
+import { ADMIN_TASKS } from '@/features/admin/sections';
 import { AuditRows, AuthorRows, WorkRows } from '@/features/admin/tables';
 import { Data, Empty, Panel, PeriodPicker } from '@/features/admin/ui';
 import { useMe } from '@/features/auth/session';
+import { useCounts } from '@/features/social/social';
 import { api, unwrap } from '@/shared/api/client';
 import type { components } from '@/shared/api/schema';
+import { ButtonLink } from '@/shared/components/Button';
 
 type Dashboard = components['schemas']['Dashboard'];
 type Metric = components['schemas']['Metric'];
@@ -54,21 +58,46 @@ export function DashboardPage() {
 
   return (
     <>
-      <PeriodPicker />
+      <Attention failed={dashboard.data?.failed_jobs ?? 0} can={can} />
+      <section aria-labelledby="adm-tasks" className="adm-block">
+        <h2 id="adm-tasks">Що зробити?</h2>
+        <ul className="adm-tasks">
+          {ADMIN_TASKS.filter((task) => can(task.permission)).map((task) => (
+            <li key={task.to}>
+              <Link to={task.to}>
+                <task.icon aria-hidden="true" size={22} />
+                <span>
+                  <strong>{task.title}</strong>
+                  <small>{task.text}</small>
+                </span>
+                <ArrowRight aria-hidden="true" size={18} className="adm-task-go" />
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
       <Data query={dashboard}>
         {(data) => (
           <>
-            <p className="adm-note">
-              {longDay(data.period.start)} – {longDay(data.period.end)}, порівняно з{' '}
-              {longDay(data.period.previous_start)} – {longDay(data.period.previous_end)}.
-            </p>
-            <div className="adm-tiles">
-              {data.metrics.map((metric) => {
-                const to = drill(metric.key);
-                return <StatTile key={metric.key} metric={metric} {...(to ? { to } : {})} />;
-              })}
-            </div>
-            <Totals data={data} can={can} />
+            <section aria-labelledby="adm-now" className="adm-block">
+              <h2 id="adm-now">Зараз на сайті</h2>
+              <Totals data={data} can={can} />
+            </section>
+            <section aria-labelledby="adm-period" className="adm-block">
+              <h2 id="adm-period">За період</h2>
+              <PeriodPicker />
+              <p className="adm-note">
+                {longDay(data.period.start)} – {longDay(data.period.end)}, порівняно з{' '}
+                {longDay(data.period.previous_start)} – {longDay(data.period.previous_end)}. Натисни
+                на число, щоб побачити подробиці.
+              </p>
+              <div className="adm-tiles">
+                {data.metrics.map((metric) => {
+                  const to = drill(metric.key);
+                  return <StatTile key={metric.key} metric={metric} {...(to ? { to } : {})} />;
+                })}
+              </div>
+            </section>
             <div className="adm-grid">
               {CHARTS.map((key) => {
                 const metric = data.metrics.find((entry) => entry.key === key);
@@ -82,55 +111,6 @@ export function DashboardPage() {
                   </Panel>
                 ) : null;
               })}
-              <Panel
-                title="Автори та читачі"
-                hint="Усього облікових записів і тих, хто публікував."
-              >
-                <Bars
-                  label="Автори та читачі"
-                  items={[
-                    { label: 'Автори (мають опублікований твір)', value: data.totals.authors },
-                    {
-                      label: 'Читачі без публікацій',
-                      value: Math.max(0, data.totals.users - data.totals.authors),
-                    },
-                  ]}
-                />
-              </Panel>
-              <Panel title="Активність за днями тижня" hint="Людино-дні активності за період.">
-                {data.weekdays ? (
-                  <Bars
-                    label="Активність за днями тижня"
-                    items={data.weekdays.map((value, at) => ({
-                      label: WEEKDAYS[at] ?? '',
-                      value,
-                    }))}
-                    empty="За цей період активності не зафіксовано."
-                  />
-                ) : (
-                  <Empty text="Активність ще не вимірювалася за цей період." />
-                )}
-              </Panel>
-              <Panel title="Жанри опублікованих творів">
-                <Bars label="Жанри" items={data.genres} />
-              </Panel>
-              <Panel title="Формати та стани творів">
-                <Bars
-                  label="Формати"
-                  items={data.formats.map((slice) => ({
-                    label: FORMAT_LABELS[slice.label] ?? slice.label,
-                    value: slice.value,
-                  }))}
-                />
-                <Bars
-                  label="Стани"
-                  items={[
-                    { label: 'Опубліковано', value: data.totals.works_published },
-                    { label: 'Чернетки', value: data.totals.works_draft },
-                    { label: 'Приховано', value: data.totals.works_hidden },
-                  ]}
-                />
-              </Panel>
               <Panel title="Найчитаніші твори за період" wide>
                 <WorkRows rows={data.top_works} short />
               </Panel>
@@ -189,10 +169,106 @@ export function DashboardPage() {
                 </Panel>
               ) : null}
             </div>
+            <details className="adm-fold">
+              <summary>Із чого складається сайт: автори, жанри, формати, дні тижня</summary>
+              <div className="adm-grid">
+                <Panel
+                  title="Автори та читачі"
+                  hint="Усього облікових записів і тих, хто публікував."
+                >
+                  <Bars
+                    label="Автори та читачі"
+                    items={[
+                      { label: 'Автори (мають опублікований твір)', value: data.totals.authors },
+                      {
+                        label: 'Читачі без публікацій',
+                        value: Math.max(0, data.totals.users - data.totals.authors),
+                      },
+                    ]}
+                  />
+                </Panel>
+                <Panel title="Активність за днями тижня" hint="Людино-дні активності за період.">
+                  {data.weekdays ? (
+                    <Bars
+                      label="Активність за днями тижня"
+                      items={data.weekdays.map((value, at) => ({
+                        label: WEEKDAYS[at] ?? '',
+                        value,
+                      }))}
+                      empty="За цей період активності не зафіксовано."
+                    />
+                  ) : (
+                    <Empty text="Активність ще не вимірювалася за цей період." />
+                  )}
+                </Panel>
+                <Panel title="Жанри опублікованих творів">
+                  <Bars label="Жанри" items={data.genres} />
+                </Panel>
+                <Panel title="Формати та стани творів">
+                  <Bars
+                    label="Формати"
+                    items={data.formats.map((slice) => ({
+                      label: FORMAT_LABELS[slice.label] ?? slice.label,
+                      value: slice.value,
+                    }))}
+                  />
+                  <Bars
+                    label="Стани"
+                    items={[
+                      { label: 'Опубліковано', value: data.totals.works_published },
+                      { label: 'Чернетки', value: data.totals.works_draft },
+                      { label: 'Приховано', value: data.totals.works_hidden },
+                    ]}
+                  />
+                </Panel>
+              </div>
+            </details>
           </>
         )}
       </Data>
     </>
+  );
+}
+
+/** What waits for a decision; nothing at all when nothing does. */
+function Attention({ failed, can }: { failed: number; can: (permission: string) => boolean }) {
+  const { requests } = useCounts();
+  const waiting = [
+    ...(requests && can('organizers.manage')
+      ? [
+          {
+            to: '/admin/organizers',
+            icon: Gavel,
+            text: `Заявок організаторів і суддів чекає: ${count(requests)}`,
+            button: 'Розглянути',
+          },
+        ]
+      : []),
+    ...(failed && can('jobs.manage')
+      ? [
+          {
+            to: '/admin/system',
+            icon: TriangleAlert,
+            text: `Фонових завдань зі збоєм: ${count(failed)}`,
+            button: 'Перевірити',
+          },
+        ]
+      : []),
+  ];
+  if (!waiting.length) return null;
+  return (
+    <section aria-labelledby="adm-attention" className="adm-attention">
+      <h2 id="adm-attention">Потребує уваги</h2>
+      <ul>
+        {waiting.map((one) => (
+          <li key={one.to}>
+            <one.icon aria-hidden="true" size={20} />
+            <span>{one.text}</span>
+            <ButtonLink to={one.to}>{one.button}</ButtonLink>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 

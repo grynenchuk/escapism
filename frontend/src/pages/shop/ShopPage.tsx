@@ -14,6 +14,8 @@ import {
   useWear,
 } from '@/features/economy/api';
 import { ItemPreview } from '@/features/economy/ItemPreview';
+import { Mirror } from '@/features/economy/Mirror';
+import { suits, type Taste, TASTES } from '@/features/economy/outfits';
 import { stopTrying, tryOn, usePreview } from '@/features/economy/preview';
 import { Amount } from '@/features/economy/Spark';
 import { SystemPanel } from '@/features/shell/SystemPanel';
@@ -24,7 +26,8 @@ import { Notice } from '@/shared/components/Notice';
 import { SearchField } from '@/shared/components/SearchField';
 import { Masthead } from '@/shared/components/Masthead';
 
-import { CATEGORIES, RARITY, RARITY_ORDER, RARITY_PLURAL, TAGS } from './labels';
+import { CATEGORIES, CHANGES, RARITY, RARITY_ORDER, RARITY_PLURAL, TAGS } from './labels';
+import { OutfitShelf } from './OutfitShelf';
 
 type Sort = 'featured' | 'cheap' | 'dear' | 'new' | 'rare';
 type Rarity = Item['rarity'];
@@ -74,6 +77,7 @@ export function ShopPage() {
   const collection = params.get('tab') === 'collection';
   const category = params.get('category') as Category | null;
   const only = params.get('item');
+  const taste = TASTES.find(([id]) => id === params.get('taste'))?.[0] ?? null;
 
   const set = (name: string, value: string | null) => {
     const next = new URLSearchParams(params);
@@ -114,6 +118,7 @@ export function ShopPage() {
   const items = all
     .filter((item) => (only ? item.slug === only : true))
     .filter((item) => !category || item.category === category)
+    .filter((item) => !taste || suits(taste, item.slug))
     .filter(
       (item) =>
         !needle || `${item.name} ${item.description}`.toLocaleLowerCase('uk-UA').includes(needle),
@@ -132,7 +137,7 @@ export function ShopPage() {
       <title>Магазин · Escapism</title>
       <Masthead
         title="Магазин"
-        lead="«Приміряти» покаже предмет на сайті, а вдягнути придбане можна одразу або пізніше."
+        lead="Обери готовий образ або збери свій. «Приміряти» одразу покаже його на всьому сайті, безкоштовно."
         actions={
           <>
             {shop.data ? (
@@ -196,6 +201,22 @@ export function ShopPage() {
           ))}
         </div>
       </div>
+
+      <TasteChoice
+        taste={taste}
+        onChoose={(value) => {
+          set('taste', value);
+        }}
+      />
+
+      {collection || category || only || filtered ? null : (
+        <>
+          <Mirror />
+          {shop.data ? (
+            <OutfitShelf items={shop.data.items} balance={balance} taste={taste} />
+          ) : null}
+        </>
+      )}
 
       <div className="eco-toolbar">
         <div className="eco-bar">
@@ -367,6 +388,35 @@ export function ShopPage() {
   );
 }
 
+/** What a person likes, in a word: narrows both the ready-made looks and the single items. */
+function TasteChoice({
+  taste,
+  onChoose,
+}: {
+  taste: Taste | null;
+  onChoose: (taste: Taste | null) => void;
+}) {
+  return (
+    <div className="eco-tastes" role="group" aria-label="Твій смак">
+      <span>Мені до душі:</span>
+      {TASTES.map(([id, label]) => (
+        <button
+          key={id}
+          type="button"
+          className={`is-${id}`}
+          aria-pressed={taste === id}
+          onClick={() => {
+            onChoose(taste === id ? null : id);
+          }}
+        >
+          <span aria-hidden="true" />
+          {label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 function ItemCard({
   item,
   index,
@@ -396,6 +446,9 @@ function ItemCard({
       </div>
       <h3>{item.name}</h3>
       <p>{item.description}</p>
+      {CHANGES[item.category] ? (
+        <p className="eco-changes">Змінює: {CHANGES[item.category]}</p>
+      ) : null}
       {item.available_until && !item.owned ? (
         <p>
           До {new Date(item.available_until).toLocaleDateString('uk-UA', { dateStyle: 'long' })}

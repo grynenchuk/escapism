@@ -1357,3 +1357,226 @@
   color: var(--ink-quiet);
   text-align: center;
 }
+
+/* ---- The mirror: a profile, a page and a sheet, dressed in what is on right now ---- */
+.mirror {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+}
+.mirror-card {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: 0.6rem;
+  min-width: 0;
+  padding: 1rem 1.15rem 1.15rem;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-md);
+  background: var(--paper);
+}
+.mirror-card p {
+  margin: 0;
+}
+.mirror-note {
+  color: var(--ink-quiet);
+  font-size: 0.8rem;
+}
+.mirror-me {
+  justify-items: center;
+  text-align: center;
+}
+.mirror-me .mirror-note {
+  justify-self: start;
+}
+.mirror-cover {
+  width: 100%;
+  height: 4.5rem;
+  border-radius: var(--radius-sm);
+  background: var(--raised);
+}
+.mirror-me .feed-avatar {
+  margin-top: -2.2rem;
+}
+.mirror-page h2 {
+  margin: 0;
+  font-size: 1.7rem;
+  line-height: 1.2;
+}
+.mirror-text {
+  font-family: var(--font-reading);
+  font-size: 1.05rem;
+  line-height: 1.6;
+}
+.mirror-write .paper-sample {
+  width: 100%;
+}
+.mirror-blank {
+  display: block;
+  padding: 0.75rem 0;
+  font-family: var(--font-reading);
+}
+
+/* ---- Outfits ---- */
+.outfits {
+  display: grid;
+  gap: 0.9rem;
+  min-width: 0;
+}
+.outfits h2 {
+  margin: 0;
+  font-size: 1.6rem;
+  font-weight: 500;
+}
+.outfits ul {
+  /* Holds the hidden words inside its cards, which would otherwise widen the page. */
+  position: relative;
+  display: grid;
+  grid-auto-columns: minmax(16rem, 1fr);
+  grid-auto-flow: column;
+  gap: 1.25rem;
+  overflow-x: auto;
+  margin: 0;
+  padding: 0.25rem 0.25rem 1rem;
+  list-style: none;
+  scroll-snap-type: x proximity;
+}
+.outfits li {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  scroll-snap-align: start;
+}
+.outfits li > .eco-preview {
+  height: 11rem;
+  aspect-ratio: auto;
+}
+.outfits li.is-trying > .eco-preview {
+  box-shadow: 0 0 0 3px var(--margin);
+}
+.outfits h3 {
+  margin: 0.25rem 0 0;
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+  font-weight: 500;
+}
+.outfits li > p {
+  margin: 0;
+  color: var(--ink-quiet);
+  font-size: 0.85rem;
+  line-height: 1.45;
+}
+.outfit-foot {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+  align-items: center;
+  margin-top: auto;
+  padding-top: 0.4rem;
+}
+.outfit-foot > * {
+  padding-inline: 0.5rem;
+}
+.outfit-worn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  color: var(--success);
+  font-weight: 600;
+}
+.outfit-line {
+  display: contents;
+}
+.outfit-line small {
+  color: var(--ink-quiet);
+}
+
+/* Cards out of sight are not drawn, so their fonts are not fetched until someone scrolls to them. */
+.eco-shop .eco-card {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 26rem;
+}
+.eco-changes {
+  font-size: 0.78rem !important;
+}
+.eco-accents b {
+  background: linear-gradient(100deg, var(--one), var(--two));
+}
+.eco-shop .eco-type {
+  gap: 0.6rem;
+}
+.eco-shop .eco-type strong {
+  font-size: 1.7rem;
+  font-weight: 500;
+  line-height: 1.2;
+}
+.eco-type[data-set='italic'] strong {
+  font-style: italic;
+}
+.eco-type[data-set='bold'] strong {
+  font-weight: 700;
+}
+.eco-type[data-set='caps'] strong {
+  text-transform: uppercase;
+}
+.eco-type[data-set='airy'] strong {
+  letter-spacing: 0.06em;
+}
+.eco-type {
+  font-size-adjust: 0.5;
+}
+.eco-shop .eco-type .eco-type-verse {
+  font-size: 1rem;
+  line-height: 1.45;
+}
+
+/* ---- Taste: one word that narrows the whole shop ---- */
+.eco-tastes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+.eco-tastes > span {
+  margin-inline-end: 0.35rem;
+  color: var(--ink-quiet);
+  font-size: 0.9rem;
+}
+.eco-tastes button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding: 0.35rem 0.95rem 0.35rem 0.6rem;
+  border: 1px solid var(--field);
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+  font-weight: 500;
+}
+.eco-tastes button > span {
+  width: 1.35rem;
+  height: 1.35rem;
+  border-radius: 50%;
+  background: var(--dab);
+}
+.eco-tastes button[aria-pressed='true'] {
+  border-color: var(--margin);
+  background: var(--margin);
+  color: var(--on-margin);
+}
+.eco-tastes .is-classic {
+  --dab: linear-gradient(135deg, #f7f0e1 50%, #7b1128 50%);
+}
+.eco-tastes .is-colour {
+  --dab: conic-gradient(#ff3b30, #ffc93c, #06a77d, #3a86ff, #b5179e, #ff3b30);
+}
+.eco-tastes .is-gentle {
+  --dab: linear-gradient(135deg, #ffc2dd, #c9b8ff);
+}
+.eco-tastes .is-night {
+  --dab: radial-gradient(circle at 65% 35%, #4fe3ff 12%, #5b2bff 40%, #1a0b2e 75%);
+}
+.eco-tastes .is-playful {
+  --dab: repeating-linear-gradient(45deg, #ffe14d 0 4px, #14110a 4px 6px);
+}

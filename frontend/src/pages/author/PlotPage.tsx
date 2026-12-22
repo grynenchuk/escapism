@@ -4,7 +4,7 @@ import './fit.css';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowDown, ArrowLeft, ArrowUp, Pencil, Plus, Trash2 } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 
 import { api, unwrap } from '@/shared/api/client';
@@ -301,6 +301,12 @@ function NodeForm({
     },
   });
 
+  // Once, when the form opens. A ref that focuses on every drawing would pull the typing back here.
+  const first = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    first.current?.focus();
+  }, []);
+
   return (
     <form
       className="tool-form"
@@ -315,9 +321,7 @@ function NodeForm({
           value={title}
           maxLength={180}
           required
-          ref={(input) => {
-            input?.focus();
-          }}
+          ref={first}
           onChange={(event) => {
             setTitle(event.target.value);
           }}

@@ -17094,6 +17094,7 @@
           "theme",
           "accent",
           "font",
+          "style",
           "background",
           "badge",
           "frame",

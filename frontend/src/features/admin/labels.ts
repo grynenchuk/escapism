@@ -1,5 +1,7 @@
 import type { components } from '@/shared/api/schema';
 
+import type { Tone } from './ui';
+
 type Schemas = components['schemas'];
 
 export const METRIC_LABELS: Record<Schemas['Metric']['key'], string> = {
@@ -103,6 +105,18 @@ export const USER_STATUS_LABELS: Record<Schemas['UserStatus'], string> = {
   active: 'Активний',
   suspended: 'Заблокований',
   deactivated: 'Деактивований',
+};
+
+export const STATE_TONES: Record<Schemas['AdminWork']['state'], Tone> = {
+  published: 'good',
+  draft: 'quiet',
+  hidden: 'bad',
+};
+
+export const USER_STATUS_TONES: Record<Schemas['UserStatus'], Tone> = {
+  active: 'good',
+  suspended: 'bad',
+  deactivated: 'quiet',
 };
 
 export const FEATURE_LABELS: Record<string, string> = {

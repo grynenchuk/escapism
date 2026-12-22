@@ -6,7 +6,7 @@ import type { components } from '@/shared/api/schema';
 
 import { change, count, day, longDay, percent } from './format';
 import { METRIC_HINTS, METRIC_LABELS } from './labels';
-import { Empty, Hint } from './ui';
+import { Empty, Hint, type Tone } from './ui';
 
 type Metric = components['schemas']['Metric'];
 type Point = components['schemas']['Point'];
@@ -34,7 +34,8 @@ export function Sparkline({ points }: { points: Point[] }) {
           ).toFixed(2)}`,
     )
     .join('');
-  if (!path) return null;
+  // One or two lone days have no shape to show.
+  if (values.filter((value) => value !== null).length < 3) return null;
   return (
     <svg className="adm-spark" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true">
       <path d={path} vectorEffect="non-scaling-stroke" />
@@ -88,14 +89,16 @@ export function Figure({
   value,
   hint,
   to,
+  tone,
 }: {
   label: string;
   value: string;
   hint?: string;
   to?: string;
+  tone?: Tone;
 }) {
   return (
-    <article className="adm-tile" aria-label={label}>
+    <article className="adm-tile" aria-label={label} data-tone={tone}>
       <h3>
         {to ? <Link to={to}>{label}</Link> : label} {hint ? <Hint text={hint} /> : null}
       </h3>

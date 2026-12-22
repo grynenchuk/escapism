@@ -1,5 +1,15 @@
-import { ChevronLeft, ChevronRight, Info } from 'lucide-react';
+import {
+  ArrowLeft,
+  ChevronLeft,
+  ChevronRight,
+  Info,
+  type LucideIcon,
+  RotateCcw,
+  Inbox,
+  SlidersHorizontal,
+} from 'lucide-react';
 import { type ReactNode, useId, useState } from 'react';
+import { Link } from 'react-router';
 
 import { Button } from '@/shared/components/Button';
 import { ErrorState } from '@/shared/components/ErrorState';
@@ -20,7 +30,7 @@ export function Panel({
   children,
 }: {
   title: string;
-  hint?: string;
+  hint?: ReactNode;
   actions?: ReactNode;
   /** Takes the whole row of a panel grid. */
   wide?: boolean;
@@ -36,6 +46,156 @@ export function Panel({
       {hint ? <p className="adm-hint">{hint}</p> : null}
       {children}
     </section>
+  );
+}
+
+/** The top of one person's or work's card: the way back, the name, its state and what it is. */
+export function CardHead({
+  back,
+  title,
+  avatar,
+  status,
+  children,
+}: {
+  back: { to: string; label: string };
+  title: string;
+  avatar?: ReactNode;
+  status?: ReactNode;
+  children?: ReactNode;
+}) {
+  return (
+    <header className="adm-card-head">
+      <Link className="adm-back" to={back.to}>
+        <ArrowLeft aria-hidden="true" size={18} /> {back.label}
+      </Link>
+      <div className="adm-card-name">
+        {avatar}
+        <div>
+          <h1>{title}</h1>
+          <div className="adm-card-meta">
+            {status}
+            {children}
+          </div>
+        </div>
+      </div>
+    </header>
+  );
+}
+
+export type Tone = 'good' | 'warn' | 'bad' | 'quiet';
+
+/** A state as a word with a colour: the word alone is enough. */
+export function Status({ tone, children }: { tone: Tone; children: ReactNode }) {
+  return (
+    <span className="adm-status" data-tone={tone}>
+      {children}
+    </span>
+  );
+}
+
+/** One thing that can be done here: what it is, what will happen, and its button. */
+export function ActionRow({
+  icon: Icon,
+  title,
+  text,
+  children,
+}: {
+  icon: LucideIcon;
+  title: string;
+  text: ReactNode;
+  children?: ReactNode;
+}) {
+  return (
+    <li className="adm-action">
+      <Icon aria-hidden="true" size={20} />
+      <div>
+        <h3>{title}</h3>
+        <p>{text}</p>
+      </div>
+      {children ? <div className="adm-action-do">{children}</div> : null}
+    </li>
+  );
+}
+
+/** A short choice that shows all its options at once. */
+export function Chips({
+  label,
+  value,
+  options,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  options: readonly (readonly [string, string])[];
+  onChange: (value: string) => void;
+}) {
+  return (
+    <div className="adm-chips" role="group" aria-label={label}>
+      {options.map(([id, name]) => (
+        <button
+          key={id}
+          type="button"
+          aria-pressed={id === value}
+          onClick={() => {
+            onChange(id);
+          }}
+        >
+          {name}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** Search and the main choice stay in sight; the rarer filters wait behind a button that counts them. */
+export function Filters({
+  search,
+  main,
+  more,
+  chosen = [],
+  onReset,
+}: {
+  search: ReactNode;
+  main?: ReactNode;
+  more?: ReactNode;
+  /** Which of the folded filters are set; empty values do not count. */
+  chosen?: string[];
+  onReset?: () => void;
+}) {
+  const active = chosen.filter(Boolean).length;
+  const [open, setOpen] = useState(active > 0);
+  const id = useId();
+  return (
+    <div className="adm-find">
+      <div className="adm-find-row">
+        {search}
+        {more ? (
+          <button
+            type="button"
+            className="adm-more"
+            aria-expanded={open}
+            aria-controls={id}
+            onClick={() => {
+              setOpen(!open);
+            }}
+          >
+            <SlidersHorizontal aria-hidden="true" size={18} /> Фільтри
+            {active ? <span className="adm-count">{active}</span> : null}
+          </button>
+        ) : null}
+      </div>
+      {main}
+      {more ? (
+        <div id={id} className="adm-filters" hidden={!open}>
+          {more}
+          {active ? (
+            <button type="button" className="adm-more" onClick={onReset}>
+              <RotateCcw aria-hidden="true" size={16} /> Скинути фільтри
+            </button>
+          ) : null}
+        </div>
+      ) : null}
+    </div>
   );
 }
 
@@ -55,7 +215,12 @@ export function Hint({ text }: { text: string }) {
 }
 
 export function Empty({ text = 'За цими умовами нічого немає.' }: { text?: string }) {
-  return <p className="adm-empty">{text}</p>;
+  return (
+    <div className="adm-empty">
+      <Inbox aria-hidden="true" size={26} />
+      <p>{text}</p>
+    </div>
+  );
 }
 
 /** The answer, a placeholder while it comes, or an error with a way to try again. */
@@ -89,7 +254,10 @@ export interface Column<T> {
   numeric?: boolean;
 }
 
-/** A table that scrolls sideways inside itself on narrow screens. */
+/**
+ * A table whose rows open by a press anywhere when their first cell is a link. On phones each row
+ * becomes a card with the headings beside the values.
+ */
 export function Table<T>({
   label,
   columns,
@@ -122,7 +290,11 @@ export function Table<T>({
           {rows.map((row) => (
             <tr key={rowKey(row)}>
               {columns.map((column) => (
-                <td key={column.head} data-numeric={column.numeric || undefined}>
+                <td
+                  key={column.head}
+                  data-head={column.head}
+                  data-numeric={column.numeric || undefined}
+                >
                   {column.cell(row)}
                 </td>
               ))}
@@ -145,7 +317,9 @@ export function Pager({
   limit: number;
   onMove: (offset: number) => void;
 }) {
-  if (total === 0) return null;
+  // One page needs no buttons, only the count.
+  if (total <= limit && offset === 0)
+    return total ? <p className="adm-note">Усього: {count(total)}</p> : null;
   return (
     <nav aria-label="Сторінки" className="adm-pager">
       <p>
@@ -207,8 +381,8 @@ export function Choice({
 export function PeriodPicker() {
   const { id, from, to, range, set } = usePeriod();
   return (
-    <div className="adm-filters" role="group" aria-label="Період">
-      <Choice
+    <div className="adm-period">
+      <Chips
         label="Період"
         value={id}
         options={PERIODS}
@@ -221,7 +395,7 @@ export function PeriodPicker() {
         }}
       />
       {id === 'custom' ? (
-        <>
+        <div className="adm-filters">
           <TextField
             label="З"
             type="date"
@@ -240,7 +414,7 @@ export function PeriodPicker() {
               set({ to: event.target.value });
             }}
           />
-        </>
+        </div>
       ) : null}
     </div>
   );

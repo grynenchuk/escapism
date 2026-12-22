@@ -28,6 +28,7 @@ class Category(StrEnum):
     THEME = "theme"
     ACCENT = "accent"
     FONT = "font"
+    STYLE = "style"  # the shape of the pages: corners, lines, shadows
     BACKGROUND = "background"
     BADGE = "badge"
     FRAME = "frame"

@@ -1,27 +1,506 @@
 /* The administration only: every rule is under an adm- class, so the public pages are untouched. */
 
-.adm-nav {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem;
-  border-bottom: 1px solid var(--rule);
+/* ---- The frame: the menu beside the section ---- */
+.adm {
+  --adm-tint: color-mix(in srgb, var(--margin) 9%, var(--paper));
+  display: grid;
+  gap: 1.25rem;
+  min-width: 0;
 }
-.adm-nav a {
-  display: inline-flex;
+.adm-main {
+  display: grid;
+  gap: 1.5rem;
+  align-content: start;
+  min-width: 0;
+}
+/* The title names the section; it does not fill the screen before the work begins. */
+:root .adm .masthead {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.4rem;
+  padding: 0;
+  border: 0;
+}
+:root .adm .masthead h1,
+.adm-card-head h1 {
+  font-size: clamp(1.75rem, 1.5rem + 1vw, 2.35rem);
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+:root .adm .masthead-lead {
+  max-width: 46rem;
+  font-family: var(--font-sans);
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+.adm-menu-button {
+  display: flex;
   align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 3.5rem;
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--field);
+  border-radius: var(--radius-md);
+  background: var(--paper);
+  text-align: start;
+  font-weight: 600;
+}
+.adm-menu-button small {
+  display: block;
+  color: var(--ink-quiet);
+  font-size: 0.75rem;
+  font-weight: 400;
+}
+.adm-menu-button > svg:first-child {
+  color: var(--margin);
+}
+.adm-menu-arrow {
+  margin-inline-start: auto;
+  transition: rotate var(--motion-fast);
+}
+.adm-menu-button[aria-expanded='true'] .adm-menu-arrow {
+  rotate: 180deg;
+}
+
+.adm-nav {
+  display: none;
+  gap: 1rem;
+  margin-top: 0.5rem;
+  padding: 0.75rem;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-md);
+  background: var(--paper);
+}
+.adm-nav[data-open] {
+  display: grid;
+}
+@media (min-width: 40rem) {
+  .adm-nav[data-open] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.adm-nav-group {
+  display: grid;
+  gap: 0.15rem;
+  align-content: start;
+}
+.adm-nav-group > p {
+  padding: 0 0.75rem 0.25rem;
+  color: var(--ink-quiet);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+.adm .adm-nav a {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
   min-height: 2.75rem;
-  padding-inline: 0.85rem;
-  border-bottom: 2px solid transparent;
-  white-space: nowrap;
+  padding: 0.35rem 0.75rem;
+  border-radius: var(--radius-sm);
+  color: var(--ink);
+  line-height: 1.25;
+}
+.adm-nav svg {
+  flex: none;
   color: var(--ink-quiet);
 }
-.adm-nav a:hover {
+.adm .adm-nav a:hover {
+  background: var(--raised);
+}
+.adm .adm-nav a[aria-current='page'] {
+  background: var(--adm-tint);
+  color: var(--margin);
+  font-weight: 600;
+}
+.adm-nav a[aria-current='page'] svg {
+  color: inherit;
+}
+.adm-nav .adm-count {
+  margin-inline-start: auto;
+}
+
+@media (min-width: 75rem) {
+  .adm {
+    grid-template-columns: 14.5rem minmax(0, 1fr);
+    gap: 2.25rem;
+    align-items: start;
+  }
+  .adm-menu-button {
+    display: none;
+  }
+  .adm-side {
+    position: sticky;
+    top: 5.75rem;
+    max-height: calc(100dvh - 7rem);
+    overflow-y: auto;
+  }
+  .adm-nav,
+  .adm-nav[data-open] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+  .adm .adm-nav a {
+    min-height: 2.5rem;
+  }
+}
+
+/* ---- The overview ---- */
+.adm-block {
+  display: grid;
+  gap: 0.85rem;
+  min-width: 0;
+}
+.adm-block > h2,
+.adm-attention h2 {
+  font-size: 1.35rem;
+  font-weight: 500;
+}
+.adm-tasks {
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: repeat(auto-fill, minmax(min(17rem, 100%), 1fr));
+}
+.adm .adm-tasks a {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  height: 100%;
+  min-height: 5rem;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-md);
+  background: var(--paper);
+  transition:
+    border-color var(--motion-fast),
+    background-color var(--motion-fast);
+}
+.adm .adm-tasks a:hover {
+  border-color: var(--margin);
+  background: var(--adm-tint);
+}
+.adm-tasks svg {
+  flex: none;
+  color: var(--margin);
+}
+.adm-tasks span {
+  min-width: 0;
+}
+.adm-tasks strong {
+  display: block;
+  font-weight: 600;
+}
+.adm-tasks small {
+  display: block;
+  margin-top: 0.15rem;
+  color: var(--ink-quiet);
+  font-size: 0.875rem;
+  line-height: 1.35;
+}
+.adm-tasks .adm-task-go {
+  margin-inline-start: auto;
+}
+.adm-attention {
+  display: grid;
+  gap: 0.5rem;
+  padding: 1rem 1.1rem;
+  border: 1px solid color-mix(in srgb, var(--warning) 45%, var(--rule));
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--warning) 8%, var(--paper));
+}
+.adm-attention li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  padding-block: 0.35rem;
+}
+.adm-attention li > svg {
+  flex: none;
+  color: var(--warning);
+}
+.adm-attention li > span {
+  flex: 1 1 12rem;
+}
+.adm-fold > summary {
+  min-height: 2.75rem;
+  padding-block: 0.6rem;
+  cursor: pointer;
+  font-weight: 500;
+}
+.adm-fold[open] > summary {
+  margin-bottom: 0.75rem;
+}
+
+/* ---- One person or work ---- */
+.adm-card-head {
+  display: grid;
+  gap: 0.75rem;
+}
+.adm .adm-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  justify-self: start;
+  min-height: 2.5rem;
+  color: var(--ink-quiet);
+  font-weight: 500;
+}
+.adm .adm-back:hover {
   color: var(--ink);
 }
-.adm-nav a[aria-current='page'] {
-  border-bottom-color: var(--margin);
-  color: var(--ink);
+.adm-card-name {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  min-width: 0;
+}
+.adm-card-name > div {
+  min-width: 0;
+}
+.adm-card-head h1 {
+  font-family: var(--font-display);
+  overflow-wrap: anywhere;
+}
+.adm-card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.85rem;
+  margin-top: 0.4rem;
+  color: var(--ink-quiet);
+}
+.adm-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  width: fit-content;
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--tone) 11%, var(--paper));
+  color: var(--tone);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.adm-status[data-tone='good'] {
+  --tone: var(--success);
+}
+.adm-status[data-tone='warn'] {
+  --tone: var(--warning);
+}
+.adm-status[data-tone='bad'] {
+  --tone: var(--margin);
+}
+.adm-status[data-tone='quiet'] {
+  --tone: var(--ink-quiet);
+}
+.adm-action {
+  display: grid;
+  grid-template-columns: 1.25rem minmax(0, 1fr);
+  gap: 0.6rem 0.9rem;
+  padding-block: 0.9rem;
+  border-top: 1px solid var(--rule);
+}
+.adm-action:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+.adm-action:last-child {
+  padding-bottom: 0;
+}
+.adm-action > svg {
+  margin-top: 0.15rem;
+  color: var(--margin);
+}
+.adm-action h3 {
+  font-weight: 600;
+}
+.adm-action p {
+  color: var(--ink-quiet);
+  font-size: 0.9375rem;
+  overflow-wrap: anywhere;
+}
+.adm-action-do {
+  grid-column: 2;
+  min-width: 0;
+}
+@media (min-width: 48rem) {
+  .adm-action {
+    grid-template-columns: 1.25rem minmax(0, 1fr) auto;
+    align-items: center;
+  }
+  .adm-action > svg {
+    align-self: start;
+  }
+  .adm-action-do {
+    grid-column: 3;
+  }
+  .adm-action-do > :is(button, a) {
+    min-width: 13.5rem;
+  }
+  /* An opened question needs the whole line. */
+  .adm-action-do:has(form, [role='group']) {
+    grid-column: 2 / -1;
+  }
+}
+.adm .adm-danger {
+  border-color: color-mix(in srgb, var(--margin) 55%, transparent);
+  color: var(--margin);
+}
+.adm .adm-danger:hover {
+  border-color: var(--margin);
+  background: var(--adm-tint);
+}
+.adm-roles {
+  display: grid;
+  gap: 0.6rem;
+  grid-template-columns: repeat(auto-fill, minmax(min(17rem, 100%), 1fr));
+}
+.adm-roles label {
+  display: flex;
+  gap: 0.75rem;
+  padding: 0.75rem 0.9rem;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+.adm-roles label:has(:checked) {
+  border-color: var(--margin);
+  background: var(--adm-tint);
+}
+.adm-roles label:has(:disabled) {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+.adm-roles input {
+  flex: none;
+  width: 1.15rem;
+  height: 1.15rem;
+  margin-top: 0.15rem;
+  accent-color: var(--margin);
+}
+.adm-roles span {
   font-weight: 500;
+}
+.adm-roles span::first-letter {
+  text-transform: uppercase;
+}
+.adm-roles small {
+  display: block;
+  color: var(--ink-quiet);
+  font-size: 0.875rem;
+  font-weight: 400;
+}
+
+/* ---- Finding ---- */
+.adm-find {
+  display: grid;
+  gap: 0.85rem;
+}
+.adm-find-row {
+  display: flex;
+  gap: 0.6rem;
+}
+.adm-find-row > .search-field {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.adm-more {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding-inline: 1rem;
+  border: 1px solid var(--field);
+  border-radius: 999px;
+  background: var(--paper);
+  font-weight: 500;
+}
+.adm-more:hover,
+.adm-more[aria-expanded='true'] {
+  background: var(--raised);
+}
+.adm-more .adm-count {
+  margin: 0;
+}
+.adm-chip-rows {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem 1.75rem;
+}
+.adm-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.adm-chips button {
+  min-height: 2.5rem;
+  padding: 0.35rem 0.75rem;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  background: var(--paper);
+  font-size: 0.9375rem;
+}
+.adm-chips button:hover {
+  border-color: var(--field);
+  background: var(--raised);
+}
+.adm-chips button[aria-pressed='true'] {
+  border-color: var(--margin);
+  background: var(--margin);
+  color: var(--on-margin);
+  font-weight: 500;
+}
+/* The older pages' switchers show the chosen part as clearly. */
+.adm .hn-more[aria-pressed='true'] {
+  border-color: var(--margin);
+  background: var(--margin);
+  color: var(--on-margin);
+}
+.adm-period {
+  display: grid;
+  gap: 0.75rem;
+}
+.adm-person {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+}
+.adm-table .adm-person > div {
+  min-width: 12.5rem;
+}
+.adm-person > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.adm-person > .adm-status {
+  margin-inline-start: auto;
+}
+.adm-entry {
+  display: grid;
+  gap: 0.75rem;
+  min-width: 0;
+  padding: 1rem 1.1rem;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-md);
+  background: var(--paper);
+}
+.adm-entry[data-hidden] {
+  background: var(--raised);
+}
+.adm-child {
+  display: block;
+  padding-inline-start: 1.5rem;
 }
 
 .adm-stack {
@@ -35,7 +514,7 @@
 .adm-tiles {
   display: grid;
   gap: 0.75rem;
-  grid-template-columns: repeat(auto-fill, minmax(min(13rem, 100%), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(10rem, 100%), 1fr));
 }
 .adm-grid {
   display: grid;
@@ -51,7 +530,7 @@
 .adm-tile {
   min-width: 0;
   border: 1px solid var(--rule);
-  border-radius: 0.5rem;
+  border-radius: var(--radius-md);
   background: var(--paper);
 }
 .adm-panel {
@@ -78,10 +557,15 @@
   font-size: 0.875rem;
 }
 .adm-empty {
-  padding-block: 1rem;
+  display: grid;
+  justify-items: center;
+  gap: 0.5rem;
+  padding-block: 1.75rem;
+  text-align: center;
 }
 
 .adm-tile {
+  position: relative;
   display: grid;
   gap: 0.35rem;
   align-content: start;
@@ -95,9 +579,39 @@
   font-size: 0.875rem;
   font-weight: 500;
 }
-.adm-tile h3 a {
-  text-decoration: underline;
-  text-underline-offset: 3px;
+/* The whole tile opens its details; the explanation button stays above. */
+.adm-tile h3 a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+.adm-tile h3 a::before {
+  content: '';
+  position: absolute;
+  top: 1.2rem;
+  inset-inline-end: 1.1rem;
+  width: 0.45rem;
+  height: 0.45rem;
+  border: solid var(--margin);
+  border-width: 1.5px 1.5px 0 0;
+  rotate: 45deg;
+}
+.adm-tile:has(h3 a):hover {
+  border-color: var(--margin);
+  background: var(--adm-tint);
+}
+.adm-tile .adm-tip {
+  z-index: 1;
+}
+.adm-tile .adm-tip:is(:hover, :focus-within) {
+  z-index: 6;
+}
+.adm-tile[data-tone='good'] .adm-value {
+  color: var(--success);
+}
+.adm-tile[data-tone='bad'] .adm-value {
+  color: var(--margin);
 }
 .adm-value {
   font-size: 1.9rem;
@@ -271,10 +785,10 @@
 }
 .adm-table th,
 .adm-table td {
-  padding: 0.55rem 0.65rem;
+  padding: 0.75rem 0.65rem;
   border-bottom: 1px solid var(--rule);
   text-align: start;
-  vertical-align: top;
+  vertical-align: middle;
 }
 .adm-table th {
   color: var(--ink-quiet);
@@ -290,8 +804,30 @@
 .adm-table tbody tr:hover {
   background: var(--raised);
 }
-.adm-table a,
-.adm-link {
+/* A row whose first cell is a link opens by a press anywhere on it. */
+.adm-table tbody tr:has(> td:first-child a) {
+  position: relative;
+  cursor: pointer;
+}
+.adm-table td:first-child a {
+  font-weight: 600;
+}
+.adm-table td:first-child a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.adm .adm-table td:first-child a:focus-visible {
+  outline: none;
+}
+.adm-table td:first-child a:focus-visible::after {
+  outline: 2px solid var(--margin);
+  outline-offset: -2px;
+}
+.adm-table tbody tr:hover td:first-child a {
+  color: var(--margin);
+}
+.adm .adm-link {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
@@ -307,8 +843,16 @@
   align-items: flex-end;
   gap: 0.75rem;
 }
+.adm-filters[hidden] {
+  display: none;
+}
 .adm-filters > * {
   flex: 0 1 12rem;
+}
+.adm-find > .adm-filters {
+  padding: 1rem;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-md);
 }
 .adm-filters > .search-field {
   flex: 1 1 18rem;
@@ -349,18 +893,55 @@
   overflow-wrap: anywhere;
 }
 
-/* On a phone the sections are one row to swipe, not four rows of menu above the page. */
+/* On a phone a row of a table is a card: the heading stands beside each value. */
 @media (max-width: 40rem) {
-  .adm-nav {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
   .adm-filters > * {
     flex: 1 1 9rem;
   }
-  .adm-filters > .search-field {
-    flex-basis: 100%;
+  .adm-table:has([data-head]) :is(tbody, tr, td) {
+    display: block;
+  }
+  .adm-table:has([data-head]) thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .adm-table:has([data-head]) tr {
+    margin-bottom: 0.75rem;
+    padding: 0.75rem 0.9rem;
+    border: 1px solid var(--rule);
+    border-radius: var(--radius-md);
+  }
+  .adm-table:has([data-head]) td {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.25rem 0;
+    border: 0;
+    text-align: end;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .adm-table td[data-head]::before {
+    content: attr(data-head);
+    flex: none;
+    color: var(--ink-quiet);
+    font-size: 0.8125rem;
+    text-align: start;
+  }
+  .adm-table:has([data-head]) td:first-child {
+    display: block;
+    padding-bottom: 0.5rem;
+    text-align: start;
+  }
+  .adm-table td[data-head]:first-child::before {
+    content: none;
+  }
+  .adm-chips button {
+    padding-inline: 0.8rem;
   }
 }
 
@@ -390,7 +971,7 @@
   min-width: 0;
   padding: 0.9rem 1rem;
   border: 1px solid var(--rule);
-  border-radius: 0.5rem;
+  border-radius: var(--radius-md);
   background: var(--paper);
   overflow-wrap: anywhere;
 }
@@ -417,4 +998,109 @@
 }
 .adm-done strong {
   color: var(--ink);
+}
+
+/* Requests beside the form that grants without one. */
+.adm-split {
+  display: grid;
+  gap: 1.25rem;
+  align-items: start;
+  min-width: 0;
+}
+@media (min-width: 100rem) {
+  .adm-split {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 32rem);
+  }
+}
+.adm-steps {
+  display: grid;
+  gap: 1.5rem;
+}
+.adm-steps > section {
+  display: grid;
+  gap: 0.75rem;
+  min-width: 0;
+}
+.adm-steps :is(h3, legend) {
+  font-weight: 600;
+}
+.adm-steps legend {
+  margin-bottom: 0.75rem;
+}
+.adm-picked {
+  padding: 0.7rem 0.9rem;
+  border: 1px solid var(--margin);
+  border-radius: var(--radius-md);
+  background: var(--adm-tint);
+}
+.adm-picked > button {
+  margin-inline-start: auto;
+}
+.adm-pick {
+  overflow: hidden;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-md);
+}
+.adm-pick li + li {
+  border-top: 1px solid var(--rule);
+}
+.adm-pick button {
+  width: 100%;
+  padding: 0.65rem 0.9rem;
+  text-align: start;
+}
+.adm-pick button:hover {
+  background: var(--adm-tint);
+}
+.adm-pick button > span:nth-child(2) {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.adm-pick-go {
+  margin-inline-start: auto;
+  color: var(--margin);
+  font-weight: 600;
+}
+.adm-rights {
+  display: grid;
+  gap: 0.6rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(17rem, 100%), 1fr));
+}
+.adm-rights label {
+  display: flex;
+  gap: 0.8rem;
+  padding: 0.85rem 0.95rem;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+.adm-rights label:hover {
+  border-color: var(--field);
+}
+.adm-rights label:has(:checked) {
+  border-color: var(--margin);
+  background: var(--adm-tint);
+}
+.adm-rights label:has(:focus-visible) {
+  outline: 2px solid var(--margin);
+  outline-offset: 2px;
+}
+.adm-rights svg {
+  flex: none;
+  color: var(--margin);
+}
+.adm-rights strong {
+  font-weight: 600;
+}
+.adm-rights small {
+  display: block;
+  color: var(--ink-quiet);
+  font-size: 0.875rem;
+}
+.adm-rights .adm-rights-on {
+  margin-inline-start: auto;
+  visibility: hidden;
+}
+.adm-rights :checked ~ .adm-rights-on {
+  visibility: visible;
 }
