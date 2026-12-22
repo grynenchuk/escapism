@@ -71,7 +71,13 @@ class WalletRepository:
         return [(row, alias, slug) for row, alias, slug in rows.all()], total
 
     async def totals(self, user_id: uuid.UUID) -> tuple[int, int]:
-        """Everything ever received and everything ever spent."""
+        """Everything ever received and everything ever spent. A returned auction bid is neither: it
+        takes back from what was spent."""
+        returned = await self.session.scalar(
+            select(func.coalesce(func.sum(WalletTransaction.amount), 0)).where(
+                WalletTransaction.user_id == user_id, WalletTransaction.reason == "auction_refund"
+            )
+        )
         row = (
             await self.session.execute(
                 select(
@@ -80,7 +86,8 @@ class WalletRepository:
                 ).where(WalletTransaction.user_id == user_id)
             )
         ).one()
-        return int(row[0]), -int(row[1])
+        back = int(returned or 0)
+        return int(row[0]) - back, -int(row[1]) - back
 
     async def count_since(self, user_id: uuid.UUID, reason: str, since: datetime) -> int:
         query = select(func.count()).where(

@@ -1,12 +1,14 @@
 """What each kind of job does. Each phase registers its own."""
 
 import uuid
+from datetime import date
 from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
 from app.modules.achievements import service as honours
+from app.modules.auction import service as auction
 from app.modules.auth import service as auth
 from app.modules.auth.models import TokenPurpose
 from app.modules.communities.models import CommunityImage
@@ -52,6 +54,10 @@ async def duel_results(session: AsyncSession, payload: dict[str, Any]) -> str:
     return await duels.close(session, uuid.UUID(payload["duel"]))
 
 
+async def auction_settle(session: AsyncSession, payload: dict[str, Any]) -> str:
+    return await auction.settle(session, date.fromisoformat(payload["week"]))
+
+
 # Every column that points at an uploaded picture. A picture none of them names is removed.
 MEDIA_REFERENCES = (CommunityImage.media_id, EventImage.media_id, PostMedia.media_id, Story.media_id)
 
@@ -62,6 +68,7 @@ async def media_cleanup(session: AsyncSession, payload: dict[str, Any]) -> str:
 
 
 HANDLERS: dict[str, Handler] = {
+    auction.SETTLE_JOB: auction_settle,
     auth.EMAIL_LINK_JOB: email_link,
     contests.AWARDS_JOB: contest_results,
     audience.ANNOUNCE_JOB: contest_announce,

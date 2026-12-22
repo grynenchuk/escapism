@@ -6,6 +6,7 @@ from app.modules.achievements.router import router as honours
 from app.modules.admin.router import router as admin
 from app.modules.analytics.collect import router as collect
 from app.modules.analytics.router import router as analytics
+from app.modules.auction.router import router as auction
 from app.modules.audit.router import router as audit
 from app.modules.auth.router import router as auth
 from app.modules.awards.router import router as awards
@@ -49,6 +50,7 @@ router.include_router(social)
 router.include_router(wallet)
 router.include_router(shop)
 router.include_router(premium)
+router.include_router(auction)
 router.include_router(communities)
 router.include_router(events)
 router.include_router(contests)

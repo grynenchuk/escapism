@@ -60,13 +60,17 @@ export function Reactions({ post }: { post: Post }) {
           key={kind}
           type="button"
           className="sp-reaction"
+          data-kind={kind}
           aria-pressed={post.my_reaction === kind}
           aria-label={`${label}: ${String(post.reactions[kind])}`}
           onClick={() => {
             choose(kind);
           }}
         >
-          <span aria-hidden="true">{icon}</span> {post.reactions[kind]}
+          <span className="sp-face" aria-hidden="true">
+            {icon}
+          </span>{' '}
+          {post.reactions[kind]}
         </button>
       ))}
       <button
@@ -86,6 +90,7 @@ export function Reactions({ post }: { post: Post }) {
             <button
               key={kind}
               type="button"
+              data-kind={kind}
               className={paid && !premium ? 'is-locked' : undefined}
               aria-label={paid && !premium ? `${label} — з Преміумом` : label}
               title={paid && !premium ? `${label} — з Преміумом` : label}
@@ -94,7 +99,9 @@ export function Reactions({ post }: { post: Post }) {
                 choose(kind);
               }}
             >
-              <span aria-hidden="true">{icon}</span>
+              <span className="sp-face" aria-hidden="true">
+                {icon}
+              </span>
             </button>
           ))}
         </span>

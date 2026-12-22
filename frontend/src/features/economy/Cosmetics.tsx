@@ -1,7 +1,6 @@
 import './cosmetics.css';
 
-import { Crown } from 'lucide-react';
-import type { CSSProperties } from 'react';
+import { type CSSProperties, useId } from 'react';
 
 import { type Appearance, type Design, useDesigns } from './api';
 import { ICONS } from './icons';
@@ -47,11 +46,30 @@ function WornBadge({ slug, size }: { slug: string; size: number }) {
   return design ? <BadgeMark design={design} size={size} /> : null;
 }
 
-/** The crown next to the name of someone with Premium. */
+/** The crown next to the name of someone with Premium: gold, with three pearls and a ruby. */
 function PremiumMark({ size }: { size: number }) {
+  // Each crown names its own gradient: a shared name would break when the first one is hidden.
+  const gold = `crown-${useId()}`;
   return (
     <span className="cos-premium" role="img" aria-label="Преміум" title="Преміум">
-      <Crown aria-hidden="true" size={size} strokeWidth={2.4} />
+      <svg aria-hidden="true" width={size * 1.25} height={size} viewBox="0 0 30 24">
+        <defs>
+          <linearGradient id={gold} x1="0" y1="0" x2="0.4" y2="1">
+            <stop offset="0" stopColor="#ffe9a3" />
+            <stop offset="0.45" stopColor="#f5bd3c" />
+            <stop offset="1" stopColor="#c07a0c" />
+          </linearGradient>
+        </defs>
+        <g fill={`url(#${gold})`} stroke="#8f5a06" strokeWidth="0.9" strokeLinejoin="round">
+          <path d="M3.6 17.5 2.4 7.2l7 4.6L15 3.6l5.6 8.2 7-4.6-1.2 10.3z" />
+          <rect x="3.6" y="18.6" width="22.8" height="4" rx="1.4" />
+          <circle cx="2.4" cy="6" r="1.8" />
+          <circle cx="15" cy="2.6" r="2" />
+          <circle cx="27.6" cy="6" r="1.8" />
+        </g>
+        <path d="m15 11.6 2.3 2.9-2.3 2.6-2.3-2.6z" fill="#d6336c" />
+        <path d="M6 14.6 5.4 10.8l3.4 2.2" fill="none" stroke="#fff6d0" strokeLinecap="round" />
+      </svg>
     </span>
   );
 }

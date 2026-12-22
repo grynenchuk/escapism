@@ -6,6 +6,7 @@ import {
   Crown,
   Feather,
   FerrisWheel,
+  Gavel,
   Gift,
   Hash,
   Home,
@@ -185,6 +186,13 @@ export const NAVIGATION: NavItem[] = [
     to: '/premium',
     label: 'Преміум',
     icon: Crown,
+    group: 'primary',
+  },
+  {
+    id: 'auction',
+    to: '/auction',
+    label: 'Аукціон',
+    icon: Gavel,
     group: 'primary',
   },
   {

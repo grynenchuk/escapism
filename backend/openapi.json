@@ -7502,6 +7502,110 @@
         }
       }
     },
+    "/api/v1/auction/winner": {
+      "get": {
+        "tags": [
+          "auction"
+        ],
+        "summary": "Winner",
+        "description": "Public: the author featured this week.",
+        "operationId": "winner_api_v1_auction_winner_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WinnerOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/auction": {
+      "get": {
+        "tags": [
+          "auction"
+        ],
+        "summary": "State",
+        "operationId": "state_api_v1_me_auction_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuctionOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/auction/bids": {
+      "post": {
+        "tags": [
+          "auction"
+        ],
+        "summary": "Bid",
+        "operationId": "bid_api_v1_me_auction_bids_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Bid"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuctionOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/communities": {
       "get": {
         "tags": [
@@ -15715,6 +15819,68 @@
         ],
         "title": "AssignedEntry"
       },
+      "AuctionOut": {
+        "properties": {
+          "week": {
+            "type": "string",
+            "format": "date",
+            "title": "Week"
+          },
+          "closes_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Closes At"
+          },
+          "highest": {
+            "type": "integer",
+            "title": "Highest"
+          },
+          "my_bid": {
+            "type": "integer",
+            "title": "My Bid"
+          },
+          "min_bid": {
+            "type": "integer",
+            "title": "Min Bid"
+          },
+          "bidders": {
+            "type": "integer",
+            "title": "Bidders"
+          },
+          "balance": {
+            "type": "integer",
+            "title": "Balance"
+          },
+          "may_bid": {
+            "type": "boolean",
+            "title": "May Bid"
+          },
+          "winner": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AuthorOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "week",
+          "closes_at",
+          "highest",
+          "my_bid",
+          "min_bid",
+          "bidders",
+          "balance",
+          "may_bid",
+          "winner"
+        ],
+        "title": "AuctionOut"
+      },
       "Audience": {
         "properties": {
           "period": {
@@ -16490,6 +16656,28 @@
           "third"
         ],
         "title": "BallotOut"
+      },
+      "Bid": {
+        "properties": {
+          "amount": {
+            "type": "integer",
+            "maximum": 100000000.0,
+            "minimum": 1.0,
+            "title": "Amount"
+          },
+          "request_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Request Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "amount",
+          "request_id"
+        ],
+        "title": "Bid"
       },
       "BuyPremium": {
         "properties": {
@@ -28018,6 +28206,26 @@
           "item_name"
         ],
         "title": "WinOut"
+      },
+      "WinnerOut": {
+        "properties": {
+          "winner": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AuthorOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "winner"
+        ],
+        "title": "WinnerOut"
       },
       "WorkCard": {
         "properties": {

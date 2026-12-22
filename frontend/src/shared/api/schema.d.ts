@@ -2128,6 +2128,60 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auction/winner": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Winner
+         * @description Public: the author featured this week.
+         */
+        get: operations["winner_api_v1_auction_winner_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/auction": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** State */
+        get: operations["state_api_v1_me_auction_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/auction/bids": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Bid */
+        post: operations["bid_api_v1_me_auction_bids_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/communities": {
         parameters: {
             query?: never;
@@ -4312,6 +4366,32 @@ export interface components {
             entry: components["schemas"]["EntryOut"];
             score: components["schemas"]["ScoreOut"] | null;
         };
+        /** AuctionOut */
+        AuctionOut: {
+            /**
+             * Week
+             * Format: date
+             */
+            week: string;
+            /**
+             * Closes At
+             * Format: date-time
+             */
+            closes_at: string;
+            /** Highest */
+            highest: number;
+            /** My Bid */
+            my_bid: number;
+            /** Min Bid */
+            min_bid: number;
+            /** Bidders */
+            bidders: number;
+            /** Balance */
+            balance: number;
+            /** May Bid */
+            may_bid: boolean;
+            winner: components["schemas"]["AuthorOut"] | null;
+        };
         /** Audience */
         Audience: {
             period: components["schemas"]["PeriodOut"];
@@ -4580,6 +4660,16 @@ export interface components {
             second: string | null;
             /** Third */
             third: string | null;
+        };
+        /** Bid */
+        Bid: {
+            /** Amount */
+            amount: number;
+            /**
+             * Request Id
+             * Format: uuid
+             */
+            request_id: string;
         };
         /** BuyPremium */
         BuyPremium: {
@@ -8497,6 +8587,10 @@ export interface components {
             amount: number;
             /** Item Name */
             item_name: string | null;
+        };
+        /** WinnerOut */
+        WinnerOut: {
+            winner: components["schemas"]["AuthorOut"] | null;
         };
         /** WorkCard */
         WorkCard: {
@@ -13631,6 +13725,97 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PromotedOut"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    winner_api_v1_auction_winner_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WinnerOut"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    state_api_v1_me_auction_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuctionOut"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    bid_api_v1_me_auction_bids_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Bid"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuctionOut"];
                 };
             };
             /** @description Default Response */

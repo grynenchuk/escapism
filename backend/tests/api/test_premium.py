@@ -115,7 +115,7 @@ async def test_a_post_and_a_work_are_promoted_and_charged_once(world: World) -> 
     author = await writer(world, world.client, "a@example.com", "Ада")
     post = await write(world.client, topic="Осінь")
     work = await publish(world.client, "Тихий вечір пада на старі дахи і мовчить")
-    await give(world, author["id"], 900)  # 1000 with the welcome gift
+    await give(world, author["id"], 875)  # 1000 with the welcome gift and the 25 for publishing
 
     plans = (await promotions(world.client))["plans"]
     assert [(plan["hours"], plan["price"]) for plan in plans] == [(6, 200), (12, 500), (24, 1000)]

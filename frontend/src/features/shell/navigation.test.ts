@@ -44,6 +44,7 @@ describe('navigation', () => {
       'notifications',
       'shop',
       'premium',
+      'auction',
       'rewards',
       'wheel',
       'administration',

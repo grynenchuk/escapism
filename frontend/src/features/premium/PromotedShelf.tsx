@@ -3,6 +3,7 @@ import './premium.css';
 import { Megaphone } from 'lucide-react';
 import { Link } from 'react-router';
 
+import { useWeekAuthor } from '@/features/auction/api';
 import { useMe } from '@/features/auth/session';
 import { UserBadge } from '@/features/economy/Cosmetics';
 import { Avatar } from '@/features/shell/AppShell';
@@ -10,21 +11,36 @@ import { plain } from '@/shared/lib/rich';
 
 import { usePromoted } from './api';
 
-/** What others paid to show. Nothing at all when nobody has: it never takes empty room. */
+/** The week's author and what others paid to show. Nothing at all when there is neither. */
 export function PromotedShelf() {
   const me = useMe().data;
   const { data } = usePromoted();
-  if (!data || (!data.posts.length && !data.works.length)) return null;
+  const winner = useWeekAuthor().data?.winner;
+  const posts = data?.posts ?? [];
+  const works = data?.works ?? [];
+  if (!winner && !posts.length && !works.length) return null;
   return (
     <section className="pr-shelf" aria-label="Просуваються">
       <header>
         <h2>
           <Megaphone aria-hidden="true" size={16} /> Просуваються
         </h2>
-        {me ? <Link to="/premium">Просунути своє</Link> : null}
+        {me ? <Link to="/auction">Стати автором тижня</Link> : null}
       </header>
       <ul>
-        {data.works.map((work) => (
+        {winner ? (
+          <li>
+            <Avatar name={winner.alias} size="sm" appearance={winner.appearance} />
+            <Link to={`/authors/${winner.slug}`}>
+              <strong>
+                {winner.alias}
+                <UserBadge appearance={winner.appearance} size={14} />
+              </strong>
+              <small>Автор тижня</small>
+            </Link>
+          </li>
+        ) : null}
+        {works.map((work) => (
           <li key={work.id}>
             <Avatar name={work.author.alias} size="sm" appearance={work.author.appearance} />
             <Link to={`/works/${work.slug}`}>
@@ -36,7 +52,7 @@ export function PromotedShelf() {
             </Link>
           </li>
         ))}
-        {data.posts.map((post) => (
+        {posts.map((post) => (
           <li key={post.id}>
             <Avatar name={post.author.alias} size="sm" appearance={post.author.appearance} />
             <Link to={`/posts/${post.id}`}>

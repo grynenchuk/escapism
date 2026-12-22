@@ -476,9 +476,9 @@
 /* Premium: the crown next to a name, and the picture worn instead of initials. */
 .cos-premium {
   display: inline-flex;
-  margin-left: 0.25rem;
-  color: light-dark(#a8740a, #f2c14e);
-  vertical-align: -0.1em;
+  margin-left: 0.3rem;
+  vertical-align: -0.05em;
+  filter: drop-shadow(0 0 3px rgb(245 189 60 / 45%));
 }
 .cos-glyph {
   font-size: 1.25em;

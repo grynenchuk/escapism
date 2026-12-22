@@ -344,11 +344,62 @@
   color: var(--like);
 }
 .sp-like.is-on svg {
-  animation: sp-like 260ms ease-out;
+  animation: sp-like 520ms ease-out;
 }
+/* The heart shrinks, leaps and settles, with a rose glow that fades. */
 @keyframes sp-like {
-  50% {
-    transform: scale(1.22);
+  0% {
+    transform: scale(0.6);
+  }
+  40% {
+    filter: drop-shadow(0 0 0.35rem var(--like));
+    transform: scale(1.45) rotate(-12deg);
+  }
+  70% {
+    transform: scale(0.9) rotate(4deg);
+  }
+}
+.sp-face {
+  display: inline-block;
+}
+/* One's own reaction comes alive when it is put, and under the pointer in the picker. */
+@media (prefers-reduced-motion: no-preference) {
+  .sp-reaction[aria-pressed='true'] .sp-face,
+  .sp-reaction-picker button:hover .sp-face {
+    animation: sp-pop 520ms ease-out;
+  }
+  .sp-reaction[data-kind='like'][aria-pressed='true'] .sp-face,
+  .sp-reaction-picker [data-kind='like']:hover .sp-face {
+    animation-name: sp-nod;
+  }
+  .sp-reaction[data-kind='love'][aria-pressed='true'] .sp-face,
+  .sp-reaction-picker [data-kind='love']:hover .sp-face {
+    animation-name: sp-beat;
+  }
+}
+@keyframes sp-pop {
+  40% {
+    transform: translateY(-0.3rem) scale(1.35);
+  }
+  70% {
+    transform: scale(0.92);
+  }
+}
+@keyframes sp-nod {
+  30% {
+    transform: translateY(-0.35rem) rotate(-24deg) scale(1.3);
+  }
+  65% {
+    transform: rotate(10deg);
+  }
+}
+@keyframes sp-beat {
+  20%,
+  60% {
+    transform: scale(1.4);
+  }
+  40% {
+    transform: scale(1);
   }
 }
 .sp-delete {

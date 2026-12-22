@@ -193,20 +193,16 @@ button[aria-pressed] > svg.poetic-icon.poetic-icon {
   }
 }
 @keyframes pi-fall {
-  from {
-    opacity: 0;
-    transform: translate(-5px, -8px) rotate(-20deg);
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: translate(-4px, -6px) rotate(-16deg);
   }
-  20%,
-  80% {
+  50% {
     opacity: 1;
-  }
-  to {
-    opacity: 0;
-    transform: translate(5px, 9px) rotate(28deg);
+    transform: translate(4px, 7px) rotate(20deg);
   }
 }
-
 @keyframes pi-turn {
   0%,
   55% {

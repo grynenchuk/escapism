@@ -20,6 +20,7 @@ export const REACTIONS: { kind: ReactionKind; label: string; Icon: Icon }[] = [
   ...POETIC_REACTIONS.map(({ kind, label }) => ({
     kind,
     label,
-    Icon: ({ size }: { size?: number }) => createElement(PoeticIcon, { kind, size }),
+    Icon: ({ size }: { size?: number }) =>
+      createElement(PoeticIcon, size ? { kind, size } : { kind }),
   })),
 ];
