@@ -1,10 +1,13 @@
 import {
   ChartColumn,
   Crown,
+  Flag,
   FolderTree,
   Gavel,
+  HeartHandshake,
   History,
   LayoutDashboard,
+  Lightbulb,
   type LucideIcon,
   Medal,
   MessageSquareText,
@@ -96,6 +99,32 @@ export const ADMIN_GROUPS: { title: string; sections: AdminSection[] }[] = [
     ],
   },
   {
+    title: 'Звернення',
+    sections: [
+      {
+        to: '/admin/complaints',
+        label: 'Скарги',
+        lead: 'Хто й на що скаржиться. Прочитай, за потреби приховай і дай відповідь.',
+        icon: Flag,
+        permission: 'complaint.review',
+      },
+      {
+        to: '/admin/suggestions',
+        label: 'Пропозиції',
+        lead: 'Ідеї та побажання людей. Стан і відповідь бачить автор.',
+        icon: Lightbulb,
+        permission: 'suggestion.review',
+      },
+      {
+        to: '/admin/support',
+        label: 'Сторінка «Підтримати»',
+        lead: 'Заголовок, текст і способи підтримки, які бачать читачі.',
+        icon: HeartHandshake,
+        permission: 'support.manage',
+      },
+    ],
+  },
+  {
     title: 'Заохочення',
     sections: [
       {
@@ -167,6 +196,13 @@ export const ADMIN_TASKS: {
     text: 'Прочитати нові дописи й приховати зайве',
     icon: MessageSquareText,
     permission: 'comment.moderate',
+  },
+  {
+    to: '/admin/complaints',
+    title: 'Розглянути скарги',
+    text: 'Дописи, твори й профілі, на які поскаржились',
+    icon: Flag,
+    permission: 'complaint.review',
   },
   {
     to: '/admin/works',

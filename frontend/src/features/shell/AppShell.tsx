@@ -19,6 +19,7 @@ import { dress, UserBadge } from '@/features/economy/Cosmetics';
 import { ModeSwitch } from '@/features/economy/ModeSwitch';
 import { overlay, usePreview } from '@/features/economy/preview';
 import { PreviewBar } from '@/features/economy/PreviewBar';
+import { FooterLinks } from '@/features/feedback/FooterLinks';
 import { MessagesPopover, NotificationsPopover } from '@/features/inbox/InboxParts';
 import { useCounts } from '@/features/social/social';
 import { SearchField } from '@/shared/components/SearchField';
@@ -107,10 +108,10 @@ function Badge({ item }: { item: NavItem }) {
   const count = {
     messages: counts.messages,
     notifications: counts.notifications,
-    administration: counts.requests,
+    administration: counts.requests + counts.complaints + counts.suggestions,
   }[item.id];
   if (!count) return null;
-  const meaning = item.id === 'administration' ? 'заявок чекає' : 'нових';
+  const meaning = item.id === 'administration' ? 'звернень чекає' : 'нових';
   return (
     <span className="shell-badge" aria-label={`${String(count)} ${meaning}`}>
       {count > 99 ? '99+' : count}
@@ -244,6 +245,13 @@ function PersonalMenu({ me }: { me: Me }) {
           ))}
       </nav>
 
+      <nav aria-label="Підтримка і зв'язок" className="shell-menu-group">
+        <p className="shell-group-title">Підтримка і зв'язок</p>
+        {nav.help.map((item) => (
+          <NavEntry key={item.id} item={item} me={me} className="shell-menu-link" iconSize={19} />
+        ))}
+      </nav>
+
       {nav.workspaces.length ? (
         <nav aria-label="Робочі простори" className="shell-menu-group">
           <p className="shell-group-title">Робочі простори</p>
@@ -331,6 +339,11 @@ export function AppShell({ children }: { children: ReactNode }) {
             ))}
           </nav>
         ) : null}
+        <nav aria-label="Підтримка і зв'язок" className="shell-rail-group">
+          {nav.help.map((item) => (
+            <NavEntry key={item.id} item={item} me={me} className="feed-rail-link" iconSize={19} />
+          ))}
+        </nav>
         <div className="shell-rail-foot">
           {nav.personal.map((item) => (
             <NavEntry key={item.id} item={item} me={me} className="feed-rail-link" iconSize={19} />
@@ -386,6 +399,12 @@ export function AppShell({ children }: { children: ReactNode }) {
         <main id="content" tabIndex={-1} className="shell-content">
           {children}
         </main>
+        {/* Chats fill the screen; the menu has the same links there. */}
+        {/^\/(messages|chat)(\/|$)/.test(pathname) ? null : (
+          <footer className="shell-footer">
+            <FooterLinks />
+          </footer>
+        )}
       </div>
 
       <nav className="feed-tabs shell-tabs" aria-label="Основна навігація">

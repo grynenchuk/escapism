@@ -51,6 +51,18 @@ const authRoutes: RouteObject[] = [
     element: <RequireAuth />,
     children: [
       {
+        path: 'complaint',
+        lazy: async () => ({
+          Component: (await import('@/pages/feedback/ComplaintPage')).ComplaintPage,
+        }),
+      },
+      {
+        path: 'suggest',
+        lazy: async () => ({
+          Component: (await import('@/pages/feedback/SuggestPage')).SuggestPage,
+        }),
+      },
+      {
         path: 'achievements',
         lazy: async () => ({
           Component: (await import('@/pages/achievements/AchievementsPage')).AchievementsPage,
@@ -369,6 +381,24 @@ const authRoutes: RouteObject[] = [
             }),
           },
           {
+            path: 'complaints',
+            lazy: async () => ({
+              Component: (await import('@/pages/admin/ComplaintsPage')).ComplaintsPage,
+            }),
+          },
+          {
+            path: 'suggestions',
+            lazy: async () => ({
+              Component: (await import('@/pages/admin/SuggestionsPage')).SuggestionsPage,
+            }),
+          },
+          {
+            path: 'support',
+            lazy: async () => ({
+              Component: (await import('@/pages/admin/SupportAdminPage')).SupportAdminPage,
+            }),
+          },
+          {
             path: 'categories',
             lazy: async () => ({
               Component: (await import('@/pages/admin/CategoriesPage')).CategoriesPage,
@@ -481,6 +511,12 @@ export const routes: RouteObject[] = [
             lazy: async () => ({
               Component: (await import('@/pages/communities/CommunityDetailPage'))
                 .CommunityDetailPage,
+            }),
+          },
+          {
+            path: 'support',
+            lazy: async () => ({
+              Component: (await import('@/pages/feedback/SupportPage')).SupportPage,
             }),
           },
           ...authRoutes,

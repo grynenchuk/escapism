@@ -12,9 +12,11 @@ import {
   CircleX,
   Eye,
   EyeOff,
+  Flag,
   Gavel,
   Heart,
   Inbox,
+  Lightbulb,
   type LucideIcon,
   MessageCircle,
   Shield,
@@ -83,6 +85,8 @@ export const KIND: Record<Kind, { icon: LucideIcon; tone: string }> = {
   moderation_lifted: { icon: Eye, tone: 'hsl(150 45% 38%)' },
   sparks_adjusted: { icon: Sparkles, tone: 'hsl(35 70% 42%)' },
   auction_won: { icon: Gavel, tone: 'hsl(35 70% 42%)' },
+  complaint_decided: { icon: Flag, tone: 'hsl(215 60% 50%)' },
+  suggestion_answered: { icon: Lightbulb, tone: 'hsl(35 70% 42%)' },
 };
 
 /** Decisions: what happened comes first, then what it was about. */
@@ -97,6 +101,8 @@ const HEADINGS = {
   moderation_lifted: 'Модерація',
   sparks_adjusted: 'Іскри',
   auction_won: 'Аукціон',
+  complaint_decided: 'Скаргу розглянуто',
+  suggestion_answered: 'Відповідь на пропозицію',
 } satisfies Partial<Record<Kind, string>>;
 type Decision = keyof typeof HEADINGS;
 const isDecision = (kind: Kind): kind is Decision => kind in HEADINGS;
@@ -225,7 +231,9 @@ export function NoteRow({ note, onOpen }: { note: Notification; onOpen?: () => v
           <small className="sp-row-note">
             {note.kind === 'request_new'
               ? `«${note.note}»`
-              : note.kind === 'honour_granted'
+              : note.kind === 'honour_granted' ||
+                  note.kind === 'complaint_decided' ||
+                  note.kind === 'suggestion_answered'
                 ? note.note
                 : `Причина: ${note.note}`}
           </small>

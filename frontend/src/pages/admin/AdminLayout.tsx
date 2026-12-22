@@ -17,7 +17,7 @@ import { Masthead } from '@/shared/components/Masthead';
 export function AdminLayout() {
   const me = useMe();
   const { pathname } = useLocation();
-  const { requests } = useCounts();
+  const counts = useCounts();
   const [open, setOpen] = useState(false);
   if (me.isPending) return <Loader full label="Завантажуємо адміністрування…" />;
   const has = (permission: string) =>
@@ -37,6 +37,13 @@ export function AdminLayout() {
   );
   // A moderator has no overview: the first section they may open stands in for it.
   if (current && !has(current.permission)) return <Navigate to={first.to} replace />;
+  // What waits for a decision, by the section that decides it; only what this person may open.
+  const waiting: Record<string, number> = {
+    '/admin/organizers': has('organizers.manage') ? counts.requests : 0,
+    '/admin/complaints': counts.complaints,
+    '/admin/suggestions': counts.suggestions,
+  };
+  const total = Object.values(waiting).reduce((sum, one) => sum + one, 0);
   // A card of one person or work names itself, and so do the older pages.
   const titled = current && !current.own && here === current.to;
   const Icon = current?.icon;
@@ -61,9 +68,9 @@ export function AdminLayout() {
             <small>Розділ адміністрування</small>
             {current?.label ?? 'Обрати'}
           </span>
-          {requests && has('organizers.manage') ? (
-            <span className="adm-count" aria-label={`${String(requests)} заявок чекає`}>
-              {requests > 99 ? '99+' : requests}
+          {total ? (
+            <span className="adm-count" aria-label={`${String(total)} звернень чекає`}>
+              {total > 99 ? '99+' : total}
             </span>
           ) : null}
           <ChevronDown aria-hidden="true" size={20} className="adm-menu-arrow" />
@@ -88,9 +95,9 @@ export function AdminLayout() {
                 >
                   <section.icon aria-hidden="true" size={18} />
                   <span>{section.label}</span>
-                  {section.to === '/admin/organizers' && requests ? (
-                    <span className="adm-count" aria-label={`${String(requests)} чекає`}>
-                      {requests > 99 ? '99+' : requests}
+                  {waiting[section.to] ? (
+                    <span className="adm-count" aria-label={`${String(waiting[section.to])} чекає`}>
+                      {Math.min(waiting[section.to] ?? 0, 99)}
                     </span>
                   ) : null}
                 </NavLink>

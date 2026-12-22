@@ -9,8 +9,15 @@ from app.modules.users.permissions import ROLE_PERMISSIONS, Permission, permissi
 EXPECTED = {
     Role.READER: set(),
     Role.AUTHOR: {"work.create"},
-    Role.MODERATOR: {"comment.moderate", "user.view"},
-    Role.EDITOR: {"work.review", "work.publish", "work.feature", "work.edit_any", "taxonomy.manage"},
+    Role.MODERATOR: {"comment.moderate", "user.view", "complaint.review"},
+    Role.EDITOR: {
+        "work.review",
+        "work.publish",
+        "work.feature",
+        "work.edit_any",
+        "taxonomy.manage",
+        "complaint.review",
+    },
     Role.ADMINISTRATOR: {
         "comment.moderate",
         "user.view",
@@ -32,6 +39,9 @@ EXPECTED = {
         "organizers.manage",
         "event.manage_any",
         "honours.manage",
+        "complaint.review",
+        "suggestion.review",
+        "support.manage",
     },
     Role.SUPER_ADMINISTRATOR: {p.value for p in Permission},
 }

@@ -15,6 +15,7 @@ import { Link, useNavigate } from 'react-router';
 
 import { OutcomeCard } from '@/features/contests/OutcomeCard';
 import { UserBadge } from '@/features/economy/Cosmetics';
+import { ReportButton } from '@/features/feedback/ReportButton';
 import { useIsPremium } from '@/features/premium/api';
 import { PromoteButton } from '@/features/premium/PromoteButton';
 import { Avatar, hue } from '@/features/shell/AppShell';
@@ -287,6 +288,9 @@ export function PostItem({
           >
             <Share2 aria-hidden="true" size={19} />
           </button>
+          {post.mine ? null : (
+            <ReportButton targetType="post" target={post.id} className="sp-action" />
+          )}
           {post.mine && !post.parent_id && post.status === 'published' ? (
             <PromoteButton target={{ post_id: post.id }} className="sp-action" label="Просунути" />
           ) : null}

@@ -8,6 +8,7 @@ import {
   ArrowUp,
   Bookmark,
   Check,
+  Flag,
   Clock,
   Eye,
   Heart,
@@ -25,6 +26,7 @@ import { Link, useLocation } from 'react-router';
 
 import { UserBadge } from '@/features/economy/Cosmetics';
 import { useMe } from '@/features/auth/session';
+import { ReportButton } from '@/features/feedback/ReportButton';
 import { FollowButton } from '@/features/follows/FollowButton';
 import { Avatar, hue } from '@/features/shell/AppShell';
 import '@/features/social/social.css';
@@ -147,7 +149,8 @@ export function WorkReading({
   const [size, setSize] = usePersisted('escapism.reading-size', 1.15);
   const { liked, saved, toggleLike, toggleSave } = useWorkMarks(slug);
   const [copied, setCopied] = useState(false);
-  const guest = useMe().data === null;
+  const me = useMe().data;
+  const guest = me === null;
   const [asking, setAsking] = useState<string | null>(null);
   // Lines the reader selected in the text, offered for discussion with a small button above them.
   const [fragment, setFragment] = useState<{ text: string; x: number; y: number } | null>(null);
@@ -313,6 +316,12 @@ export function WorkReading({
           <Send aria-hidden="true" size={18} />
           <span>В історію</span>
         </ShareToStory>
+        {me?.slug === work.author.slug ? null : (
+          <ReportButton targetType="work" target={work.slug} label="Поскаржитись на твір">
+            <Flag aria-hidden="true" size={18} />
+            <span>Поскаржитись</span>
+          </ReportButton>
+        )}
         <span className="wk-size" aria-label="Розмір тексту">
           <button
             type="button"

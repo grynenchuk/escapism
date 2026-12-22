@@ -4218,6 +4218,177 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/support": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Support Page */
+        get: operations["support_page_api_v1_support_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/complaints": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Complain */
+        post: operations["complain_api_v1_complaints_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/complaints": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My Complaints */
+        get: operations["my_complaints_api_v1_me_complaints_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/suggestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Suggest */
+        post: operations["suggest_api_v1_suggestions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/suggestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My Suggestions */
+        get: operations["my_suggestions_api_v1_me_suggestions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/complaints": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Complaint Queue */
+        get: operations["complaint_queue_api_v1_admin_complaints_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/complaints/{complaint_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Decide Complaint */
+        put: operations["decide_complaint_api_v1_admin_complaints__complaint_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/suggestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Suggestion Queue */
+        get: operations["suggestion_queue_api_v1_admin_suggestions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/suggestions/{suggestion_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Answer Suggestion */
+        put: operations["answer_suggestion_api_v1_admin_suggestions__suggestion_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/support": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Editable Support Page */
+        get: operations["editable_support_page_api_v1_admin_support_get"];
+        /** Save Support Page */
+        put: operations["save_support_page_api_v1_admin_support_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -4425,6 +4596,46 @@ export interface components {
             /** Fixed */
             fixed: boolean;
         };
+        /** AdminComplaint */
+        AdminComplaint: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            target_type: components["schemas"]["ComplaintTarget"];
+            /** Target Label */
+            target_label: string;
+            /** Link */
+            link: string;
+            reason: components["schemas"]["ComplaintReason"];
+            /** Details */
+            details: string;
+            status: components["schemas"]["ComplaintStatus"];
+            /** Answer */
+            answer: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Decided At */
+            decided_at: string | null;
+            /** Target Id */
+            target_id: string | null;
+            /** Excerpt */
+            excerpt: string;
+            reporter: components["schemas"]["Sender"];
+            /** Decided By */
+            decided_by: string | null;
+            /** Same */
+            same: number;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "visible" | "hidden" | "closed" | "gone" | "none";
+        };
         /** AdminItemOut */
         AdminItemOut: {
             /** Slug */
@@ -4504,6 +4715,30 @@ export interface components {
             parent_id: string | null;
             /** Published At */
             published_at: string | null;
+        };
+        /** AdminSuggestion */
+        AdminSuggestion: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            category: components["schemas"]["SuggestionCategory"] | null;
+            /** Topic */
+            topic: string;
+            /** Body */
+            body: string;
+            status: components["schemas"]["SuggestionStatus"];
+            /** Reply */
+            reply: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Replied At */
+            replied_at: string | null;
+            author: components["schemas"]["Sender"];
         };
         /** AdminWork */
         AdminWork: {
@@ -5365,6 +5600,83 @@ export interface components {
         Competence: {
             category: components["schemas"]["CategoryRef"] | null;
         };
+        /** ComplaintDecision */
+        ComplaintDecision: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "reviewing" | "resolved" | "rejected";
+            /**
+             * Answer
+             * @default
+             */
+            answer: string;
+        };
+        /** ComplaintIn */
+        ComplaintIn: {
+            target_type: components["schemas"]["ComplaintTarget"];
+            /**
+             * Target
+             * @default
+             */
+            target: string;
+            reason: components["schemas"]["ComplaintReason"];
+            /**
+             * Details
+             * @default
+             */
+            details: string;
+            /**
+             * Address
+             * @default
+             */
+            address: string;
+        };
+        /**
+         * ComplaintOut
+         * @description A complaint as its author sees it.
+         */
+        ComplaintOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            target_type: components["schemas"]["ComplaintTarget"];
+            /** Target Label */
+            target_label: string;
+            /** Link */
+            link: string;
+            reason: components["schemas"]["ComplaintReason"];
+            /** Details */
+            details: string;
+            status: components["schemas"]["ComplaintStatus"];
+            /** Answer */
+            answer: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Decided At */
+            decided_at: string | null;
+        };
+        /**
+         * ComplaintReason
+         * @enum {string}
+         */
+        ComplaintReason: "spam" | "abuse" | "hate" | "plagiarism" | "adult" | "illegal" | "other";
+        /**
+         * ComplaintStatus
+         * @enum {string}
+         */
+        ComplaintStatus: "new" | "reviewing" | "resolved" | "rejected";
+        /**
+         * ComplaintTarget
+         * @enum {string}
+         */
+        ComplaintTarget: "post" | "work" | "profile" | "general";
         /** Condition */
         Condition: {
             /** Metric */
@@ -5741,6 +6053,10 @@ export interface components {
             messages: number;
             /** Requests */
             requests: number;
+            /** Complaints */
+            complaints: number;
+            /** Suggestions */
+            suggestions: number;
         };
         /** Credentials */
         Credentials: {
@@ -7063,7 +7379,7 @@ export interface components {
          * NotificationKind
          * @enum {string}
          */
-        NotificationKind: "like" | "reply" | "follow" | "mention" | "community_invite" | "event_invite" | "team_invite" | "event_changed" | "event_cancelled" | "contest_results" | "contest_published" | "contest_closing" | "contest_joined" | "contest_full" | "contest_changed" | "contest_cancelled" | "contest_judge_invite" | "contest_judging" | "duel_challenge" | "duel_update" | "request_new" | "request_approved" | "request_rejected" | "member_removed" | "invite_accepted" | "invite_declined" | "role_changed" | "honour_granted" | "honour_revoked" | "moderation" | "moderation_lifted" | "sparks_adjusted" | "auction_won";
+        NotificationKind: "like" | "reply" | "follow" | "mention" | "community_invite" | "event_invite" | "team_invite" | "event_changed" | "event_cancelled" | "contest_results" | "contest_published" | "contest_closing" | "contest_joined" | "contest_full" | "contest_changed" | "contest_cancelled" | "contest_judge_invite" | "contest_judging" | "duel_challenge" | "duel_update" | "request_new" | "request_approved" | "request_rejected" | "member_removed" | "invite_accepted" | "invite_declined" | "role_changed" | "honour_granted" | "honour_revoked" | "moderation" | "moderation_lifted" | "sparks_adjusted" | "auction_won" | "complaint_decided" | "suggestion_answered";
         /** NotificationOut */
         NotificationOut: {
             /**
@@ -7197,10 +7513,24 @@ export interface components {
             /** Position */
             position: number;
         };
+        /** Page[AdminComplaint] */
+        Page_AdminComplaint_: {
+            /** Items */
+            items: components["schemas"]["AdminComplaint"][];
+            /** Total */
+            total: number;
+        };
         /** Page[AdminPost] */
         Page_AdminPost_: {
             /** Items */
             items: components["schemas"]["AdminPost"][];
+            /** Total */
+            total: number;
+        };
+        /** Page[AdminSuggestion] */
+        Page_AdminSuggestion_: {
+            /** Items */
+            items: components["schemas"]["AdminSuggestion"][];
             /** Total */
             total: number;
         };
@@ -7243,6 +7573,13 @@ export interface components {
         Page_CommunityOut_: {
             /** Items */
             items: components["schemas"]["CommunityOut"][];
+            /** Total */
+            total: number;
+        };
+        /** Page[ComplaintOut] */
+        Page_ComplaintOut_: {
+            /** Items */
+            items: components["schemas"]["ComplaintOut"][];
             /** Total */
             total: number;
         };
@@ -7299,6 +7636,13 @@ export interface components {
         Page_SimWorkOut_: {
             /** Items */
             items: components["schemas"]["SimWorkOut"][];
+            /** Total */
+            total: number;
+        };
+        /** Page[SuggestionOut] */
+        Page_SuggestionOut_: {
+            /** Items */
+            items: components["schemas"]["SuggestionOut"][];
             /** Total */
             total: number;
         };
@@ -7432,7 +7776,7 @@ export interface components {
          * Permission
          * @enum {string}
          */
-        Permission: "work.create" | "work.review" | "work.publish" | "work.feature" | "work.edit_any" | "work.delete_any" | "comment.moderate" | "media.manage" | "taxonomy.manage" | "user.view" | "user.suspend" | "role.assign" | "role.assign_admin" | "settings.manage" | "announce" | "audit.view" | "analytics.view" | "jobs.manage" | "economy.manage" | "event.manage_any" | "honours.manage" | "contest.official" | "organizers.manage";
+        Permission: "work.create" | "work.review" | "work.publish" | "work.feature" | "work.edit_any" | "work.delete_any" | "comment.moderate" | "media.manage" | "taxonomy.manage" | "user.view" | "user.suspend" | "role.assign" | "role.assign_admin" | "settings.manage" | "announce" | "audit.view" | "analytics.view" | "jobs.manage" | "economy.manage" | "event.manage_any" | "honours.manage" | "contest.official" | "organizers.manage" | "complaint.review" | "suggestion.review" | "support.manage";
         /** Person */
         Person: {
             /**
@@ -8252,6 +8596,18 @@ export interface components {
             /** Empty */
             empty: number;
         };
+        /** Sender */
+        Sender: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Alias */
+            alias: string;
+            /** Slug */
+            slug: string;
+        };
         /** SessionOut */
         SessionOut: {
             /**
@@ -8737,6 +9093,56 @@ export interface components {
             background?: ("plum" | "ink" | "sea" | "sun" | "rose") | null;
             link?: components["schemas"]["StoryLink"] | null;
         };
+        /** SuggestionAnswer */
+        SuggestionAnswer: {
+            status: components["schemas"]["SuggestionStatus"];
+            /**
+             * Reply
+             * @default
+             */
+            reply: string;
+        };
+        /**
+         * SuggestionCategory
+         * @enum {string}
+         */
+        SuggestionCategory: "feature" | "content" | "problem" | "event" | "other";
+        /** SuggestionIn */
+        SuggestionIn: {
+            category?: components["schemas"]["SuggestionCategory"] | null;
+            /** Topic */
+            topic: string;
+            /** Body */
+            body: string;
+        };
+        /** SuggestionOut */
+        SuggestionOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            category: components["schemas"]["SuggestionCategory"] | null;
+            /** Topic */
+            topic: string;
+            /** Body */
+            body: string;
+            status: components["schemas"]["SuggestionStatus"];
+            /** Reply */
+            reply: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Replied At */
+            replied_at: string | null;
+        };
+        /**
+         * SuggestionStatus
+         * @enum {string}
+         */
+        SuggestionStatus: "new" | "reviewing" | "accepted" | "declined" | "done";
         /** SummaryWinner */
         SummaryWinner: {
             /** Place */
@@ -8748,6 +9154,72 @@ export interface components {
             author: components["schemas"]["AuthorOut"] | null;
             /** Points */
             points: number;
+        };
+        /** SupportIn */
+        SupportIn: {
+            /** Title */
+            title: string;
+            /**
+             * Body
+             * @default
+             */
+            body: string;
+            /** Methods */
+            methods?: components["schemas"]["SupportMethodIn"][];
+        };
+        /** SupportMethodIn */
+        SupportMethodIn: {
+            /** Name */
+            name: string;
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /**
+             * Url
+             * @default
+             */
+            url: string;
+            /**
+             * Details
+             * @default
+             */
+            details: string;
+            /**
+             * Hidden
+             * @default false
+             */
+            hidden: boolean;
+        };
+        /** SupportMethodOut */
+        SupportMethodOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Description */
+            description: string;
+            /** Url */
+            url: string;
+            /** Details */
+            details: string;
+            /** Hidden */
+            hidden: boolean;
+        };
+        /** SupportOut */
+        SupportOut: {
+            /** Title */
+            title: string;
+            /** Body */
+            body: string;
+            /** Methods */
+            methods: components["schemas"]["SupportMethodOut"][];
+            /** Updated At */
+            updated_at: string | null;
         };
         /** Suspension */
         Suspension: {
@@ -19577,6 +20049,361 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    support_page_api_v1_support_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupportOut"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    complain_api_v1_complaints_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ComplaintIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ComplaintOut"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    my_complaints_api_v1_me_complaints_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_ComplaintOut_"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    suggest_api_v1_suggestions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SuggestionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SuggestionOut"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    my_suggestions_api_v1_me_suggestions_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_SuggestionOut_"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    complaint_queue_api_v1_admin_complaints_get: {
+        parameters: {
+            query?: {
+                state?: "open" | "new" | "reviewing" | "resolved" | "rejected" | "all";
+                target_type?: components["schemas"]["ComplaintTarget"] | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_AdminComplaint_"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    decide_complaint_api_v1_admin_complaints__complaint_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                complaint_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ComplaintDecision"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    suggestion_queue_api_v1_admin_suggestions_get: {
+        parameters: {
+            query?: {
+                state?: "open" | "new" | "reviewing" | "accepted" | "declined" | "done" | "all";
+                category?: components["schemas"]["SuggestionCategory"] | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_AdminSuggestion_"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    answer_suggestion_api_v1_admin_suggestions__suggestion_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                suggestion_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SuggestionAnswer"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    editable_support_page_api_v1_admin_support_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupportOut"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    save_support_page_api_v1_admin_support_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupportIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupportOut"];
+                };
             };
             /** @description Default Response */
             default: {

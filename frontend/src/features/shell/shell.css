@@ -43,6 +43,16 @@
   max-width: none;
 }
 
+/* Support, suggestions and complaints, quietly under the page. */
+.shell-footer {
+  display: flex;
+  justify-content: center;
+  border-top: 1px solid var(--rule);
+  padding: 0.5rem 1rem;
+  color: var(--ink-quiet);
+  font-size: 0.875rem;
+}
+
 /* The notebook margin has no room inside the frame, so its note would spill over the page. */
 .shell .sheet-row:has(.account-pages) {
   display: block;
