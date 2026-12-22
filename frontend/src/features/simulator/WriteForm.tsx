@@ -4,6 +4,7 @@ import { type SyntheticEvent, useId, useState } from 'react';
 
 import { Button } from '@/shared/components/Button';
 import { plural } from '@/shared/lib/plural';
+import { askConfirm } from '@/shared/popups/popups';
 
 import { type MoodId, moodOf, MOODS } from './moods';
 import { Scene } from './Scene';
@@ -162,8 +163,18 @@ export function WriteForm({
           <Button
             look="quiet"
             onClick={() => {
-              if ((!title && !body) || window.confirm('Повернутися без збереження цього твору?'))
+              if (!title && !body) {
                 onClose();
+                return;
+              }
+              void askConfirm({
+                title: 'Повернутися без збереження?',
+                message: 'Цей твір не буде збережено.',
+                confirmLabel: 'Повернутися',
+                danger: true,
+              }).then((yes) => {
+                if (yes) onClose();
+              });
             }}
           >
             Назад

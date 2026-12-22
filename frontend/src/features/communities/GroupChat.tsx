@@ -21,6 +21,7 @@ import { useChatScroll } from '@/features/inbox/useChatScroll';
 import { clock, dayLabel } from '@/features/social/social';
 import { ErrorState } from '@/shared/components/ErrorState';
 import { Skeleton } from '@/shared/components/Loader';
+import { askConfirm } from '@/shared/popups/popups';
 
 /**
  * A community's chat as one pane of the messages page: the community on top, its threads as tabs one tap
@@ -87,10 +88,17 @@ export function GroupChatPane({ slug, topicId }: { slug: string; topicId: string
             aria-label={`Видалити гілку «${open.title}»`}
             disabled={remove.isPending}
             onClick={() => {
-              if (window.confirm(`Видалити гілку «${open.title}» з усіма повідомленнями?`))
-                remove.mutate(open.id, {
-                  onSuccess: () => void navigate(`/messages/c/${slug}`, { replace: true }),
-                });
+              void askConfirm({
+                title: 'Видалити гілку?',
+                message: `Гілку «${open.title}» буде видалено з усіма повідомленнями.`,
+                confirmLabel: 'Видалити',
+                danger: true,
+              }).then((yes) => {
+                if (yes)
+                  remove.mutate(open.id, {
+                    onSuccess: () => void navigate(`/messages/c/${slug}`, { replace: true }),
+                  });
+              });
             }}
           >
             <Trash2 aria-hidden="true" size={18} />
