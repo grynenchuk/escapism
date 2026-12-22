@@ -8,11 +8,12 @@ export type Simulator = components['schemas']['SimulatorOut'];
 export type Dossier = components['schemas']['SimDossierIn'];
 export type NewCharacter = components['schemas']['SimCharacterIn'];
 export type Character = components['schemas']['SimCharacterOut'];
+export type Sheet = components['schemas']['Sheet'];
 export type SimAction = components['schemas']['SimActionOut'];
 
 /** What the player wants to do. The server decides what comes of it. */
 export type Intent =
-  | { type: 'action'; action: SimAction['id']; title?: string; body?: string }
+  | { type: 'action'; action: SimAction['id']; title?: string; body?: string; sheet?: Sheet }
   | { type: 'event'; choice: number }
   | { type: 'end_week' };
 
@@ -85,7 +86,7 @@ export function useMove() {
       const marks = { request_id: crypto.randomUUID(), version };
       const body =
         intent.type === 'action'
-          ? { title: '', body: '', ...intent, ...marks }
+          ? { title: '', body: '', sheet: '' as const, ...intent, ...marks }
           : { ...intent, ...marks };
       return unwrap(api.POST('/api/v1/manage/simulator/moves', { body }));
     },

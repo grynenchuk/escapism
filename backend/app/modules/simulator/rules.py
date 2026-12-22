@@ -70,6 +70,16 @@ class Goal(StrEnum):
     READERS = "reputation"
 
 
+class Sheet(StrEnum):
+    """The paper a text was written on. Only its look: it changes nothing in the game."""
+
+    RAIN = "rain"
+    LETTER = "letter"
+    SILENCE = "silence"
+    TRAIN = "train"
+    HERBARIUM = "herbarium"
+
+
 TOPICS = {
     Direction.POETRY: (
         "Місто після дощу",

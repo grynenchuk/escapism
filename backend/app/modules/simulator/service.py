@@ -122,6 +122,7 @@ async def move(session: AsyncSession, user: User, data: MoveIn) -> tuple[SimChar
                     body=work.body,
                     quality=work.quality,
                     week=work.week,
+                    sheet=data.sheet,
                 )
             )
         case ActionMove():

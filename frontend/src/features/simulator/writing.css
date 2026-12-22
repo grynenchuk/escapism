@@ -1,0 +1,660 @@
+/*
+ * Writing in the simulator. `data-mood` sets the light around the sheet (--scene-*) and the sheet itself, by
+ * redefining the site's own colours, so buttons and fields inside follow. light-dark() answers the theme.
+ */
+@import '@fontsource-variable/alegreya/wght-italic.css';
+
+[data-mood='rain'] {
+  --scene: linear-gradient(
+    165deg,
+    light-dark(#cbd8dd, #141e27),
+    light-dark(#a3b8c1, #22343f) 60%,
+    light-dark(#c3cdc9, #1a2931)
+  );
+  --scene-ink: light-dark(#1b2c36, #e2ebee);
+  --sheet: light-dark(#f4f7f6, #1a2730);
+  --sheet-accent: light-dark(#2f5a6d, #93c0d1);
+}
+[data-mood='letter'] {
+  --scene: linear-gradient(160deg, light-dark(#e6d3b8, #2a2019), light-dark(#d5ba96, #382a1f));
+  --scene-ink: light-dark(#3c2a1b, #f0e3d0);
+  --sheet: light-dark(#fdf8ec, #2b231c);
+  --sheet-accent: light-dark(#97382f, #e79a8a);
+}
+[data-mood='silence'] {
+  --scene: linear-gradient(180deg, light-dark(#efece5, #191918), light-dark(#e1ddd3, #22211f));
+  --scene-ink: light-dark(#2a2825, #ebe8e1);
+  --sheet: light-dark(#f8f6f1, #201f1e);
+  --sheet-accent: light-dark(#4a4640, #cfc9bd);
+}
+[data-mood='train'] {
+  --scene: linear-gradient(180deg, #111830, #263057 58%, #51466b 88%, #6b5068);
+  --scene-ink: #f1eadb;
+  --sheet: light-dark(#f7f1e3, #181e35);
+  --sheet-accent: light-dark(#42467d, #edc078);
+}
+[data-mood='herbarium'] {
+  --scene: linear-gradient(160deg, light-dark(#d3dac4, #1b2219), light-dark(#b4c1a2, #2a3426));
+  --scene-ink: light-dark(#26331f, #e6ecdc);
+  --sheet: light-dark(#fbf8ee, #20271e);
+  --sheet-accent: light-dark(#4b6338, #b3cb97);
+}
+
+/* ---- The desk: the light, and everything on it ---- */
+.sim-desk {
+  position: relative;
+  isolation: isolate;
+  min-width: 0;
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  background: var(--scene);
+  color: var(--scene-ink);
+}
+.sim-scene {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.sim-scene > * {
+  position: absolute;
+}
+.sim .sim-desk-topic {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 1.3rem + 3.2vw, 3.6rem);
+  font-style: italic;
+  font-weight: 450;
+  line-height: 1.04;
+  text-wrap: balance;
+}
+.sim-desk-topic:focus {
+  outline: none;
+}
+.sim-desk-kicker,
+.sim-desk-note {
+  font-size: 0.9rem;
+}
+
+/* ---- The invitation ---- */
+.sim-invitation {
+  display: grid;
+  gap: 0.6rem;
+  align-content: end;
+  min-height: clamp(17rem, 30vw, 21rem);
+  padding: clamp(1.25rem, 4vw, 2.5rem);
+  /* The button is cut from the ink of the scene. */
+  --margin: var(--scene-ink);
+  --on-margin: var(--sheet);
+  --ink: var(--scene-ink);
+}
+[data-mood='train'].sim-invitation {
+  --on-margin: #1a2140;
+}
+/* Long themes break in two and leave the corner to the drawing. */
+.sim .sim-desk-topic {
+  max-width: 14ch;
+}
+.sim-invitation-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.25rem;
+  align-items: center;
+  margin-top: 0.75rem;
+  font-size: 0.9rem;
+}
+
+/* ---- Writing ---- */
+.sim-writing {
+  scroll-margin-top: 6rem;
+  display: grid;
+  grid-template-columns: minmax(0, 44rem);
+  gap: 1.25rem;
+  justify-content: center;
+  padding: clamp(1.5rem, 5vw, 4rem) clamp(0.75rem, 4vw, 3rem);
+  --margin: var(--sheet-accent);
+  --on-margin: var(--sheet);
+}
+.sim-writing > header,
+.sim-writing > footer {
+  display: grid;
+  gap: 0.5rem;
+  padding-inline: 0.5rem;
+}
+/* The buttons stand on the scene, not on the sheet. */
+.sim-writing > footer {
+  --margin: var(--scene-ink);
+  --ink: var(--scene-ink);
+  --raised: color-mix(in srgb, var(--scene-ink) 12%, transparent);
+}
+[data-mood='train'].sim-writing > footer {
+  --on-margin: #1a2140;
+}
+
+.sim-moods {
+  display: flex;
+  gap: clamp(0.25rem, 2vw, 1rem);
+  min-width: 0;
+  padding-inline: 0.5rem;
+}
+.sim-moods legend {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.sim-moods label {
+  position: relative;
+  display: grid;
+  flex: 0 1 4rem;
+  gap: 0.3rem;
+  justify-items: start;
+  min-width: 0;
+  padding-block: 0.25rem;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+.sim-swatch {
+  width: 2.1rem;
+  height: 2.6rem;
+  /* By night the sheets are dark too, so their edges take the accent. */
+  border: 3px solid light-dark(var(--sheet), var(--sheet-accent));
+  border-radius: 3px;
+  background: var(--scene);
+  box-shadow: 0 2px 6px rgb(20 20 30 / 0.28);
+  transition: translate var(--motion-base);
+}
+.sim-moods label:hover .sim-swatch,
+.sim-moods :checked + .sim-swatch {
+  translate: 0 -4px;
+}
+.sim-moods label:has(:checked) {
+  font-weight: 650;
+}
+.sim-moods :checked + .sim-swatch {
+  outline: 2px solid var(--scene-ink);
+  outline-offset: 2px;
+}
+.sim-moods label:has(:focus-visible) {
+  outline: 2px solid var(--scene-ink);
+  outline-offset: 3px;
+  border-radius: var(--radius-sm);
+}
+
+.sim-sheet {
+  --ink: light-dark(#26241f, #ece8df);
+  --line: 2.1rem;
+  --pad: clamp(1.25rem, 6vw, 4rem);
+  position: relative;
+  display: grid;
+  gap: 1rem;
+  padding: clamp(1.75rem, 5vw, 3.25rem) var(--pad) 1.25rem;
+  border-radius: 3px;
+  background: var(--sheet);
+  color: var(--ink);
+  caret-color: var(--sheet-accent);
+  box-shadow:
+    0 1px 2px rgb(20 20 30 / 0.14),
+    0 24px 48px -20px rgb(20 20 30 / 0.45);
+}
+.sim-sheet-title,
+.sim-sheet-body {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+}
+.sim-sheet-title {
+  padding: 0 0 0.35rem;
+  border-bottom: 1px solid transparent;
+  font-family: var(--font-display);
+  font-size: clamp(1.6rem, 1.3rem + 1.6vw, 2.4rem);
+  font-weight: 500;
+  line-height: 1.2;
+  transition: border-color var(--motion-base);
+}
+.sim-sheet-body {
+  min-height: calc(var(--line) * 10);
+  resize: none;
+  field-sizing: content;
+  font-family: var(--font-reading);
+  font-size: 1.15rem;
+  line-height: var(--line);
+}
+/* The caret says where you are in the text; the title also needs its line. */
+.sim-sheet-title:focus,
+.sim-sheet-body:focus {
+  outline: none;
+}
+.sim-sheet-title:focus {
+  border-color: var(--sheet-accent);
+}
+.sim-sheet:has(.sim-sheet-body:focus-visible) {
+  outline: 2px solid color-mix(in srgb, var(--sheet-accent) 55%, transparent);
+  outline-offset: 4px;
+}
+.sim-sheet ::placeholder {
+  color: color-mix(in srgb, var(--ink) 66%, var(--sheet));
+  opacity: 1;
+}
+.sim-sheet-body::placeholder {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-style: italic;
+}
+.sim-sheet-count {
+  color: color-mix(in srgb, var(--ink) 74%, var(--sheet));
+  font-size: 0.85rem;
+  text-align: end;
+}
+
+/* ---- Rain: city lights through a wet window ---- */
+[data-mood='rain'] .sim-scene {
+  background:
+    radial-gradient(
+      circle at 78% 24%,
+      light-dark(rgb(255 205 130 / 0.5), rgb(255 205 130 / 0.25)) 46px,
+      transparent 52px
+    ),
+    radial-gradient(
+      circle at 90% 40%,
+      light-dark(rgb(255 160 115 / 0.36), rgb(255 160 115 / 0.18)) 78px,
+      transparent 84px
+    ),
+    radial-gradient(
+      circle at 68% 46%,
+      light-dark(rgb(255 230 180 / 0.5), rgb(255 230 180 / 0.25)) 28px,
+      transparent 34px
+    ),
+    radial-gradient(
+      circle at 96% 14%,
+      light-dark(rgb(255 240 210 / 0.55), rgb(255 240 210 / 0.28)) 24px,
+      transparent 30px
+    ),
+    radial-gradient(
+      circle at 84% 72%,
+      light-dark(rgb(150 215 225 / 0.4), rgb(150 215 225 / 0.2)) 38px,
+      transparent 44px
+    ),
+    radial-gradient(
+      circle at 6% 78%,
+      light-dark(rgb(130 195 215 / 0.36), rgb(130 195 215 / 0.18)) 58px,
+      transparent 64px
+    ),
+    radial-gradient(
+      circle at 14% 92%,
+      light-dark(rgb(255 215 150 / 0.36), rgb(255 215 150 / 0.18)) 30px,
+      transparent 36px
+    ),
+    radial-gradient(
+      circle at 58% 16%,
+      light-dark(rgb(255 190 140 / 0.42), rgb(255 190 140 / 0.21)) 16px,
+      transparent 22px
+    );
+}
+.sim-drop {
+  border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+  background: linear-gradient(200deg, rgb(255 255 255 / 0.85), rgb(255 255 255 / 0.12) 65%);
+  box-shadow: 0 1px 2px rgb(20 40 55 / 0.35);
+}
+
+/* ---- Letter: air mail ---- */
+[data-mood='letter'] .sim-sheet::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 9px;
+  border-radius: 3px 3px 0 0;
+  background: repeating-linear-gradient(
+    -55deg,
+    #b8493f 0 14px,
+    transparent 14px 26px,
+    #3d5f86 26px 40px,
+    transparent 40px 52px
+  );
+}
+[data-mood='letter'] .sim-sheet-body {
+  font-family: var(--font-display);
+  font-size: 1.3rem;
+  font-style: italic;
+}
+.sim-postmark {
+  top: clamp(0.75rem, 3vw, 2rem);
+  right: clamp(-1.5rem, 1vw, 2rem);
+  width: clamp(8.5rem, 24vw, 15rem);
+  color: light-dark(#7a2f28, #e0a392);
+  font-family: var(--font-sans);
+  font-weight: 650;
+  opacity: 0.5;
+  rotate: -9deg;
+}
+
+/* ---- Silence: one stroke of the brush, and room ---- */
+.sim-enso {
+  top: clamp(-1.5rem, 1vw, 1.5rem);
+  right: clamp(-3rem, 3vw, 4rem);
+  width: clamp(11rem, 30vw, 19rem);
+  color: var(--scene-ink);
+  opacity: 0.17;
+}
+[data-mood='silence'] .sim-sheet {
+  --line: 2.5rem;
+  box-shadow: none;
+}
+
+/* ---- Train: the night goes past the window ---- */
+.sim-moon {
+  top: 12%;
+  right: 12%;
+  width: 3.5rem;
+  height: 3.5rem;
+  border-radius: 50%;
+  background: #f6e7c4;
+  box-shadow: 0 0 60px 14px rgb(246 231 196 / 0.28);
+}
+.sim-lights {
+  /* They go behind the sheet, like a street behind the window frame. */
+  top: 27rem;
+  left: 0;
+  width: calc(100% + 640px);
+  height: 40px;
+  background-image:
+    radial-gradient(circle at 60px 18px, #ffd58a 2px, transparent 3.5px),
+    radial-gradient(circle at 210px 26px, #ffc06b 3px, transparent 5px),
+    radial-gradient(circle at 330px 12px, #ffe6b5 1.5px, transparent 3px),
+    radial-gradient(circle at 520px 22px, #ffb27a 2.5px, transparent 4px);
+  background-size: 640px 40px;
+}
+.sim-lights.is-far {
+  top: 24rem;
+  opacity: 0.45;
+  scale: -1 1;
+  transform-origin: center;
+}
+.sim-invitation .sim-lights {
+  top: 46%;
+}
+.sim-invitation .sim-lights.is-far {
+  top: 38%;
+}
+[data-mood='train'] .sim-sheet {
+  border-radius: 1.4rem;
+}
+
+/* ---- Herbarium: a leaf kept between pages ---- */
+.sim-fern {
+  top: -1rem;
+  right: clamp(-1rem, 3vw, 4rem);
+  width: clamp(8rem, 22vw, 14rem);
+  color: light-dark(#4c6639, #9dba80);
+  opacity: 0.5;
+  rotate: 16deg;
+}
+[data-mood='herbarium'] .sim-sheet-body {
+  background: linear-gradient(
+      color-mix(in srgb, var(--sheet-accent) 22%, transparent) 1px,
+      transparent 1px
+    )
+    0 calc(var(--line) * 0.8) / 100% var(--line);
+}
+
+/* ---- Manuscripts ---- */
+.sim-manuscripts {
+  min-width: 0;
+  margin-top: 1rem;
+}
+.sim-manuscripts h2 {
+  font-size: clamp(1.6rem, 1.3rem + 1vw, 2.1rem);
+}
+.sim-manuscripts h2 span {
+  color: var(--f-quiet);
+  font-style: italic;
+  font-weight: 400;
+}
+.sim-manuscripts ul {
+  margin: 0 0 1rem;
+  padding: 0;
+  border-top: 1px solid var(--f-line);
+  list-style: none;
+}
+.sim-manuscripts li {
+  border-bottom: 1px solid var(--f-line);
+}
+.sim-manuscripts summary {
+  display: grid;
+  grid-template-columns: 4rem minmax(0, 1fr) auto;
+  gap: 0.25rem 1rem;
+  align-items: center;
+  padding: 1rem 0.25rem;
+  list-style: none;
+  cursor: pointer;
+}
+.sim-manuscripts summary::-webkit-details-marker {
+  display: none;
+}
+.sim-folio {
+  display: grid;
+  color: var(--f-quiet);
+  font-size: 0.75rem;
+  text-align: center;
+}
+.sim-folio b {
+  color: var(--margin);
+  font-family: var(--font-display);
+  font-size: 2.1rem;
+  font-style: italic;
+  font-weight: 450;
+  line-height: 1;
+}
+.sim-manuscript-name {
+  display: grid;
+  min-width: 0;
+}
+.sim-manuscript-name strong {
+  overflow-wrap: anywhere;
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  font-weight: 550;
+  line-height: 1.2;
+  transition: color var(--motion-fast);
+}
+.sim-manuscripts summary:hover strong {
+  color: var(--margin);
+}
+.sim-manuscript-name em {
+  overflow: hidden;
+  color: var(--f-quiet);
+  font-family: var(--font-display);
+  font-size: 1.08rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* Once open, the first line is read in the text itself. */
+.sim-manuscripts [open] .sim-manuscript-name em {
+  display: none;
+}
+.sim-manuscripts small {
+  color: var(--f-quiet);
+  font-size: 0.85rem;
+}
+.sim-manuscript-text {
+  max-width: 40rem;
+  margin: 0.25rem 0 2rem 5.25rem;
+  overflow-wrap: anywhere;
+  font-family: var(--font-reading);
+  font-size: 1.12rem;
+  line-height: 1.85;
+  white-space: pre-wrap;
+}
+.sim-manuscript-text:not(.is-blank)::first-letter {
+  color: var(--margin);
+  font-family: var(--font-display);
+  font-size: 2.1em;
+  line-height: 1;
+}
+.sim-manuscript-text.is-blank {
+  color: var(--f-quiet);
+  font-style: italic;
+}
+
+/* ---- A text on the sheet it was written on ---- */
+.sim-manuscript-mark {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+}
+.sim-manuscript-mark .sim-swatch {
+  width: 1.3rem;
+  height: 1.65rem;
+  border-width: 2px;
+}
+.sim-reading {
+  display: grid;
+  grid-template-columns: minmax(0, 40rem);
+  justify-content: center;
+  margin-bottom: 1.5rem;
+  padding: clamp(3.5rem, 8vw, 5.5rem) clamp(0.75rem, 4vw, 3rem) clamp(1.5rem, 4vw, 3rem);
+  --margin: var(--sheet-accent);
+  --f-quiet: color-mix(in srgb, var(--ink) 74%, var(--sheet));
+}
+.sim-reading .sim-sheet {
+  padding-bottom: clamp(1.75rem, 5vw, 3.25rem);
+}
+.sim-reading .sim-manuscript-text {
+  max-width: none;
+  margin: 0;
+  line-height: var(--line);
+}
+[data-mood='letter'] .sim-manuscript-text {
+  font-family: var(--font-display);
+  font-size: 1.3rem;
+  font-style: italic;
+}
+.sim-reading .sim-lights {
+  top: 1.2rem;
+}
+.sim-reading .sim-lights.is-far {
+  top: 0.2rem;
+}
+
+@media (max-width: 35rem) {
+  .sim-manuscripts summary {
+    grid-template-columns: 3.25rem minmax(0, 1fr);
+    gap: 0.25rem 0.75rem;
+  }
+  .sim-manuscript-mark {
+    grid-column: 2;
+  }
+  .sim-manuscript-text {
+    margin-inline: 0.25rem;
+  }
+  .sim-postmark {
+    top: 0.4rem;
+    right: -4.5rem;
+  }
+  /* The corner is the only sky left above the title. */
+  .sim-writing .sim-moon {
+    top: -0.9rem;
+    right: -0.9rem;
+  }
+  .sim-writing .sim-lights {
+    top: -0.5rem;
+  }
+  .sim-moods {
+    justify-content: space-between;
+  }
+}
+
+/* ---- Movement: slow, and only for those who have not asked for less ---- */
+@media (prefers-reduced-motion: no-preference) {
+  .sim-scene {
+    animation: sim-light 0.7s ease both;
+  }
+  .sim-writing .sim-sheet {
+    animation: sim-sheet 0.7s var(--ease-out) both;
+  }
+  .sim-drop.is-running {
+    animation: sim-run 11s cubic-bezier(0.6, 0, 0.8, 0.6) infinite;
+  }
+  .sim-enso path {
+    stroke-dasharray: 1;
+    animation: sim-stroke 2.2s var(--ease-in-out) both;
+  }
+  .sim-lights {
+    animation: sim-pass 16s linear infinite;
+  }
+  .sim-lights.is-far {
+    animation-duration: 38s;
+    animation-direction: reverse;
+  }
+  .sim-fern {
+    transform-origin: 50% 100%;
+    animation: sim-sway 9s ease-in-out infinite alternate;
+  }
+  /* Ink of the text just saved comes through the paper. */
+  .is-fresh .sim-manuscript-text {
+    animation: sim-ink 1.4s 0.2s ease both;
+  }
+  .sim-postmark {
+    animation: sim-stamp 0.45s 0.25s var(--ease-out) both;
+  }
+}
+@keyframes sim-ink {
+  from {
+    opacity: 0;
+    filter: blur(6px);
+  }
+}
+@keyframes sim-light {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes sim-sheet {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+}
+@keyframes sim-run {
+  0%,
+  35% {
+    transform: none;
+    opacity: 1;
+  }
+  90% {
+    transform: translateY(16rem);
+    opacity: 0.7;
+  }
+  100% {
+    transform: translateY(17rem);
+    opacity: 0;
+  }
+}
+@keyframes sim-stroke {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+@keyframes sim-pass {
+  to {
+    transform: translateX(-640px);
+  }
+}
+@keyframes sim-sway {
+  from {
+    transform: rotate(-2deg);
+  }
+  to {
+    transform: rotate(3deg);
+  }
+}
+@keyframes sim-stamp {
+  from {
+    opacity: 0;
+    transform: scale(1.35);
+  }
+}

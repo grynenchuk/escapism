@@ -1,9 +1,7 @@
 import { type SyntheticEvent, useState } from 'react';
 
 import { Button } from '@/shared/components/Button';
-import { TextArea } from '@/shared/components/Field';
 import { Notice } from '@/shared/components/Notice';
-import { TextField } from '@/shared/components/TextField';
 
 import {
   type Dossier,
@@ -13,11 +11,11 @@ import {
   useMove,
   useRestart,
   useSaveDossier,
-  useSimWorks,
-  WORKS_PER_PAGE,
 } from './api';
 import { Avatar } from './Avatar';
 import { DossierFields, GOALS } from './dossier';
+import { Works } from './Works';
+import { WriteForm, WriteInvitation } from './WriteForm';
 
 const signed = (value: number) => (value > 0 ? `+${String(value)}` : String(value));
 
@@ -30,127 +28,6 @@ function terms(action: SimAction) {
   ]
     .filter(Boolean)
     .join(' · ');
-}
-
-function WriteForm({
-  topic,
-  cost,
-  busy,
-  onSave,
-  onClose,
-}: {
-  topic: string;
-  cost: string;
-  busy: boolean;
-  onSave: (title: string, body: string) => void;
-  onClose: () => void;
-}) {
-  const [title, setTitle] = useState('');
-  const [body, setBody] = useState('');
-  return (
-    <form
-      className="sim-panel sim-form"
-      aria-labelledby="sim-write-title"
-      onSubmit={(event: SyntheticEvent) => {
-        event.preventDefault();
-        if (title.trim()) onSave(title, body);
-      }}
-    >
-      <div>
-        <h2 id="sim-write-title">Час писати.</h2>
-        <p className="sim-quiet">
-          Тема для натхнення: <strong>{topic}</strong>. Можна написати й про своє.
-        </p>
-      </div>
-      <TextField
-        label="Назва твору"
-        required
-        maxLength={100}
-        value={title}
-        onChange={(event) => {
-          setTitle(event.target.value);
-        }}
-      />
-      <TextArea
-        label="Твій текст"
-        hint="Необов’язково"
-        maxLength={12000}
-        rows={10}
-        value={body}
-        onChange={(event) => {
-          setBody(event.target.value);
-        }}
-      />
-      <p className="sim-quiet">
-        {cost}. Ігрова оцінка залежить від стану персонажа, а не оцінює твій текст.
-      </p>
-      <div className="sim-row">
-        <Button type="submit" busy={busy}>
-          Зберегти твір
-        </Button>
-        <Button
-          look="quiet"
-          onClick={() => {
-            if ((!title && !body) || window.confirm('Повернутися без збереження цього твору?'))
-              onClose();
-          }}
-        >
-          Назад
-        </Button>
-      </div>
-    </form>
-  );
-}
-
-function Works() {
-  const [page, setPage] = useState(0);
-  const works = useSimWorks(page);
-  if (works.isError) return <Notice tone="error" title={works.error.message} />;
-  if (!works.data?.total) return null;
-  const pages = Math.ceil(works.data.total / WORKS_PER_PAGE);
-  return (
-    <section className="sim-panel" aria-labelledby="sim-works-title">
-      <h2 id="sim-works-title">Твої твори в грі · {works.data.total}</h2>
-      <ul className="sim-works">
-        {works.data.items.map((work) => (
-          <li key={work.id}>
-            <details>
-              <summary>
-                <strong>{work.title}</strong>
-                <small>
-                  тиждень {work.week}
-                  {work.quality === null ? '' : ` · оцінка ${String(work.quality)}/100`}
-                </small>
-              </summary>
-              <p className="sim-text">{work.body || 'Ігровий твір без власного тексту.'}</p>
-            </details>
-          </li>
-        ))}
-      </ul>
-      {pages > 1 ? (
-        <div className="sim-row">
-          <Button
-            look="secondary"
-            disabled={page === 0}
-            onClick={() => {
-              setPage(page - 1);
-            }}
-          >
-            Новіші
-          </Button>
-          <Button
-            look="secondary"
-            disabled={page >= pages - 1}
-            onClick={() => {
-              setPage(page + 1);
-            }}
-          >
-            Старіші
-          </Button>
-        </div>
-      ) : null}
-    </section>
-  );
 }
 
 function Profile({ game }: { game: Simulator }) {
@@ -230,12 +107,14 @@ export function Game({ game }: { game: Simulator }) {
   const move = useMove();
   const restart = useRestart();
   const [writing, setWriting] = useState(false);
+  const [fresh, setFresh] = useState<string | null>(null);
   const { stats, event } = game;
   const make = (intent: Intent, onSuccess?: () => void) => {
     move.mutate({ intent, version: game.version }, onSuccess ? { onSuccess } : {});
   };
   const busy = move.isPending;
   const write = game.actions.find((action) => action.id === 'write');
+  const others = game.actions.filter((action) => action.id !== 'write');
 
   const numbers: [string, string][] = [
     ['Час', `${String(stats.hours)} год`],
@@ -246,6 +125,29 @@ export function Game({ game }: { game: Simulator }) {
     ['Харизма', String(stats.charisma)],
     ['Підписники', String(stats.followers)],
   ];
+
+  // Writing takes the whole page: nothing else asks for attention until the text is saved or left.
+  if (writing && write)
+    return (
+      <>
+        {move.isError ? <Notice tone="error" title={move.error.message} /> : null}
+        <WriteForm
+          topic={game.topic}
+          week={stats.week}
+          cost={terms(write)}
+          busy={busy}
+          onSave={(title, body, sheet) => {
+            make({ type: 'action', action: 'write', title, body, sheet }, () => {
+              setFresh(title.trim());
+              setWriting(false);
+            });
+          }}
+          onClose={() => {
+            setWriting(false);
+          }}
+        />
+      </>
+    );
 
   return (
     <>
@@ -263,48 +165,43 @@ export function Game({ game }: { game: Simulator }) {
       </p>
       {move.isError ? <Notice tone="error" title={move.error.message} /> : null}
 
-      {writing && write ? (
-        <WriteForm
+      {write ? (
+        <WriteInvitation
           topic={game.topic}
-          cost={terms(write)}
-          busy={busy}
-          onSave={(title, body) => {
-            make({ type: 'action', action: 'write', title, body }, () => {
-              setWriting(false);
-            });
-          }}
-          onClose={() => {
-            setWriting(false);
+          week={stats.week}
+          terms={terms(write)}
+          progress={`Зроблено ${String(write.done)} з ${String(write.limit)}${write.blocked ? `. ${write.blocked}` : ''}`}
+          disabled={busy || write.blocked !== null}
+          onOpen={() => {
+            setWriting(true);
           }}
         />
-      ) : (
-        <section aria-labelledby="sim-actions-title">
-          <h2 id="sim-actions-title">Тиждень {stats.week}: на що його витратиш?</h2>
-          <ul className="sim-cards">
-            {game.actions.map((action) => (
-              <li key={action.id} className="sim-panel sim-card">
-                <h3>{action.name}</h3>
-                <p className="sim-quiet">{action.description}</p>
-                <p>{terms(action)}</p>
-                <p className="sim-quiet">
-                  Зроблено {action.done} з {action.limit}
-                  {action.blocked ? `. ${action.blocked}` : ''}
-                </p>
-                <Button
-                  disabled={busy || action.blocked !== null}
-                  aria-label={action.name}
-                  onClick={() => {
-                    if (action.id === 'write') setWriting(true);
-                    else make({ type: 'action', action: action.id });
-                  }}
-                >
-                  Обрати
-                </Button>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      ) : null}
+      <section aria-labelledby="sim-actions-title">
+        <h2 id="sim-actions-title">Тиждень {stats.week}: на що його витратиш?</h2>
+        <ul className="sim-cards">
+          {others.map((action) => (
+            <li key={action.id} className="sim-panel sim-card">
+              <h3>{action.name}</h3>
+              <p className="sim-quiet">{action.description}</p>
+              <p>{terms(action)}</p>
+              <p className="sim-quiet">
+                Зроблено {action.done} з {action.limit}
+                {action.blocked ? `. ${action.blocked}` : ''}
+              </p>
+              <Button
+                disabled={busy || action.blocked !== null}
+                aria-label={action.name}
+                onClick={() => {
+                  make({ type: 'action', action: action.id });
+                }}
+              >
+                Обрати
+              </Button>
+            </li>
+          ))}
+        </ul>
+      </section>
 
       <section className="sim-panel" aria-labelledby="sim-event-title">
         <p className="sim-quiet">Подія тижня</p>
@@ -340,7 +237,6 @@ export function Game({ game }: { game: Simulator }) {
         <Button
           busy={busy}
           onClick={() => {
-            setWriting(false);
             make({ type: 'end_week' });
           }}
         >
@@ -363,7 +259,7 @@ export function Game({ game }: { game: Simulator }) {
       </div>
       {restart.isError ? <Notice tone="error" title={restart.error.message} /> : null}
 
-      <Works />
+      <Works fresh={fresh} />
       <p className="sim-quiet">Ігрові події та результати вигадані.</p>
     </>
   );

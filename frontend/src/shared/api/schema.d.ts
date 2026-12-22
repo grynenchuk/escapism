@@ -4319,6 +4319,11 @@ export interface components {
              * @default
              */
             body: string;
+            /**
+             * Sheet
+             * @default
+             */
+            sheet: components["schemas"]["Sheet"] | "";
         };
         /** Adjustment */
         Adjustment: {
@@ -7939,6 +7944,12 @@ export interface components {
             /** Current */
             current: boolean;
         };
+        /**
+         * Sheet
+         * @description The paper a text was written on. Only its look: it changes nothing in the game.
+         * @enum {string}
+         */
+        Sheet: "rain" | "letter" | "silence" | "train" | "herbarium";
         /** SheetRow */
         SheetRow: {
             /**
@@ -8125,6 +8136,8 @@ export interface components {
             quality: number | null;
             /** Week */
             week: number;
+            /** Sheet */
+            sheet: components["schemas"]["Sheet"] | "";
             /**
              * Created At
              * Format: date-time

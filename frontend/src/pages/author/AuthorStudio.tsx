@@ -79,6 +79,11 @@ const PROMPTS = [
 
 const GOAL_KEY = 'escapism.daily-goal';
 const DAY = 86_400_000;
+const MAX_GOAL = 100_000;
+
+function isGoal(value: number): boolean {
+  return Number.isInteger(value) && value >= 1 && value <= MAX_GOAL;
+}
 
 function words(text: string): number {
   return text.trim() ? text.trim().split(/\s+/).length : 0;
@@ -441,7 +446,15 @@ function Stat({ value, label, flame }: { value: number; label: string; flame?: b
 
 /** The daily goal lives on this device until the API keeps writing sessions. */
 function GoalPanel({ today, days, now }: { today: number; days: Set<string>; now: number }) {
-  const [goal, setGoal] = useState(() => Number(localStorage.getItem(GOAL_KEY)) || 300);
+  const [goal, setGoal] = useState(() => {
+    const kept = Number(localStorage.getItem(GOAL_KEY));
+    return isGoal(kept) ? kept : 300;
+  });
+  const [typed, setTyped] = useState(() => String(goal));
+  const save = (next: number) => {
+    setGoal(next);
+    localStorage.setItem(GOAL_KEY, String(next));
+  };
   const share = Math.min(1, today / goal);
   const ring = 2 * Math.PI * 52;
   const weeks = 12;
@@ -471,22 +484,40 @@ function GoalPanel({ today, days, now }: { today: number; days: Set<string>; now
         </p>
       </div>
       <label className="studio-goal-pick">
-        <span>Моя норма</span>
-        <select
-          value={goal}
+        <span>Моя норма, слів</span>
+        <input
+          type="number"
+          inputMode="numeric"
+          min={1}
+          max={MAX_GOAL}
+          step={1}
+          value={typed}
           onChange={(event) => {
-            const next = Number(event.target.value);
-            setGoal(next);
-            localStorage.setItem(GOAL_KEY, String(next));
+            const text = event.target.value;
+            setTyped(text);
+            // The field may be empty or half typed: only a whole number in range becomes the goal.
+            if (isGoal(Number(text))) save(Number(text));
           }}
-        >
-          {[100, 300, 500, 1000, 2000].map((n) => (
-            <option key={n} value={n}>
-              {n} слів
-            </option>
-          ))}
-        </select>
+          onBlur={() => {
+            setTyped(String(goal));
+          }}
+        />
       </label>
+      <div className="studio-goal-presets" role="group" aria-label="Готові норми">
+        {[100, 300, 500, 1000, 2000].map((n) => (
+          <button
+            key={n}
+            type="button"
+            aria-pressed={goal === n}
+            onClick={() => {
+              setTyped(String(n));
+              save(n);
+            }}
+          >
+            {n}
+          </button>
+        ))}
+      </div>
       <div className="studio-heat" aria-label="Дні, коли ти писав, за останні 12 тижнів">
         {Array.from({ length: weeks * 7 }, (_, at) => {
           const key = dayKey(new Date(start + at * DAY));

@@ -114,39 +114,12 @@ export function AuthorWorks({
 
   return (
     <section className="author-works" aria-labelledby="author-works-title">
-      <h2 id="author-works-title" className="sr-only">
-        Твори
-      </h2>
       {/* A handful of works is seen at a glance: the tools come once there is something to sift. */}
-      {initial.total > 1 || filtered ? (
-        <div className="author-controls">
-          {categories.length > 1 ? (
-            <div className="author-rubrics" role="group" aria-label="Рубрики">
-              <button
-                type="button"
-                aria-pressed={!rubric}
-                onClick={() => {
-                  update({ rubric: '' });
-                }}
-              >
-                <b aria-hidden="true">⁂</b>
-                Усі
-              </button>
-              {categories.map((category) => (
-                <button
-                  key={category.id}
-                  type="button"
-                  aria-pressed={rubric === category.id}
-                  onClick={() => {
-                    update({ rubric: category.id });
-                  }}
-                >
-                  <b aria-hidden="true">{category.label.charAt(0)}</b>
-                  {category.label} <span>{category.work_count}</span>
-                </button>
-              ))}
-            </div>
-          ) : null}
+      <header className="author-head">
+        <h2 id="author-works-title">
+          Твори <em>що вже стало словом</em>
+        </h2>
+        {initial.total > 1 || filtered ? (
           <div className="author-tools">
             <label className="author-sort">
               <span className="sr-only">Сортування</span>
@@ -181,6 +154,31 @@ export function AuthorWorks({
               </button>
             </div>
           </div>
+        ) : null}
+      </header>
+      {categories.length > 1 ? (
+        <div className="author-rubrics" role="group" aria-label="Рубрики">
+          <button
+            type="button"
+            aria-pressed={!rubric}
+            onClick={() => {
+              update({ rubric: '' });
+            }}
+          >
+            Усі
+          </button>
+          {categories.map((category) => (
+            <button
+              key={category.id}
+              type="button"
+              aria-pressed={rubric === category.id}
+              onClick={() => {
+                update({ rubric: category.id });
+              }}
+            >
+              {category.label} <span>{category.work_count}</span>
+            </button>
+          ))}
         </div>
       ) : null}
       {initial.total > SEARCH_FROM || q ? (

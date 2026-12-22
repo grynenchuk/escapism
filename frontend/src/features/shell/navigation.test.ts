@@ -21,6 +21,13 @@ describe('navigation', () => {
     expect(isActive(item('discussions'), '/posts/1')).toBe(true);
   });
 
+  it('lights one place only on the own page', () => {
+    const me = { ...person([]), slug: 'lesia' };
+    expect(isActive(item('profile'), '/authors/lesia', me)).toBe(true);
+    expect(isActive(item('read'), '/authors/lesia', me)).toBe(false);
+    expect(isActive(item('read'), '/authors/ostap', me)).toBe(true);
+  });
+
   it('shows each person only what they may open', () => {
     const reader = navigationFor(person([]));
     expect(reader.tabs.map((entry) => entry.id)).toEqual([

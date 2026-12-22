@@ -190,6 +190,14 @@ export function AuthorPage() {
         <div className="ap-cover" aria-hidden="true" style={cover}>
           {cover ? null : <span>{initials(author.alias)}</span>}
         </div>
+        <button
+          type="button"
+          className="ap-share"
+          aria-label={copied ? 'Посилання скопійовано' : 'Поділитися сторінкою автора'}
+          onClick={() => void share()}
+        >
+          {copied ? <Check aria-hidden="true" size={18} /> : <Link2 aria-hidden="true" size={18} />}
+        </button>
         <div className="ap-person">
           {/* With a story up, the ring lights up and the portrait opens it. */}
           {own.length ? (
@@ -214,12 +222,14 @@ export function AuthorPage() {
             <p className="ap-handle">@{author.slug}</p>
             <QualificationLine slug={slug} />
           </div>
-          <div className="ap-actions">
+          <div className={`ap-actions ${isOwnPage ? 'is-own' : ''}`}>
             {isOwnPage ? (
               <>
-                <Link to="/account" className="sp-button is-quiet">
-                  <Settings aria-hidden="true" size={16} /> <span>Редагувати профіль</span>
-                </Link>
+                {me.permissions.includes('work.create') ? (
+                  <Link to="/author" className="sp-button">
+                    <PenLine aria-hidden="true" size={18} /> <span>Написати</span>
+                  </Link>
+                ) : null}
                 {author.works.total ? (
                   <button
                     type="button"
@@ -228,11 +238,14 @@ export function AuthorPage() {
                       setPromoting(true);
                     }}
                   >
-                    <Megaphone aria-hidden="true" size={16} /> <span>Просунути твір</span>
+                    <Megaphone aria-hidden="true" size={18} /> <span>Просунути</span>
                   </button>
                 ) : null}
                 <Link to="/contests/new" className="sp-button is-quiet">
-                  <Trophy aria-hidden="true" size={16} /> <span>Створити конкурс</span>
+                  <Trophy aria-hidden="true" size={18} /> <span>Конкурс</span>
+                </Link>
+                <Link to="/account" className="sp-button is-quiet">
+                  <Settings aria-hidden="true" size={18} /> <span>Редагувати</span>
                 </Link>
               </>
             ) : me ? (
@@ -259,18 +272,6 @@ export function AuthorPage() {
                 Увійди, щоб стежити
               </Link>
             )}
-            <button
-              type="button"
-              className="sp-button is-quiet ap-share"
-              aria-label={copied ? 'Посилання скопійовано' : 'Поділитися сторінкою автора'}
-              onClick={() => void share()}
-            >
-              {copied ? (
-                <Check aria-hidden="true" size={16} />
-              ) : (
-                <Link2 aria-hidden="true" size={16} />
-              )}
-            </button>
           </div>
           <dl className="ap-stats">
             {stats.map(([value, label]) => (
@@ -285,7 +286,7 @@ export function AuthorPage() {
               <p className="ap-bio">{author.bio}</p>
             ) : isOwnPage ? (
               <Link to="/account" className="ap-bio-add">
-                <PenLine aria-hidden="true" size={16} /> Додай кілька рядків про себе
+                <PenLine aria-hidden="true" size={16} /> Додай епіграф: кілька рядків про себе
               </Link>
             ) : null}
             <ProfileSummary slug={slug} />

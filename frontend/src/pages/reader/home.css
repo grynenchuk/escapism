@@ -97,6 +97,15 @@
   display: block;
   font-weight: 600;
 }
+/* Four doors side by side on a phone: the longest name has to fit. */
+@media (max-width: 47.99rem) {
+  .rh-door {
+    padding-inline: 0.15rem;
+  }
+  .rh-door strong {
+    font-size: 0.82rem;
+  }
+}
 .rh-door small {
   display: none;
   color: var(--ink-quiet);

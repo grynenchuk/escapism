@@ -283,6 +283,8 @@ export function isActive(item: NavItem, pathname: string, me?: Me | null): boole
   const to = me && item.toFor ? item.toFor(me) : item.to;
   if (item.exact) return pathname === to;
   if (item.toFor) return under(pathname, to);
+  // One's own page is "Профіль" alone, though other authors belong to "Читати".
+  if (me && under(pathname, `/authors/${me.slug}`)) return false;
   return [to, ...(item.also ?? [])].some((prefix) => under(pathname, prefix));
 }
 

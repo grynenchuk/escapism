@@ -1,6 +1,6 @@
 import './premium.css';
 
-import { Megaphone } from 'lucide-react';
+import { Crown, Gift, Megaphone } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router';
 
@@ -13,6 +13,13 @@ import { Loader } from '@/shared/components/Loader';
 import { Notice } from '@/shared/components/Notice';
 
 import { type Target, usePromote, usePromotions } from './api';
+
+/** What each length is good for, by hours. */
+const REACH: Record<number, string> = {
+  6: 'Швидкий поштовх',
+  12: 'Пів дня на виду',
+  24: 'Цілу добу на виду',
+};
 
 /** On one's own post or work: pays Sparks to have it shown to more people. */
 export function PromoteButton({
@@ -86,10 +93,16 @@ export function PromotePlans({ target, onClose }: { target: Target; onClose: () 
         </>
       ) : data ? (
         <>
-          <p>Покажемо в блоці «Просуваються» на головній, у каталозі та в обговореннях.</p>
+          <p className="pr-lead">Твоє з’явиться в блоці «Просуваються», де його побачать читачі.</p>
+          <ul className="pr-places" aria-label="Де покажемо">
+            <li>Головна</li>
+            <li>Каталог</li>
+            <li>Обговорення</li>
+          </ul>
           <div className="pr-plans" role="group" aria-label="Скільки показувати">
             {data.plans.map((one) => {
               const gift = data.free_available && one.hours === data.free_hours;
+              const off = Math.round((1 - one.price / one.full_price) * 100);
               return (
                 <button
                   key={one.hours}
@@ -100,21 +113,49 @@ export function PromotePlans({ target, onClose }: { target: Target; onClose: () 
                     promote.reset();
                   }}
                 >
-                  <strong>{one.hours} год</strong>
-                  {gift ? <span>Безкоштовно</span> : <Amount value={one.price} />}
-                  {!gift && one.price < one.full_price ? <s>{one.full_price}</s> : null}
+                  <span className="pr-mark" aria-hidden="true" />
+                  <span className="pr-term">
+                    <strong>
+                      {one.hours} годин{one.hours === 24 ? 'и' : ''}
+                    </strong>
+                    <small>{REACH[one.hours]}</small>
+                  </span>
+                  <span className="pr-price">
+                    {gift ? (
+                      <b className="pr-gift">
+                        <Gift aria-hidden="true" size={16} /> Безкоштовно
+                      </b>
+                    ) : (
+                      <Amount value={one.price} />
+                    )}
+                    {!gift && off > 0 ? (
+                      <small>
+                        <s>{one.full_price}</s> −{off}%
+                      </small>
+                    ) : null}
+                  </span>
                 </button>
               );
             })}
           </div>
           {data.plans.some((one) => one.price < one.full_price) ? null : (
-            <p className="pr-hint">
-              З <Link to="/premium">Преміумом</Link> — на 30% дешевше і одне просування щомісяця
-              безкоштовно.
+            <p className="pr-upsell">
+              <Crown aria-hidden="true" size={18} />
+              <span>
+                З <Link to="/premium">Преміумом</Link> — на 30% дешевше і одне просування щомісяця
+                безкоштовно.
+              </span>
             </p>
           )}
-          <p className="pr-hint">
-            Твій баланс: <Amount value={data.balance} />
+          <p className="pr-balance">
+            <span>
+              Баланс <Amount value={data.balance} />
+            </span>
+            {price > 0 && short <= 0 ? (
+              <span>
+                Залишиться <Amount value={data.balance - price} />
+              </span>
+            ) : null}
           </p>
           {promote.isError ? <Notice tone="error" title={promote.error.message} /> : null}
           {short > 0 ? (

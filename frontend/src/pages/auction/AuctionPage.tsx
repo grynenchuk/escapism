@@ -156,11 +156,11 @@ function BidForm({
       {bid.isError ? <Notice tone="error" title={bid.error.message} /> : null}
       {valid && short > 0 ? (
         <p>
-          <Link to="/rewards">Бракує {sparks(short)} — як заробити →</Link>
+          <Link to="/rewards">Не вистачає: {sparks(short)}. Як заробити →</Link>
         </p>
       ) : (
         <Button type="submit" busy={bid.isPending} disabled={!valid}>
-          {already && valid ? `Підняти: доплатити ${sparks(added)}` : 'Зробити ставку'}
+          {already && valid ? `Підняти ставку · доплата: ${sparks(added)}` : 'Зробити ставку'}
         </Button>
       )}
     </form>

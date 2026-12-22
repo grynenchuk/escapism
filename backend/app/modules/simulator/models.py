@@ -25,7 +25,7 @@ from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.infrastructure.database import Base, one_of
-from app.modules.simulator.rules import AVATARS, Direction, Gender
+from app.modules.simulator.rules import AVATARS, Direction, Gender, Sheet
 
 
 class SimCharacter(Base):
@@ -97,9 +97,14 @@ class SimWork(Base):
     # Empty for texts written in a game contest, which are not scored.
     quality: Mapped[int | None] = mapped_column(SmallInteger)
     week: Mapped[int] = mapped_column(Integer)
+    # The paper it was written on; empty for texts older than the choice.
+    sheet: Mapped[str] = mapped_column(String(12), default="", server_default="")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
-    __table_args__ = (Index("ix_sim_works_user_id", "user_id", "id"),)
+    __table_args__ = (
+        CheckConstraint(f"sheet = '' or {one_of('sheet', Sheet)}", name="sheet_known"),
+        Index("ix_sim_works_user_id", "user_id", "id"),
+    )
 
 
 class SimMove(Base):

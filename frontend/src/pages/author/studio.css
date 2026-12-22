@@ -454,12 +454,34 @@
   gap: 0.6rem;
   font-size: 0.88rem;
 }
-.studio-goal-pick select {
+.studio-goal-pick input {
+  width: 7rem;
+  min-height: 2.75rem;
   padding: 0.35rem 0.7rem;
   border: 1px solid var(--f-line);
   border-radius: var(--radius-sm);
   background: var(--paper);
   color: var(--ink);
+  font-size: 1rem; /* smaller text makes iOS zoom the page on focus */
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+.studio-goal-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+.studio-goal-presets button {
+  min-height: 2rem;
+  padding: 0 0.7rem;
+  border: 1px solid var(--f-line);
+  border-radius: 999px;
+  color: var(--f-quiet);
+  font-size: 0.8rem;
+}
+.studio-goal-presets button[aria-pressed='true'] {
+  border-color: var(--margin);
+  color: var(--f-ink);
 }
 .studio-heat {
   display: grid;

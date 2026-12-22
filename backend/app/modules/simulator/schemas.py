@@ -44,6 +44,7 @@ class ActionMove(MoveBase):
     # Only for writing.
     title: str = Field(default="", max_length=100)
     body: str = Field(default="", max_length=12_000)
+    sheet: rules.Sheet | Literal[""] = ""
 
 
 class EventMove(MoveBase):
@@ -168,6 +169,7 @@ class SimWorkOut(In):
     body: str
     quality: int | None
     week: int
+    sheet: rules.Sheet | Literal[""]
     created_at: datetime
 
     @classmethod

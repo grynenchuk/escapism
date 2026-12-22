@@ -1,0 +1,178 @@
+import './writing.css';
+
+import { type SyntheticEvent, useId, useState } from 'react';
+
+import { Button } from '@/shared/components/Button';
+import { plural } from '@/shared/lib/plural';
+
+import { type MoodId, moodOf, MOODS } from './moods';
+import { Scene } from './Scene';
+
+function measure(body: string) {
+  const lines = body.split('\n').filter((line) => line.trim()).length;
+  const words = body.split(/\s+/).filter((word) => /[\p{L}\p{N}]/u.test(word)).length;
+  return `${String(lines)} ${plural(lines, 'рядок', 'рядки', 'рядків')} · ${String(words)} ${plural(words, 'слово', 'слова', 'слів')}`;
+}
+
+/** Opening the desk starts from its top, wherever on the page the button was. */
+function settle(heading: HTMLHeadingElement | null) {
+  heading?.focus({ preventScroll: true });
+  heading?.closest('form')?.scrollIntoView();
+}
+
+/** The way to the desk: this week's theme, already in its own light. */
+export function WriteInvitation({
+  topic,
+  week,
+  terms,
+  progress,
+  disabled,
+  onOpen,
+}: {
+  topic: string;
+  week: number;
+  terms: string;
+  progress: string;
+  disabled: boolean;
+  onOpen: () => void;
+}) {
+  const mood = moodOf(topic);
+  return (
+    <section
+      className="sim-desk sim-invitation"
+      data-mood={mood}
+      aria-labelledby="sim-invite-title"
+    >
+      <Scene mood={mood} week={week} />
+      <p className="sim-desk-kicker">Тема для натхнення</p>
+      <h2 id="sim-invite-title" className="sim-desk-topic">
+        {topic}
+      </h2>
+      <div className="sim-invitation-foot">
+        <Button disabled={disabled} onClick={onOpen}>
+          Сісти писати
+        </Button>
+        <p>
+          {terms}
+          <br />
+          {progress}
+        </p>
+      </div>
+    </section>
+  );
+}
+
+export function WriteForm({
+  topic,
+  week,
+  cost,
+  busy,
+  onSave,
+  onClose,
+}: {
+  topic: string;
+  week: number;
+  cost: string;
+  busy: boolean;
+  onSave: (title: string, body: string, sheet: MoodId) => void;
+  onClose: () => void;
+}) {
+  const id = useId();
+  const [title, setTitle] = useState('');
+  const [body, setBody] = useState('');
+  const [mood, setMood] = useState<MoodId>(() => moodOf(topic));
+  const opening = MOODS.find((item) => item.id === mood)?.opening;
+
+  return (
+    <form
+      className="sim-desk sim-writing"
+      data-mood={mood}
+      aria-labelledby={`${id}-topic`}
+      onSubmit={(event: SyntheticEvent) => {
+        event.preventDefault();
+        if (title.trim()) onSave(title, body, mood);
+      }}
+    >
+      <Scene mood={mood} week={week} />
+      <header>
+        <p className="sim-desk-kicker">Час писати. Тема для натхнення</p>
+        <h2 id={`${id}-topic`} ref={settle} tabIndex={-1} className="sim-desk-topic">
+          {topic}
+        </h2>
+        <p className="sim-desk-note">Можна написати й про своє.</p>
+      </header>
+
+      <fieldset className="sim-moods">
+        <legend>Аркуш</legend>
+        {MOODS.map((item) => (
+          <label key={item.id}>
+            <input
+              type="radio"
+              className="sr-only"
+              name={`${id}-mood`}
+              checked={mood === item.id}
+              onChange={() => {
+                setMood(item.id);
+              }}
+            />
+            <i className="sim-swatch" data-mood={item.id} aria-hidden="true" />
+            {item.name}
+          </label>
+        ))}
+      </fieldset>
+
+      <div className="sim-sheet">
+        <label className="sr-only" htmlFor={`${id}-title`}>
+          Назва твору
+        </label>
+        <input
+          id={`${id}-title`}
+          className="sim-sheet-title"
+          placeholder="Назва твору"
+          required
+          maxLength={100}
+          autoComplete="off"
+          value={title}
+          onChange={(event) => {
+            setTitle(event.target.value);
+          }}
+        />
+        <label className="sr-only" htmlFor={`${id}-body`}>
+          Твій текст, необов’язково
+        </label>
+        <textarea
+          id={`${id}-body`}
+          className="sim-sheet-body"
+          placeholder={opening}
+          maxLength={12000}
+          rows={10}
+          value={body}
+          onChange={(event) => {
+            setBody(event.target.value);
+          }}
+        />
+        <p className="sim-sheet-count">{body.trim() ? measure(body) : 'Текст необов’язковий'}</p>
+      </div>
+
+      <footer>
+        <div className="sim-row">
+          <Button type="submit" busy={busy}>
+            Зберегти твір
+          </Button>
+          <Button
+            look="quiet"
+            onClick={() => {
+              if ((!title && !body) || window.confirm('Повернутися без збереження цього твору?'))
+                onClose();
+            }}
+          >
+            Назад
+          </Button>
+        </div>
+        <p className="sim-desk-note">
+          {cost}. Ігрова оцінка залежить від стану персонажа, а не оцінює твій текст.
+        </p>
+      </footer>
+    </form>
+  );
+}

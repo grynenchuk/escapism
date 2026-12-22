@@ -15628,6 +15628,19 @@
             "maxLength": 12000,
             "title": "Body",
             "default": ""
+          },
+          "sheet": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Sheet"
+              },
+              {
+                "type": "string",
+                "const": ""
+              }
+            ],
+            "title": "Sheet",
+            "default": ""
           }
         },
         "additionalProperties": false,
@@ -26207,6 +26220,18 @@
         ],
         "title": "SessionOut"
       },
+      "Sheet": {
+        "type": "string",
+        "enum": [
+          "rain",
+          "letter",
+          "silence",
+          "train",
+          "herbarium"
+        ],
+        "title": "Sheet",
+        "description": "The paper a text was written on. Only its look: it changes nothing in the game."
+      },
       "SheetRow": {
         "properties": {
           "entry_id": {
@@ -26733,6 +26758,18 @@
             "type": "integer",
             "title": "Week"
           },
+          "sheet": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Sheet"
+              },
+              {
+                "type": "string",
+                "const": ""
+              }
+            ],
+            "title": "Sheet"
+          },
           "created_at": {
             "type": "string",
             "format": "date-time",
@@ -26747,6 +26784,7 @@
           "body",
           "quality",
           "week",
+          "sheet",
           "created_at"
         ],
         "title": "SimWorkOut"

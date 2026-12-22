@@ -120,6 +120,21 @@ async def test_writing_needs_a_title_and_the_client_sends_no_numbers(world: Worl
         assert (await world.client.post(MOVES, json=bad)).status_code == 422
 
 
+async def test_a_text_stays_on_the_sheet_it_was_written_on(world: World) -> None:
+    state = await player(world)
+    unknown = move(state, "action", action="write", title="Ні", sheet="papyrus")
+    assert (await world.client.post(MOVES, json=unknown)).status_code == 422
+
+    night = move(state, "action", action="write", title="Вагон", sheet="train")
+    done = await world.client.post(MOVES, json=night)
+    assert done.status_code == 200, done.text
+    # A client that knows nothing of sheets still writes.
+    plain = move(done.json(), "action", action="write", title="Без аркуша")
+    assert (await world.client.post(MOVES, json=plain)).status_code == 200
+    items = (await world.client.get(WORKS)).json()["items"]
+    assert [item["sheet"] for item in items] == ["", "train"]
+
+
 async def test_each_game_is_its_owners_alone(world: World) -> None:
     state = await player(world)
     written = move(state, "action", action="write", title="Моє")
