@@ -102,3 +102,14 @@ describe('the top of the studio', () => {
     expect(screen.getByText('Читачі не бачать: спам')).toBeInTheDocument();
   });
 });
+
+describe('the idea of the day', () => {
+  it('goes into the title whole, in one step', async () => {
+    const user = userEvent.setup();
+    open();
+    await user.click(await screen.findByRole('button', { name: 'Взяти' }));
+    const field = screen.getByRole<HTMLInputElement>('textbox', { name: 'Назва твору' });
+    expect(field.value.split(' ').length).toBeGreaterThan(2);
+    expect(field).toHaveClass('is-fading-in');
+  });
+});

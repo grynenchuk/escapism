@@ -244,38 +244,24 @@
   outline: 2px solid var(--margin);
   outline-offset: 2px;
 }
-.studio-title-row input.is-prompt-typing {
-  color: transparent;
-  caret-color: var(--margin);
+/* Text arrives by opacity alone: nothing moves while it appears. */
+.studio-title-row input.is-fading-in {
+  animation: studio-fade-text 0.6s ease-out;
 }
-.studio-title-typing {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  overflow: hidden;
-  padding-inline: 1rem;
-  border-radius: 999px;
-  color: var(--ink);
-  font-family: var(--font-display);
-  font-size: 1.05rem;
-  white-space: pre;
-  pointer-events: none;
+@keyframes studio-fade-text {
+  from {
+    color: transparent;
+  }
 }
-.studio-title-typing .is-entering {
-  display: inline-block;
-  animation: studio-word-fade 0.48s ease-out both;
+.studio-prompt span {
+  animation: studio-fade 0.5s ease-out;
 }
-@keyframes studio-word-fade {
+@keyframes studio-fade {
   from {
     opacity: 0;
   }
-  to {
-    opacity: 1;
-  }
 }
-/* Submit sits at the bottom of the form, full width, as a pill matching the title field.
-   Selector is deliberately more specific than `.feed.shell .feed-pill` (2px radius). */
+
 .feed.shell .studio-submit {
   width: 100%;
   min-height: 2.9rem;

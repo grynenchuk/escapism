@@ -19,7 +19,7 @@ import {
   Undo2,
   type LucideIcon,
 } from 'lucide-react';
-import { type CSSProperties, useEffect, useMemo, useRef, useState } from 'react';
+import { type CSSProperties, useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 
 import { useMe } from '@/features/auth/session';
@@ -117,8 +117,8 @@ export function AuthorStudio() {
   const client = useQueryClient();
   const navigate = useNavigate();
   const [title, setTitle] = useState('');
-  const [promptTyping, setPromptTyping] = useState(false);
-  const typingRef = useRef<number | null>(null);
+  // A taken idea fades into the field instead of popping up.
+  const [titleFading, setTitleFading] = useState(false);
   const { hash } = useLocation();
   // "Новий твір" from the menu lands here: take the writer straight to the title field.
   useEffect(() => {
@@ -127,12 +127,6 @@ export function AuthorStudio() {
     field?.scrollIntoView({ block: 'center' });
     field?.focus({ preventScroll: true });
   }, [hash]);
-  useEffect(
-    () => () => {
-      if (typingRef.current !== null) window.clearInterval(typingRef.current);
-    },
-    [],
-  );
   const [format, setFormat] = useState<Format>('post');
   const [prompt, setPrompt] = useState<string>(
     () => PROMPTS[Math.floor(Math.random() * PROMPTS.length)] ?? '',
@@ -240,29 +234,15 @@ export function AuthorStudio() {
                 maxLength={180}
                 required
                 placeholder="Як назвеш?"
-                className={promptTyping ? 'is-prompt-typing' : undefined}
+                className={titleFading ? 'is-fading-in' : undefined}
+                onAnimationEnd={() => {
+                  setTitleFading(false);
+                }}
                 onChange={(event) => {
-                  if (typingRef.current !== null) {
-                    window.clearInterval(typingRef.current);
-                    typingRef.current = null;
-                  }
-                  setPromptTyping(false);
+                  setTitleFading(false);
                   setTitle(event.target.value);
                 }}
               />
-              {promptTyping ? (
-                <span className="studio-title-typing" aria-hidden="true">
-                  {title.split(' ').map((word, index, words) => (
-                    <span
-                      key={`${String(index)}-${word}`}
-                      className={index === words.length - 1 ? 'is-entering' : undefined}
-                    >
-                      {word}
-                      {index < words.length - 1 ? ' ' : ''}
-                    </span>
-                  ))}
-                </span>
-              ) : null}
             </div>
             {create.isError ? <Notice tone="error" title={create.error.message} /> : null}
             <div className="studio-prompt">
@@ -286,24 +266,8 @@ export function AuthorStudio() {
                 type="button"
                 className="studio-prompt-use"
                 onClick={() => {
-                  if (typingRef.current !== null) window.clearInterval(typingRef.current);
-                  const words = prompt.trim().split(/\s+/);
-                  let shown = 0;
-                  setTitle('');
-                  setPromptTyping(true);
-                  const revealNextWord = () => {
-                    shown += 1;
-                    setTitle(words.slice(0, shown).join(' '));
-                    if (shown >= words.length && typingRef.current !== null) {
-                      window.clearInterval(typingRef.current);
-                      typingRef.current = null;
-                      window.setTimeout(() => {
-                        setPromptTyping(false);
-                      }, 360);
-                    }
-                  };
-                  revealNextWord();
-                  if (words.length > 1) typingRef.current = window.setInterval(revealNextWord, 180);
+                  setTitle(prompt);
+                  setTitleFading(true);
                 }}
               >
                 Взяти
