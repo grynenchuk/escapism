@@ -4,14 +4,24 @@ import './inbox-parts.css';
 
 import {
   AtSign,
+  Award,
   Bell,
   CalendarDays,
   CheckCheck,
+  CircleCheck,
+  CircleX,
+  Eye,
+  EyeOff,
+  Gavel,
   Heart,
+  Inbox,
   type LucideIcon,
   MessageCircle,
+  Shield,
+  Sparkles,
   Swords,
   Trophy,
+  UserMinus,
   UserPlus,
   Users,
 } from 'lucide-react';
@@ -60,10 +70,39 @@ export const KIND: Record<Kind, { icon: LucideIcon; tone: string }> = {
   contest_judging: { icon: Trophy, tone: 'hsl(265 45% 52%)' },
   duel_challenge: { icon: Swords, tone: 'hsl(350 65% 52%)' },
   duel_update: { icon: Swords, tone: 'hsl(35 70% 42%)' },
+  request_new: { icon: Inbox, tone: 'hsl(215 60% 50%)' },
+  request_approved: { icon: CircleCheck, tone: 'hsl(150 45% 38%)' },
+  request_rejected: { icon: CircleX, tone: 'hsl(350 65% 52%)' },
+  member_removed: { icon: UserMinus, tone: 'hsl(350 65% 52%)' },
+  invite_accepted: { icon: CircleCheck, tone: 'hsl(150 45% 38%)' },
+  invite_declined: { icon: CircleX, tone: 'hsl(350 65% 52%)' },
+  role_changed: { icon: Shield, tone: 'hsl(265 45% 52%)' },
+  honour_granted: { icon: Award, tone: 'hsl(35 70% 42%)' },
+  honour_revoked: { icon: Award, tone: 'hsl(350 65% 52%)' },
+  moderation: { icon: EyeOff, tone: 'hsl(350 65% 52%)' },
+  moderation_lifted: { icon: Eye, tone: 'hsl(150 45% 38%)' },
+  sparks_adjusted: { icon: Sparkles, tone: 'hsl(35 70% 42%)' },
+  auction_won: { icon: Gavel, tone: 'hsl(35 70% 42%)' },
 };
 
+/** Decisions: what happened comes first, then what it was about. */
+const HEADINGS = {
+  request_approved: 'Погоджено',
+  request_rejected: 'Відхилено',
+  member_removed: 'Прибрано',
+  role_changed: 'Твоя роль',
+  honour_granted: 'Тобі присвоєно',
+  honour_revoked: 'Відкликано',
+  moderation: 'Модерація',
+  moderation_lifted: 'Модерація',
+  sparks_adjusted: 'Іскри',
+  auction_won: 'Аукціон',
+} satisfies Partial<Record<Kind, string>>;
+type Decision = keyof typeof HEADINGS;
+const isDecision = (kind: Kind): kind is Decision => kind in HEADINGS;
+
 /** What happened, said of one person and of several. */
-const VERBS: Record<Kind, [string, string]> = {
+const VERBS: Record<Exclude<Kind, Decision>, [string, string]> = {
   like: ['реагує на твій допис', 'реагують на твій допис'],
   reply: ['відповідає тобі', 'відповідають тобі'],
   follow: ['стежить за тобою', 'стежать за тобою'],
@@ -84,6 +123,9 @@ const VERBS: Record<Kind, [string, string]> = {
   contest_judging: ['— роботи чекають на твою оцінку', '— роботи чекають на твою оцінку'],
   duel_challenge: ['викликає тебе на дуель', 'викликають тебе на дуель'],
   duel_update: ['— новини вашої дуелі', '— новини ваших дуелей'],
+  request_new: ['чекає на твоє рішення', 'чекають на твоє рішення'],
+  invite_accepted: ['приймає запрошення', 'приймають запрошення'],
+  invite_declined: ['відхиляє запрошення', 'відхиляють запрошення'],
 };
 
 /** These are about a post; the community or event it sits in is only where that happened. */
@@ -91,6 +133,7 @@ const ABOUT_POST: Kind[] = ['like', 'reply', 'mention'];
 
 function names(note: Notification): ReactNode {
   const first = note.actors[0] ?? note.actor;
+  if (!first) return <strong>Escapism</strong>;
   const who = (
     <strong>
       {first.alias}
@@ -119,11 +162,12 @@ function subjectOf(note: Notification): string {
 
 /** Where a notification leads: the post it is about, or the community, event, contest or person. */
 export function targetOf(note: Notification): string {
+  if (note.link) return note.link;
   if (note.post_id && ABOUT_POST.includes(note.kind)) return `/posts/${note.post_id}`;
   // Named in a community's chat: the chat is where it was said.
   if (note.kind === 'mention' && note.target.slug && note.target.type === 'community')
     return `/messages/c/${note.target.slug}`;
-  if (note.kind === 'follow') return `/authors/${note.actor.slug}`;
+  if (note.kind === 'follow' && note.actor) return `/authors/${note.actor.slug}`;
   const { type, slug } = note.target;
   if (slug && type === 'community') return `/communities/${slug}`;
   if (slug && type === 'event') return `/events/${slug}`;
@@ -137,7 +181,8 @@ export function NoteRow({ note, onOpen }: { note: Notification; onOpen?: () => v
   const read = useReadNotifications();
   const kind = KIND[note.kind];
   const Icon = kind.icon;
-  const faces = (note.actors.length ? note.actors : [note.actor]).slice(0, 2);
+  // None where the platform itself speaks.
+  const faces = (note.actors.length ? note.actors : note.actor ? [note.actor] : []).slice(0, 2);
   return (
     <Link
       to={targetOf(note)}
@@ -149,19 +194,38 @@ export function NoteRow({ note, onOpen }: { note: Notification; onOpen?: () => v
       }}
     >
       <span className={`sp-row-face ${faces.length > 1 ? 'is-stack' : ''}`}>
-        {faces.map((face) => (
-          <Avatar key={face.slug} name={face.alias} appearance={face.appearance} />
-        ))}
+        {faces.length ? (
+          faces.map((face) => (
+            <Avatar key={face.slug} name={face.alias} appearance={face.appearance} />
+          ))
+        ) : (
+          <span className="sp-row-system">
+            <Icon aria-hidden="true" size={20} />
+          </span>
+        )}
         <span className="sp-row-kind">
           <Icon aria-hidden="true" size={11} strokeWidth={2.6} />
         </span>
       </span>
       <span className="sp-row-text">
         <span>
-          {names(note)} {VERBS[note.kind][note.count > 1 ? 1 : 0]}
-          {subjectOf(note)}
-          {note.work_title ? <> до «{note.work_title}»</> : null}
+          {isDecision(note.kind) ? (
+            <>
+              <strong>{HEADINGS[note.kind]}:</strong> {note.subject}
+            </>
+          ) : (
+            <>
+              {names(note)} {VERBS[note.kind][note.count > 1 ? 1 : 0]}
+              {note.subject ? `: ${note.subject}` : subjectOf(note)}
+              {note.work_title ? <> до «{note.work_title}»</> : null}
+            </>
+          )}
         </span>
+        {note.note ? (
+          <small className="sp-row-note">
+            {note.kind === 'request_new' ? `«${note.note}»` : `Причина: ${note.note}`}
+          </small>
+        ) : null}
         {note.snippet ? <small>«{plain(note.snippet)}»</small> : null}
       </span>
       <span className="sp-row-meta">

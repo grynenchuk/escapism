@@ -12,7 +12,7 @@ from sqlalchemy.sql import ColumnElement, Select
 
 from app.modules.analytics import tracking
 from app.modules.publications.models import Work, WorkStatus
-from app.modules.users.models import LegalConsent, LegalDocument, Profile, Role, User, UserRole
+from app.modules.users.models import LegalConsent, LegalDocument, Profile, Role, User, UserRole, UserStatus
 
 
 def _with_everything(query: Select[tuple[User]]) -> Select[tuple[User]]:
@@ -108,6 +108,15 @@ class UserRepository:
             _with_everything(query).order_by(orders[sort], User.id).limit(limit).offset(offset)
         )
         return found.unique().all(), total
+
+    async def ids_with_roles(self, roles: Sequence[Role]) -> list[uuid.UUID]:
+        query = (
+            select(UserRole.user_id)
+            .join(User, User.id == UserRole.user_id)
+            .where(UserRole.role.in_(roles), User.status == UserStatus.ACTIVE)
+            .distinct()
+        )
+        return list(await self.session.scalars(query))
 
     async def published_counts(self, user_ids: Sequence[uuid.UUID]) -> dict[uuid.UUID, int]:
         rows = await self.session.execute(

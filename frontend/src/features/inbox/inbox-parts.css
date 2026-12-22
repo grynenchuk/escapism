@@ -138,3 +138,23 @@
   width: 2.75rem;
   height: 2.75rem;
 }
+
+/* Where the platform itself speaks, its sign stands in for a face. */
+.sp-row-system {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--tone) 14%, var(--paper));
+  color: var(--tone);
+}
+/* A reason is read whole, not cut to one line. */
+.sp-row-text > small.sp-row-note {
+  display: -webkit-box;
+  overflow: hidden;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}

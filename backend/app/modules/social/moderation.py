@@ -14,7 +14,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import Conflict, NotFound
 from app.modules.audit import service as audit
-from app.modules.social.models import Post, PostStatus
+from app.modules.social.models import NotificationKind, Post, PostStatus
+from app.modules.social.notify import notify
 from app.modules.social.visibility import public_places
 from app.modules.users.models import Profile, User
 from app.modules.users.permissions import Permission, permissions_of, require
@@ -71,12 +72,27 @@ async def _post(session: AsyncSession, actor: User, post_id: uuid.UUID) -> Post:
     return post
 
 
+async def _tell_author(session: AsyncSession, post: Post, reason: str | None) -> None:
+    hidden = reason is not None
+    await notify(
+        session,
+        [post.user_id],
+        None,
+        NotificationKind.MODERATION if hidden else NotificationKind.MODERATION_LIFTED,
+        group=f"moderation:post:{post.id}",
+        subject="твій допис приховано" if hidden else "твій допис знову видно",
+        note=reason or "",
+        link="/discussions" if hidden else f"/posts/{post.id}",
+    )
+
+
 async def hide(session: AsyncSession, actor: User, post_id: uuid.UUID, reason: str) -> None:
     post = await _post(session, actor, post_id)
     if post.status == PostStatus.HIDDEN:
         raise Conflict("Допис уже приховано.", "already_hidden")
     post.status = PostStatus.HIDDEN
     audit.record(session, actor, "post.hide", "post", post.id, post.body[:100], reason=reason)
+    await _tell_author(session, post, reason)
     await session.commit()
 
 
@@ -87,4 +103,5 @@ async def restore(session: AsyncSession, actor: User, post_id: uuid.UUID) -> Non
     ahead = post.published_at is not None and post.published_at > datetime.now(UTC)
     post.status = PostStatus.SCHEDULED if ahead else PostStatus.PUBLISHED
     audit.record(session, actor, "post.restore", "post", post.id, post.body[:100])
+    await _tell_author(session, post, None)
     await session.commit()

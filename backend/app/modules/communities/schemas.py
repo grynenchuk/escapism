@@ -61,6 +61,14 @@ class MemberUpdate(In):
 
     role: Literal["admin", "moderator", "member"] | None = None
     status: Literal["active", "blocked"] | None = None
+    # Said to the person who is shut out.
+    reason: str | None = Field(default=None, max_length=500)
+
+
+class Removal(In):
+    """Why a request is refused or a person removed; they are told."""
+
+    reason: str = Field(default="", max_length=500)
 
 
 class Invitation(In):

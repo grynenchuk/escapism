@@ -189,6 +189,19 @@ class NotificationKind(StrEnum):
     CONTEST_JUDGING = "contest_judging"  # entries are ready for the jury
     DUEL_CHALLENGE = "duel_challenge"
     DUEL_UPDATE = "duel_update"  # accepted, declined or decided
+    REQUEST_NEW = "request_new"  # something waits for the reader's decision
+    REQUEST_APPROVED = "request_approved"
+    REQUEST_REJECTED = "request_rejected"
+    MEMBER_REMOVED = "member_removed"
+    INVITE_ACCEPTED = "invite_accepted"
+    INVITE_DECLINED = "invite_declined"
+    ROLE_CHANGED = "role_changed"
+    HONOUR_GRANTED = "honour_granted"  # a title, achievement, award, certificate or permission
+    HONOUR_REVOKED = "honour_revoked"
+    MODERATION = "moderation"
+    MODERATION_LIFTED = "moderation_lifted"
+    SPARKS_ADJUSTED = "sparks_adjusted"
+    AUCTION_WON = "auction_won"
 
 
 class NotificationCategory(StrEnum):
@@ -205,6 +218,9 @@ class NotificationCategory(StrEnum):
     CONTEST_UPDATES = "contest_updates"
     JUDGING = "judging"
     DUELS = "duels"
+    REQUESTS = "requests"
+    DECISIONS = "decisions"
+    HONOURS = "honours"
 
 
 class NotificationChannel(StrEnum):
@@ -238,6 +254,19 @@ CATEGORY_OF = {
     NotificationKind.CONTEST_JUDGING: NotificationCategory.JUDGING,
     NotificationKind.DUEL_CHALLENGE: NotificationCategory.DUELS,
     NotificationKind.DUEL_UPDATE: NotificationCategory.DUELS,
+    NotificationKind.REQUEST_NEW: NotificationCategory.REQUESTS,
+    NotificationKind.REQUEST_APPROVED: NotificationCategory.DECISIONS,
+    NotificationKind.REQUEST_REJECTED: NotificationCategory.DECISIONS,
+    NotificationKind.MEMBER_REMOVED: NotificationCategory.DECISIONS,
+    NotificationKind.INVITE_ACCEPTED: NotificationCategory.DECISIONS,
+    NotificationKind.INVITE_DECLINED: NotificationCategory.DECISIONS,
+    NotificationKind.ROLE_CHANGED: NotificationCategory.DECISIONS,
+    NotificationKind.HONOUR_GRANTED: NotificationCategory.HONOURS,
+    NotificationKind.HONOUR_REVOKED: NotificationCategory.HONOURS,
+    NotificationKind.MODERATION: NotificationCategory.DECISIONS,
+    NotificationKind.MODERATION_LIFTED: NotificationCategory.DECISIONS,
+    NotificationKind.SPARKS_ADJUSTED: NotificationCategory.DECISIONS,
+    NotificationKind.AUCTION_WON: NotificationCategory.DECISIONS,
 }
 
 
@@ -267,7 +296,8 @@ class Notification(Base):
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
     user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
-    actor_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    # None: the platform itself, or a member of its staff who is not named.
+    actor_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
     kind: Mapped[str] = mapped_column(String(40))
     post_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("posts.id", ondelete="CASCADE"))
     community_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("communities.id", ondelete="CASCADE"))
@@ -276,10 +306,14 @@ class Notification(Base):
     duel_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("duels.id", ondelete="CASCADE"))
     # What notifications are gathered by: the same key means the same matter.
     group_key: Mapped[str] = mapped_column(String(80))
+    # For decisions: what it was about, why, and where it leads, as they were then.
+    subject: Mapped[str] = mapped_column(String(200), default="", server_default="")
+    note: Mapped[str] = mapped_column(String(500), default="", server_default="")
+    link: Mapped[str] = mapped_column(String(200), default="", server_default="")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
-    actor: Mapped[Profile] = relationship(
+    actor: Mapped[Profile | None] = relationship(
         primaryjoin="foreign(Notification.actor_id) == Profile.user_id", viewonly=True, lazy="joined"
     )
     post: Mapped[Post | None] = relationship(lazy="joined")

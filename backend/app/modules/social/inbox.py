@@ -68,7 +68,7 @@ def _visible(user: User) -> ColumnElement[bool]:
         Notification.user_id == user.id,
         # One about a scheduled post waits for it.
         Notification.created_at <= datetime.now(UTC),
-        Notification.actor_id.in_(active),
+        or_(Notification.actor_id.is_(None), Notification.actor_id.in_(active)),
         or_(Notification.post_id.is_(None), Notification.post_id.in_(posts)),
         or_(
             Notification.community_id.is_(None),
@@ -118,10 +118,12 @@ async def notifications(
 
     out = []
     for row in heads:
-        people, count = actors[(row.group_key, row.read_at is None)]
+        people, count = actors.get((row.group_key, row.read_at is None), ([], 0))
         post = row.post
         work = post.work if post and post.work and post.work.published_at else None
-        if row.community_id:
+        if row.link:
+            target = NotificationTarget(type="page", id=None, slug=None, title=row.subject or None)
+        elif row.community_id:
             slug, title = communities[row.community_id]
             target = NotificationTarget(type="community", id=row.community_id, slug=slug, title=title)
         elif row.event_id:
@@ -136,12 +138,21 @@ async def notifications(
         elif row.post_id:
             target = NotificationTarget(type="post", id=row.post_id, slug=None, title=None)
         else:
-            target = NotificationTarget(type="profile", id=None, slug=row.actor.slug, title=row.actor.alias)
+            actor = row.actor
+            target = NotificationTarget(
+                type="profile",
+                id=None,
+                slug=actor.slug if actor else None,
+                title=actor.alias if actor else None,
+            )
         out.append(
             NotificationOut(
                 id=row.id,
                 kind=NotificationKind(row.kind),
-                actor=AuthorOut.of(row.actor),
+                actor=AuthorOut.of(row.actor) if row.actor else None,
+                subject=row.subject,
+                note=row.note,
+                link=row.link or None,
                 created_at=row.created_at,
                 read=row.read_at is not None,
                 post_id=row.post_id,
@@ -169,7 +180,7 @@ async def _actors(
             Notification.actor_id,
             func.max(Notification.created_at).label("at"),
         )
-        .where(_visible(user), Notification.group_key.in_(groups))
+        .where(_visible(user), Notification.group_key.in_(groups), Notification.actor_id.is_not(None))
         .group_by(Notification.group_key, unread, Notification.actor_id)
         .subquery()
     )
@@ -183,7 +194,7 @@ async def _actors(
     profiles = await session.scalars(
         select(Notification).where(Notification.user_id == user.id, Notification.actor_id.in_(shown))
     )
-    faces = {row.actor_id: AuthorOut.of(row.actor) for row in profiles.unique()}
+    faces = {row.actor_id: AuthorOut.of(row.actor) for row in profiles.unique() if row.actor}
     return {key: ([faces[actor] for actor in ids[:SHOWN_ACTORS]], len(ids)) for key, ids in people.items()}
 
 

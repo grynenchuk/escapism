@@ -70,6 +70,7 @@ from app.modules.contests.schemas import (
 from app.modules.follows import service as follows
 from app.modules.publications import service as publications
 from app.modules.social.models import NotificationKind
+from app.modules.social.notify import notify
 from app.modules.users import service as users
 from app.modules.users.models import User
 from app.modules.users.permissions import Permission, permissions_of
@@ -598,6 +599,16 @@ async def remove_entry(
             raise Invalid(message, "reason_required", {"reason": message})
         entry.status, entry.removed_reason = EntryStatus.REMOVED, reason
         audit.record(session, user, "contest.entry_remove", "contest", contest.id, entry.title, reason=reason)
+        await notify(
+            session,
+            [entry.author_id],
+            None,
+            NotificationKind.MODERATION,
+            group=f"entry_removed:{entry.id}",
+            subject=f"твір «{entry.title}» знято з конкурсу «{contest.title}»",
+            note=reason,
+            link=f"/contests/{contest.slug}",
+        )
     await session.commit()
 
 

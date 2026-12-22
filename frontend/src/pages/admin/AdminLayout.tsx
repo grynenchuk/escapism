@@ -4,6 +4,7 @@ import { Link, Navigate, NavLink, Outlet, useLocation } from 'react-router';
 
 import { ADMIN_LINKS, ADMIN_SECTIONS } from '@/features/admin/sections';
 import { useMe } from '@/features/auth/session';
+import { useCounts } from '@/features/social/social';
 import { Loader } from '@/shared/components/Loader';
 import { Masthead } from '@/shared/components/Masthead';
 
@@ -11,6 +12,7 @@ import { Masthead } from '@/shared/components/Masthead';
 export function AdminLayout() {
   const me = useMe();
   const { pathname } = useLocation();
+  const { requests } = useCounts();
   if (me.isPending) return <Loader full label="Завантажуємо адміністрування…" />;
   const has = (permission: string) =>
     Boolean(me.data?.permissions.some((own) => own === permission));
@@ -30,6 +32,11 @@ export function AdminLayout() {
         {sections.map((section) => (
           <NavLink key={section.path} to={`/admin/${section.path}`} end={section.path === ''}>
             {section.label}
+            {section.path === 'organizers' && requests ? (
+              <span className="adm-count" aria-label={`${String(requests)} чекає`}>
+                {requests > 99 ? '99+' : requests}
+              </span>
+            ) : null}
           </NavLink>
         ))}
         {ADMIN_LINKS.filter((link) => has(link.permission)).map((link) => (

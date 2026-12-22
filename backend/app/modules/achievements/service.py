@@ -39,6 +39,8 @@ from app.modules.jobs.service import enqueue
 from app.modules.publications import service as publications
 from app.modules.publications.facts import WorkFacts
 from app.modules.social import posts
+from app.modules.social.models import NotificationKind
+from app.modules.social.notify import notify
 from app.modules.titles import service as titles
 from app.modules.titles.schemas import Condition
 from app.modules.users import service as users
@@ -122,6 +124,26 @@ async def measure(session: AsyncSession, user: User) -> dict[str, int]:
     }
 
 
+async def _tell(
+    session: AsyncSession,
+    user_id: uuid.UUID,
+    kind: NotificationKind,
+    achievement_id: uuid.UUID,
+    title: str,
+    note: str = "",
+) -> None:
+    await notify(
+        session,
+        [user_id],
+        None,
+        kind,
+        group=f"{kind}:achievement:{achievement_id}",
+        subject=f"досягнення «{title}»",
+        note=note,
+        link="/achievements",
+    )
+
+
 async def refresh(session: AsyncSession, user_id: uuid.UUID) -> None:
     """Counts the totals, then gives whatever the rules now allow. Safe to repeat. The caller commits."""
     user = await users.get(session, user_id)
@@ -136,8 +158,10 @@ async def refresh(session: AsyncSession, user_id: uuid.UUID) -> None:
     metrics = await measure(session, user)
     stats.metrics, stats.counted_on = metrics, _today()
     for achievement in await repository.definitions():
-        if rules.satisfied(achievement.conditions, metrics):
-            await repository.grant_once(user_id, achievement.id)
+        if rules.satisfied(achievement.conditions, metrics) and await repository.grant_once(
+            user_id, achievement.id
+        ):
+            await _tell(session, user_id, NotificationKind.HONOUR_GRANTED, achievement.id, achievement.title)
     await titles.evaluate(session, user_id, metrics)
     await session.flush()
 
@@ -376,6 +400,8 @@ async def revoke(
         session, user, "achievement.revoke", "user", profile.user_id, profile.alias,
         achievement=str(achievement_id), reason=reason,
     )  # fmt: skip
+    row = await _definition(session, achievement_id)
+    await _tell(session, profile.user_id, NotificationKind.HONOUR_REVOKED, achievement_id, row.title, reason)
     await session.commit()
 
 

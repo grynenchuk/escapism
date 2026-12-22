@@ -86,6 +86,19 @@ const KIND_LABELS: Record<Kind, string> = {
   contest_judging: 'Суддівство',
   duel_challenge: 'Виклики на дуель',
   duel_update: 'Дуелі',
+  request_new: 'Нові заявки',
+  request_approved: 'Погоджено',
+  request_rejected: 'Відхилено',
+  member_removed: 'Прибрано з участі',
+  invite_accepted: 'Прийняті запрошення',
+  invite_declined: 'Відхилені запрошення',
+  role_changed: 'Ролі',
+  honour_granted: 'Відзнаки',
+  honour_revoked: 'Відкликані відзнаки',
+  moderation: 'Модерація',
+  moderation_lifted: 'Зняті обмеження',
+  sparks_adjusted: 'Іскри',
+  auction_won: 'Аукціон',
 };
 
 export function NotificationsPage() {

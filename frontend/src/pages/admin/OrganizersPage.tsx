@@ -1,14 +1,17 @@
+import { Check, CheckCheck } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router';
 
 import { useAdminChange, useAdminData } from '@/features/admin/api';
 import { useFilters } from '@/features/admin/hooks';
-import { Choice, Data, Pager, Panel, Table } from '@/features/admin/ui';
+import { Choice, Data, Pager, Panel } from '@/features/admin/ui';
 import { LEVEL_LABELS, QUALIFICATION_STATES, qualificationName } from '@/features/contests/labels';
 import type { Qualification } from '@/features/contests/types';
+import { Avatar } from '@/features/shell/AppShell';
 import { api, unwrap } from '@/shared/api/client';
 import { Button } from '@/shared/components/Button';
 import { Notice } from '@/shared/components/Notice';
+import { Refusal } from '@/shared/components/Refusal';
 import { TextField } from '@/shared/components/TextField';
 
 const LIMIT = 50;
@@ -26,7 +29,6 @@ export function OrganizersPage() {
   );
   return (
     <>
-      <Grant />
       <Panel
         title="Заявки та повноваження"
         hint="Власні повноваження вирішує інший адміністратор. Кожна дія потрапляє в журнал."
@@ -44,30 +46,23 @@ export function OrganizersPage() {
         <Data query={list}>
           {(page) => (
             <>
-              <Table<Qualification>
-                label="Повноваження"
-                rows={page.items}
-                rowKey={(row) => row.id}
-                columns={[
-                  {
-                    head: 'Хто',
-                    cell: (row) => <Link to={`/authors/${row.user.slug}`}>{row.user.alias}</Link>,
-                  },
-                  {
-                    head: 'Що',
-                    cell: (row) => (
-                      <>
-                        {row.kind === 'organizer' && !row.level
-                          ? 'Організатор'
-                          : qualificationName(row)}
-                        {row.message ? <span className="adm-sub">{row.message}</span> : null}
-                        {row.note ? <span className="adm-sub">Примітка: {row.note}</span> : null}
-                      </>
-                    ),
-                  },
-                  { head: 'Дії', cell: (row) => <Actions row={row} /> },
-                ]}
-              />
+              {page.items.length ? (
+                <ul className="adm-queue">
+                  {page.items.map((row) => (
+                    <Request key={row.id} row={row} />
+                  ))}
+                </ul>
+              ) : (
+                <div className="adm-done">
+                  <CheckCheck aria-hidden="true" size={36} />
+                  <strong>{state === 'pending' ? 'Усі заявки розглянуто' : 'Тут порожньо'}</strong>
+                  <p>
+                    {state === 'pending'
+                      ? 'Про нову заявку ти отримаєш сповіщення.'
+                      : 'Повноважень з таким станом немає.'}
+                  </p>
+                </div>
+              )}
               <Pager
                 total={page.total}
                 offset={offset}
@@ -80,23 +75,23 @@ export function OrganizersPage() {
           )}
         </Data>
       </Panel>
+      <Grant />
     </>
   );
 }
 
-function Actions({ row }: { row: Qualification }) {
+function Request({ row }: { row: Qualification }) {
   const [level, setLevel] = useState('basic');
-  const [note, setNote] = useState('');
   const path = { params: { path: { qualification_id: row.id } } };
-  const decide = useAdminChange((approve: boolean) =>
+  const decide = useAdminChange((body: { approve: boolean; note: string }) =>
     unwrap(
       api.PUT('/api/v1/admin/contest-qualifications/{qualification_id}', {
         ...path,
-        body: { approve, level: level as 'basic' | 'senior', note },
+        body: { ...body, level: level as 'basic' | 'senior' },
       }),
     ),
   );
-  const revoke = useAdminChange(async () => {
+  const revoke = useAdminChange(async (note: string) => {
     await unwrap(
       api.DELETE('/api/v1/admin/contest-qualifications/{qualification_id}', {
         ...path,
@@ -105,54 +100,60 @@ function Actions({ row }: { row: Qualification }) {
     );
   });
   const failed = decide.error ?? revoke.error;
-  if (row.status !== 'pending' && row.status !== 'active') return null;
+  const what = row.kind === 'organizer' && !row.level ? 'Організатор' : qualificationName(row);
   return (
-    <div className="adm-actions">
-      {row.status === 'pending' && row.kind === 'organizer' ? (
-        <Choice label="Рівень" value={level} options={LEVELS} onChange={setLevel} />
-      ) : null}
-      <TextField
-        label={row.status === 'active' ? 'Причина відкликання' : 'Примітка'}
-        maxLength={500}
-        value={note}
-        onChange={(event) => {
-          setNote(event.target.value);
-        }}
-      />
+    <li className="adm-request">
+      <header>
+        <Avatar name={row.user.alias} appearance={row.user.appearance} />
+        <div>
+          <Link to={`/authors/${row.user.slug}`} className="font-medium underline">
+            {row.user.alias}
+          </Link>
+          <span className="adm-sub">{what}</span>
+        </div>
+      </header>
+      {row.message ? <blockquote>{row.message}</blockquote> : null}
+      {row.note ? <p className="adm-note">Примітка: {row.note}</p> : null}
       {row.status === 'pending' ? (
         <>
-          <Button
-            busy={decide.isPending}
-            onClick={() => {
-              decide.mutate(true);
-            }}
-          >
-            Підтвердити
-          </Button>
-          <Button
-            look="secondary"
-            disabled={decide.isPending}
-            onClick={() => {
-              decide.mutate(false);
-            }}
-          >
-            Відхилити
-          </Button>
+          {row.kind === 'organizer' ? (
+            <Choice label="Рівень" value={level} options={LEVELS} onChange={setLevel} />
+          ) : null}
+          <div className="adm-actions">
+            <Button
+              busy={decide.isPending}
+              aria-label={`Погодити: ${row.user.alias}`}
+              onClick={() => {
+                decide.mutate({ approve: true, note: '' });
+              }}
+            >
+              <Check aria-hidden="true" size={16} /> Погодити
+            </Button>
+            <Refusal
+              name={row.user.alias}
+              required
+              busy={decide.isPending}
+              onConfirm={(note) => {
+                decide.mutate({ approve: false, note });
+              }}
+            />
+          </div>
         </>
-      ) : (
-        <Button
-          look="secondary"
-          busy={revoke.isPending}
-          disabled={note.trim().length < 3}
-          onClick={() => {
-            revoke.mutate();
-          }}
-        >
-          Відкликати
-        </Button>
-      )}
+      ) : row.status === 'active' ? (
+        <div className="adm-actions">
+          <Refusal
+            label="Відкликати"
+            name={row.user.alias}
+            required
+            busy={revoke.isPending}
+            onConfirm={(note) => {
+              revoke.mutate(note);
+            }}
+          />
+        </div>
+      ) : null}
       {failed ? <Notice tone="error" title={failed.message} /> : null}
-    </div>
+    </li>
   );
 }
 

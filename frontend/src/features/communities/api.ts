@@ -103,7 +103,7 @@ export function useMembers(slug: string, status: MemberStatus, enabled = true) {
 }
 
 export type MemberChange =
-  | { user: string; remove: true }
+  | { user: string; remove: true; reason?: string }
   | { user: string; status?: MemberUpdate['status']; role?: MemberUpdate['role'] };
 
 export function useChangeMember(slug: string) {
@@ -112,7 +112,12 @@ export function useChangeMember(slug: string) {
     mutationFn: (change: MemberChange) => {
       const params = { path: { slug, user_slug: change.user } };
       if ('remove' in change)
-        return unwrap(api.DELETE('/api/v1/communities/{slug}/members/{user_slug}', { params }));
+        return unwrap(
+          api.DELETE('/api/v1/communities/{slug}/members/{user_slug}', {
+            params,
+            body: { reason: change.reason ?? '' },
+          }),
+        );
       const { status, role } = change;
       return unwrap(
         api.PATCH('/api/v1/communities/{slug}/members/{user_slug}', {

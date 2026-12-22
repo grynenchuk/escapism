@@ -328,7 +328,11 @@ export function useCounts() {
     enabled: signedIn,
     refetchInterval: 30_000,
   });
-  return { notifications: query.data?.notifications ?? 0, messages: query.data?.messages ?? 0 };
+  return {
+    notifications: query.data?.notifications ?? 0,
+    messages: query.data?.messages ?? 0,
+    requests: query.data?.requests ?? 0,
+  };
 }
 
 const NOTES_PAGE = 30;

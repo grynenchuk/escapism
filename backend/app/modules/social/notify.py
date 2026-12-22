@@ -1,7 +1,8 @@
 """The one way to tell someone something. Other modules call this; none writes notifications itself.
 
-A notification holds no words of its own: what it is about is looked up when it is read, under the reader's
-rights of that moment. Callers commit.
+What a notification is about is looked up when it is read, under the reader's rights of that moment. A
+decision is the exception: its subject, reason and address are kept as they were, since the thing itself may
+be gone by then. Callers commit.
 """
 
 import uuid
@@ -24,7 +25,7 @@ from app.modules.social.models import (
 async def notify(
     session: AsyncSession,
     recipients: Iterable[uuid.UUID],
-    actor_id: uuid.UUID,
+    actor_id: uuid.UUID | None,
     kind: NotificationKind,
     *,
     group: str,
@@ -34,6 +35,9 @@ async def notify(
     contest_id: uuid.UUID | None = None,
     duel_id: uuid.UUID | None = None,
     at: datetime | None = None,
+    subject: str = "",
+    note: str = "",
+    link: str = "",
 ) -> None:
     """Nobody is told of what they did themselves, or of what they have switched off. Saying the same
     again before it was read moves the notification up instead of adding one.
@@ -55,6 +59,7 @@ async def notify(
     if not wanted:
         return
     when = at or datetime.now(UTC)
+    subject, note = subject[:200], note[:500]
     repeated = await session.scalars(
         update(Notification)
         .where(
@@ -65,7 +70,7 @@ async def notify(
             Notification.post_id.is_not_distinct_from(post_id),
             Notification.read_at.is_(None),
         )
-        .values(created_at=when)
+        .values(created_at=when, subject=subject, note=note, link=link)
         .returning(Notification.user_id)
     )
     for user_id in wanted - set(repeated):
@@ -81,6 +86,9 @@ async def notify(
                 contest_id=contest_id,
                 duel_id=duel_id,
                 created_at=when,
+                subject=subject,
+                note=note,
+                link=link,
             )
         )
 
@@ -90,3 +98,13 @@ async def retract(session: AsyncSession, user_id: uuid.UUID, group: str) -> None
     await session.execute(
         delete(Notification).where(Notification.user_id == user_id, Notification.group_key == group)
     )
+
+
+async def settle_request(session: AsyncSession, group: str, actor_id: uuid.UUID | None = None) -> None:
+    """A request was decided or withdrawn: nobody is asked about it any more."""
+    statement = delete(Notification).where(
+        Notification.kind == NotificationKind.REQUEST_NEW, Notification.group_key == group
+    )
+    if actor_id is not None:
+        statement = statement.where(Notification.actor_id == actor_id)
+    await session.execute(statement)

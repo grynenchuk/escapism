@@ -44,7 +44,7 @@ from app.modules.contests.schemas import (
 )
 from app.modules.publications import service as publications
 from app.modules.social.models import NotificationKind
-from app.modules.social.notify import retract
+from app.modules.social.notify import notify, retract
 from app.modules.users.models import User
 
 SITTING = (JudgeStatus.INVITED, JudgeStatus.ACCEPTED)
@@ -175,6 +175,16 @@ async def answer(session: AsyncSession, user: User, contest: Contest, accept: bo
     if not accept:
         await repository.unassign(contest.id, user.id)
     await retract(session, user.id, f"{NotificationKind.CONTEST_JUDGE_INVITE}:{contest.id}")
+    answered = NotificationKind.INVITE_ACCEPTED if accept else NotificationKind.INVITE_DECLINED
+    await notify(
+        session,
+        {who for who in (row.invited_by, contest.curator_id) if who is not None},
+        user.id,
+        answered,
+        group=f"{answered}:judge:{contest.id}",
+        subject=f"судити конкурс «{contest.title}»",
+        link=f"/contests/{contest.slug}",
+    )
     await session.flush()
     await assign(session, contest)
     _log(session, user, "contest.judge_accept" if accept else "contest.judge_decline", contest)
@@ -187,6 +197,16 @@ async def remove(session: AsyncSession, actor: User, contest: Contest, user_slug
     for row in await repository.judges(contest.id):
         if row.profile.slug != user_slug or row.status == JudgeStatus.REMOVED:
             continue
+        if row.status == JudgeStatus.ACCEPTED:
+            await notify(
+                session,
+                [row.user_id],
+                actor.id,
+                NotificationKind.MEMBER_REMOVED,
+                group=f"judge_removed:{contest.id}",
+                subject=f"журі конкурсу «{contest.title}»",
+                link=f"/contests/{contest.slug}",
+            )
         row.status = JudgeStatus.REMOVED
         await repository.unassign(contest.id, row.user_id)
         await retract(session, row.user_id, f"{NotificationKind.CONTEST_JUDGE_INVITE}:{contest.id}")

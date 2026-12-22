@@ -343,6 +343,12 @@ class EventOut(In):
         )
 
 
+class Removal(In):
+    """Why a request is refused or a participant removed; they are told."""
+
+    reason: str = Field(default="", max_length=500)
+
+
 class ParticipantOut(In):
     user: AuthorOut
     status: ParticipantStatus

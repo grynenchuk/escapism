@@ -5610,6 +5610,8 @@ export interface components {
             notifications: number;
             /** Messages */
             messages: number;
+            /** Requests */
+            requests: number;
         };
         /** Credentials */
         Credentials: {
@@ -6668,6 +6670,8 @@ export interface components {
             role?: ("admin" | "moderator" | "member") | null;
             /** Status */
             status?: ("active" | "blocked") | null;
+            /** Reason */
+            reason?: string | null;
         };
         /** MessageCreate */
         MessageCreate: {
@@ -6825,12 +6829,12 @@ export interface components {
          * @description What a person switches on and off.
          * @enum {string}
          */
-        NotificationCategory: "mentions" | "replies" | "reactions" | "follows" | "invitations" | "event_updates" | "contest_results" | "contest_news" | "contest_updates" | "judging" | "duels";
+        NotificationCategory: "mentions" | "replies" | "reactions" | "follows" | "invitations" | "event_updates" | "contest_results" | "contest_news" | "contest_updates" | "judging" | "duels" | "requests" | "decisions" | "honours";
         /**
          * NotificationKind
          * @enum {string}
          */
-        NotificationKind: "like" | "reply" | "follow" | "mention" | "community_invite" | "event_invite" | "team_invite" | "event_changed" | "event_cancelled" | "contest_results" | "contest_published" | "contest_closing" | "contest_joined" | "contest_full" | "contest_changed" | "contest_cancelled" | "contest_judge_invite" | "contest_judging" | "duel_challenge" | "duel_update";
+        NotificationKind: "like" | "reply" | "follow" | "mention" | "community_invite" | "event_invite" | "team_invite" | "event_changed" | "event_cancelled" | "contest_results" | "contest_published" | "contest_closing" | "contest_joined" | "contest_full" | "contest_changed" | "contest_cancelled" | "contest_judge_invite" | "contest_judging" | "duel_challenge" | "duel_update" | "request_new" | "request_approved" | "request_rejected" | "member_removed" | "invite_accepted" | "invite_declined" | "role_changed" | "honour_granted" | "honour_revoked" | "moderation" | "moderation_lifted" | "sparks_adjusted" | "auction_won";
         /** NotificationOut */
         NotificationOut: {
             /**
@@ -6839,7 +6843,13 @@ export interface components {
              */
             id: string;
             kind: components["schemas"]["NotificationKind"];
-            actor: components["schemas"]["AuthorOut"];
+            actor: components["schemas"]["AuthorOut"] | null;
+            /** Subject */
+            subject: string;
+            /** Note */
+            note: string;
+            /** Link */
+            link: string | null;
             /**
              * Created At
              * Format: date-time
@@ -6892,7 +6902,7 @@ export interface components {
              * Type
              * @enum {string}
              */
-            type: "post" | "profile" | "community" | "event" | "contest" | "duel";
+            type: "post" | "profile" | "community" | "event" | "contest" | "duel" | "page";
             /** Id */
             id: string | null;
             /** Slug */
@@ -9194,11 +9204,33 @@ export interface components {
             people: number;
         };
         /**
+         * Removal
+         * @description Why a request is refused or a person removed; they are told.
+         */
+        app__modules__communities__schemas__Removal: {
+            /**
+             * Reason
+             * @default
+             */
+            reason: string;
+        };
+        /**
          * Feature
          * @description The parts of an event's page that are switched on.
          * @enum {string}
          */
         app__modules__events__models__Feature: "discussion" | "competitions" | "jury" | "voting" | "results";
+        /**
+         * Removal
+         * @description Why a request is refused or a participant removed; they are told.
+         */
+        app__modules__events__schemas__Removal: {
+            /**
+             * Reason
+             * @default
+             */
+            reason: string;
+        };
         /**
          * Rarity
          * @enum {string}
@@ -14682,7 +14714,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["app__modules__communities__schemas__Removal"] | null;
+            };
+        };
         responses: {
             /** @description Successful Response */
             204: {
@@ -15234,7 +15270,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["app__modules__events__schemas__Removal"] | null;
+            };
+        };
         responses: {
             /** @description Successful Response */
             204: {

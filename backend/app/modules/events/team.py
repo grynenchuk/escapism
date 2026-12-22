@@ -1,5 +1,6 @@
 """The people and communities who run an event. Every change locks the event's row."""
 
+import uuid
 from collections.abc import Sequence
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -21,7 +22,7 @@ from app.modules.events.repository import EventRepository
 from app.modules.events.schemas import EventOut, TeamChange, TeamInvitation, TeamLogOut, TeamMemberOut
 from app.modules.publications import service as publications
 from app.modules.social.models import NotificationKind
-from app.modules.social.notify import notify, retract
+from app.modules.social.notify import notify, retract, settle_request
 from app.modules.users import service as users
 from app.modules.users.models import User
 
@@ -83,6 +84,10 @@ async def _row(session: AsyncSession, event: Event, user_slug: str, role: TeamRo
 
 async def _line(session: AsyncSession, event: Event, user_slug: str, role: TeamRole) -> TeamMemberOut:
     return TeamMemberOut.of(await _row(session, event, user_slug, role), detailed=True)
+
+
+def _cohost_group(event_id: uuid.UUID, community_id: uuid.UUID) -> str:
+    return f"request:cohost:{event_id}:{str(community_id)[:8]}"
 
 
 async def members(session: AsyncSession, viewer: User | None, slug: str) -> list[TeamMemberOut]:
@@ -163,6 +168,9 @@ async def remove(session: AsyncSession, user: User, slug: str, user_slug: str, r
     others = await _roles(session, event, row.user_id)
     if not any(r.role != role and r.status == TeamStatus.INVITED for r in others):
         await retract(session, row.user_id, f"team_invite:{event.id}")
+    if user.id != row.user_id and row.status == TeamStatus.ACCEPTED:
+        subject = f"подія «{event.title}»: тебе прибрано з команди"
+        await events.tell_one(session, event, row.user_id, NotificationKind.MEMBER_REMOVED, user.id, subject)
     await EventRepository(session).remove(row)
     _log(session, user, event, "event.team_remove", who=user_slug, role=role)
     await session.commit()
@@ -177,6 +185,10 @@ async def answer(session: AsyncSession, user: User, slug: str, role: TeamRole, a
         raise Conflict("На це запрошення вже відповіли.", "answered")
     row.status = TeamStatus.ACCEPTED if accept else TeamStatus.DECLINED
     _log(session, user, event, "event.team_answer", role=role, accepted=accept)
+    if row.invited_by is not None:
+        kind = NotificationKind.INVITE_ACCEPTED if accept else NotificationKind.INVITE_DECLINED
+        subject = f"команда події «{event.title}»"
+        await events.tell_one(session, event, row.invited_by, kind, user.id, subject)
     await session.commit()
     return TeamMemberOut.of(row, detailed=True)
 
@@ -229,6 +241,8 @@ async def transfer(session: AsyncSession, user: User, slug: str, user_slug: str)
     else:
         organizer.status = TeamStatus.ACCEPTED
     event.organizer_id = profile.user_id
+    subject = f"тепер подія «{event.title}» твоя"
+    await events.tell_one(session, event, profile.user_id, NotificationKind.ROLE_CHANGED, user.id, subject)
     _log(session, user, event, "event.transfer", who=user_slug)
     await session.commit()
     return await events.view(session, slug, user)
@@ -252,10 +266,24 @@ async def add_community(session: AsyncSession, user: User, slug: str, community:
         await EventRepository(session).add(
             EventCommunityLink(event_id=event.id, community_id=community_id, status=status)
         )
+        if status == CohostStatus.INVITED:
+            await notify(
+                session,
+                await communities.host_ids(session, community_id),
+                user.id,
+                NotificationKind.REQUEST_NEW,
+                group=_cohost_group(event.id, community_id),
+                subject=f"спільноту «{name}» запрошують провести подію «{event.title}»",
+                link=f"/communities/{community}",
+            )
     elif not owns and not hosts:
         raise Forbidden()
     elif link.status == CohostStatus.INVITED and hosts:
         link.status = CohostStatus.ACCEPTED
+        await settle_request(session, _cohost_group(event.id, community_id))
+        kind = NotificationKind.REQUEST_APPROVED
+        subject = f"спільнота «{name}» проводить подію «{event.title}» разом із тобою"
+        await events.tell_one(session, event, event.organizer_id, kind, user.id, subject)
     _log(session, user, event, "event.community_add", community=name)
     await session.commit()
     return await events.view(session, slug, user)
@@ -270,6 +298,12 @@ async def remove_community(session: AsyncSession, user: User, slug: str, communi
         raise NotFound("Спільнота не бере участі в цій події.")
     if EventPermission.SETTINGS not in permissions and not hosts:
         raise Forbidden()
+    if link.status == CohostStatus.INVITED:
+        await settle_request(session, _cohost_group(event.id, community_id))
+        if EventPermission.SETTINGS not in permissions:
+            kind = NotificationKind.REQUEST_REJECTED
+            subject = f"спільнота «{name}» не бере участі в події «{event.title}»"
+            await events.tell_one(session, event, event.organizer_id, kind, user.id, subject)
     await EventRepository(session).remove(link)
     _log(session, user, event, "event.community_remove", community=name)
     # Members of that community may have lost their place.

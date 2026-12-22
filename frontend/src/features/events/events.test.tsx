@@ -367,7 +367,7 @@ describe('communities', () => {
     });
     open('/communities/verse');
     const requests = await screen.findByRole('region', { name: 'Запити на вступ' });
-    await userEvent.click(within(requests).getByRole('button', { name: 'Прийняти: Ірина' }));
+    await userEvent.click(within(requests).getByRole('button', { name: 'Погодити: Ірина' }));
     await waitFor(() => {
       expect(api.called('PATCH /api/v1/communities/verse/members/iryna')).toBeDefined();
     });
@@ -415,7 +415,7 @@ describe('registration and favourites', () => {
       'PATCH /api/v1/events/winter/participants/iryna': () => json(200, {}),
     });
     open('/events/winter?tab=participants');
-    await userEvent.click(await screen.findByRole('button', { name: 'Схвалити: Ірина' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Погодити: Ірина' }));
     await waitFor(() => {
       expect(api.called('PATCH /api/v1/events/winter/participants/iryna')).toBeDefined();
     });
