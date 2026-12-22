@@ -7,7 +7,7 @@ tracking.py, and the browser is reduced to a family and a kind of device.
 import re
 import uuid
 from datetime import datetime
-from typing import Annotated
+from typing import Annotated, Literal
 from urllib.parse import urlsplit
 
 from fastapi import APIRouter, Depends, Request
@@ -17,7 +17,7 @@ from app.api import rate_limit
 from app.api.dependencies import OptionalUserDep, RedisDep, SessionDep, SettingsDep
 from app.core.config import Settings
 from app.core.errors import NotFound
-from app.modules.analytics import tracking
+from app.modules.analytics import diagnostics, tracking
 from app.modules.publications import service as publications
 from app.modules.users.models import Role, User
 from app.modules.users.permissions import RANK, rank_of
@@ -102,6 +102,70 @@ class Reading(BaseModel):
     # The furthest point of the text reached, in percent, and the time it was on screen since the last report.
     depth: int = Field(ge=0, le=100)
     seconds: int = Field(ge=0, le=1800)
+
+
+class Failure(BaseModel):
+    path: str = Field(max_length=300)
+    message: str = Field(max_length=2000)
+    # The script and line, without the site's address.
+    source: str = Field("", max_length=300)
+
+
+class Timings(BaseModel):
+    path: str = Field(max_length=300)
+    lcp: int | None = Field(None, ge=0, le=600_000)
+    inp: int | None = Field(None, ge=0, le=600_000)
+    # A thousand times the layout shift score.
+    cls: int | None = Field(None, ge=0, le=100_000)
+    ttfb: int | None = Field(None, ge=0, le=600_000)
+
+
+class Search(BaseModel):
+    scope: Literal["catalogue", "people", "events", "contests"]
+    query: str = Field(max_length=200)
+    found: bool
+
+
+@router.post("/errors", status_code=204)
+async def failure(
+    body: Failure, request: Request, session: SessionDep, redis: RedisDep, visitor: VisitorDep
+) -> None:
+    await rate_limit.check(redis, "report", rate_limit.client_address(request))
+    # The staff's errors count too: a broken page is broken for everyone.
+    if not visitor.agent or tracking.BOTS.search(visitor.agent):
+        return
+    await diagnostics.record_error(
+        session, body.message, body.source, section_of(body.path), browser_of(visitor.agent)
+    )
+    await session.commit()
+
+
+@router.post("/timings", status_code=204)
+async def timings(
+    body: Timings, request: Request, session: SessionDep, redis: RedisDep, visitor: VisitorDep
+) -> None:
+    await rate_limit.check(redis, "report", rate_limit.client_address(request))
+    if not tracking.counted(visitor):
+        return
+    values = {name: getattr(body, name) for name in diagnostics.METRICS}
+    await diagnostics.record_timings(
+        session,
+        section_of(body.path),
+        device_of(visitor.agent),
+        {name: value for name, value in values.items() if value is not None},
+    )
+    await session.commit()
+
+
+@router.post("/searches", status_code=204)
+async def search(
+    body: Search, request: Request, session: SessionDep, redis: RedisDep, visitor: VisitorDep
+) -> None:
+    await rate_limit.check(redis, "report", rate_limit.client_address(request))
+    if not tracking.counted(visitor):
+        return
+    await diagnostics.record_search(session, body.scope, body.query, body.found)
+    await session.commit()
 
 
 @router.post("/visits", status_code=204)

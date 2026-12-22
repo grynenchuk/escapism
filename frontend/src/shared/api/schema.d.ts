@@ -3622,6 +3622,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/analytics/health": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Health */
+        get: operations["health_api_v1_admin_analytics_health_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/analytics/engagement": {
         parameters: {
             query?: never;
@@ -3650,6 +3667,57 @@ export interface paths {
         get: operations["contests_api_v1_admin_analytics_contests_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/errors": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Failure */
+        post: operations["failure_api_v1_errors_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/timings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Timings */
+        post: operations["timings_api_v1_timings_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/searches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Search */
+        post: operations["search_api_v1_searches_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5566,6 +5634,24 @@ export interface components {
         ErrorResponse: {
             error: components["schemas"]["ErrorBody"];
         };
+        /** ErrorRow */
+        ErrorRow: {
+            /** Message */
+            message: string;
+            /** Source */
+            source: string;
+            /** Section */
+            section: string;
+            /** Browser */
+            browser: string;
+            /** Times */
+            times: number;
+            /**
+             * Last Day
+             * Format: date
+             */
+            last_day: string;
+        };
         /**
          * EventCohost
          * @description A community that runs the event together with the main one.
@@ -5853,6 +5939,18 @@ export interface components {
             /** Features */
             features?: components["schemas"]["Feature-Input"][] | null;
         };
+        /** Failure */
+        Failure: {
+            /** Path */
+            path: string;
+            /** Message */
+            message: string;
+            /**
+             * Source
+             * @default
+             */
+            source: string;
+        };
         /**
          * Feature
          * @description The parts of an event's page that are switched on.
@@ -5910,6 +6008,28 @@ export interface components {
             unread: number;
             /** Unread Topic Id */
             unread_topic_id: string | null;
+        };
+        /** Health */
+        Health: {
+            period: components["schemas"]["PeriodOut"];
+            /** Error Count */
+            error_count: number;
+            /** Errors */
+            errors: components["schemas"]["ErrorRow"][];
+            /** Speed */
+            speed: components["schemas"]["SpeedRow"][];
+            /** Speed By Section */
+            speed_by_section: components["schemas"]["SpeedRow"][];
+            /** Searches */
+            searches: components["schemas"]["SearchRow"][];
+            /** Missed Searches */
+            missed_searches: components["schemas"]["SearchRow"][];
+            /** Api */
+            api: components["schemas"]["RouteRow"][];
+            /** Slow Ms */
+            slow_ms: number;
+            /** Keep Days */
+            keep_days: number;
         };
         /** HomeOut */
         HomeOut: {
@@ -7275,6 +7395,19 @@ export interface components {
             /** Roles */
             roles: components["schemas"]["Role"][];
         };
+        /** RouteRow */
+        RouteRow: {
+            /** Route */
+            route: string;
+            /** Calls */
+            calls: number;
+            /** Average Ms */
+            average_ms: number;
+            /** Slow */
+            slow: number;
+            /** Failed */
+            failed: number;
+        };
         /** RuleOut */
         RuleOut: {
             /** Code */
@@ -7323,6 +7456,29 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+        };
+        /** Search */
+        Search: {
+            /**
+             * Scope
+             * @enum {string}
+             */
+            scope: "catalogue" | "people" | "events" | "contests";
+            /** Query */
+            query: string;
+            /** Found */
+            found: boolean;
+        };
+        /** SearchRow */
+        SearchRow: {
+            /** Scope */
+            scope: string;
+            /** Query */
+            query: string;
+            /** Times */
+            times: number;
+            /** Empty */
+            empty: number;
         };
         /** SessionOut */
         SessionOut: {
@@ -7379,6 +7535,17 @@ export interface components {
             label: string;
             /** Value */
             value: number;
+        };
+        /** SpeedRow */
+        SpeedRow: {
+            /** Section */
+            section?: string | null;
+            /** Metric */
+            metric: string;
+            /** P75 */
+            p75: number;
+            /** Samples */
+            samples: number;
         };
         /** SpinIn */
         SpinIn: {
@@ -7735,6 +7902,19 @@ export interface components {
             post: components["schemas"]["PostOut"];
             /** Replies */
             replies: components["schemas"]["PostOut"][];
+        };
+        /** Timings */
+        Timings: {
+            /** Path */
+            path: string;
+            /** Lcp */
+            lcp?: number | null;
+            /** Inp */
+            inp?: number | null;
+            /** Cls */
+            cls?: number | null;
+            /** Ttfb */
+            ttfb?: number | null;
         };
         /** TitleGrant */
         TitleGrant: {
@@ -17054,6 +17234,38 @@ export interface operations {
             };
         };
     };
+    health_api_v1_admin_analytics_health_get: {
+        parameters: {
+            query?: {
+                start?: string | null;
+                end?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Health"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     engagement_api_v1_admin_analytics_engagement_get: {
         parameters: {
             query?: {
@@ -17103,6 +17315,99 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["Contests"];
                 };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    failure_api_v1_errors_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Failure"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    timings_api_v1_timings_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Timings"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    search_api_v1_searches_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Search"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Default Response */
             default: {

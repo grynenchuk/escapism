@@ -274,6 +274,51 @@ class Traffic(BaseModel):
     visits_tracked_since: date | None
 
 
+class ErrorRow(BaseModel):
+    message: str
+    source: str
+    section: str
+    browser: str
+    times: int
+    last_day: date
+
+
+class SpeedRow(BaseModel):
+    # Null for all sections together.
+    section: str | None = None
+    metric: str
+    p75: int
+    samples: int
+
+
+class SearchRow(BaseModel):
+    scope: str
+    query: str
+    times: int
+    empty: int
+
+
+class RouteRow(BaseModel):
+    route: str
+    calls: int
+    average_ms: int
+    slow: int
+    failed: int
+
+
+class Health(BaseModel):
+    period: PeriodOut
+    error_count: int
+    errors: list[ErrorRow]
+    speed: list[SpeedRow]
+    speed_by_section: list[SpeedRow]
+    searches: list[SearchRow]
+    missed_searches: list[SearchRow]
+    api: list[RouteRow]
+    slow_ms: int
+    keep_days: int
+
+
 class ContestRow(Row):
     slug: str
     title: str

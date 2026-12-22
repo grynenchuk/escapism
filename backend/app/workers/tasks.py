@@ -8,6 +8,7 @@ from celery.signals import worker_process_init, worker_process_shutdown
 
 from app.core.config import get_settings
 from app.infrastructure.database import Database
+from app.modules.analytics import diagnostics
 from app.modules.jobs.service import JobRunner
 from app.workers.celery_app import celery_app
 from app.workers.dispatch import dispatch
@@ -53,3 +54,15 @@ def run_job(job_id: str) -> None:
 def sweep_jobs() -> None:
     process = _current()
     process.loop.run(process.jobs.sweep())
+
+
+async def _purge(database: Database) -> None:
+    async with database.session() as session:
+        await diagnostics.purge(session)
+        await session.commit()
+
+
+@celery_app.task(name="diagnostics.purge")
+def purge_diagnostics() -> None:
+    process = _current()
+    process.loop.run(_purge(process.jobs.database))

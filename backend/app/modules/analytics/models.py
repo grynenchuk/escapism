@@ -7,7 +7,7 @@ Days are days in Kyiv. Neither table holds an address or a browser string; nor d
 import uuid
 from datetime import date
 
-from sqlalchemy import Date, ForeignKey, Index, Integer, SmallInteger, String
+from sqlalchemy import BigInteger, Date, ForeignKey, Identity, Index, Integer, SmallInteger, String
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.infrastructure.database import Base
@@ -57,3 +57,44 @@ class PageVisit(Base):
     browser: Mapped[str] = mapped_column(String(16))
 
     __table_args__ = (Index("ix_page_visits_user_id", "user_id"),)
+
+
+class ClientError(Base):
+    """An error seen in browsers, counted once per day for each place and kind of browser."""
+
+    __tablename__ = "client_errors"
+
+    day: Mapped[date] = mapped_column(Date, primary_key=True)
+    fingerprint: Mapped[str] = mapped_column(String(32), primary_key=True)
+    message: Mapped[str] = mapped_column(String(300))
+    source: Mapped[str] = mapped_column(String(120))
+    section: Mapped[str] = mapped_column(String(20))
+    browser: Mapped[str] = mapped_column(String(16))
+    times: Mapped[int] = mapped_column(Integer, default=1, server_default="1")
+
+
+class PageTiming(Base):
+    """One measurement of one page load."""
+
+    __tablename__ = "page_timings"
+
+    id: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
+    day: Mapped[date] = mapped_column(Date)
+    section: Mapped[str] = mapped_column(String(20))
+    device: Mapped[str] = mapped_column(String(10))
+    metric: Mapped[str] = mapped_column(String(4))
+    value: Mapped[int] = mapped_column(Integer)
+
+    __table_args__ = (Index("ix_page_timings_day", "day", "metric"),)
+
+
+class SearchTerm(Base):
+    """What was searched for on a day, and how often nothing was found."""
+
+    __tablename__ = "search_terms"
+
+    day: Mapped[date] = mapped_column(Date, primary_key=True)
+    scope: Mapped[str] = mapped_column(String(12), primary_key=True)
+    query: Mapped[str] = mapped_column(String(80), primary_key=True)
+    times: Mapped[int] = mapped_column(Integer, default=1, server_default="1")
+    empty: Mapped[int] = mapped_column(Integer, default=0, server_default="0")

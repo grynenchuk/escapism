@@ -45,7 +45,7 @@ async def record_view(
     session: AsyncSession, work_id: uuid.UUID, author_id: uuid.UUID, visitor: Visitor
 ) -> bool:
     """True if this is a view to count: a person's first of this work today."""
-    if visitor.user_id == author_id or not _counted(visitor):
+    if visitor.user_id == author_id or not counted(visitor):
         return False
     day = today()
     added = await session.execute(
@@ -57,7 +57,7 @@ async def record_view(
     return added.first() is not None
 
 
-def _counted(visitor: Visitor) -> bool:
+def counted(visitor: Visitor) -> bool:
     return not visitor.staff and bool(visitor.agent) and not BOTS.search(visitor.agent)
 
 
@@ -80,7 +80,7 @@ async def record_visit(
     device: str,
     browser: str,
 ) -> None:
-    if not _counted(visitor):
+    if not counted(visitor):
         return
     day = today()
     await session.execute(

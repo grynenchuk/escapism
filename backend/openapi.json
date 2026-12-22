@@ -13452,6 +13452,73 @@
         }
       }
     },
+    "/api/v1/admin/analytics/health": {
+      "get": {
+        "tags": [
+          "analytics"
+        ],
+        "summary": "Health",
+        "operationId": "health_api_v1_admin_analytics_health_get",
+        "parameters": [
+          {
+            "name": "start",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Start"
+            }
+          },
+          {
+            "name": "end",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "End"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        }
+      }
+    },
     "/api/v1/admin/analytics/engagement": {
       "get": {
         "tags": [
@@ -13536,6 +13603,108 @@
                 }
               }
             }
+          },
+          "default": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/errors": {
+      "post": {
+        "tags": [
+          "analytics"
+        ],
+        "summary": "Failure",
+        "operationId": "failure_api_v1_errors_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Failure"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "default": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/timings": {
+      "post": {
+        "tags": [
+          "analytics"
+        ],
+        "summary": "Timings",
+        "operationId": "timings_api_v1_timings_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Timings"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "default": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/searches": {
+      "post": {
+        "tags": [
+          "analytics"
+        ],
+        "summary": "Search",
+        "operationId": "search_api_v1_searches_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Search"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
           },
           "default": {
             "description": "Default Response",
@@ -19387,6 +19556,45 @@
         ],
         "title": "ErrorResponse"
       },
+      "ErrorRow": {
+        "properties": {
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "section": {
+            "type": "string",
+            "title": "Section"
+          },
+          "browser": {
+            "type": "string",
+            "title": "Browser"
+          },
+          "times": {
+            "type": "integer",
+            "title": "Times"
+          },
+          "last_day": {
+            "type": "string",
+            "format": "date",
+            "title": "Last Day"
+          }
+        },
+        "type": "object",
+        "required": [
+          "message",
+          "source",
+          "section",
+          "browser",
+          "times",
+          "last_day"
+        ],
+        "title": "ErrorRow"
+      },
       "EventCohost": {
         "properties": {
           "id": {
@@ -20360,6 +20568,32 @@
         "title": "EventUpdate",
         "description": "A field that is left out stays as it is. Null clears the dates, `online_url`, `community_id`,\n`capacity`, the registration window and `price_minor`, and changes nothing elsewhere."
       },
+      "Failure": {
+        "properties": {
+          "path": {
+            "type": "string",
+            "maxLength": 300,
+            "title": "Path"
+          },
+          "message": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Message"
+          },
+          "source": {
+            "type": "string",
+            "maxLength": 300,
+            "title": "Source",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "path",
+          "message"
+        ],
+        "title": "Failure"
+      },
       "Feature-Input": {
         "type": "string",
         "enum": [
@@ -20541,6 +20775,81 @@
         ],
         "title": "GroupChatOut",
         "description": "A community chat as one line of the list of someone's chats."
+      },
+      "Health": {
+        "properties": {
+          "period": {
+            "$ref": "#/components/schemas/PeriodOut"
+          },
+          "error_count": {
+            "type": "integer",
+            "title": "Error Count"
+          },
+          "errors": {
+            "items": {
+              "$ref": "#/components/schemas/ErrorRow"
+            },
+            "type": "array",
+            "title": "Errors"
+          },
+          "speed": {
+            "items": {
+              "$ref": "#/components/schemas/SpeedRow"
+            },
+            "type": "array",
+            "title": "Speed"
+          },
+          "speed_by_section": {
+            "items": {
+              "$ref": "#/components/schemas/SpeedRow"
+            },
+            "type": "array",
+            "title": "Speed By Section"
+          },
+          "searches": {
+            "items": {
+              "$ref": "#/components/schemas/SearchRow"
+            },
+            "type": "array",
+            "title": "Searches"
+          },
+          "missed_searches": {
+            "items": {
+              "$ref": "#/components/schemas/SearchRow"
+            },
+            "type": "array",
+            "title": "Missed Searches"
+          },
+          "api": {
+            "items": {
+              "$ref": "#/components/schemas/RouteRow"
+            },
+            "type": "array",
+            "title": "Api"
+          },
+          "slow_ms": {
+            "type": "integer",
+            "title": "Slow Ms"
+          },
+          "keep_days": {
+            "type": "integer",
+            "title": "Keep Days"
+          }
+        },
+        "type": "object",
+        "required": [
+          "period",
+          "error_count",
+          "errors",
+          "speed",
+          "speed_by_section",
+          "searches",
+          "missed_searches",
+          "api",
+          "slow_ms",
+          "keep_days"
+        ],
+        "title": "Health"
       },
       "HomeOut": {
         "properties": {
@@ -24515,6 +24824,39 @@
         ],
         "title": "RolesChange"
       },
+      "RouteRow": {
+        "properties": {
+          "route": {
+            "type": "string",
+            "title": "Route"
+          },
+          "calls": {
+            "type": "integer",
+            "title": "Calls"
+          },
+          "average_ms": {
+            "type": "integer",
+            "title": "Average Ms"
+          },
+          "slow": {
+            "type": "integer",
+            "title": "Slow"
+          },
+          "failed": {
+            "type": "integer",
+            "title": "Failed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "route",
+          "calls",
+          "average_ms",
+          "slow",
+          "failed"
+        ],
+        "title": "RouteRow"
+      },
       "RuleOut": {
         "properties": {
           "code": {
@@ -24634,6 +24976,64 @@
           "created_at"
         ],
         "title": "ScoreOut"
+      },
+      "Search": {
+        "properties": {
+          "scope": {
+            "type": "string",
+            "enum": [
+              "catalogue",
+              "people",
+              "events",
+              "contests"
+            ],
+            "title": "Scope"
+          },
+          "query": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Query"
+          },
+          "found": {
+            "type": "boolean",
+            "title": "Found"
+          }
+        },
+        "type": "object",
+        "required": [
+          "scope",
+          "query",
+          "found"
+        ],
+        "title": "Search"
+      },
+      "SearchRow": {
+        "properties": {
+          "scope": {
+            "type": "string",
+            "title": "Scope"
+          },
+          "query": {
+            "type": "string",
+            "title": "Query"
+          },
+          "times": {
+            "type": "integer",
+            "title": "Times"
+          },
+          "empty": {
+            "type": "integer",
+            "title": "Empty"
+          }
+        },
+        "type": "object",
+        "required": [
+          "scope",
+          "query",
+          "times",
+          "empty"
+        ],
+        "title": "SearchRow"
       },
       "SessionOut": {
         "properties": {
@@ -24764,6 +25164,40 @@
           "value"
         ],
         "title": "Slice"
+      },
+      "SpeedRow": {
+        "properties": {
+          "section": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Section"
+          },
+          "metric": {
+            "type": "string",
+            "title": "Metric"
+          },
+          "p75": {
+            "type": "integer",
+            "title": "P75"
+          },
+          "samples": {
+            "type": "integer",
+            "title": "Samples"
+          }
+        },
+        "type": "object",
+        "required": [
+          "metric",
+          "p75",
+          "samples"
+        ],
+        "title": "SpeedRow"
       },
       "SpinIn": {
         "properties": {
@@ -25793,6 +26227,72 @@
           "replies"
         ],
         "title": "ThreadOut"
+      },
+      "Timings": {
+        "properties": {
+          "path": {
+            "type": "string",
+            "maxLength": 300,
+            "title": "Path"
+          },
+          "lcp": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 600000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lcp"
+          },
+          "inp": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 600000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Inp"
+          },
+          "cls": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cls"
+          },
+          "ttfb": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 600000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ttfb"
+          }
+        },
+        "type": "object",
+        "required": [
+          "path"
+        ],
+        "title": "Timings"
       },
       "TitleGrant": {
         "properties": {

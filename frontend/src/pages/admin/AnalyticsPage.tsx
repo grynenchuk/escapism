@@ -18,6 +18,7 @@ import type { components, operations } from '@/shared/api/schema';
 import { SearchField } from '@/shared/components/SearchField';
 import { Tabs } from '@/shared/components/Tabs';
 
+import { Health } from './HealthTab';
 import { Traffic } from './TrafficTab';
 
 type Schemas = components['schemas'];
@@ -46,6 +47,7 @@ export function AnalyticsPage() {
           { id: 'readers', label: 'Читачі', content: <Readers /> },
           { id: 'engagement', label: 'Залучення', content: <Engagement /> },
           { id: 'contests', label: 'Конкурси', content: <Contests /> },
+          { id: 'health', label: 'Стан сайту', content: <Health /> },
         ]}
       />
     </>

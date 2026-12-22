@@ -33,6 +33,7 @@ READS: list[tuple[str, set[Role]]] = [
     ("/admin/analytics/readers", {ADMIN, SUPER}),
     ("/admin/analytics/engagement", {ADMIN, SUPER}),
     ("/admin/analytics/traffic", {ADMIN, SUPER}),
+    ("/admin/analytics/health", {ADMIN, SUPER}),
     ("/admin/analytics/contests", {ADMIN, SUPER}),
     ("/admin/works", {EDITOR, ADMIN, SUPER}),
     ("/admin/posts", {MODERATOR, ADMIN, SUPER}),
@@ -454,3 +455,31 @@ async def test_visits_and_reading_are_counted_without_keeping_who(world: World) 
     assert {one["label"] for one in report["sources"]} == {"example.org", "telegram"}
     assert report["funnel"]["sign_up_visits"] == 1
     assert report["reading"] == {"measured": 1, "finished": 1, "average_seconds": 15}
+
+
+async def test_errors_speed_and_searches_say_nothing_about_who(world: World) -> None:
+    await boss(world, world.client)
+    async with world.other_client() as guest:
+        error = {
+            "path": "/reset-password?token=abc",
+            "message": "Cannot read x of a@example.com https://site.test/p?token=secret",
+            "source": "/assets/index.js:10",
+        }
+        for _ in range(2):
+            assert (await guest.post(f"{API}/errors", json=error, headers=BROWSER)).status_code == 204
+        timing = {"path": "/read", "lcp": 1200, "ttfb": 100}
+        assert (await guest.post(f"{API}/timings", json=timing, headers=BROWSER)).status_code == 204
+        for query, found in (("  Ліс ", True), ("ліс", False), ("me@example.com", False)):
+            said = {"scope": "catalogue", "query": query, "found": found}
+            assert (await guest.post(f"{API}/searches", json=said, headers=BROWSER)).status_code == 204
+
+    report = (await world.client.get(f"{API}/admin/analytics/health")).json()
+    assert report["error_count"] == 2
+    (seen,) = report["errors"]
+    assert seen["message"] == "Cannot read x of … https://site.test/p"
+    assert (seen["section"], seen["times"]) == ("other", 2)
+    assert {(row["metric"], row["p75"]) for row in report["speed"]} == {("lcp", 1200), ("ttfb", 100)}
+    assert report["searches"] == [{"scope": "catalogue", "query": "ліс", "times": 2, "empty": 1}]
+    assert report["missed_searches"] == report["searches"]
+    routes = {row["route"] for row in report["api"]}
+    assert "POST /searches" in routes, routes

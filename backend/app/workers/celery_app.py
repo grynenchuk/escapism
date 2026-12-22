@@ -18,7 +18,10 @@ celery_app.conf.update(
     broker_transport_options={"socket_connect_timeout": 2, "socket_timeout": 5},
     timezone="UTC",
     # A sweep that waited longer than its own interval is replaced by the next one.
-    beat_schedule={"sweep-jobs": {"task": "jobs.sweep", "schedule": 60.0, "options": {"expires": 55}}},
+    beat_schedule={
+        "sweep-jobs": {"task": "jobs.sweep", "schedule": 60.0, "options": {"expires": 55}},
+        "purge-diagnostics": {"task": "diagnostics.purge", "schedule": 86400.0},
+    },
 )
 
 

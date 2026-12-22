@@ -3,6 +3,7 @@ import '@/features/contests/contest-index.css';
 import { Plus } from 'lucide-react';
 import { useSearchParams } from 'react-router';
 
+import { useSearchReport } from '@/features/tracking/useSearchReport';
 import { useMe } from '@/features/auth/session';
 import { useCategories, useContests } from '@/features/contests/api';
 import { CONTEST_GRID, ContestCard } from '@/features/contests/ContestCard';
@@ -46,6 +47,13 @@ export function ContestsPage() {
     ...(category ? { category } : {}),
     ...(community ? { community } : {}),
   });
+  useSearchReport(
+    'contests',
+    q,
+    scope || category || community
+      ? undefined
+      : contests.data?.pages[0] && contests.data.pages[0].total > 0,
+  );
   const filtered = Boolean(q || scope || category || community);
   const set = (key: string, value: string) => {
     setParams(

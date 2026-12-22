@@ -7,6 +7,7 @@ import { UserBadge } from '@/features/economy/Cosmetics';
 import { useMe } from '@/features/auth/session';
 import { Avatar } from '@/features/shell/AppShell';
 import { ShareToStory } from '@/features/stories/ShareToStory';
+import { useSearchReport } from '@/features/tracking/useSearchReport';
 import { api, unwrap } from '@/shared/api/client';
 import type { components } from '@/shared/api/schema';
 import { ErrorState } from '@/shared/components/ErrorState';
@@ -247,6 +248,12 @@ export function CataloguePage() {
   const filtered = Boolean(queryText || categoryId);
   const rubric = categories.data?.find((category) => category.id === categoryId)?.label;
   const total = works.data?.total;
+  // Within a rubric, nothing found says more about the rubric than about the search.
+  useSearchReport(
+    'catalogue',
+    queryText,
+    categoryId || works.isPlaceholderData || total === undefined ? undefined : total > 0,
+  );
 
   const reset = () => {
     setTerm('');

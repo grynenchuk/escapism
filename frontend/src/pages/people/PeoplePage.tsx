@@ -7,6 +7,7 @@ import { useEffect, useState } from 'react';
 import { UserBadge } from '@/features/economy/Cosmetics';
 import { FollowButton } from '@/features/follows/FollowButton';
 import { Avatar } from '@/features/shell/AppShell';
+import { useSearchReport } from '@/features/tracking/useSearchReport';
 import { api, unwrap } from '@/shared/api/client';
 import { ErrorState } from '@/shared/components/ErrorState';
 import { SearchField } from '@/shared/components/SearchField';
@@ -80,6 +81,7 @@ function FindPeople() {
     queryKey: ['people', q],
     queryFn: () => unwrap(api.GET('/api/v1/people', { params: { query: { q } } })),
   });
+  useSearchReport('people', q, people.data ? people.data.length > 0 : undefined);
   return (
     <section aria-label="Пошук людей" className="people-list">
       <form

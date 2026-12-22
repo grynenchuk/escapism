@@ -10,8 +10,10 @@ Formulas
 
 from datetime import date, datetime, time, timedelta
 
+from redis.asyncio import Redis
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.modules.analytics import diagnostics
 from app.modules.analytics import schemas as out
 from app.modules.analytics.models import PageVisit
 from app.modules.analytics.period import Period, bucket_of
@@ -243,6 +245,25 @@ async def traffic(session: AsyncSession, actor: User, period: Period) -> out.Tra
         funnel=out.Funnel(**await repository.funnel(period)),
         reading=out.ReadThrough(**await repository.read_through(period)),
         visits_tracked_since=report.visits_since,
+    )
+
+
+async def health(session: AsyncSession, redis: Redis, actor: User, period: Period) -> out.Health:
+    require(permissions_of(actor), Permission.ANALYTICS_VIEW)
+    total, errors = await diagnostics.errors(session, period)
+    return out.Health.model_validate(
+        {
+            "period": _period(period),
+            "error_count": total,
+            "errors": errors,
+            "speed": await diagnostics.speed(session, period, by_section=False),
+            "speed_by_section": await diagnostics.speed(session, period, by_section=True),
+            "searches": await diagnostics.searches(session, period, missed=False),
+            "missed_searches": await diagnostics.searches(session, period, missed=True),
+            "api": await diagnostics.requests(redis, period),
+            "slow_ms": diagnostics.SLOW_MS,
+            "keep_days": diagnostics.KEEP_DAYS,
+        }
     )
 
 

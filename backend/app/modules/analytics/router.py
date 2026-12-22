@@ -3,7 +3,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query
 
-from app.api.dependencies import SessionDep, UserDep
+from app.api.dependencies import RedisDep, SessionDep, UserDep
 from app.modules.analytics import schemas, service
 from app.modules.analytics.period import Period, period
 from app.modules.publications.models import WorkFormat
@@ -67,6 +67,11 @@ async def readers(actor: UserDep, session: SessionDep, days: PeriodDep) -> schem
 @router.get("/analytics/traffic")
 async def traffic(actor: UserDep, session: SessionDep, days: PeriodDep) -> schemas.Traffic:
     return await service.traffic(session, actor, days)
+
+
+@router.get("/analytics/health")
+async def health(actor: UserDep, session: SessionDep, redis: RedisDep, days: PeriodDep) -> schemas.Health:
+    return await service.health(session, redis, actor, days)
 
 
 @router.get("/analytics/engagement")

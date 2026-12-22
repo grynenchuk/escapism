@@ -7,6 +7,7 @@ from starlette.datastructures import Headers, MutableHeaders
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from app.core.logging import request_id
+from app.modules.analytics import diagnostics
 
 logger = logging.getLogger("app.access")
 
@@ -57,4 +58,17 @@ class RequestContext:
                     "ms": round((time.perf_counter() - started) * 1000, 1),
                 }
                 logger.info("request", extra={"data": data})
+                await _count(scope, data["ms"], status)
             request_id.reset(token)
+
+
+async def _count(scope: Scope, ms: float, status: int) -> None:
+    """Counts the request under its route's pattern, so that no identifier of an address is kept."""
+    route = getattr(scope.get("route"), "path", None)
+    redis = getattr(getattr(scope.get("app"), "state", None), "redis", None)
+    if route is None or redis is None or not scope["path"].startswith("/api/"):
+        return
+    try:
+        await diagnostics.count_request(redis, f"{scope['method']} {route}", ms, status)
+    except Exception:
+        logger.warning("request not counted", exc_info=True)

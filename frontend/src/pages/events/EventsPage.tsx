@@ -1,6 +1,7 @@
 import { Plus } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router';
 
+import { useSearchReport } from '@/features/tracking/useSearchReport';
 import { useMe } from '@/features/auth/session';
 import { useEvents } from '@/features/events/api';
 import { EVENT_GRID, EventCard } from '@/features/events/EventCard';
@@ -82,6 +83,11 @@ export function EventsPage() {
           : { phase: tab }),
   });
 
+  useSearchReport(
+    'events',
+    q,
+    type ? undefined : events.data?.pages[0] && events.data.pages[0].total > 0,
+  );
   return (
     <div className="mx-auto grid w-full max-w-(--page-wide) min-w-0 gap-6">
       <title>Події — Escapism</title>

@@ -73,6 +73,20 @@ export const DEVICE_LABELS: Record<string, string> = {
   tablet: 'Планшет',
 };
 
+export const SPEED_LABELS: Record<string, string> = {
+  lcp: 'Поява головного вмісту (LCP)',
+  inp: 'Відгук на дії (INP)',
+  cls: 'Зсуви сторінки (CLS)',
+  ttfb: 'Перша відповідь сервера (TTFB)',
+};
+
+export const SEARCH_LABELS: Record<string, string> = {
+  catalogue: 'Каталог',
+  people: 'Люди',
+  events: 'Події',
+  contests: 'Конкурси',
+};
+
 export const FORMAT_LABELS: Record<string, string> = {
   post: 'Допис',
   article: 'Стаття',
