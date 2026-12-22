@@ -106,6 +106,8 @@ class Profile(Base):
     publishing_restriction_reason: Mapped[str | None] = mapped_column(String(500))
     # What the person wears: category to shop item slug. Changed only by the shop, which checks ownership.
     appearance: Mapped[dict[str, str]] = mapped_column(JSONB, default=dict, server_default=text("'{}'"))
+    # Premium lasts until this moment; bought with Sparks, see app/modules/premium.
+    premium_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()

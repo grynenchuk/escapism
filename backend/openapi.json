@@ -7331,6 +7331,177 @@
         }
       }
     },
+    "/api/v1/me/premium": {
+      "get": {
+        "tags": [
+          "premium"
+        ],
+        "summary": "State",
+        "operationId": "state_api_v1_me_premium_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PremiumOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "premium"
+        ],
+        "summary": "Buy",
+        "operationId": "buy_api_v1_me_premium_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BuyPremium"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PremiumOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/promotions": {
+      "get": {
+        "tags": [
+          "premium"
+        ],
+        "summary": "Mine",
+        "operationId": "mine_api_v1_me_promotions_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PromotionsOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "premium"
+        ],
+        "summary": "Promote",
+        "operationId": "promote_api_v1_me_promotions_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Promote"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PromotionsOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/promotions": {
+      "get": {
+        "tags": [
+          "premium"
+        ],
+        "summary": "Promoted",
+        "operationId": "promoted_api_v1_promotions_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PromotedOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/communities": {
       "get": {
         "tags": [
@@ -14644,7 +14815,8 @@
         "enum": [
           "free",
           "paid",
-          "exclusive"
+          "exclusive",
+          "premium"
         ],
         "title": "Access"
       },
@@ -16319,6 +16491,31 @@
         ],
         "title": "BallotOut"
       },
+      "BuyPremium": {
+        "properties": {
+          "plan": {
+            "$ref": "#/components/schemas/PlanCode"
+          },
+          "expected_price": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Expected Price"
+          },
+          "request_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Request Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "plan",
+          "expected_price",
+          "request_id"
+        ],
+        "title": "BuyPremium"
+      },
       "Category": {
         "type": "string",
         "enum": [
@@ -16331,7 +16528,8 @@
           "icon",
           "cover",
           "effect",
-          "paper"
+          "paper",
+          "avatar"
         ],
         "title": "Category",
         "description": "One thing of each category can be worn at a time."
@@ -21658,6 +21856,18 @@
             },
             "type": "object",
             "title": "Appearance"
+          },
+          "premium_until": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Premium Until"
           }
         },
         "type": "object",
@@ -21674,7 +21884,8 @@
           "roles",
           "permissions",
           "may_publish_directly",
-          "appearance"
+          "appearance",
+          "premium_until"
         ],
         "title": "Me"
       },
@@ -23301,6 +23512,38 @@
         ],
         "title": "PersonOut"
       },
+      "PlanCode": {
+        "type": "string",
+        "enum": [
+          "week",
+          "month",
+          "season"
+        ],
+        "title": "PlanCode"
+      },
+      "PlanOut": {
+        "properties": {
+          "code": {
+            "$ref": "#/components/schemas/PlanCode"
+          },
+          "days": {
+            "type": "integer",
+            "title": "Days"
+          },
+          "price": {
+            "type": "integer",
+            "title": "Price"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "code",
+          "days",
+          "price"
+        ],
+        "title": "PlanOut"
+      },
       "Point": {
         "properties": {
           "date": {
@@ -23892,6 +24135,46 @@
         "title": "PostUpdate",
         "description": "A field that is left out stays as it is. Null clears `title` and `link_url`."
       },
+      "PremiumOut": {
+        "properties": {
+          "active": {
+            "type": "boolean",
+            "title": "Active"
+          },
+          "until": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Until"
+          },
+          "balance": {
+            "type": "integer",
+            "title": "Balance"
+          },
+          "plans": {
+            "items": {
+              "$ref": "#/components/schemas/PlanOut"
+            },
+            "type": "array",
+            "title": "Plans"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "active",
+          "until",
+          "balance",
+          "plans"
+        ],
+        "title": "PremiumOut"
+      },
       "ProfileChange": {
         "properties": {
           "alias": {
@@ -23976,6 +24259,220 @@
           "threshold"
         ],
         "title": "ProgressOut"
+      },
+      "Promote": {
+        "properties": {
+          "post_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Post Id"
+          },
+          "work_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Work Id"
+          },
+          "hours": {
+            "type": "integer",
+            "title": "Hours"
+          },
+          "expected_price": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Expected Price"
+          },
+          "request_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Request Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "hours",
+          "expected_price",
+          "request_id"
+        ],
+        "title": "Promote"
+      },
+      "PromotedOut": {
+        "properties": {
+          "posts": {
+            "items": {
+              "$ref": "#/components/schemas/PostOut"
+            },
+            "type": "array",
+            "title": "Posts"
+          },
+          "works": {
+            "items": {
+              "$ref": "#/components/schemas/WorkCard"
+            },
+            "type": "array",
+            "title": "Works"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "posts",
+          "works"
+        ],
+        "title": "PromotedOut"
+      },
+      "PromotionOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "target": {
+            "$ref": "#/components/schemas/PromotionTarget"
+          },
+          "target_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Target Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "hours": {
+            "type": "integer",
+            "title": "Hours"
+          },
+          "price": {
+            "type": "integer",
+            "title": "Price"
+          },
+          "views": {
+            "type": "integer",
+            "title": "Views"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "ends_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Ends At"
+          },
+          "active": {
+            "type": "boolean",
+            "title": "Active"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "target",
+          "target_id",
+          "title",
+          "hours",
+          "price",
+          "views",
+          "created_at",
+          "ends_at",
+          "active"
+        ],
+        "title": "PromotionOut"
+      },
+      "PromotionPlanOut": {
+        "properties": {
+          "hours": {
+            "type": "integer",
+            "title": "Hours"
+          },
+          "price": {
+            "type": "integer",
+            "title": "Price"
+          },
+          "full_price": {
+            "type": "integer",
+            "title": "Full Price"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "hours",
+          "price",
+          "full_price"
+        ],
+        "title": "PromotionPlanOut"
+      },
+      "PromotionTarget": {
+        "type": "string",
+        "enum": [
+          "post",
+          "work"
+        ],
+        "title": "PromotionTarget"
+      },
+      "PromotionsOut": {
+        "properties": {
+          "balance": {
+            "type": "integer",
+            "title": "Balance"
+          },
+          "plans": {
+            "items": {
+              "$ref": "#/components/schemas/PromotionPlanOut"
+            },
+            "type": "array",
+            "title": "Plans"
+          },
+          "free_available": {
+            "type": "boolean",
+            "title": "Free Available"
+          },
+          "free_hours": {
+            "type": "integer",
+            "title": "Free Hours"
+          },
+          "max_active": {
+            "type": "integer",
+            "title": "Max Active"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PromotionOut"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "balance",
+          "plans",
+          "free_available",
+          "free_hours",
+          "max_active",
+          "items"
+        ],
+        "title": "PromotionsOut"
       },
       "Purchase": {
         "properties": {
@@ -24277,7 +24774,13 @@
           "love",
           "laugh",
           "wow",
-          "support"
+          "support",
+          "fire",
+          "crown",
+          "sparkle",
+          "rofl",
+          "melt",
+          "quill"
         ],
         "title": "ReactionKind"
       },

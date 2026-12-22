@@ -2075,6 +2075,59 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/premium": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** State */
+        get: operations["state_api_v1_me_premium_get"];
+        put?: never;
+        /** Buy */
+        post: operations["buy_api_v1_me_premium_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/promotions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Mine */
+        get: operations["mine_api_v1_me_promotions_get"];
+        put?: never;
+        /** Promote */
+        post: operations["promote_api_v1_me_promotions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/promotions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Promoted */
+        get: operations["promoted_api_v1_promotions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/communities": {
         parameters: {
             query?: never;
@@ -3960,7 +4013,7 @@ export interface components {
          * Access
          * @enum {string}
          */
-        Access: "free" | "paid" | "exclusive";
+        Access: "free" | "paid" | "exclusive" | "premium";
         /** AchievementAdminOut */
         AchievementAdminOut: {
             /**
@@ -4528,12 +4581,23 @@ export interface components {
             /** Third */
             third: string | null;
         };
+        /** BuyPremium */
+        BuyPremium: {
+            plan: components["schemas"]["PlanCode"];
+            /** Expected Price */
+            expected_price: number;
+            /**
+             * Request Id
+             * Format: uuid
+             */
+            request_id: string;
+        };
         /**
          * Category
          * @description One thing of each category can be worn at a time.
          * @enum {string}
          */
-        Category: "theme" | "accent" | "font" | "background" | "badge" | "frame" | "icon" | "cover" | "effect" | "paper";
+        Category: "theme" | "accent" | "font" | "background" | "badge" | "frame" | "icon" | "cover" | "effect" | "paper" | "avatar";
         /** CategoryChange */
         CategoryChange: {
             /** Category Id */
@@ -6290,6 +6354,8 @@ export interface components {
             appearance: {
                 [key: string]: string;
             };
+            /** Premium Until */
+            premium_until: string | null;
         };
         /** MediaOut */
         MediaOut: {
@@ -6890,6 +6956,19 @@ export interface components {
                 [key: string]: string;
             };
         };
+        /**
+         * PlanCode
+         * @enum {string}
+         */
+        PlanCode: "week" | "month" | "season";
+        /** PlanOut */
+        PlanOut: {
+            code: components["schemas"]["PlanCode"];
+            /** Days */
+            days: number;
+            /** Price */
+            price: number;
+        };
         /** Point */
         Point: {
             /**
@@ -7054,6 +7133,17 @@ export interface components {
             /** Publish At */
             publish_at?: string | null;
         };
+        /** PremiumOut */
+        PremiumOut: {
+            /** Active */
+            active: boolean;
+            /** Until */
+            until: string | null;
+            /** Balance */
+            balance: number;
+            /** Plans */
+            plans: components["schemas"]["PlanOut"][];
+        };
         /** ProfileChange */
         ProfileChange: {
             /** Alias */
@@ -7075,6 +7165,92 @@ export interface components {
             value: number;
             /** Threshold */
             threshold: number;
+        };
+        /** Promote */
+        Promote: {
+            /** Post Id */
+            post_id?: string | null;
+            /** Work Id */
+            work_id?: string | null;
+            /** Hours */
+            hours: number;
+            /** Expected Price */
+            expected_price: number;
+            /**
+             * Request Id
+             * Format: uuid
+             */
+            request_id: string;
+        };
+        /** PromotedOut */
+        PromotedOut: {
+            /** Posts */
+            posts: components["schemas"]["PostOut"][];
+            /** Works */
+            works: components["schemas"]["WorkCard"][];
+        };
+        /** PromotionOut */
+        PromotionOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            target: components["schemas"]["PromotionTarget"];
+            /**
+             * Target Id
+             * Format: uuid
+             */
+            target_id: string;
+            /** Title */
+            title: string;
+            /** Hours */
+            hours: number;
+            /** Price */
+            price: number;
+            /** Views */
+            views: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Ends At
+             * Format: date-time
+             */
+            ends_at: string;
+            /** Active */
+            active: boolean;
+        };
+        /** PromotionPlanOut */
+        PromotionPlanOut: {
+            /** Hours */
+            hours: number;
+            /** Price */
+            price: number;
+            /** Full Price */
+            full_price: number;
+        };
+        /**
+         * PromotionTarget
+         * @enum {string}
+         */
+        PromotionTarget: "post" | "work";
+        /** PromotionsOut */
+        PromotionsOut: {
+            /** Balance */
+            balance: number;
+            /** Plans */
+            plans: components["schemas"]["PromotionPlanOut"][];
+            /** Free Available */
+            free_available: boolean;
+            /** Free Hours */
+            free_hours: number;
+            /** Max Active */
+            max_active: number;
+            /** Items */
+            items: components["schemas"]["PromotionOut"][];
         };
         /** Purchase */
         Purchase: {
@@ -7189,7 +7365,7 @@ export interface components {
          * ReactionKind
          * @enum {string}
          */
-        ReactionKind: "like" | "love" | "laugh" | "wow" | "support";
+        ReactionKind: "like" | "love" | "laugh" | "wow" | "support" | "fire" | "crown" | "sparkle" | "rofl" | "melt" | "quill";
         /** ReactionSet */
         ReactionSet: {
             kind: components["schemas"]["ReactionKind"];
@@ -13303,6 +13479,159 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    state_api_v1_me_premium_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PremiumOut"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    buy_api_v1_me_premium_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BuyPremium"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PremiumOut"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    mine_api_v1_me_promotions_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PromotionsOut"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    promote_api_v1_me_promotions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Promote"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PromotionsOut"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    promoted_api_v1_promotions_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PromotedOut"];
+                };
             };
             /** @description Default Response */
             default: {

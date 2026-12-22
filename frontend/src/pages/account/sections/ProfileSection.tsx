@@ -24,7 +24,7 @@ export function ProfileSection({ me, onDraft }: { me: Me; onDraft: (draft: Draft
     },
   });
   return (
-    <Section number="01" title="Профіль">
+    <Section title="Профіль">
       <Form
         label="Профіль"
         onValues={onDraft}

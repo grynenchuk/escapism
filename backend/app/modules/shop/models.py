@@ -35,12 +35,14 @@ class Category(StrEnum):
     COVER = "cover"
     EFFECT = "effect"
     PAPER = "paper"  # the sheet a person writes on, on their own screen
+    AVATAR = "avatar"  # the picture shown instead of initials
 
 
 class Access(StrEnum):
     FREE = "free"  # everyone has it
     PAID = "paid"  # bought with Sparks
     EXCLUSIVE = "exclusive"  # never sold: won, earned or granted
+    PREMIUM = "premium"  # anyone with Premium may wear it, while it lasts
 
 
 class Rarity(StrEnum):

@@ -81,6 +81,28 @@ def _readable(pairs: list[tuple[str, str, str, float]]) -> None:
             raise ValueError(f"Замало контрасту: {name}.")
 
 
+Glyph = Literal[
+    "🦊",
+    "🐺",
+    "🦉",
+    "🐈",
+    "🐉",
+    "🦄",
+    "🦋",
+    "🐙",
+    "🌙",
+    "🌻",
+    "🍄",
+    "👻",
+    "🧙",
+    "🧚",
+    "🪐",
+    "🔮",
+    "🦢",
+    "🐳",
+]
+
+
 class _Design(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -208,6 +230,11 @@ class Paper(_Design):
         return self
 
 
+class Avatar(_Design):
+    glyph: Glyph
+    colours: list[Colour] = Field(min_length=2, max_length=3)
+
+
 class Effect(_Design):
     effect: Literal["sparkle", "pulse", "float", "halo", "orbit", "glint", "embers", "aurora"]
 
@@ -223,6 +250,7 @@ DESIGNS: dict[Category, type[_Design]] = {
     Category.COVER: Cover,
     Category.EFFECT: Effect,
     Category.PAPER: Paper,
+    Category.AVATAR: Avatar,
 }
 
 

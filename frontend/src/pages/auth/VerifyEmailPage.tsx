@@ -41,13 +41,13 @@ export function VerifyEmailPage() {
           <>
             <Notice tone="success" title="Адресу підтверджено. Дякуємо!" />
             <div>
-              <ButtonLink to="/account">До налаштувань</ButtonLink>
+              <ButtonLink to="/account?tab=security">До налаштувань</ButtonLink>
             </div>
           </>
         ) : verify.isError ? (
           <Notice tone="error" title={verify.error.message}>
             Новий лист можна замовити в{' '}
-            <Link to="/account" className="underline">
+            <Link to="/account?tab=security" className="underline">
               налаштуваннях
             </Link>
             .

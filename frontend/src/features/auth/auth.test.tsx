@@ -133,6 +133,7 @@ describe('signing in', () => {
 
     expect(await screen.findByRole('heading', { name: 'Леся' })).toBeVisible();
     expect(router.state.location.pathname).toBe('/account');
+    await userEvent.click(screen.getByRole('link', { name: 'Вхід і безпека' }));
     expect(screen.getByText('Адресу ще не підтверджено.')).toBeVisible();
   });
 
@@ -216,7 +217,7 @@ describe('a session that ends while a page is open', () => {
       'DELETE /api/v1/me/sessions/b2': () => json(401, refused),
       'POST /api/v1/auth/refresh': () => json(401, refused),
     });
-    const router = open('/account');
+    const router = open('/account?tab=security');
     await userEvent.click(await screen.findByRole('button', { name: 'Завершити' }));
     expect(await screen.findByRole('heading', { name: 'Увійти' })).toBeVisible();
     expect(router.state.location.pathname).toBe('/sign-in');

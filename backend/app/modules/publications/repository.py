@@ -51,6 +51,14 @@ class PublicationRepository:
             )
         )
 
+    async def public_by_ids(self, ids: Sequence[uuid.UUID], author_id: uuid.UUID | None = None) -> list[Work]:
+        if not ids:
+            return []
+        query = self.public_query().where(Work.id.in_(ids))
+        if author_id:
+            query = query.where(Work.author_id == author_id)
+        return list((await self.session.scalars(query)).unique())
+
     async def catalogue(
         self,
         *,

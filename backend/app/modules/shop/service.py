@@ -23,6 +23,7 @@ from app.modules.shop.schemas import (
     ShopOut,
 )
 from app.modules.users import service as users
+from app.modules.users.appearance import PREMIUM_PREFIX, is_premium, worn
 from app.modules.users.models import User
 from app.modules.users.permissions import Permission, permissions_of, require
 from app.modules.wallet import service as wallet
@@ -42,7 +43,10 @@ def on_sale(item: ShopItem, now: datetime) -> bool:
     )
 
 
-def _owns(item: ShopItem, owned: set[uuid.UUID]) -> bool:
+def _owns(item: ShopItem, owned: set[uuid.UUID], premium: bool) -> bool:
+    """Whether the person may wear it now."""
+    if item.access == Access.PREMIUM:
+        return premium and item.is_active
     return item.id in owned or (item.access == Access.FREE and item.is_active)
 
 
@@ -51,9 +55,14 @@ async def catalogue(session: AsyncSession, user: User) -> ShopOut:
     repository = ShopRepository(session)
     owned = await repository.owned_ids(user.id)
     now = datetime.now(UTC)
-    worn = user.profile.appearance
+    premium = is_premium(user.profile.premium_until)
+    wearing = worn(user.profile.appearance, user.profile.premium_until)
     items = [
-        ItemOut.of(item, owned=_owns(item, owned), equipped=worn.get(item.category) == item.slug)
+        ItemOut.of(
+            item,
+            owned=_owns(item, owned, premium),
+            equipped=wearing.get(item.category) == item.slug,
+        )
         for item in await repository.items()
         if item.category not in RETIRED and (item.id in owned or on_sale(item, now))
     ]
@@ -75,6 +84,8 @@ async def purchase(session: AsyncSession, user: User, item_id: uuid.UUID, expect
     free = item.access == Access.FREE and item.is_active
     if free or item.id in await repository.owned_ids(user.id):
         return PurchaseOut(balance=await wallet.balance(session, user.id), charged=0)
+    if item.access == Access.PREMIUM:
+        raise Forbidden("Цей предмет відкривається з Преміумом.", "premium_required")
     if not on_sale(item, datetime.now(UTC)):
         raise Conflict("Цей товар зараз не продається.", "not_on_sale")
     if item.access == Access.EXCLUSIVE:
@@ -113,7 +124,9 @@ async def wear(session: AsyncSession, user: User, slots: dict[Category, str | No
         item = found.get(slug)
         if item is None or item.category != category or category in RETIRED:
             raise NotFound("Такого предмета немає.")
-        if not _owns(item, owned):
+        if not _owns(item, owned, is_premium(profile.premium_until)):
+            if item.access == Access.PREMIUM:
+                raise Forbidden("Цей предмет відкривається з Преміумом.", "premium_required")
             raise Forbidden("Спершу здобудь цей предмет.", "not_owned")
         appearance[category] = slug
     profile.appearance = appearance
@@ -207,6 +220,9 @@ def _check_terms(item: ShopItem) -> None:
         raise Invalid("Платний товар потребує ціни.", "bad_price")
     if item.access != Access.PAID and item.price != 0:
         raise Invalid("Ціна є лише в платних товарів.", "bad_price")
+    if (item.access == Access.PREMIUM) != item.slug.startswith(PREMIUM_PREFIX):
+        message = f"Код преміум-предмета, і лише його, починається з «{PREMIUM_PREFIX}»."
+        raise Invalid(message, "bad_premium_slug")
     if item.available_from and item.available_until and item.available_from >= item.available_until:
         raise Invalid("Кінець продажу має бути пізніше за початок.", "bad_window")
 
@@ -309,6 +325,8 @@ async def grant_item(session: AsyncSession, actor: User, item_id: uuid.UUID, use
         raise NotFound("Товар або користувача не знайдено.")
     if target.id == actor.id:
         raise Forbidden("Собі видати предмет не можна: попроси іншого адміністратора.", "self")
+    if item.access == Access.PREMIUM:
+        raise Conflict("Преміум-предмети не видаються: вони діють разом із Преміумом.", "premium_item")
     if await repository.give(target.id, item.id, ItemSource.GRANT, 0):
         audit.record(
             session, actor, "shop.item_grant", "user", target.id, target.profile.alias, item=item.slug

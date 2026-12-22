@@ -1,6 +1,5 @@
 /*
- * «Мій аркуш»: a lit notebook cover, then the settings as pages that arrive as they are scrolled to. With
- * reduced motion everything is simply there.
+ * Settings: a menu of categories beside the chosen one. The profile opens with a lit notebook cover.
  */
 
 .account-cover {
@@ -30,39 +29,6 @@
 
 .account-page .account-medal {
   background: color-mix(in srgb, var(--palette-blue) 38%, var(--paper));
-}
-
-.account-page .account-card {
-  border-color: color-mix(in srgb, var(--palette-olive) 30%, var(--rule));
-  background: color-mix(in srgb, var(--palette-blue) 12%, var(--paper));
-}
-
-.account-page .account-number {
-  color: var(--palette-olive);
-}
-
-/* Settings read as consecutive sections in a private journal, not as boxed preferences. */
-.account-page .account-card {
-  border: 0;
-  border-top: 1px solid color-mix(in srgb, var(--palette-olive) 35%, var(--rule));
-  border-radius: 0;
-  background: none;
-  padding: 1.5rem 0;
-  box-shadow: none;
-}
-
-.account-page .account-card::before {
-  display: none;
-}
-
-.account-page .account-card:hover,
-.account-page .account-card:focus-within {
-  border-color: var(--palette-olive);
-  box-shadow: none;
-}
-
-.account-page .account-danger.auth-card {
-  border-color: color-mix(in srgb, var(--margin) 40%, var(--rule));
 }
 
 .account-cover-body {
@@ -206,7 +172,7 @@
   }
 }
 
-/* The pages of settings */
+/* The menu of categories and the chosen one */
 
 .account-pages {
   display: grid;
@@ -214,61 +180,89 @@
   margin-top: 1.5rem;
 }
 
-.account-column {
+.account-menu {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: start;
+  gap: 0.4rem;
+}
+
+.account-menu a {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 2.75rem;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-md);
+  padding: 0.5rem 0.85rem;
+  color: var(--ink-quiet);
+}
+
+.account-menu a:hover {
+  border-color: var(--palette-olive);
+  color: var(--ink);
+}
+
+.account-menu a[aria-current='page'] {
+  border-color: var(--margin);
+  background: color-mix(in srgb, var(--margin) 14%, var(--paper));
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.account-menu small {
+  display: none;
+  font-size: 0.8rem;
+  font-weight: 400;
+  color: var(--ink-quiet);
+}
+
+.account-panel {
   display: grid;
   align-content: start;
-  gap: 1.5rem;
+  gap: 1.25rem;
   min-width: 0;
+  max-width: 48rem;
 }
 
-@media (min-width: 72rem) {
+.account-panel[hidden] {
+  display: none;
+}
+
+@media (min-width: 60rem) {
   .account-pages {
-    grid-template-columns: minmax(0, 1.15fr) minmax(18rem, 0.85fr);
-    column-gap: clamp(2rem, 5vw, 5rem);
+    grid-template-columns: 17rem minmax(0, 1fr);
+    align-items: start;
+    column-gap: 2rem;
   }
 
-  .account-wide {
-    grid-column: 1 / -1;
+  .account-menu {
+    position: sticky;
+    top: 5rem;
+    flex-direction: column;
+    flex-wrap: nowrap;
+  }
+
+  .account-menu a {
+    border-color: transparent;
+  }
+
+  .account-menu small {
+    display: block;
   }
 }
 
-.account-card.auth-card {
-  max-width: none;
-  margin: 0;
-  transition:
-    opacity 0.7s ease,
-    translate 0.7s cubic-bezier(0.2, 0.7, 0.2, 1),
-    border-color 0.3s ease;
-}
-
-.account-card.auth-card:not(.is-shown) {
-  opacity: 0;
-  translate: 0 2rem;
-}
-
-.account-card.auth-card:hover,
-.account-card.auth-card:focus-within {
-  border-color: color-mix(in srgb, var(--margin) 55%, var(--rule));
+.account-card {
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-md);
+  padding: clamp(1rem, 0.5rem + 2vw, 1.75rem);
 }
 
 .account-card .auth-form {
   margin-top: 1.25rem;
 }
 
-.account-number {
-  position: absolute;
-  inset-block-start: 0.5rem;
-  inset-inline-end: 1rem;
-  font-family: var(--font-display);
-  font-size: 3.5rem;
-  font-style: italic;
-  line-height: 1;
-  color: var(--margin);
-  opacity: 0.16;
-  pointer-events: none;
-}
-
-.account-danger.auth-card {
+.account-danger {
   border-style: dashed;
   border-color: color-mix(in srgb, var(--margin) 55%, var(--rule));
 }

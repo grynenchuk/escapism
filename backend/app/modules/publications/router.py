@@ -149,7 +149,7 @@ async def author(
     return AuthorPage(
         alias=profile.alias,
         slug=profile.slug,
-        appearance=public_appearance(profile.appearance),
+        appearance=public_appearance(profile.appearance, profile.premium_until),
         followers=followers,
         following=following,
         bio=profile.bio,

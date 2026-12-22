@@ -28,7 +28,7 @@ export function SessionsSection() {
   });
 
   return (
-    <Section number="04" title="Де ти увійшов(-ла)">
+    <Section title="Де ти увійшов(-ла)">
       {sessions.isPending ? (
         <div className="mt-4">
           <Skeleton variant="line" count={2} label="Завантажуємо пристрої…" />

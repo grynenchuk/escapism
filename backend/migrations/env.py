@@ -17,6 +17,7 @@ import app.modules.events.models
 import app.modules.follows.models
 import app.modules.jobs.models
 import app.modules.media.models
+import app.modules.premium.models
 import app.modules.publications.models
 import app.modules.shop.models
 import app.modules.social.models

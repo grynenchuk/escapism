@@ -25,6 +25,16 @@ class UserRepository:
 
     # Reading
 
+    async def lock_profile(self, user_id: uuid.UUID) -> Profile:
+        """The profile as it is in the database now, held until the transaction ends."""
+        query = (
+            select(Profile)
+            .where(Profile.user_id == user_id)
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
+        return (await self.session.scalars(query)).one()
+
     async def get(self, user_id: uuid.UUID, lock: bool = False) -> User | None:
         query = _with_everything(select(User).where(User.id == user_id))
         if lock:

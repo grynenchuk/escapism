@@ -29,6 +29,7 @@ from app.modules.publications import service as publications
 from app.modules.publications.models import Work
 from app.modules.publications.schemas import AuthorOut, WorkCard
 from app.modules.social.models import (
+    PREMIUM_REACTIONS,
     Notification,
     NotificationKind,
     Post,
@@ -51,6 +52,7 @@ from app.modules.social.schemas import (
     ThreadOut,
 )
 from app.modules.social.visibility import is_context_free, is_published, readable_posts, visible_posts
+from app.modules.users.appearance import is_premium
 from app.modules.users.models import Profile, User, UserStatus
 from app.modules.wallet import rewards
 
@@ -426,6 +428,22 @@ async def _published(session: AsyncSession, post_id: uuid.UUID, viewer: User) ->
     return rows[0]
 
 
+async def promotable(session: AsyncSession, user: User, post_id: uuid.UUID) -> bool:
+    """A post of one's own that starts a thread and that anyone may read."""
+    query = visible_posts(None).where(Post.id == post_id, Post.user_id == user.id, Post.parent_id.is_(None))
+    return bool(await _rows(session, query))
+
+
+async def public_by_ids(
+    session: AsyncSession, ids: Sequence[uuid.UUID], viewer: User | None
+) -> list[PostOut]:
+    """Those of these posts that anyone may read now, in the order asked for."""
+    if not ids:
+        return []
+    found = {post.id: post for post in await _rows(session, visible_posts(None).where(Post.id.in_(ids)))}
+    return await _hydrate(session, [found[one] for one in ids if one in found], viewer)
+
+
 async def thread(session: AsyncSession, post_id: uuid.UUID, viewer: User | None) -> ThreadOut:
     post = await _visible(session, post_id, viewer)
     ancestors: list[Post] = []
@@ -684,6 +702,8 @@ async def pin(session: AsyncSession, user: User, post_id: uuid.UUID, pinned: boo
 async def react(session: AsyncSession, user: User, post_id: uuid.UUID, kind: ReactionKind | None) -> None:
     """One reaction per person. Without a kind it is a like that leaves an earlier reaction be."""
     post = await _published(session, post_id, user)
+    if kind in PREMIUM_REACTIONS and not is_premium(user.profile.premium_until):
+        raise Forbidden("Ця реакція відкривається з Преміумом.", "premium_required")
     result = await session.execute(
         insert(PostLike)
         .values(post_id=post.id, user_id=user.id, kind=kind or ReactionKind.LIKE)

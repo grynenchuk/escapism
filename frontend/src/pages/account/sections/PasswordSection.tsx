@@ -16,7 +16,7 @@ export function PasswordSection() {
   });
   const client = useQueryClient();
   return (
-    <Section number="02" title="Пароль">
+    <Section title="Пароль">
       <Form
         label="Зміна пароля"
         onSubmit={(event) => {

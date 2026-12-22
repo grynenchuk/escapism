@@ -13,7 +13,7 @@ export function EmailSection({ me }: { me: Me }) {
     mutationFn: () => unwrap(api.POST('/api/v1/auth/verify-email/resend')),
   });
   return (
-    <Section number="03" title="Електронна адреса">
+    <Section title="Електронна адреса">
       <p className="mt-3 break-words">{me.email}</p>
       <div className="mt-4">
         {me.email_verified ? (

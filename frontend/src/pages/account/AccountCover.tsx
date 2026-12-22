@@ -46,12 +46,12 @@ export function AccountCover({ alias, slug, open, roles, emailConfirmed, welcome
         </div>
         <div className="min-w-0">
           <p className="text-sm font-medium tracking-[0.18em] text-margin uppercase">{roles}</p>
-          <h1 className="account-name font-display">
+          <h2 className="account-name font-display">
             <span className="home-pen">
               <InkedText text={name} />
               <PenLine />
             </span>
-          </h1>
+          </h2>
           <p className="account-address text-quiet">
             escapism / <span className="text-ink">{slug || '…'}</span>
             <span className="account-badge">{open ? 'відкритий' : 'закритий'}</span>

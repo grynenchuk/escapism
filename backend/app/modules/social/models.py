@@ -32,6 +32,25 @@ class ReactionKind(StrEnum):
     LAUGH = "laugh"
     WOW = "wow"
     SUPPORT = "support"
+    # With Premium only.
+    FIRE = "fire"
+    CROWN = "crown"
+    SPARKLE = "sparkle"
+    ROFL = "rofl"
+    MELT = "melt"
+    QUILL = "quill"
+
+
+PREMIUM_REACTIONS = frozenset(
+    {
+        ReactionKind.FIRE,
+        ReactionKind.CROWN,
+        ReactionKind.SPARKLE,
+        ReactionKind.ROFL,
+        ReactionKind.MELT,
+        ReactionKind.QUILL,
+    }
+)
 
 
 class Post(Base):

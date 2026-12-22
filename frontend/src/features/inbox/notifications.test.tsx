@@ -116,7 +116,7 @@ describe('notifications', () => {
       'GET /api/v1/me/notification-preferences': answer('instant'),
       'PUT /api/v1/me/notification-preferences': answer('off'),
     });
-    open('/account');
+    open('/account?tab=notifications');
     const user = userEvent.setup();
 
     const box = await screen.findByRole('checkbox', { name: 'Відповіді на мої дописи' });

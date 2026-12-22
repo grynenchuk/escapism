@@ -1,0 +1,229 @@
+.poetic-icon {
+  flex: none;
+  overflow: visible;
+}
+
+.poetic-dandelion {
+  color: #7c7a70;
+}
+.poetic-candle {
+  color: #b4720f;
+}
+.poetic-moon {
+  color: #7269d1;
+}
+.poetic-ripple {
+  color: #2f7fc9;
+}
+.poetic-feather {
+  color: #16835f;
+}
+.poetic-jester {
+  color: #c04470;
+}
+.poetic-cup {
+  color: #bd4f27;
+}
+.poetic-leaf {
+  color: #a24a24;
+}
+
+.poetic-lighthouse {
+  color: #3b7ea6;
+}
+.poetic-hourglass {
+  color: #8a6a3f;
+}
+.poetic-comet {
+  color: #8b5fc7;
+}
+.poetic-mask {
+  color: #a8559a;
+}
+.poetic-plane {
+  color: #4a78b5;
+}
+.poetic-key {
+  color: #9a7a14;
+}
+.poetic-sprout {
+  color: #4d7f23;
+}
+.poetic-umbrella {
+  color: #2f8489;
+}
+
+.poetic-icon * {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+/* Still in a feed; alive when asked to, or under the pointer or focus. */
+:is(.poetic-animate, button:hover > .poetic-icon, button:focus-visible > .poetic-icon) {
+  .pi-sway {
+    transform-origin: bottom;
+    animation: pi-sway 3s ease-in-out infinite;
+  }
+  .pi-fly {
+    animation: pi-fly 3s ease-out infinite;
+  }
+  .pi-flicker {
+    transform-origin: bottom;
+    animation: pi-flicker 1.1s ease-in-out infinite;
+  }
+  .pi-rock {
+    animation: pi-rock 4s ease-in-out infinite;
+  }
+  .pi-twinkle {
+    animation: pi-twinkle 2s ease-in-out infinite;
+  }
+  .pi-ripple {
+    animation: pi-ripple 2.4s ease-out infinite;
+  }
+  .pi-write {
+    stroke-dasharray: 40;
+    animation: pi-write 2.8s ease-in-out infinite;
+  }
+  .pi-ring {
+    transform-origin: top;
+    animation: pi-ring 1.8s ease-in-out infinite;
+  }
+  .pi-steam {
+    animation: pi-steam 2.4s ease-in-out infinite;
+  }
+  .pi-fall {
+    animation: pi-fall 3.4s ease-in-out infinite;
+  }
+  .pi-turn {
+    animation: pi-turn 3.6s ease-in-out infinite;
+  }
+  .pi-float {
+    animation: pi-float 2.8s ease-in-out infinite;
+  }
+  .pi-drip {
+    animation: pi-drip 1.4s linear infinite;
+  }
+  .pi-late {
+    animation-delay: 1.2s;
+  }
+}
+
+@keyframes pi-sway {
+  50% {
+    transform: rotate(7deg);
+  }
+}
+@keyframes pi-fly {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: translate(12px, -12px);
+  }
+}
+@keyframes pi-flicker {
+  30% {
+    transform: scale(0.86, 1.12) skewX(5deg);
+  }
+  65% {
+    transform: scale(1.08, 0.92) skewX(-4deg);
+  }
+}
+@keyframes pi-rock {
+  50% {
+    transform: rotate(-16deg);
+  }
+}
+@keyframes pi-twinkle {
+  50% {
+    opacity: 0.15;
+    transform: scale(0.5);
+  }
+}
+@keyframes pi-ripple {
+  from {
+    opacity: 1;
+    transform: scale(0.2);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.15);
+  }
+}
+@keyframes pi-write {
+  from {
+    stroke-dashoffset: 40;
+  }
+  60%,
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes pi-ring {
+  25% {
+    transform: rotate(18deg);
+  }
+  75% {
+    transform: rotate(-18deg);
+  }
+}
+@keyframes pi-steam {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  50% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+@keyframes pi-fall {
+  from {
+    opacity: 0;
+    transform: translate(-5px, -8px) rotate(-20deg);
+  }
+  20%,
+  80% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: translate(5px, 9px) rotate(28deg);
+  }
+}
+
+@keyframes pi-turn {
+  0%,
+  55% {
+    transform: rotate(0);
+  }
+  85%,
+  to {
+    transform: rotate(180deg);
+  }
+}
+@keyframes pi-float {
+  50% {
+    transform: translate(3px, -4px) rotate(-5deg);
+  }
+}
+@keyframes pi-drip {
+  from {
+    opacity: 1;
+    transform: translateY(-3px);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .poetic-icon * {
+    animation: none !important;
+  }
+}

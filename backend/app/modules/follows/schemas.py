@@ -17,5 +17,5 @@ class PersonOut(In):
             alias=profile.alias,
             slug=profile.slug,
             following=following,
-            appearance=public_appearance(profile.appearance),
+            appearance=public_appearance(profile.appearance, profile.premium_until),
         )

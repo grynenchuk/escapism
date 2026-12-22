@@ -23,12 +23,21 @@ const LABELS: Record<NotificationPreference['category'], string> = {
   duels: 'Виклики на дуель та їхні підсумки',
 };
 
+const GROUPS: { title: string; categories: NotificationPreference['category'][] }[] = [
+  { title: 'Спілкування', categories: ['mentions', 'replies', 'reactions', 'follows'] },
+  { title: 'Спільноти та події', categories: ['invitations', 'event_updates'] },
+  {
+    title: 'Конкурси',
+    categories: ['contest_results', 'contest_news', 'contest_updates', 'judging', 'duels'],
+  },
+];
+
 /** Which notifications arrive on the site. Each switch is saved at once. */
 export function NotificationsSection() {
   const preferences = useNotificationPreferences();
   const change = useSetNotificationPreference();
   return (
-    <Section number="05" title="Сповіщення">
+    <Section title="Сповіщення">
       {preferences.isPending ? (
         <div className="mt-4">
           <Skeleton variant="line" count={3} label="Завантажуємо налаштування…" />
@@ -38,28 +47,38 @@ export function NotificationsSection() {
           <Notice tone="error" title={preferences.error.message} />
         </div>
       ) : (
-        <ul className="mt-4 grid gap-x-6 sm:grid-cols-2">
-          {preferences.data.preferences.map(({ category, frequency }) => (
-            <li key={category} className="border-b border-rule">
-              <label className="flex min-h-12 cursor-pointer items-center gap-3 py-2">
-                <input
-                  type="checkbox"
-                  className="size-5 accent-margin"
-                  checked={frequency === 'instant'}
-                  disabled={change.isPending}
-                  onChange={(event) => {
-                    change.mutate({
-                      category,
-                      channel: 'in_app',
-                      frequency: event.target.checked ? 'instant' : 'off',
-                    });
-                  }}
-                />
-                {LABELS[category]}
-              </label>
-            </li>
-          ))}
-        </ul>
+        GROUPS.map((group) => {
+          const rows = preferences.data.preferences.filter(({ category }) =>
+            group.categories.includes(category),
+          );
+          return rows.length ? (
+            <div key={group.title} className="mt-6">
+              <h3 className="font-medium text-quiet">{group.title}</h3>
+              <ul className="mt-1">
+                {rows.map(({ category, frequency }) => (
+                  <li key={category} className="border-b border-rule">
+                    <label className="flex min-h-14 cursor-pointer items-center justify-between gap-4 py-2">
+                      {LABELS[category]}
+                      <input
+                        type="checkbox"
+                        className="account-switch"
+                        checked={frequency === 'instant'}
+                        disabled={change.isPending}
+                        onChange={(event) => {
+                          change.mutate({
+                            category,
+                            channel: 'in_app',
+                            frequency: event.target.checked ? 'instant' : 'off',
+                          });
+                        }}
+                      />
+                    </label>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null;
+        })
       )}
       <FormError error={change.error} />
     </Section>

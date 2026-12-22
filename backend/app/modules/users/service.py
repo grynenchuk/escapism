@@ -16,7 +16,7 @@ from app.core.text import slugify
 from app.modules.analytics.tracking import KYIV
 from app.modules.audit import service as audit
 from app.modules.contests import participation as contests
-from app.modules.users.models import LegalDocument, Role, User, UserStatus
+from app.modules.users.models import LegalDocument, Profile, Role, User, UserStatus
 from app.modules.users.permissions import (
     ADMIN_ROLES,
     Permission,
@@ -44,6 +44,10 @@ class EmailTaken(Conflict):
 
 async def get(session: AsyncSession, user_id: uuid.UUID) -> User | None:
     return await UserRepository(session).get(user_id)
+
+
+async def lock_profile(session: AsyncSession, user_id: uuid.UUID) -> Profile:
+    return await UserRepository(session).lock_profile(user_id)
 
 
 async def by_email(session: AsyncSession, email: str) -> User | None:

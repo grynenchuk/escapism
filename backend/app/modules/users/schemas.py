@@ -8,6 +8,7 @@ from pydantic import BaseModel, Field
 
 from app.api.schemas import In
 from app.modules.publications.publishing import may_publish
+from app.modules.users.appearance import is_premium, worn
 from app.modules.users.models import Role, User, UserStatus
 from app.modules.users.permissions import Permission, permissions_of, roles_of, standing_of
 
@@ -29,6 +30,8 @@ class Me(BaseModel):
     may_publish_directly: bool
     # Everything worn, including what only the owner sees (theme, font, background).
     appearance: dict[str, str]
+    # Null when there is no Premium now.
+    premium_until: datetime | None
 
     @classmethod
     def of(cls, user: User) -> "Me":
@@ -46,7 +49,8 @@ class Me(BaseModel):
             roles=roles_of(user),
             permissions=sorted(permissions_of(user)),
             may_publish_directly=may_publish(standing_of(profile)),
-            appearance=profile.appearance,
+            appearance=worn(profile.appearance, profile.premium_until),
+            premium_until=profile.premium_until if is_premium(profile.premium_until) else None,
         )
 
 

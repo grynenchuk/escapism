@@ -27,7 +27,7 @@ export function LeaveSection({ me }: { me: Me }) {
   });
 
   return (
-    <Section number="07" title="Вийти або піти" danger>
+    <Section title="Вийти або піти" danger>
       <div className="mt-4 flex flex-wrap gap-3">
         <Button
           look="secondary"

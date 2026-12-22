@@ -18,6 +18,7 @@ from app.modules.duels.router import router as duels
 from app.modules.events.router import router as events
 from app.modules.follows.router import router as follows
 from app.modules.media.router import router as media
+from app.modules.premium.router import router as premium
 from app.modules.publications.character_router import router as characters
 from app.modules.publications.note_router import router as notes
 from app.modules.publications.outline_router import router as outline
@@ -47,6 +48,7 @@ router.include_router(follows)
 router.include_router(social)
 router.include_router(wallet)
 router.include_router(shop)
+router.include_router(premium)
 router.include_router(communities)
 router.include_router(events)
 router.include_router(contests)

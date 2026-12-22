@@ -19,14 +19,14 @@ export function ContestRightsSection() {
   const [category, setCategory] = useState('');
   const [message, setMessage] = useState('');
   return (
-    <Section number="06" title="Конкурси: мої можливості">
+    <Section title="Конкурси: мої можливості">
       {access.isPending ? (
         <Skeleton count={2} />
       ) : access.isError ? (
         <ErrorState compact title="Не завантажилось" onRetry={() => void access.refetch()} />
       ) : (
         <>
-          <ul className="grid gap-1">
+          <ul className="mt-4 grid gap-2">
             <li>
               Конкурси для підписників:{' '}
               <strong>{access.data.followers ? 'можна' : 'потрібна кваліфікація'}</strong>
@@ -44,7 +44,7 @@ export function ContestRightsSection() {
             {access.data.official ? <li>Офіційні конкурси: можна</li> : null}
           </ul>
           {access.data.qualifications.length ? (
-            <ul className="grid gap-1">
+            <ul className="mt-4 grid gap-1">
               {access.data.qualifications.map((row) => (
                 <li key={row.id}>
                   {qualificationName(row)} — {QUALIFICATION_STATES[row.status]}
@@ -53,13 +53,16 @@ export function ContestRightsSection() {
               ))}
             </ul>
           ) : null}
-          <ButtonLink to="/contests?show=judging" look="quiet">
-            Конкурси, де я суджу
-          </ButtonLink>
+          <div className="mt-4">
+            <ButtonLink to="/contests?show=judging" look="secondary">
+              Конкурси, де я суджу
+            </ButtonLink>
+          </div>
         </>
       )}
+      <h3 className="mt-8 border-t border-rule pt-6 font-medium">Нова заявка</h3>
       <form
-        className="grid gap-3"
+        className="mt-3 grid gap-3"
         onSubmit={(event) => {
           event.preventDefault();
           ask.mutate(
@@ -73,7 +76,7 @@ export function ContestRightsSection() {
         }}
       >
         <SelectField
-          label="Подати заявку"
+          label="Чого хочеш"
           value={kind}
           onChange={(event) => {
             setKind(event.target.value as 'organizer' | 'judge');
@@ -109,9 +112,11 @@ export function ContestRightsSection() {
         />
         {ask.error ? <Notice tone="error" title={ask.error.message} /> : null}
         {ask.isSuccess ? <Notice tone="success" title="Заявку надіслано." /> : null}
-        <Button type="submit" busy={ask.isPending}>
-          Надіслати заявку
-        </Button>
+        <div>
+          <Button type="submit" busy={ask.isPending}>
+            Надіслати заявку
+          </Button>
+        </div>
       </form>
     </Section>
   );

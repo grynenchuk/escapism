@@ -137,7 +137,7 @@ export function NotificationsPage() {
                   <CheckCheck aria-hidden="true" size={16} /> Прочитати всі
                 </button>
                 <Link
-                  to="/account#notifications"
+                  to="/account?tab=notifications"
                   className="sp-button is-quiet nt-settings"
                   aria-label="Налаштувати сповіщення"
                   title="Налаштувати сповіщення"

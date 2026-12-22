@@ -27,7 +27,11 @@ class AuthorOut(In):
 
     @classmethod
     def of(cls, profile: Profile) -> "AuthorOut":
-        return cls(alias=profile.alias, slug=profile.slug, appearance=public_appearance(profile.appearance))
+        return cls(
+            alias=profile.alias,
+            slug=profile.slug,
+            appearance=public_appearance(profile.appearance, profile.premium_until),
+        )
 
 
 class CategoryOut(In):

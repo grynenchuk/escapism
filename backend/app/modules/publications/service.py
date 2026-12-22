@@ -3,6 +3,7 @@
 import re
 import secrets
 import uuid
+from collections.abc import Sequence
 from datetime import UTC, datetime
 
 from sqlalchemy import select
@@ -25,6 +26,7 @@ from app.modules.publications.models import (
 )
 from app.modules.publications.publishing import require_may_publish
 from app.modules.publications.repository import PublicationRepository
+from app.modules.publications.schemas import WorkCard
 from app.modules.users.models import Profile, User
 from app.modules.users.permissions import Permission, permissions_of, require, standing_of
 
@@ -79,6 +81,16 @@ async def get_public(session: AsyncSession, slug: str, visitor: tracking.Visitor
 async def public_work(session: AsyncSession, slug: str) -> Work | None:
     """A public work for another module to refer to. Does not count a view."""
     return await PublicationRepository(session).by_slug(slug)
+
+
+async def is_public_work_of(session: AsyncSession, user: User, work_id: uuid.UUID) -> bool:
+    return bool(await PublicationRepository(session).public_by_ids([work_id], author_id=user.id))
+
+
+async def public_cards(session: AsyncSession, ids: Sequence[uuid.UUID]) -> list[WorkCard]:
+    """Those of these works that the public may see now, in the order asked for."""
+    found = {work.id: work for work in await PublicationRepository(session).public_by_ids(ids)}
+    return [WorkCard.of(found[one]) for one in ids if one in found]
 
 
 async def public_chapter(session: AsyncSession, slug: str, position: int) -> Chapter:

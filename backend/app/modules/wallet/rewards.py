@@ -15,6 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import Conflict, NotFound
 from app.modules.shop import service as shop
+from app.modules.users.appearance import is_premium
 from app.modules.users.models import User
 from app.modules.wallet import service as wallet
 from app.modules.wallet.models import TransactionKind
@@ -47,6 +48,7 @@ class Rule:
 RULES: dict[str, Rule] = {
     "welcome": Rule("Подарунок за знайомство", 100),
     "daily": Rule("Щоденний візит", 10, 1),
+    "premium_daily": Rule("Преміум: подвійний щоденний бонус", 10, 1),
     "streak": Rule("Сім днів поспіль", 40, 1),
     "publication": Rule("Опублікований твір", 25, 2),
     "comment": Rule("Коментар або тема в обговоренні", 3, 5),
@@ -274,6 +276,8 @@ async def claim_daily(session: AsyncSession, user: User) -> int:
     day = today()
     paid = await award(session, user.id, "welcome", "once")
     paid += await award(session, user.id, "daily", day.isoformat())
+    if is_premium(user.profile.premium_until):
+        paid += await award(session, user.id, "premium_daily", day.isoformat())
     repository = WalletRepository(session)
     streak, claimed = await _streak(repository, user.id, day)
     if claimed and streak % STREAK_DAYS == 0:
