@@ -1,4 +1,4 @@
-/* The author's studio: a writing desk with stats, a goal ring, manuscripts and tools to come. */
+/* The author's studio, top to bottom: start or resume a text, own texts, then tools and progress. */
 
 .studio {
   display: grid;
@@ -27,45 +27,19 @@
   font-size: 0.85rem;
 }
 
-/* Hero */
+/* Greeting */
 
-.studio-hero {
-  position: relative;
-  isolation: isolate;
-  display: grid;
-  gap: 1.4rem;
-  padding: 1.75rem 1.4rem 1.4rem;
-  overflow: hidden;
-  border: 1px solid var(--f-line);
-  border-radius: var(--f-radius);
-  background:
-    radial-gradient(55% 90% at 95% 10%, var(--f-glow), transparent 70%),
-    linear-gradient(160deg, var(--f-card-2), var(--f-card));
+.studio-hero h1 {
+  margin-top: 0.4rem;
+  font-family: var(--font-display);
+  font-weight: 400;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
 }
-
-.studio-scribble {
-  position: absolute;
-  right: -2rem;
-  bottom: 0.5rem;
-  z-index: -1;
-  width: min(36rem, 90%);
-  opacity: 0.6;
+.studio-hero h1 span {
+  color: var(--margin);
+  font-style: italic;
 }
-.studio-scribble path {
-  fill: none;
-  stroke: var(--margin);
-  stroke-width: 2.5;
-  stroke-linecap: round;
-  stroke-dasharray: 900;
-  stroke-dashoffset: 900;
-  animation: studio-draw 3.2s 0.4s ease-in-out forwards;
-}
-@keyframes studio-draw {
-  to {
-    stroke-dashoffset: 0;
-  }
-}
-
 .studio-kicker {
   display: inline-flex;
   align-items: center;
@@ -76,113 +50,116 @@
   letter-spacing: 0.1em;
   text-transform: uppercase;
 }
-.studio-hero h1 {
-  max-width: 40rem;
-  margin-top: 0.5rem;
-  font-family: var(--font-display);
-  font-size: clamp(2rem, 1.3rem + 3.4vw, 3.8rem);
-  font-weight: 500;
-  line-height: 1.02;
-  animation: studio-rise 0.7s var(--motion-base) both;
-}
-.studio-hero h1 span {
-  position: relative;
-  white-space: nowrap;
-  color: var(--margin);
-}
-.studio-hero h1 span::after {
-  content: '';
-  position: absolute;
-  inset: auto 0 0.04em;
-  height: 0.12em;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--margin) 35%, transparent);
-  transform: scaleX(0);
-  transform-origin: left;
-  animation: studio-underline 0.8s 0.7s var(--motion-base) forwards;
-}
-@keyframes studio-underline {
-  to {
-    transform: scaleX(1);
-  }
-}
-.studio-lead {
-  max-width: 34rem;
-  margin-top: 0.8rem;
-  color: var(--f-quiet);
-  animation: studio-rise 0.7s 0.15s var(--motion-base) both;
-}
+
+/* Progress: a small ledger of four figures */
 
 .studio-stats {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.6rem;
-}
-@media (min-width: 48rem) {
-  .studio-stats {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-}
-.studio-stat {
-  padding: 0.85rem 1rem;
-  border: 1px solid var(--f-line);
-  border-radius: var(--radius-md);
-  background: color-mix(in srgb, var(--f-card) 80%, transparent);
-  backdrop-filter: blur(8px);
-  animation: studio-rise 0.6s var(--motion-base) both;
-}
-.studio-stat:nth-child(2) {
-  animation-delay: 0.08s;
-}
-.studio-stat:nth-child(3) {
-  animation-delay: 0.16s;
-}
-.studio-stat:nth-child(4) {
-  animation-delay: 0.24s;
+  gap: 0.75rem 1rem;
+  margin-top: 0.75rem;
 }
 .studio-stat dd {
-  display: grid;
-  grid-template-columns: auto 1fr;
+  display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   column-gap: 0.35rem;
 }
 .studio-stat strong {
   font-family: var(--font-display);
-  font-size: 1.9rem;
-  font-weight: 600;
+  font-size: 1.6rem;
+  font-weight: 500;
   font-variant-numeric: tabular-nums;
-  line-height: 1;
+  line-height: 1.1;
 }
 .studio-stat dd > span {
-  grid-column: 1 / -1;
   color: var(--f-quiet);
   font-size: 0.8rem;
 }
 .studio-stat svg {
+  align-self: center;
   color: var(--f-quiet);
 }
 .studio-stat.is-hot svg {
   color: hsl(20 90% 52%);
-  animation: studio-flame 1.4s ease-in-out infinite alternate;
 }
-@keyframes studio-flame {
-  to {
-    transform: scale(1.18) rotate(-6deg);
-    filter: drop-shadow(0 0 6px hsl(30 95% 55% / 0.7));
+
+/* Layout: the two ways to write on top; below, the texts with tools and progress beside them. */
+
+.studio-start,
+.studio-columns,
+.studio-main,
+.studio-aside {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 1.5rem;
+}
+@media (min-width: 64rem) {
+  .studio-start.has-resume {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
+  }
+  .studio-start.has-resume .studio-create {
+    padding-top: 0;
+    border-top: 0;
+  }
+  .studio-columns {
+    grid-template-columns: minmax(0, 1fr) minmax(15rem, 19rem);
+    align-items: start;
+    gap: 2rem;
+  }
+}
+
+/* Resume: the one card on the page with a filled ground, so the eye lands on it first. */
+
+.studio-resume {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.6rem;
+  min-width: 0;
+  padding: 1.25rem;
+  border: 1.5px solid color-mix(in srgb, var(--margin) 55%, var(--f-line));
+  border-radius: var(--radius-md);
+  background: var(--f-gold-soft);
+}
+.studio-resume-title {
+  font-family: var(--font-display);
+  font-size: clamp(1.5rem, 1.2rem + 1.2vw, 2.1rem);
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+.studio-resume-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  align-self: stretch;
+  gap: 0.6rem;
+  margin-top: auto;
+  padding-top: 0.6rem;
+}
+.feed.shell .studio-resume-go {
+  justify-content: center;
+  gap: 0.4rem;
+  min-height: 3.15rem;
+  min-width: 13rem;
+  padding-inline: 1.6rem;
+  border-color: var(--margin);
+  border-radius: 999px;
+  background: var(--margin);
+  color: var(--f-on-gold);
+  text-decoration: none;
+}
+.feed.shell .studio-resume-go:hover {
+  background: color-mix(in srgb, var(--margin) 88%, var(--ink));
+}
+@media (max-width: 30rem) {
+  .feed.shell .studio-resume-go {
+    width: 100%;
   }
 }
 
 /* Create */
-
-.studio-grid {
-  display: grid;
-  gap: 1.25rem;
-}
-@media (min-width: 64rem) {
-  .studio-grid {
-    grid-template-columns: minmax(0, 1.7fr) minmax(16rem, 1fr);
-  }
-}
 
 .studio-create form {
   display: grid;
@@ -501,10 +478,20 @@
   box-shadow: 0 0 6px color-mix(in srgb, var(--margin) 50%, transparent);
 }
 
+.feed.shell .studio-start.has-resume .studio-submit {
+  border: 1px solid var(--margin);
+  background: transparent;
+  color: var(--margin) !important; /* .feed-pill forces its own */
+  box-shadow: none;
+}
+.feed.shell .studio-start.has-resume .studio-submit:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--margin) 10%, transparent);
+}
+
 /* The studio's guide has four answers: one row on a wide screen, not three and a stray one. */
 @media (min-width: 64rem) {
   .studio .guide ul {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
@@ -551,7 +538,13 @@
   justify-content: center;
   min-height: 2.9rem;
   padding-inline: 1.3rem;
+  border: 1px solid var(--margin);
   border-radius: 999px;
+  background: transparent;
+  color: var(--margin) !important; /* quieter than the two buttons on top */
+}
+.feed.shell .studio-create-btn:hover {
+  background: color-mix(in srgb, var(--margin) 10%, transparent);
 }
 /* On a phone the button sits beside the heading; the tabs and the search take a full row each. */
 @media (max-width: 47.99rem) {
@@ -575,7 +568,8 @@
   display: grid;
   gap: 0.8rem;
 }
-@media (min-width: 48rem) {
+/* One column once tools sit beside the list. */
+@media (min-width: 48rem) and (max-width: 63.99rem) {
   .studio-works {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -716,9 +710,19 @@
   background: color-mix(in srgb, var(--warning) 16%, transparent);
   color: var(--warning);
 }
+.studio-chip.is-hidden {
+  background: color-mix(in srgb, var(--margin) 16%, transparent);
+  color: var(--margin);
+}
 .studio-chip.is-published {
   background: color-mix(in srgb, var(--success) 16%, transparent);
   color: var(--success);
+}
+.studio-work-state {
+  margin-top: 0.25rem;
+  color: var(--f-quiet);
+  font-size: 0.76rem;
+  overflow-wrap: anywhere;
 }
 .studio-work h3 {
   margin-top: 0.35rem;
@@ -803,54 +807,59 @@
   animation: studio-bob 3s ease-in-out infinite;
 }
 
-/* Tools that are still on their way */
+/* Tools */
 
-.studio-later {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.6rem 1rem;
-  padding: 0.2rem 0.2rem 0;
+.studio-tools {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
 }
-.studio-later h2 {
-  color: var(--f-quiet);
-  font-family: var(--font-sans);
-  font-size: 0.8rem;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+@media (min-width: 40rem) and (max-width: 63.99rem) {
+  .studio-tools {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
-.studio-later ul {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.45rem;
-}
-.studio-later li {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  padding: 0.25rem 0.7rem;
-  border: 1px dashed var(--f-line);
-  border-radius: 999px;
-  color: var(--f-quiet);
-  font-size: 0.82rem;
-  cursor: default;
-}
-.studio-later.is-ready li {
-  padding: 0;
-  border-style: solid;
-  cursor: auto;
-}
-.studio-later.is-ready a {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  padding: 0.25rem 0.7rem;
-  border-radius: inherit;
+.studio-tools a {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 0.7rem;
+  height: 100%;
+  padding: 0.65rem 0.8rem;
+  border: 1px solid var(--f-line);
+  border-radius: var(--radius-md);
   color: var(--f-ink);
+  text-decoration: none;
+  transition: border-color var(--motion-fast);
 }
-.studio-later.is-ready a:hover {
-  background: var(--f-card-2);
+.studio-tools a:hover {
+  border-color: var(--margin);
+}
+.studio-tools svg {
+  grid-row: span 2;
+  align-self: center;
+  color: var(--margin);
+}
+.studio-tools small {
+  color: var(--f-quiet);
+  font-size: 0.76rem;
+  line-height: 1.35;
+}
+.studio-more {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  margin-top: 0.75rem;
+}
+.studio-more a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 2.4rem;
+  color: var(--f-quiet);
+  font-size: 0.85rem;
+}
+.studio-more a:hover {
+  color: var(--margin);
 }
 
 @keyframes studio-rise {
@@ -878,49 +887,9 @@
     animation: none !important;
     transition: none !important;
   }
-  .studio-scribble path {
-    stroke-dashoffset: 0;
-  }
-  .studio-hero h1 span::after {
-    transform: none;
-  }
 }
 
-/* ---- Editorial composition: a wide opening, figures as a ledger, no boxes ---- */
-.studio .studio-hero,
-.studio-hero {
-  padding: clamp(0.25rem, 1vw, 1rem) 0 0;
-  border: 0;
-  border-radius: 0;
-  background: none;
-  box-shadow: none;
-}
-.studio-hero h1 {
-  max-width: 14ch;
-  font-size: clamp(2.6rem, 1rem + 5.5vw, 6rem);
-  font-weight: 400;
-  letter-spacing: -0.04em;
-  line-height: 1;
-}
-.studio-hero h1 span {
-  font-style: italic;
-}
-.studio-hero h1 span::after {
-  display: none;
-}
-.studio-stats .studio-stat {
-  padding: 1rem 0 0.25rem;
-  border: 0;
-  border-top: 1px solid var(--ink);
-  border-radius: 0;
-  background: none;
-  backdrop-filter: none;
-}
-.studio-stats .studio-stat strong {
-  font-size: clamp(2.5rem, 1.5rem + 3vw, 4.5rem);
-  font-weight: 400;
-  line-height: 1;
-}
+/* ---- Editorial composition: sections divided by a rule, no boxes ---- */
 .studio-panel {
   padding: 1.25rem 0 0;
   border: 0;

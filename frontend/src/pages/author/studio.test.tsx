@@ -18,10 +18,10 @@ const ME = {
   appearance: {},
 };
 
-function open() {
+function open(works: object[] = []) {
   vi.spyOn(globalThis, 'fetch').mockImplementation((input) => {
     const path = new URL((input as Request).url).pathname;
-    const answer = path === '/api/v1/me' ? ME : path === '/api/v1/me/works' ? [] : undefined;
+    const answer = path === '/api/v1/me' ? ME : path === '/api/v1/me/works' ? works : undefined;
     return Promise.resolve(
       new Response(JSON.stringify(answer ?? { error: { code: 'not_found', fields: {} } }), {
         status: answer ? 200 : 404,
@@ -67,5 +67,38 @@ describe('the daily goal', () => {
     await user.clear(field);
     await user.tab();
     expect(field).toHaveValue(1000);
+  });
+});
+
+const work = (id: string, status: string, updated: string, hidden: string | null = null) => ({
+  id,
+  slug: id,
+  format: 'post',
+  status,
+  title: `Текст ${id}`,
+  summary: '',
+  body: 'два слова',
+  category_id: null,
+  tags: [],
+  cover_url: null,
+  pinned: false,
+  hidden_reason: hidden,
+  created_at: updated,
+  updated_at: updated,
+});
+
+describe('the top of the studio', () => {
+  it('leads back to the latest draft and says who can see each text', async () => {
+    open([
+      work('old', 'draft', '2026-01-01T10:00:00Z'),
+      work('new', 'draft', '2026-02-01T10:00:00Z'),
+      work('out', 'published', '2026-03-01T10:00:00Z', 'спам'),
+    ]);
+    expect(await screen.findByRole('link', { name: 'Писати далі' })).toHaveAttribute(
+      'href',
+      '/author/works/new',
+    );
+    expect(screen.getAllByText('Бачиш лише ти')).toHaveLength(2);
+    expect(screen.getByText('Читачі не бачать: спам')).toBeInTheDocument();
   });
 });

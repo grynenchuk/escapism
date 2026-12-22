@@ -64,6 +64,15 @@ const FORMATS: { id: Format; label: string; hint: string; icon: LucideIcon }[] =
 
 const FORMAT_LABEL: Record<Format, string> = { post: 'Допис', article: 'Стаття', book: 'Книжка' };
 
+/** Where a text stands, in words: who sees it right now. */
+function stateOf(work: Draft): { tone: string; label: string; note: string } {
+  if (work.hidden_reason)
+    return { tone: 'hidden', label: 'Приховано', note: `Читачі не бачать: ${work.hidden_reason}` };
+  if (work.status === 'published')
+    return { tone: 'published', label: 'Опубліковано', note: 'Бачать читачі' };
+  return { tone: 'draft', label: 'Чернетка', note: 'Бачиш лише ти' };
+}
+
 const PROMPTS = [
   'Лист, який ніхто не мав прочитати',
   'Місто, що прокидається без тебе',
@@ -190,6 +199,10 @@ export function AuthorStudio() {
     .filter((work) => (work.title || '').toLowerCase().includes(query.trim().toLowerCase()))
     .sort((a, b) => b.updated_at.localeCompare(a.updated_at));
 
+  // The text to go back to: the draft touched last, or the last work when no draft is left.
+  const latest = [...all].sort((a, b) => b.updated_at.localeCompare(a.updated_at));
+  const resume = latest.find((work) => work.status === 'draft') ?? latest[0];
+
   const alias = me?.alias ?? 'авторе';
   const canPublish = Boolean(me?.may_publish_directly && me.is_public);
   const publishHint =
@@ -197,42 +210,19 @@ export function AuthorStudio() {
 
   return (
     <div className="studio">
-      <section className="studio-hero" aria-labelledby="studio-title">
-        <svg className="studio-scribble" viewBox="0 0 600 120" aria-hidden="true">
-          <path d="M10 80 C 60 20, 110 110, 160 60 S 260 20, 300 70 S 400 110, 450 50 S 560 40, 590 70" />
-        </svg>
-        <div className="studio-hero-copy">
-          <p className="studio-kicker">
-            <PenLine aria-hidden="true" size={15} /> Творча майстерня
-          </p>
-          <h1 id="studio-title">
-            {alias}, <span>що напишемо</span> сьогодні?
-          </h1>
-          <p className="studio-lead">
-            Чернетки, книжки й статті — в одному місці. Пиши у своєму темпі, повертайся, коли
-            заманеться.
-          </p>
-        </div>
-        <dl className="studio-stats">
-          <Stat
-            value={stats.drafts}
-            label={plural(stats.drafts, 'чернетка', 'чернетки', 'чернеток')}
-          />
-          <Stat
-            value={stats.published}
-            label={plural(stats.published, 'опублікований', 'опубліковані', 'опублікованих')}
-          />
-          <Stat value={stats.words} label={plural(stats.words, 'слово', 'слова', 'слів')} />
-          <Stat
-            value={stats.streak}
-            label={`${plural(stats.streak, 'день', 'дні', 'днів')} поспіль`}
-            flame
-          />
-        </dl>
-      </section>
+      <header className="studio-hero">
+        <p className="studio-kicker">
+          <PenLine aria-hidden="true" size={15} /> Творча майстерня
+        </p>
+        <h1 id="studio-title">
+          {alias}, <span>що напишемо</span> сьогодні?
+        </h1>
+      </header>
 
-      <div className="studio-grid">
-        <section className="studio-panel studio-create" aria-labelledby="create-title" data-reveal>
+      <div className={`studio-start ${resume ? 'has-resume' : ''}`}>
+        {resume ? <Resume work={resume} /> : null}
+
+        <section className="studio-panel studio-create" aria-labelledby="create-title">
           <h2 id="create-title">Почати новий текст</h2>
           <form
             onSubmit={(event) => {
@@ -345,88 +335,161 @@ export function AuthorStudio() {
             </button>
           </form>
         </section>
-
-        <GoalPanel today={stats.today} days={stats.days} now={now} />
       </div>
 
-      <Guide items={GUIDE} />
-
-      <section className="studio-panel" aria-labelledby="works-title" data-reveal>
-        <header className="studio-works-head">
-          <h2 id="works-title">Мої тексти</h2>
-          <div className="studio-tabs" role="tablist" aria-label="Показати">
-            {(
-              [
-                ['all', 'Усі', all.length],
-                ['draft', 'Чернетки', stats.drafts],
-                ['published', 'Опубліковані', stats.published],
-              ] as const
-            ).map(([id, label, count]) => (
-              <button
-                key={id}
-                type="button"
-                role="tab"
-                aria-selected={filter === id}
-                className={filter === id ? 'is-on' : ''}
-                onClick={() => {
-                  setFilter(id);
-                }}
-              >
-                {label} <span>{count}</span>
-              </button>
-            ))}
-          </div>
-          <SearchField
-            className="studio-search"
-            label="Пошук за назвою"
-            placeholder="Знайти текст…"
-            value={query}
-            onChange={setQuery}
-          />
-          <Link to="/author#new" className="feed-pill studio-create-btn">
-            <PenLine aria-hidden="true" size={16} /> Створити
-          </Link>
-        </header>
-
-        {drafts.isPending ? (
-          <Skeleton variant="line" count={3} label="Завантажуємо тексти…" />
-        ) : null}
-        {drafts.isError ? <Notice tone="error" title={drafts.error.message} /> : null}
-
-        {drafts.data && shown.length === 0 ? (
-          <div className="studio-empty">
-            <FileText aria-hidden="true" size={40} />
-            <p>
-              {all.length === 0
-                ? 'Тут з’явиться твій перший текст. Чиста сторінка — найкращий початок.'
-                : 'Нічого не знайшлося. Спробуй іншу назву чи фільтр.'}
-            </p>
-          </div>
-        ) : null}
-
-        <ul className="studio-works">
-          {shown.map((work, at) => (
-            <li key={work.id} data-reveal style={{ '--i': Math.min(at, 8) } as CSSProperties}>
-              <WorkTile work={work} canPublish={canPublish} publishHint={publishHint} />
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      <section className="studio-later is-ready" aria-labelledby="ready-title">
-        <h2 id="ready-title">Інструменти</h2>
-        <ul>
-          {AUTHOR_TOOLS.map(({ icon: Icon, title: name, text, to }) => (
-            <li key={name}>
-              <Link to={to} title={text}>
-                <Icon aria-hidden="true" size={15} />
-                {name}
+      <div className="studio-columns">
+        <div className="studio-main">
+          <section className="studio-panel" aria-labelledby="works-title">
+            <header className="studio-works-head">
+              <h2 id="works-title">Мої тексти</h2>
+              <div className="studio-tabs" role="tablist" aria-label="Показати">
+                {(
+                  [
+                    ['all', 'Усі', all.length],
+                    ['draft', 'Чернетки', stats.drafts],
+                    ['published', 'Опубліковані', stats.published],
+                  ] as const
+                ).map(([id, label, count]) => (
+                  <button
+                    key={id}
+                    type="button"
+                    role="tab"
+                    aria-selected={filter === id}
+                    className={filter === id ? 'is-on' : ''}
+                    onClick={() => {
+                      setFilter(id);
+                    }}
+                  >
+                    {label} <span>{count}</span>
+                  </button>
+                ))}
+              </div>
+              <SearchField
+                className="studio-search"
+                label="Пошук за назвою"
+                placeholder="Знайти текст…"
+                value={query}
+                onChange={setQuery}
+              />
+              <Link to="/author#new" className="feed-pill studio-create-btn">
+                <PenLine aria-hidden="true" size={16} /> Створити
               </Link>
-            </li>
-          ))}
-        </ul>
-      </section>
+            </header>
+
+            {drafts.isPending ? (
+              <Skeleton variant="line" count={3} label="Завантажуємо тексти…" />
+            ) : null}
+            {drafts.isError ? <Notice tone="error" title={drafts.error.message} /> : null}
+
+            {drafts.data && shown.length === 0 ? (
+              <div className="studio-empty">
+                <FileText aria-hidden="true" size={40} />
+                <p>
+                  {all.length === 0
+                    ? 'Тут з’явиться твій перший текст. Чиста сторінка — найкращий початок.'
+                    : 'Нічого не знайшлося. Спробуй іншу назву чи фільтр.'}
+                </p>
+              </div>
+            ) : null}
+
+            <ul className="studio-works">
+              {shown.map((work, at) => (
+                <li key={work.id} data-reveal style={{ '--i': Math.min(at, 8) } as CSSProperties}>
+                  <WorkTile work={work} canPublish={canPublish} publishHint={publishHint} />
+                </li>
+              ))}
+            </ul>
+          </section>
+
+          {/* Open for a newcomer, folded once there are texts of one's own. */}
+          {drafts.data ? <Guide items={GUIDE} folded={all.length > 0} /> : null}
+        </div>
+
+        <aside className="studio-aside" aria-label="Інструменти й поступ">
+          <section className="studio-panel" aria-labelledby="ready-title">
+            <h2 id="ready-title">Інструменти</h2>
+            <ul className="studio-tools">
+              {AUTHOR_TOOLS.filter(({ to }) => to.startsWith('/author/')).map(
+                ({ icon: Icon, title: name, text, to }) => (
+                  <li key={to}>
+                    <Link to={to}>
+                      <Icon aria-hidden="true" size={18} />
+                      <strong>{name}</strong>
+                      <small>{text}</small>
+                    </Link>
+                  </li>
+                ),
+              )}
+            </ul>
+            <ul className="studio-more" aria-label="Нагороди й змагання">
+              {AUTHOR_TOOLS.filter(({ to }) => !to.startsWith('/author/')).map(
+                ({ icon: Icon, title: name, text, to }) => (
+                  <li key={to}>
+                    <Link to={to} title={text}>
+                      <Icon aria-hidden="true" size={15} />
+                      {name}
+                    </Link>
+                  </li>
+                ),
+              )}
+            </ul>
+          </section>
+
+          <GoalPanel today={stats.today} days={stats.days} now={now} />
+
+          <section className="studio-panel" aria-labelledby="stats-title">
+            <h2 id="stats-title">Мій поступ</h2>
+            <dl className="studio-stats">
+              <Stat
+                value={stats.drafts}
+                label={plural(stats.drafts, 'чернетка', 'чернетки', 'чернеток')}
+              />
+              <Stat
+                value={stats.published}
+                label={plural(stats.published, 'опублікований', 'опубліковані', 'опублікованих')}
+              />
+              <Stat value={stats.words} label={plural(stats.words, 'слово', 'слова', 'слів')} />
+              <Stat
+                value={stats.streak}
+                label={`${plural(stats.streak, 'день', 'дні', 'днів')} поспіль`}
+                flame
+              />
+            </dl>
+          </section>
+        </aside>
+      </div>
     </div>
+  );
+}
+
+function Resume({ work }: { work: Draft }) {
+  const count = words(work.body);
+  const state = stateOf(work);
+  const isDraft = work.status === 'draft';
+  return (
+    <section className="studio-resume" aria-labelledby="resume-title">
+      <h2 id="resume-title">Продовжити останній</h2>
+      <p className="studio-work-meta">
+        <span className={`studio-chip is-${state.tone}`}>{state.label}</span>
+        <span>{FORMAT_LABEL[work.format]}</span>
+      </p>
+      <p className="studio-resume-title">{work.title || 'Без назви'}</p>
+      <p className="studio-work-foot">
+        {count.toLocaleString('uk-UA')} {plural(count, 'слово', 'слова', 'слів')} · оновлено{' '}
+        {new Date(work.updated_at).toLocaleDateString('uk-UA')}
+      </p>
+      <div className="studio-resume-actions">
+        <Link to={`/author/works/${work.id}`} className="feed-pill studio-resume-go">
+          {isDraft ? 'Писати далі' : 'Відкрити в редакторі'}
+          <ArrowRight aria-hidden="true" size={16} />
+        </Link>
+        {work.format === 'book' ? (
+          <Link to={`/author/works/${work.id}/chapters`} className="studio-act">
+            <BookMarked aria-hidden="true" size={15} /> До розділів
+          </Link>
+        ) : null}
+      </div>
+    </section>
   );
 }
 
@@ -460,7 +523,7 @@ function GoalPanel({ today, days, now }: { today: number; days: Set<string>; now
   const weeks = 12;
   const start = now - (weeks * 7 - 1) * DAY;
   return (
-    <section className="studio-panel studio-goal" aria-labelledby="goal-title" data-reveal>
+    <section className="studio-panel studio-goal" aria-labelledby="goal-title">
       <h2 id="goal-title">
         <Target aria-hidden="true" size={18} /> Ціль на день
       </h2>
@@ -548,6 +611,7 @@ function WorkTile({
   const client = useQueryClient();
   const count = words(work.body);
   const isPublished = work.status === 'published';
+  const state = stateOf(work);
   const refresh = async () => {
     await client.invalidateQueries({ queryKey: ['my-works'] });
   };
@@ -603,11 +667,10 @@ function WorkTile({
       </span>
       <div className="studio-work-body">
         <p className="studio-work-meta">
-          <span className={`studio-chip is-${work.status}`}>
-            {isPublished ? 'Опубліковано' : 'Чернетка'}
-          </span>
+          <span className={`studio-chip is-${state.tone}`}>{state.label}</span>
           <span>{FORMAT_LABEL[work.format]}</span>
         </p>
+        <p className="studio-work-state">{state.note}</p>
         <h3>
           {/* The title of a published work opens it as readers see it; editing has its own button. */}
           <Link to={isPublished ? `/works/${work.slug}` : `/author/works/${work.id}`}>{title}</Link>
