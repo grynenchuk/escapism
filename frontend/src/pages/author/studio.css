@@ -401,12 +401,6 @@
   stroke: var(--margin);
   stroke-linecap: round;
   transition: stroke-dashoffset 1.2s var(--motion-base);
-  animation: studio-ring 1.4s var(--motion-base) both;
-}
-@keyframes studio-ring {
-  from {
-    stroke-dashoffset: 327;
-  }
 }
 .studio-ring p {
   position: absolute;
@@ -470,8 +464,6 @@
   aspect-ratio: 1;
   border-radius: 3px;
   background: var(--f-card-2);
-  animation: studio-pop 0.3s var(--motion-base) both;
-  animation-delay: calc(var(--i) * 6ms);
 }
 .studio-heat span.is-on {
   background: var(--margin);
@@ -868,12 +860,6 @@
     transform: translateY(14px);
   }
 }
-@keyframes studio-pop {
-  from {
-    opacity: 0;
-    transform: scale(0.3);
-  }
-}
 @keyframes studio-bob {
   50% {
     transform: translateY(-6px) rotate(-4deg);
@@ -897,4 +883,117 @@
   border-radius: 0;
   background: none;
   box-shadow: none;
+}
+
+/* Holds the resume card's place while the texts are on their way, so the form does not move. */
+.studio-resume.is-waiting {
+  min-height: 13rem;
+  border-color: var(--f-line);
+  background: none;
+}
+
+/*
+ * A wide window: start on the left, texts in the middle, tools and progress on the right, each column
+ * scrolling on its own under the greeting. See fit.css.
+ */
+@media (min-width: 75rem) and (min-height: 38rem) {
+  .shell .shell-content > .studio {
+    grid-template-areas:
+      'head head head'
+      'start main aside';
+    grid-template-columns: minmax(16rem, 20rem) minmax(0, 1fr) minmax(13rem, 17rem);
+    grid-template-rows: auto minmax(0, 1fr);
+    align-content: stretch;
+    gap: 1rem 1.5rem;
+    overflow: hidden;
+  }
+  .studio-hero {
+    grid-area: head;
+  }
+  .studio-columns {
+    display: contents;
+  }
+  .studio-start,
+  .studio-start.has-resume {
+    grid-area: start;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+  }
+  .studio-start.has-resume .studio-create {
+    padding-top: 1rem;
+    border-top: 1px solid var(--ink);
+  }
+  .studio-main {
+    grid-area: main;
+    container-type: inline-size;
+  }
+  .studio-aside {
+    grid-area: aside;
+  }
+  .studio-start,
+  .studio-main,
+  .studio-aside {
+    min-height: 0;
+    padding: 0.25rem;
+    overflow-y: auto;
+    scrollbar-gutter: stable;
+  }
+  .studio-format {
+    padding: 0.6rem 0.5rem;
+  }
+  .studio-format small {
+    display: none;
+  }
+  .studio .studio-create form {
+    gap: 0.45rem;
+    margin-top: 0.5rem;
+  }
+  /* The idea goes under the button: writing must be reachable without scrolling the column. */
+  .studio .studio-prompt {
+    order: 1;
+  }
+  :root .studio .studio-hero h1 {
+    margin-top: 0.2rem;
+    font-size: 2rem;
+  }
+  .studio-prompt {
+    gap: 0.4rem;
+    margin-top: 0.2rem;
+    padding: 0.5rem 0.6rem;
+  }
+  .studio-prompt > svg {
+    display: none;
+  }
+  .studio-resume {
+    gap: 0.3rem;
+    padding: 0.8rem 1rem;
+  }
+  .studio-resume-actions {
+    padding-top: 0.3rem;
+  }
+  .feed.shell .studio-resume-go {
+    min-height: 2.6rem;
+  }
+  .studio-format svg {
+    width: 1.2rem;
+    height: 1.2rem;
+  }
+  .studio-start .studio-panel {
+    padding-top: 0.75rem;
+  }
+  .studio-resume.is-waiting {
+    min-height: 12rem;
+  }
+  .studio-resume-title {
+    font-size: 1.4rem;
+  }
+  .feed.shell .studio-start .studio-submit {
+    width: 100%;
+    min-height: 2.9rem;
+  }
+  @container (min-width: 44rem) {
+    .studio .studio-works {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
 }

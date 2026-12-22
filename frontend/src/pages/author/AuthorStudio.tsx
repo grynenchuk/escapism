@@ -1,4 +1,5 @@
 import './studio.css';
+import './fit.css';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -112,27 +113,6 @@ function plural(n: number, one: string, few: string, many: string): string {
   return many;
 }
 
-/** Counts up from zero when the number first appears. */
-function useCountUp(target: number, duration = 900): number {
-  const [value, setValue] = useState(0);
-  const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  useEffect(() => {
-    if (still) return;
-    let frame = 0;
-    const start = performance.now();
-    const step = (now: number) => {
-      const t = Math.min(1, (now - start) / duration);
-      setValue(Math.round(target * (1 - (1 - t) ** 3)));
-      if (t < 1) frame = requestAnimationFrame(step);
-    };
-    frame = requestAnimationFrame(step);
-    return () => {
-      cancelAnimationFrame(frame);
-    };
-  }, [target, duration, still]);
-  return still ? target : value;
-}
-
 export function AuthorStudio() {
   const me = useMe().data;
   const client = useQueryClient();
@@ -222,6 +202,7 @@ export function AuthorStudio() {
 
       <div className={`studio-start ${resume ? 'has-resume' : ''}`}>
         {resume ? <Resume work={resume} /> : null}
+        {drafts.isPending ? <div className="studio-resume is-waiting" aria-hidden="true" /> : null}
 
         <section className="studio-panel studio-create" aria-labelledby="create-title">
           <h2 id="create-title">Почати новий текст</h2>
@@ -394,8 +375,8 @@ export function AuthorStudio() {
             ) : null}
 
             <ul className="studio-works">
-              {shown.map((work, at) => (
-                <li key={work.id} data-reveal style={{ '--i': Math.min(at, 8) } as CSSProperties}>
+              {shown.map((work) => (
+                <li key={work.id}>
                   <WorkTile work={work} canPublish={canPublish} publishHint={publishHint} />
                 </li>
               ))}
@@ -442,16 +423,19 @@ export function AuthorStudio() {
             <h2 id="stats-title">Мій поступ</h2>
             <dl className="studio-stats">
               <Stat
-                value={stats.drafts}
+                value={drafts.data && stats.drafts}
                 label={plural(stats.drafts, 'чернетка', 'чернетки', 'чернеток')}
               />
               <Stat
-                value={stats.published}
+                value={drafts.data && stats.published}
                 label={plural(stats.published, 'опублікований', 'опубліковані', 'опублікованих')}
               />
-              <Stat value={stats.words} label={plural(stats.words, 'слово', 'слова', 'слів')} />
               <Stat
-                value={stats.streak}
+                value={drafts.data && stats.words}
+                label={plural(stats.words, 'слово', 'слова', 'слів')}
+              />
+              <Stat
+                value={drafts.data && stats.streak}
                 label={`${plural(stats.streak, 'день', 'дні', 'днів')} поспіль`}
                 flame
               />
@@ -494,14 +478,22 @@ function Resume({ work }: { work: Draft }) {
   );
 }
 
-function Stat({ value, label, flame }: { value: number; label: string; flame?: boolean }) {
-  const shown = useCountUp(value);
+/** Without a value (the texts are still loading) a dash stands in, not a zero that would change. */
+function Stat({
+  value,
+  label,
+  flame,
+}: {
+  value: number | undefined;
+  label: string;
+  flame?: boolean;
+}) {
   return (
-    <div className={`studio-stat ${flame && value > 0 ? 'is-hot' : ''}`}>
+    <div className={`studio-stat ${flame && value ? 'is-hot' : ''}`}>
       <dt className="sr-only">{label}</dt>
       <dd>
         {flame ? <Flame aria-hidden="true" size={20} /> : null}
-        <strong>{shown.toLocaleString('uk-UA')}</strong>
+        <strong>{value === undefined ? '—' : value.toLocaleString('uk-UA')}</strong>
         <span aria-hidden="true">{label}</span>
       </dd>
     </div>
@@ -585,14 +577,7 @@ function GoalPanel({ today, days, now }: { today: number; days: Set<string>; now
       <div className="studio-heat" aria-label="Дні, коли ти писав, за останні 12 тижнів">
         {Array.from({ length: weeks * 7 }, (_, at) => {
           const key = dayKey(new Date(start + at * DAY));
-          return (
-            <span
-              key={key}
-              title={key}
-              className={days.has(key) ? 'is-on' : ''}
-              style={{ '--i': at } as CSSProperties}
-            />
-          );
+          return <span key={key} title={key} className={days.has(key) ? 'is-on' : ''} />;
         })}
       </div>
       <p className="studio-quiet">Рахуємо слова в текстах, які ти змінював сьогодні.</p>

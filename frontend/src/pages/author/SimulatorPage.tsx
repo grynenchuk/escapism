@@ -1,5 +1,6 @@
 import './draft.css';
 import './simulator.css';
+import './fit.css';
 
 import { ArrowLeft } from 'lucide-react';
 import { Link } from 'react-router';
