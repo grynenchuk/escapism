@@ -153,7 +153,9 @@ export function useFavourite(slug: string) {
 }
 
 export type ParticipantChange =
-  { user: string; approve: true } | { user: string; remove: true } | { user: string; invite: true };
+  | { user: string; approve: true }
+  | { user: string; remove: true; reason?: string }
+  | { user: string; invite: true };
 
 export function useChangeParticipant(slug: string) {
   const refresh = useRefresh(slug);
@@ -176,7 +178,10 @@ export function useChangeParticipant(slug: string) {
         );
       else
         await unwrap(
-          api.DELETE('/api/v1/events/{slug}/participants/{user_slug}', { params: { path } }),
+          api.DELETE('/api/v1/events/{slug}/participants/{user_slug}', {
+            params: { path },
+            body: { reason: change.reason ?? '' },
+          }),
         );
     },
     onSettled: refresh,

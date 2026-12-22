@@ -25,6 +25,8 @@ from app.modules.certificates.schemas import (
     TemplateUpdate,
 )
 from app.modules.publications import service as publications
+from app.modules.social.models import NotificationKind
+from app.modules.social.notify import notify
 from app.modules.users.models import User
 from app.modules.users.permissions import Permission, permissions_of, require
 
@@ -113,6 +115,19 @@ async def revoke_source(session: AsyncSession, source: str, reason: str) -> None
         await session.flush()
 
 
+async def _tell(session: AsyncSession, row: Certificate, kind: NotificationKind, note: str = "") -> None:
+    await notify(
+        session,
+        [row.user_id],
+        None,
+        kind,
+        group=f"{kind}:certificate:{row.number}",
+        subject=f"сертифікат «{row.data.get('title') or row.data.get('heading', '')}»",
+        note=note,
+        link=f"/certificates/{row.number}",
+    )
+
+
 # Anyone
 
 
@@ -181,6 +196,7 @@ async def issue(session: AsyncSession, user: User, body: CertificateIssue) -> Ce
     else:
         raise Invalid("Вкажи нагороду або досягнення автора.", "nothing_to_certify")
     audit.record(session, user, "certificate.issue", "certificate", row.number, row.data.get("title", ""))
+    await _tell(session, row, NotificationKind.HONOUR_GRANTED)
     await session.commit()
     return CertificateOut.of(row)
 
@@ -206,6 +222,7 @@ async def reissue(session: AsyncSession, user: User, number: str) -> Certificate
     )
     old.replaced_by = new.number
     audit.record(session, user, "certificate.reissue", "certificate", old.number, replaced_by=new.number)
+    await _tell(session, new, NotificationKind.HONOUR_GRANTED, "Перевидано з новим номером.")
     await session.commit()
     return CertificateOut.of(new)
 
@@ -217,6 +234,7 @@ async def revoke(session: AsyncSession, user: User, number: str, reason: str) ->
         raise Conflict("Сертифікат уже не чинний.", "not_valid")
     row.status, row.revoke_reason = CertificateStatus.REVOKED, reason
     audit.record(session, user, "certificate.revoke", "certificate", row.number, reason=reason)
+    await _tell(session, row, NotificationKind.HONOUR_REVOKED, reason)
     await session.commit()
 
 

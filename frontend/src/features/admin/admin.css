@@ -363,3 +363,58 @@
     flex-basis: 100%;
   }
 }
+
+/* What waits for a decision. */
+.adm-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.35rem;
+  height: 1.35rem;
+  margin-inline-start: 0.4rem;
+  padding-inline: 0.35rem;
+  border-radius: 999px;
+  background: var(--margin);
+  color: var(--on-margin);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+.adm-queue {
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: repeat(auto-fill, minmax(min(24rem, 100%), 1fr));
+  align-items: start;
+}
+.adm-request {
+  display: grid;
+  gap: 0.75rem;
+  min-width: 0;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--rule);
+  border-radius: 0.5rem;
+  background: var(--paper);
+  overflow-wrap: anywhere;
+}
+.adm-request header {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+.adm-request header > div {
+  min-width: 0;
+}
+.adm-request blockquote {
+  padding-inline-start: 0.75rem;
+  border-inline-start: 3px solid var(--rule);
+  color: var(--ink-quiet);
+}
+.adm-done {
+  display: grid;
+  justify-items: center;
+  gap: 0.35rem;
+  padding-block: 2rem;
+  text-align: center;
+  color: var(--ink-quiet);
+}
+.adm-done strong {
+  color: var(--ink);
+}

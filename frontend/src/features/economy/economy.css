@@ -1339,3 +1339,21 @@
     gap: 0.4rem;
   }
 }
+
+/* Administration: hints and places with nothing in them yet. */
+.eco-form h3 {
+  margin: 0.5rem 0 0;
+  font-size: 1.15rem;
+  font-weight: 500;
+}
+.eco-form .helped label {
+  padding-right: 0;
+}
+.eco-empty {
+  margin: 0;
+  border: 1px dashed var(--field);
+  border-radius: var(--radius-sm);
+  padding: 1rem;
+  color: var(--ink-quiet);
+  text-align: center;
+}

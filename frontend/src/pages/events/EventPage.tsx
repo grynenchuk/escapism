@@ -33,6 +33,7 @@ import { Cover } from '@/shared/components/Cover';
 import { Loader, Skeleton } from '@/shared/components/Loader';
 import { Notice } from '@/shared/components/Notice';
 import { type Tab, Tabs } from '@/shared/components/Tabs';
+import { Refusal } from '@/shared/components/Refusal';
 
 export function EventPage() {
   const { slug = '' } = useParams();
@@ -533,16 +534,25 @@ function Participants({ event }: { event: EventItem }) {
             </span>
             {manages && status === 'pending' ? (
               <Button
-                aria-label={`Схвалити: ${user.alias}`}
+                aria-label={`Погодити: ${user.alias}`}
                 disabled={change.isPending}
                 onClick={() => {
                   change.mutate({ user: user.slug, approve: true });
                 }}
               >
-                Схвалити
+                Погодити
               </Button>
             ) : null}
-            {manages ? (
+            {manages && status === 'pending' ? (
+              <Refusal
+                name={user.alias}
+                busy={change.isPending}
+                onConfirm={(reason) => {
+                  change.mutate({ user: user.slug, remove: true, reason });
+                }}
+              />
+            ) : null}
+            {manages && status !== 'pending' ? (
               <Button
                 look="quiet"
                 aria-label={`Прибрати: ${user.alias}`}

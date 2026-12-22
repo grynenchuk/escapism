@@ -17,6 +17,9 @@ const note = (over: Partial<Notification>): Notification => ({
   group_key: 'g',
   actors: [],
   count: 1,
+  subject: '',
+  note: '',
+  link: null,
   target: { type: 'post', id: 'p1', slug: null, title: null },
   ...over,
 });

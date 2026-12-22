@@ -45,7 +45,7 @@ from app.modules.media import service as media_service
 from app.modules.media.models import MediaPurpose
 from app.modules.publications import service as publications
 from app.modules.social.models import NotificationKind
-from app.modules.social.notify import notify, retract
+from app.modules.social.notify import notify, retract, settle_request
 from app.modules.users import service as users
 from app.modules.users.models import User
 from app.modules.users.permissions import Permission, permissions_of
@@ -67,6 +67,54 @@ CLEARABLE = frozenset(
 
 async def joined_count(session: AsyncSession, user_id: uuid.UUID) -> int:
     return await count_joined(session, user_id)
+
+
+def request_group(event_id: uuid.UUID) -> str:
+    return f"request:event:{event_id}"
+
+
+async def tell_one(
+    session: AsyncSession,
+    event: Event,
+    user_id: uuid.UUID,
+    kind: NotificationKind,
+    actor_id: uuid.UUID | None,
+    subject: str,
+    note: str = "",
+) -> None:
+    """Kept without `event_id`: someone refused may no longer see the event, and must still be told."""
+    await notify(
+        session,
+        [user_id],
+        actor_id,
+        kind,
+        group=f"{kind}:event:{event.id}",
+        subject=subject,
+        note=note,
+        link=f"/events/{event.slug}",
+    )
+
+
+async def _approved(
+    session: AsyncSession, event: Event, row: EventParticipant, actor_id: uuid.UUID | None
+) -> None:
+    await settle_request(session, request_group(event.id), row.user_id)
+    queued = " (поки в черзі)" if row.status == ParticipantStatus.WAITLIST else ""
+    subject = f"участь у події «{event.title}»{queued}"
+    await tell_one(session, event, row.user_id, NotificationKind.REQUEST_APPROVED, actor_id, subject)
+
+
+async def _reviewers(session: AsyncSession, event: Event) -> set[uuid.UUID]:
+    """The owner and those of the team who look after the participants."""
+    by_user: dict[uuid.UUID, list[EventTeamMember]] = {}
+    for row in await EventRepository(session).team(event.id):
+        by_user.setdefault(row.user_id, []).append(row)
+    team = {
+        user_id
+        for user_id, rows in by_user.items()
+        if EventPermission.PARTICIPANTS in permissions_of_team(rows)
+    }
+    return team | {event.organizer_id}
 
 
 def phase_of(event: Event, now: datetime) -> Phase:
@@ -458,6 +506,7 @@ async def _settle(session: AsyncSession, event: Event) -> None:
     free = len(waiting) if event.capacity is None else event.capacity - going
     for row in waiting[: max(free, 0)]:
         row.status = ParticipantStatus.GOING
+        await _approved(session, event, row, None)
     await session.flush()
 
 
@@ -505,6 +554,16 @@ async def take_part(session: AsyncSession, user: User, slug: str) -> EventOut:
                 joined_at=datetime.now(UTC),
             )
         )
+        if approval:
+            await notify(
+                session,
+                await _reviewers(session, event),
+                user.id,
+                NotificationKind.REQUEST_NEW,
+                group=request_group(event.id),
+                subject=f"заявка на участь у події «{event.title}»",
+                link=f"/events/{event.slug}",
+            )
     await session.commit()
     return await _view(session, slug, user)
 
@@ -524,6 +583,7 @@ async def withdraw(session: AsyncSession, user: User, slug: str) -> None:
         return
     if phase_of(event, datetime.now(UTC)) == "completed":
         raise Conflict("Подія вже завершилася.", "finished")
+    await settle_request(session, request_group(event.id), user.id)
     await repository.remove(row)
     await _settle(session, event)
     await session.commit()
@@ -574,6 +634,7 @@ async def invite(session: AsyncSession, user: User, slug: str, user_slug: str) -
         participant = found[0]
         if participant.status == ParticipantStatus.PENDING:
             participant.status = await _place(session, event)
+            await _approved(session, event, participant, user.id)
     await session.commit()
     return ParticipantOut.of(participant, profile)
 
@@ -595,11 +656,17 @@ async def approve(session: AsyncSession, user: User, slug: str, user_slug: str) 
         if await _place(session, event) == ParticipantStatus.WAITLIST:
             raise Conflict("Вільних місць немає.", "full")
         participant.status = ParticipantStatus.GOING
+    else:
+        await session.commit()
+        return ParticipantOut.of(participant, profile)
+    await _approved(session, event, participant, user.id)
     await session.commit()
     return ParticipantOut.of(participant, profile)
 
 
-async def remove_participant(session: AsyncSession, user: User, slug: str, user_slug: str) -> None:
+async def remove_participant(
+    session: AsyncSession, user: User, slug: str, user_slug: str, reason: str = ""
+) -> None:
     """Refuses a request, takes back an invitation or removes a participant."""
     event = await _managed(session, user, slug, EventPermission.PARTICIPANTS)
     repository = EventRepository(session)
@@ -607,7 +674,15 @@ async def remove_participant(session: AsyncSession, user: User, slug: str, user_
     if found is None:
         raise NotFound("Учасника не знайдено.")
     await retract(session, found[0].user_id, f"event_invite:{event.id}")
-    await repository.remove(found[0])
+    removed = found[0]
+    if removed.status == ParticipantStatus.PENDING:
+        await settle_request(session, request_group(event.id), removed.user_id)
+        kind, subject = NotificationKind.REQUEST_REJECTED, f"заявка на участь у події «{event.title}»"
+        await tell_one(session, event, removed.user_id, kind, user.id, subject, reason)
+    elif removed.status != ParticipantStatus.INVITED:
+        kind, subject = NotificationKind.MEMBER_REMOVED, f"подія «{event.title}»: тебе прибрано з учасників"
+        await tell_one(session, event, removed.user_id, kind, user.id, subject, reason)
+    await repository.remove(removed)
     await _settle(session, event)
     await session.commit()
 

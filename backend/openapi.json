@@ -8396,6 +8396,23 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/app__modules__communities__schemas__Removal"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
         "responses": {
           "204": {
             "description": "Successful Response"
@@ -9281,6 +9298,23 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/app__modules__events__schemas__Removal"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
         "responses": {
           "204": {
             "description": "Successful Response"
@@ -19381,13 +19415,18 @@
           "messages": {
             "type": "integer",
             "title": "Messages"
+          },
+          "requests": {
+            "type": "integer",
+            "title": "Requests"
           }
         },
         "additionalProperties": false,
         "type": "object",
         "required": [
           "notifications",
-          "messages"
+          "messages",
+          "requests"
         ],
         "title": "CountsOut"
       },
@@ -22620,6 +22659,18 @@
               }
             ],
             "title": "Status"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
           }
         },
         "additionalProperties": false,
@@ -23056,7 +23107,10 @@
           "contest_news",
           "contest_updates",
           "judging",
-          "duels"
+          "duels",
+          "requests",
+          "decisions",
+          "honours"
         ],
         "title": "NotificationCategory",
         "description": "What a person switches on and off."
@@ -23083,7 +23137,20 @@
           "contest_judge_invite",
           "contest_judging",
           "duel_challenge",
-          "duel_update"
+          "duel_update",
+          "request_new",
+          "request_approved",
+          "request_rejected",
+          "member_removed",
+          "invite_accepted",
+          "invite_declined",
+          "role_changed",
+          "honour_granted",
+          "honour_revoked",
+          "moderation",
+          "moderation_lifted",
+          "sparks_adjusted",
+          "auction_won"
         ],
         "title": "NotificationKind"
       },
@@ -23098,7 +23165,33 @@
             "$ref": "#/components/schemas/NotificationKind"
           },
           "actor": {
-            "$ref": "#/components/schemas/AuthorOut"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AuthorOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "subject": {
+            "type": "string",
+            "title": "Subject"
+          },
+          "note": {
+            "type": "string",
+            "title": "Note"
+          },
+          "link": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Link"
           },
           "created_at": {
             "type": "string",
@@ -23179,6 +23272,9 @@
           "id",
           "kind",
           "actor",
+          "subject",
+          "note",
+          "link",
           "created_at",
           "read",
           "post_id",
@@ -23248,7 +23344,8 @@
               "community",
               "event",
               "contest",
-              "duel"
+              "duel",
+              "page"
             ],
             "title": "Type"
           },
@@ -29889,6 +29986,20 @@
         ],
         "title": "Feature"
       },
+      "app__modules__communities__schemas__Removal": {
+        "properties": {
+          "reason": {
+            "type": "string",
+            "maxLength": 500,
+            "title": "Reason",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "Removal",
+        "description": "Why a request is refused or a person removed; they are told."
+      },
       "app__modules__events__models__Feature": {
         "type": "string",
         "enum": [
@@ -29900,6 +30011,20 @@
         ],
         "title": "Feature",
         "description": "The parts of an event's page that are switched on."
+      },
+      "app__modules__events__schemas__Removal": {
+        "properties": {
+          "reason": {
+            "type": "string",
+            "maxLength": 500,
+            "title": "Reason",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "Removal",
+        "description": "Why a request is refused or a participant removed; they are told."
       },
       "app__modules__shop__models__Rarity": {
         "type": "string",

@@ -18,6 +18,7 @@ from app.modules.communities.schemas import (
     Invitation,
     MemberOut,
     MemberUpdate,
+    Removal,
 )
 
 router = APIRouter(tags=["communities"])
@@ -102,8 +103,10 @@ async def update_member(
 
 
 @router.delete("/communities/{slug}/members/{user_slug}", status_code=status.HTTP_204_NO_CONTENT)
-async def remove_member(slug: str, user_slug: str, user: UserDep, session: SessionDep) -> Response:
-    await service.remove_member(session, user, slug, user_slug)
+async def remove_member(
+    slug: str, user_slug: str, user: UserDep, session: SessionDep, body: Removal | None = None
+) -> Response:
+    await service.remove_member(session, user, slug, user_slug, body.reason if body else "")
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 

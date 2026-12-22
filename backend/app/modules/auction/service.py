@@ -15,6 +15,8 @@ from app.modules.auction.repository import AuctionRepository
 from app.modules.auction.schemas import AuctionOut, Bid, WinnerOut
 from app.modules.jobs.service import enqueue
 from app.modules.publications.schemas import AuthorOut
+from app.modules.social.models import NotificationKind
+from app.modules.social.notify import notify
 from app.modules.users.models import User
 from app.modules.wallet import service as wallet
 from app.modules.wallet.models import TransactionKind
@@ -72,6 +74,16 @@ async def settle(session: AsyncSession, week: date) -> str:
             amount=winner.amount if winner else 0,
         )
     )
+    if winner:
+        await notify(
+            session,
+            [winner.user_id],
+            None,
+            NotificationKind.AUCTION_WON,
+            group=f"auction:{week}",
+            subject=f"твоя ставка перемогла: тиждень з {week:%d.%m}",
+            link="/auction",
+        )
     await session.flush()
     return "settled"
 

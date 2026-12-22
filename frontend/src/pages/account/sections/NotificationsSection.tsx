@@ -21,9 +21,13 @@ const LABELS: Record<NotificationPreference['category'], string> = {
   contest_updates: 'Моя участь і зміни в конкурсах',
   judging: 'Суддівство конкурсів',
   duels: 'Виклики на дуель та їхні підсумки',
+  requests: 'Нові заявки, які чекають на моє рішення',
+  decisions: 'Відповіді на мої заявки та рішення щодо мене',
+  honours: 'Досягнення, титули, нагороди й сертифікати',
 };
 
 const GROUPS: { title: string; categories: NotificationPreference['category'][] }[] = [
+  { title: 'Заявки та відзнаки', categories: ['decisions', 'requests', 'honours'] },
   { title: 'Спілкування', categories: ['mentions', 'replies', 'reactions', 'follows'] },
   { title: 'Спільноти та події', categories: ['invitations', 'event_updates'] },
   {

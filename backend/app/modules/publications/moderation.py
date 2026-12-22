@@ -11,6 +11,8 @@ from app.core.errors import Conflict, Invalid, NotFound
 from app.modules.audit import service as audit
 from app.modules.publications.models import Work
 from app.modules.publications.repository import PublicationRepository
+from app.modules.social.models import NotificationKind
+from app.modules.social.notify import notify
 from app.modules.users.models import User
 from app.modules.users.permissions import Permission, permissions_of, require
 
@@ -30,12 +32,27 @@ async def _recount(session: AsyncSession, work_id: uuid.UUID) -> None:
     await honours.work_changed(session, work_id)
 
 
+async def _tell_author(session: AsyncSession, work: Work, reason: str | None) -> None:
+    hidden = reason is not None
+    await notify(
+        session,
+        [work.author_id],
+        None,
+        NotificationKind.MODERATION if hidden else NotificationKind.MODERATION_LIFTED,
+        group=f"moderation:work:{work.id}",
+        subject=f"твір «{work.title}» приховано" if hidden else f"твір «{work.title}» знову видно",
+        note=reason or "",
+        link=f"/author/works/{work.id}",
+    )
+
+
 async def hide(session: AsyncSession, actor: User, work_id: uuid.UUID, reason: str) -> None:
     work = await _work(session, actor, work_id)
     if work.hidden_at is not None:
         raise Conflict("Твір уже приховано.", "already_hidden")
     work.hidden_at, work.hidden_reason, work.hidden_by = datetime.now(UTC), reason, actor.id
     audit.record(session, actor, "work.hide", "work", work.id, work.title, reason=reason, status=work.status)
+    await _tell_author(session, work, reason)
     await _recount(session, work.id)
     await session.commit()
 
@@ -47,6 +64,7 @@ async def restore(session: AsyncSession, actor: User, work_id: uuid.UUID) -> Non
     reason = work.hidden_reason
     work.hidden_at, work.hidden_reason, work.hidden_by = None, None, None
     audit.record(session, actor, "work.restore", "work", work.id, work.title, was_hidden_for=reason)
+    await _tell_author(session, work, None)
     await _recount(session, work.id)
     await session.commit()
 

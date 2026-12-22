@@ -9,6 +9,7 @@ from sqlalchemy.orm import aliased
 
 from app.core.errors import Forbidden, Invalid, NotFound
 from app.modules.communities import chat as community_chat
+from app.modules.contests import qualifications
 from app.modules.follows.models import Follow
 from app.modules.publications import service as publications
 from app.modules.publications.schemas import AuthorOut
@@ -71,7 +72,9 @@ async def counts(session: AsyncSession, user: User) -> CountsOut:
         )
     )
     return CountsOut(
-        notifications=notes, messages=(unread or 0) + await community_chat.unread_total(session, user)
+        notifications=notes,
+        messages=(unread or 0) + await community_chat.unread_total(session, user),
+        requests=await qualifications.waiting(session, user),
     )
 
 

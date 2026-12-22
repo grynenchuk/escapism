@@ -35,7 +35,7 @@ from app.modules.media import service as media_service
 from app.modules.media.models import MediaPurpose
 from app.modules.publications import service as publications
 from app.modules.social.models import NotificationKind
-from app.modules.social.notify import notify, retract
+from app.modules.social.notify import notify, retract, settle_request
 from app.modules.users.models import Profile, User
 from app.modules.users.permissions import Permission, permissions_of
 
@@ -43,6 +43,46 @@ FIRST_TOPIC = "Загальна"
 RANK = {MemberRole.OWNER: 3, MemberRole.ADMIN: 2, MemberRole.MODERATOR: 1, MemberRole.MEMBER: 0}
 # People for whom even a hidden community exists.
 INSIDE = frozenset({MemberStatus.ACTIVE, MemberStatus.INVITED})
+
+
+def _request_group(community_id: uuid.UUID) -> str:
+    return f"request:community:{community_id}"
+
+
+async def _tell(
+    session: AsyncSession,
+    community: Community,
+    user_id: uuid.UUID,
+    kind: NotificationKind,
+    actor_id: uuid.UUID,
+    subject: str,
+    note: str = "",
+) -> None:
+    """Kept without `community_id`: someone refused may no longer be inside, and must still be told."""
+    await notify(
+        session,
+        [user_id],
+        actor_id,
+        kind,
+        group=f"{kind}:community:{community.id}",
+        subject=subject,
+        note=note,
+        link=f"/communities/{community.slug}",
+    )
+
+
+async def _answered(
+    session: AsyncSession,
+    community: Community,
+    user_id: uuid.UUID,
+    actor_id: uuid.UUID,
+    approved: bool,
+    note: str = "",
+) -> None:
+    await settle_request(session, _request_group(community.id), user_id)
+    kind = NotificationKind.REQUEST_APPROVED if approved else NotificationKind.REQUEST_REJECTED
+    subject = f"запит на вступ у спільноту «{community.name}»"
+    await _tell(session, community, user_id, kind, actor_id, subject, note)
 
 
 def rank_in(member: CommunityMember | None) -> int:
@@ -116,6 +156,11 @@ async def find(
     return await _find(session, viewer, slug)
 
 
+async def host_ids(session: AsyncSession, community_id: uuid.UUID) -> list[uuid.UUID]:
+    """The owner and the admins: those who answer for the community's events."""
+    return await CommunityRepository(session).staff_ids(community_id, (MemberRole.OWNER, MemberRole.ADMIN))
+
+
 async def get(session: AsyncSession, viewer: User | None, slug: str) -> CommunityOut:
     community, _ = await _find(session, viewer, slug)
     return (await _views(session, [community], viewer))[0]
@@ -174,6 +219,16 @@ async def join(session: AsyncSession, user: User, slug: str) -> CommunityOut:
         private = community.privacy == CommunityPrivacy.PRIVATE
         status = MemberStatus.PENDING if private else MemberStatus.ACTIVE
         await CommunityRepository(session).add_member_once(community.id, user.id, MemberRole.MEMBER, status)
+        if private:
+            await notify(
+                session,
+                await CommunityRepository(session).staff_ids(community.id),
+                user.id,
+                NotificationKind.REQUEST_NEW,
+                group=_request_group(community.id),
+                subject=f"запит на вступ у спільноту «{community.name}»",
+                link=f"/communities/{community.slug}",
+            )
     elif mine.status == MemberStatus.BLOCKED:
         raise Forbidden("Тебе заблоковано в цій спільноті.", "blocked")
     elif mine.status == MemberStatus.INVITED:
@@ -190,6 +245,7 @@ async def leave(session: AsyncSession, user: User, slug: str) -> None:
     if community.owner_id == user.id:
         raise Conflict("Власник не може вийти зі своєї спільноти.", "owner_cannot_leave")
     if mine is not None and mine.status != MemberStatus.BLOCKED:
+        await settle_request(session, _request_group(community.id), user.id)
         await CommunityRepository(session).remove(mine)
         await contests.member_left(session, community.id, user.id, forced=False)
         await session.commit()
@@ -235,6 +291,7 @@ async def invite(session: AsyncSession, actor: User, slug: str, user_slug: str) 
         raise Conflict("Спершу зніми блокування.", "blocked")
     if member.status == MemberStatus.PENDING:
         member.status = MemberStatus.ACTIVE
+        await _answered(session, community, profile.user_id, actor.id, True)
     if member.status == MemberStatus.INVITED:
         await notify(
             session,
@@ -250,7 +307,7 @@ async def invite(session: AsyncSession, actor: User, slug: str, user_slug: str) 
 
 async def _target(
     session: AsyncSession, actor: User, slug: str, user_slug: str
-) -> tuple[CommunityMember, CommunityMember, Profile]:
+) -> tuple[Community, CommunityMember, CommunityMember, Profile]:
     """The one who acts and the one acted on, who must rank lower."""
     community, mine = await _find(session, actor, slug)
     if mine is None or not is_staff(mine):
@@ -261,13 +318,14 @@ async def _target(
     member, profile = found
     if RANK[MemberRole(member.role)] >= rank_in(mine):
         raise Forbidden("Не можна змінювати учасника з такою самою або вищою роллю.", "rank")
-    return mine, member, profile
+    return community, mine, member, profile
 
 
 async def update_member(
     session: AsyncSession, actor: User, slug: str, user_slug: str, body: MemberUpdate
 ) -> MemberOut:
-    mine, member, profile = await _target(session, actor, slug, user_slug)
+    community, mine, member, profile = await _target(session, actor, slug, user_slug)
+    before, role_before = member.status, member.role
     if body.status == "blocked":
         member.status, member.role = MemberStatus.BLOCKED, MemberRole.MEMBER
     elif body.status == "active":
@@ -281,6 +339,17 @@ async def update_member(
             raise Invalid("Роль отримує тільки активний учасник.", "not_active")
         member.role = body.role
     await session.flush()
+    if before == MemberStatus.PENDING and member.status != MemberStatus.PENDING:
+        approved = member.status == MemberStatus.ACTIVE
+        await _answered(session, community, member.user_id, actor.id, approved, body.reason or "")
+    elif body.status == "blocked" and before != MemberStatus.BLOCKED:
+        subject = f"спільнота «{community.name}»: доступ заблоковано"
+        kind = NotificationKind.MEMBER_REMOVED
+        await _tell(session, community, member.user_id, kind, actor.id, subject, body.reason or "")
+    if member.role != role_before and body.status != "blocked":
+        names = {"admin": "адміністратор", "moderator": "модератор", "member": "учасник"}
+        subject = f"ти тепер {names[member.role]} спільноти «{community.name}»"
+        await _tell(session, community, member.user_id, NotificationKind.ROLE_CHANGED, actor.id, subject)
     if body.status == "blocked":
         await contests.member_left(session, member.community_id, member.user_id, forced=True)
     elif body.status == "active":
@@ -289,9 +358,19 @@ async def update_member(
     return MemberOut.of(member, profile)
 
 
-async def remove_member(session: AsyncSession, actor: User, slug: str, user_slug: str) -> None:
+async def remove_member(
+    session: AsyncSession, actor: User, slug: str, user_slug: str, reason: str = ""
+) -> None:
     """Removes a member, refuses a request, takes back an invitation or lifts a block."""
-    _, member, _ = await _target(session, actor, slug, user_slug)
+    community, _, member, _ = await _target(session, actor, slug, user_slug)
+    if member.status == MemberStatus.PENDING:
+        await _answered(session, community, member.user_id, actor.id, False, reason)
+    elif member.status != MemberStatus.INVITED:
+        blocked = member.status == MemberStatus.BLOCKED
+        kind = NotificationKind.MODERATION_LIFTED if blocked else NotificationKind.MEMBER_REMOVED
+        what = "блокування знято" if blocked else "тебе прибрано з учасників"
+        subject = f"спільнота «{community.name}»: {what}"
+        await _tell(session, community, member.user_id, kind, actor.id, subject, reason)
     await retract(session, member.user_id, f"community_invite:{member.community_id}")
     community_id, user_id, was_in = member.community_id, member.user_id, member.status == MemberStatus.ACTIVE
     await CommunityRepository(session).remove(member)

@@ -13,6 +13,8 @@ from app.modules.awards.schemas import AwardAdminOut, AwardIn, AwardOut
 from app.modules.certificates import service as certificates
 from app.modules.contests import participation
 from app.modules.publications import service as publications
+from app.modules.social.models import NotificationKind
+from app.modules.social.notify import notify
 from app.modules.users.models import User
 from app.modules.users.permissions import Permission, permissions_of, require
 
@@ -66,13 +68,30 @@ async def give(
     )
     if award is not None and certificate:
         await certificates.for_award(session, actor, award)
+    if award is not None and award.kind != AwardKind.PARTICIPANT:
+        await _tell(session, award, NotificationKind.HONOUR_GRANTED, award.note)
     return award
+
+
+async def _tell(session: AsyncSession, award: Award, kind: NotificationKind, note: str) -> None:
+    await notify(
+        session,
+        [award.user_id],
+        None,
+        kind,
+        group=f"{kind}:award:{award.id}",
+        subject=f"нагороду «{award.title}»",
+        note=note,
+        link="/achievements",
+    )
 
 
 async def take_back(session: AsyncSession, award: Award, reason: str) -> None:
     """The award and its certificate stop being valid; both stay on record."""
     award.status, award.revoked_at, award.revoke_reason = AwardStatus.REVOKED, datetime.now(UTC), reason
     await certificates.revoke_source(session, certificates.award_source(award.id), reason)
+    if award.kind != AwardKind.PARTICIPANT:
+        await _tell(session, award, NotificationKind.HONOUR_REVOKED, reason)
 
 
 async def _views(session: AsyncSession, rows: list[tuple[Award, str | None]]) -> list[AwardOut]:
