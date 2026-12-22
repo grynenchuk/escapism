@@ -22,6 +22,7 @@ import '@/pages/public/home/home.css';
 import './catalogue.css';
 
 import { MoodPicker } from '@/pages/public/home/MoodPicker';
+import { BookFace } from '@/pages/public/BookFace';
 import { QuickView } from '@/pages/public/QuickView';
 import { Leaf } from '@/pages/reader/Leaf';
 import { WorkReading } from '@/pages/reader/WorkPage';
@@ -69,17 +70,11 @@ function CatalogueItem({
   const { alias, slug, appearance } = work.author;
   return (
     <li className={`cat-card ${lead ? 'is-lead' : ''}`}>
-      <Leaf work={work} className="cat-card-leaf" />
-      <button
-        type="button"
-        className="cat-peek"
-        aria-label={`Швидкий перегляд твору «${work.title}»`}
-        aria-haspopup="dialog"
-        title="Швидкий перегляд"
-        onClick={onPeek}
-      >
-        <Eye aria-hidden="true" size={19} />
-      </button>
+      {work.format === 'book' ? (
+        <BookFace work={work} className="cat-card-leaf" />
+      ) : (
+        <Leaf work={work} className="cat-card-leaf" />
+      )}
       <div className="cat-card-text">
         <p className="cat-card-kicker">
           {lead ? 'Найновіше · ' : ''}
@@ -113,6 +108,17 @@ function CatalogueItem({
               <time dateTime={work.published_at}>{when(work.published_at)}</time>
             </span>
           </Link>
+          <button
+            type="button"
+            className="cat-peek"
+            aria-label={`Швидкий перегляд ${work.format === 'book' ? 'книжки' : 'твору'} «${work.title}»`}
+            aria-haspopup="dialog"
+            title="Швидкий перегляд"
+            onClick={onPeek}
+          >
+            <Eye aria-hidden="true" size={17} />
+            <span>{work.format === 'book' ? 'Зазирнути' : 'Переглянути'}</span>
+          </button>
           <span className="cat-share">
             <ShareToStory work={work} label={`Поділитися твором «${work.title}» в історії`}>
               <Send aria-hidden="true" size={17} />

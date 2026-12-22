@@ -36,7 +36,8 @@
 .cat-search .search-field {
   height: 3.1rem;
 }
-@media (min-width: 56rem) {
+/* Beside the search only where the heading keeps room for its words next to the rail. */
+@media (min-width: 80rem) {
   .cat-head {
     grid-template-columns: minmax(0, 1fr) minmax(20rem, 32rem);
     align-items: center;

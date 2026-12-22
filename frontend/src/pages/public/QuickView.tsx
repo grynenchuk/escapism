@@ -12,6 +12,7 @@ import type { components } from '@/shared/api/schema';
 import { ErrorState } from '@/shared/components/ErrorState';
 import { Skeleton } from '@/shared/components/Loader';
 import { RichText } from '@/shared/components/RichText';
+import { BookFace } from '@/pages/public/BookFace';
 import { Leaf } from '@/pages/reader/Leaf';
 
 type Work = components['schemas']['WorkCard'];
@@ -37,6 +38,20 @@ export function QuickView({
       unwrap(api.GET('/api/v1/works/{slug}', { params: { path: { slug: work.slug } } })),
   });
 
+  const book = work.format === 'book';
+  // A book has no text of its own: the look inside is the start of its first chapter.
+  const first = book ? query.data?.chapters[0] : undefined;
+  const opening = useQuery({
+    queryKey: ['chapter', work.slug, first?.position],
+    queryFn: () =>
+      unwrap(
+        api.GET('/api/v1/works/{slug}/chapters/{position}', {
+          params: { path: { slug: work.slug, position: first?.position ?? 1 } },
+        }),
+      ),
+    enabled: Boolean(first),
+  });
+
   useEffect(() => {
     const dialog = ref.current;
     if (!dialog) return;
@@ -57,7 +72,11 @@ export function QuickView({
     <dialog ref={ref} className="qv" aria-labelledby="qv-title" onClose={onClose}>
       <div className="qv-box">
         <div className="qv-face">
-          <Leaf work={work} className="qv-leaf" />
+          {book ? (
+            <BookFace work={work} className="qv-leaf" />
+          ) : (
+            <Leaf work={work} className="qv-leaf" />
+          )}
           <button
             type="button"
             className="qv-close"
@@ -102,6 +121,7 @@ export function QuickView({
               <RichText text={query.data.body} />
             </div>
           ) : null}
+          {query.data?.chapters.length ? <h3 className="qv-part">Зміст</h3> : null}
           {query.data?.chapters.length ? (
             <ol className="qv-chapters">
               {query.data.chapters.map((chapter) => (
@@ -116,11 +136,25 @@ export function QuickView({
               ))}
             </ol>
           ) : null}
+          {book && query.data && !query.data.chapters.length && !query.data.body ? (
+            <p className="qv-empty">Розділів ще немає: книжка тільки пишеться.</p>
+          ) : null}
+          {first && opening.data?.body ? (
+            <>
+              <h3 className="qv-part">
+                Початок · {first.title || `Розділ ${String(first.position)}`}
+              </h3>
+              <div className="qv-prose">
+                <RichText text={opening.data.body} />
+              </div>
+            </>
+          ) : null}
+          {first && opening.isPending ? <Skeleton count={3} label="Гортаємо книжку…" /> : null}
         </div>
 
         <footer className="qv-foot">
           <Link to={to} preventScrollReset className="qv-read" onClick={onClose}>
-            Читати повністю <ArrowRight aria-hidden="true" size={16} />
+            {book ? 'Читати книжку' : 'Читати повністю'} <ArrowRight aria-hidden="true" size={16} />
           </Link>
         </footer>
       </div>
