@@ -101,6 +101,8 @@ const KIND_LABELS: Record<Kind, string> = {
   moderation_lifted: 'Зняті обмеження',
   sparks_adjusted: 'Іскри',
   auction_won: 'Аукціон',
+  complaint_decided: 'Скарги',
+  suggestion_answered: 'Пропозиції',
 };
 
 export function NotificationsPage() {

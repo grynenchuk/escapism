@@ -165,6 +165,9 @@ class CountsOut(In):
     messages: int
     # Applications that wait for this person in the administration.
     requests: int
+    # Complaints and suggestions nobody has taken up, for whoever may.
+    complaints: int
+    suggestions: int
 
 
 class ConversationOut(In):

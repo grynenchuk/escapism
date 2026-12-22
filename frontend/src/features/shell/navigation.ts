@@ -7,9 +7,12 @@ import {
   Feather,
   FerrisWheel,
   Gavel,
+  Flag,
   Gift,
   Hash,
+  HeartHandshake,
   Home,
+  Lightbulb,
   Medal,
   type LucideIcon,
   MessageCircle,
@@ -43,6 +46,8 @@ export type NavGroup =
   | 'primary'
   /** Role workspaces: grouped on the rail, in the "Ще" sheet on phones. */
   | 'workspace'
+  /** Reaching the people behind the site: under the sections on the rail and in the menu. */
+  | 'help'
   /** The person's own things: profile and settings. */
   | 'personal';
 
@@ -234,6 +239,27 @@ export const NAVIGATION: NavItem[] = [
     permission: 'honours.manage',
   },
   {
+    id: 'support',
+    to: '/support',
+    label: 'Підтримати',
+    icon: HeartHandshake,
+    group: 'help',
+  },
+  {
+    id: 'suggest',
+    to: '/suggest',
+    label: 'Запропонувати',
+    icon: Lightbulb,
+    group: 'help',
+  },
+  {
+    id: 'complaint',
+    to: '/complaint',
+    label: 'Поскаржитись',
+    icon: Flag,
+    group: 'help',
+  },
+  {
     id: 'profile',
     to: '/account',
     toFor: (me) => `/authors/${me.slug}`,
@@ -308,6 +334,7 @@ export function navigationFor(me: Me | null | undefined) {
     items,
     primary: items.filter((item) => item.group === 'primary'),
     workspaces: items.filter((item) => item.group === 'workspace'),
+    help: items.filter((item) => item.group === 'help'),
     personal: items.filter((item) => item.group === 'personal'),
     /** The phone tab bar; the shell adds the "Меню" button after these. */
     tabs,

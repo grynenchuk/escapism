@@ -36,11 +36,21 @@ class Permission(StrEnum):
     HONOURS_MANAGE = "honours.manage"
     CONTEST_OFFICIAL = "contest.official"
     ORGANIZERS_MANAGE = "organizers.manage"  # who may organise and judge contests
+    COMPLAINT_REVIEW = "complaint.review"
+    SUGGESTION_REVIEW = "suggestion.review"
+    SUPPORT_MANAGE = "support.manage"  # the "Підтримати" page
 
 
 P = Permission
-_MODERATOR = {P.COMMENT_MODERATE, P.USER_VIEW}
-_EDITOR = {P.WORK_REVIEW, P.WORK_PUBLISH, P.WORK_FEATURE, P.WORK_EDIT_ANY, P.TAXONOMY_MANAGE}
+_MODERATOR = {P.COMMENT_MODERATE, P.USER_VIEW, P.COMPLAINT_REVIEW}
+_EDITOR = {
+    P.WORK_REVIEW,
+    P.WORK_PUBLISH,
+    P.WORK_FEATURE,
+    P.WORK_EDIT_ANY,
+    P.TAXONOMY_MANAGE,
+    P.COMPLAINT_REVIEW,  # complaints about works are theirs to act on
+}
 _ADMINISTRATOR = (
     _MODERATOR
     | _EDITOR
@@ -58,6 +68,8 @@ _ADMINISTRATOR = (
         P.HONOURS_MANAGE,
         P.CONTEST_OFFICIAL,
         P.ORGANIZERS_MANAGE,
+        P.SUGGESTION_REVIEW,
+        P.SUPPORT_MANAGE,
     }
 )
 

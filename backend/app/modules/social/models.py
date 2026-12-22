@@ -202,6 +202,8 @@ class NotificationKind(StrEnum):
     MODERATION_LIFTED = "moderation_lifted"
     SPARKS_ADJUSTED = "sparks_adjusted"
     AUCTION_WON = "auction_won"
+    COMPLAINT_DECIDED = "complaint_decided"
+    SUGGESTION_ANSWERED = "suggestion_answered"
 
 
 class NotificationCategory(StrEnum):
@@ -267,6 +269,8 @@ CATEGORY_OF = {
     NotificationKind.MODERATION_LIFTED: NotificationCategory.DECISIONS,
     NotificationKind.SPARKS_ADJUSTED: NotificationCategory.DECISIONS,
     NotificationKind.AUCTION_WON: NotificationCategory.DECISIONS,
+    NotificationKind.COMPLAINT_DECIDED: NotificationCategory.DECISIONS,
+    NotificationKind.SUGGESTION_ANSWERED: NotificationCategory.DECISIONS,
 }
 
 

@@ -1,0 +1,63 @@
+/* «Підтримати», «Поскаржитись» and «Запропонувати»: form beside one's own list on wide screens. */
+
+.fb-columns {
+  display: grid;
+  gap: 2rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(24rem, 100%), 1fr));
+  align-items: start;
+}
+.fb-columns > * {
+  display: grid;
+  min-width: 0;
+  gap: 1rem;
+  align-content: start;
+}
+.fb-columns h2 {
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  font-weight: 500;
+}
+.fb-cards {
+  display: grid;
+  gap: 0.85rem;
+}
+.fb-methods {
+  grid-template-columns: repeat(auto-fill, minmax(min(20rem, 100%), 1fr));
+}
+.fb-card {
+  display: grid;
+  min-width: 0;
+  gap: 0.5rem;
+  align-content: start;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-md);
+  background: var(--paper);
+  padding: 1rem 1.1rem;
+  overflow-wrap: anywhere;
+}
+.fb-card h2,
+.fb-card h3 {
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+.fb-meta {
+  color: var(--ink-quiet);
+  font-size: 0.875rem;
+}
+.fb-text {
+  white-space: pre-line;
+}
+.fb-details {
+  border-radius: var(--radius-sm);
+  background: var(--raised);
+  padding: 0.6rem 0.75rem;
+  font-family: var(--font-mono, monospace);
+  font-size: 0.9rem;
+  white-space: pre-line;
+  user-select: all;
+}
+.fb-reply {
+  border-inline-start: 2px solid var(--margin);
+  padding-inline-start: 0.75rem;
+  white-space: pre-line;
+}

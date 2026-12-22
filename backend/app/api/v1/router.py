@@ -17,6 +17,7 @@ from app.modules.communities.router import router as communities
 from app.modules.contests.router import router as contests
 from app.modules.duels.router import router as duels
 from app.modules.events.router import router as events
+from app.modules.feedback.router import router as feedback
 from app.modules.follows.router import router as follows
 from app.modules.media.router import router as media
 from app.modules.premium.router import router as premium
@@ -65,3 +66,4 @@ router.include_router(media)
 router.include_router(analytics)
 router.include_router(collect)
 router.include_router(admin)
+router.include_router(feedback)
