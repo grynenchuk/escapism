@@ -34,16 +34,18 @@ from app.modules.wallet.repository import WalletRepository
 
 # Days and price in Sparks.
 PLANS: dict[PlanCode, tuple[int, int]] = {
-    PlanCode.WEEK: (7, 500),
-    PlanCode.MONTH: (30, 1000),
-    PlanCode.SEASON: (90, 2500),
+    PlanCode.WEEK: (7, 700),
+    PlanCode.MONTH: (30, 1400),
+    PlanCode.SEASON: (90, 3500),
 }
 # Hours and price in Sparks, without Premium.
 PROMOTION_PRICES = {6: 200, 12: 500, 24: 1000}
-PREMIUM_DISCOUNT = 30  # percent
+PREMIUM_DISCOUNT = 40  # percent
 FREE_HOURS = 6
-FREE_EVERY = timedelta(days=30)
+FREE_EVERY = timedelta(days=15)
+# Promotions running at once, without Premium and with it.
 MAX_ACTIVE = 3
+PREMIUM_MAX_ACTIVE = 5
 # How many are shown at once.
 SHOWN_POSTS = 2
 SHOWN_WORKS = 4
@@ -108,7 +110,7 @@ async def overview(session: AsyncSession, user: User) -> PromotionsOut:
         ],
         free_available=premium and not await repository.used_free_since(user.id, now - FREE_EVERY),
         free_hours=FREE_HOURS,
-        max_active=MAX_ACTIVE,
+        max_active=PREMIUM_MAX_ACTIVE if premium else MAX_ACTIVE,
         items=[_out(row, title, now) for row, title in await repository.newest(user.id, 20)],
     )
 
@@ -151,10 +153,11 @@ async def promote(session: AsyncSession, user: User, body: Promote) -> Promotion
     running = await repository.running_of(user.id, now)
     if any((row.post_id, row.work_id) == (body.post_id, body.work_id) for row in running):
         raise Conflict("Це вже просувається.", "already_promoted")
-    if len(running) >= MAX_ACTIVE:
-        raise Conflict(f"Одночасно можна просувати не більше {MAX_ACTIVE}.", "too_many_promotions")
-
     premium = is_premium((await users.lock_profile(session, user.id)).premium_until)
+    most = PREMIUM_MAX_ACTIVE if premium else MAX_ACTIVE
+    if len(running) >= most:
+        raise Conflict(f"Одночасно можна просувати не більше {most}.", "too_many_promotions")
+
     free = (
         premium
         and body.hours == FREE_HOURS
