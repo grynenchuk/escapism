@@ -15,17 +15,47 @@ export const MARKS: Record<Mark, string> = {
   spoiler: '||',
 };
 
-export type Node = string | { mark: Mark | 'quote'; children: Node[] };
+export type Node = string | { mark: Mark | 'quote' | 'link'; children: Node[] };
 
 const OF_SIGN = Object.fromEntries(Object.entries(MARKS).map(([mark, sign]) => [sign, mark]));
 // A mark must hug its words: «2 ** 3 ** 4» and «C++ та C++» stay as they were typed.
 const PAIR = /(\*\*|__|\+\+|~~|\|\||`)(?=\S)([\s\S]*?\S)\1/;
+
+// A web address as people type it, with or without the scheme.
+const ADDRESS = /(?<![\w@/.-])(?:https?:\/\/|www\.)[^\s<>«»"`|]+/i;
+
+/** The address without the stop, bracket or mark that closes the sentence around it. */
+function trimmed(address: string): string {
+  let out = address;
+  for (;;) {
+    const next = out.replace(/(?:[.,;:!?…'’”\]}]|\*\*|__|~~|\+\+)$/, '');
+    // A closing bracket belongs to the address only if the address opened it.
+    const unpaired = next.endsWith(')') && next.split('(').length < next.split(')').length;
+    const cut = unpaired ? next.slice(0, -1) : next;
+    if (cut === out) return out;
+    out = cut;
+  }
+}
+
+/** Where a typed address leads; a bare `www.` or `site.com` is taken to be https. */
+export function hrefOf(address: string): string {
+  return /^https?:\/\//i.test(address) ? address : `https://${address}`;
+}
 
 function inline(text: string): Node[] {
   const out: Node[] = [];
   let rest = text;
   for (;;) {
     const found = PAIR.exec(rest);
+    const address = ADDRESS.exec(rest);
+    // What comes first wins: underscores inside an address are not italics.
+    if (address && (!found || address.index < found.index)) {
+      const link = trimmed(address[0]);
+      if (address.index) out.push(rest.slice(0, address.index));
+      out.push({ mark: 'link', children: [link] });
+      rest = rest.slice(address.index + link.length);
+      continue;
+    }
     if (!found) break;
     const [whole, sign = '', inner = ''] = found;
     if (found.index) out.push(rest.slice(0, found.index));

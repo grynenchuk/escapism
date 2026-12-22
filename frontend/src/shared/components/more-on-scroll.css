@@ -1,0 +1,20 @@
+/* The end of a list that loads itself. */
+
+.more-on-scroll {
+  display: grid;
+  min-height: 2.75rem;
+  grid-column: 1 / -1;
+  place-items: center;
+  color: var(--ink-quiet);
+  font-size: 0.9rem;
+}
+.more-on-scroll button {
+  min-height: 2.75rem;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+  font: inherit;
+  padding-inline: 1.25rem;
+}

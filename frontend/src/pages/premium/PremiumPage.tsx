@@ -1,7 +1,7 @@
 import '@/features/economy/economy.css';
 import '@/features/premium/premium.css';
 
-import { Crown, Megaphone, Smile, Sparkles, Sun, UserRound } from 'lucide-react';
+import { CircleDashed, Crown, Megaphone, Pin, Smile, Sparkles, Sun, UserRound } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router';
 
@@ -21,7 +21,13 @@ const PERKS = [
   [Smile, 'Преміум-реакції', '🔥 👑 ✨ 🤣 🥰 🖋️ під дописами — їх бачать усі.'],
   [UserRound, 'Аватарки й рамки', 'Дракон, лис, єдиноріг, золотий вінець, комета та інше.'],
   [Crown, 'Корона біля імені', 'Тебе помітно в стрічці, коментарях і на сторінках.'],
-  [Megaphone, 'Просування дешевше', 'Знижка 30% і одне просування на 6 годин щомісяця даром.'],
+  [
+    Megaphone,
+    'Просування дешевше',
+    'Знижка 40%, два безкоштовні просування на місяць і до 5 одночасно замість 3.',
+  ],
+  [CircleDashed, 'Історії на 48 годин', 'Твоя особиста історія живе вдвічі довше.'],
+  [Pin, 'Шість закріплених творів', 'На своїй сторінці — вдвічі більше найкращого зверху.'],
   [Sun, 'Подвійний щоденний бонус', 'Щодня вдвічі більше Іскорок за візит.'],
   [Sparkles, 'Ефекти й обкладинки', 'Жарини, сяйво, зоряна ніч для профілю.'],
 ] as const;

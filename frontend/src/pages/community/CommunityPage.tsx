@@ -108,7 +108,7 @@ export function CommunityPage() {
         <header className="cm-head">
           <div>
             <h2 id="stories-title">Історії спільноти</h2>
-            <p>Поділися твором на 24 години</p>
+            <p>Поділися твором в історії</p>
           </div>
         </header>
         <StoryStrip />

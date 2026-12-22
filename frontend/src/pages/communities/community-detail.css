@@ -122,7 +122,7 @@
 .cd-about[data-open] .cd-about-more {
   display: grid;
 }
-@media (min-width: 64rem) {
+@media (min-width: 80rem) {
   .cd-body {
     grid-template-columns: minmax(0, 1fr) minmax(17rem, 22rem);
     gap: clamp(2rem, 4vw, 4rem);

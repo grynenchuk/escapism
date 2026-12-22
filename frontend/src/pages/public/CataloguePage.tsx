@@ -9,6 +9,7 @@ import { useMe } from '@/features/auth/session';
 import { Avatar } from '@/features/shell/AppShell';
 import { ShareToStory } from '@/features/stories/ShareToStory';
 import { useSearchReport } from '@/features/tracking/useSearchReport';
+import { MoreOnScroll } from '@/shared/components/MoreOnScroll';
 import { api, unwrap } from '@/shared/api/client';
 import type { components } from '@/shared/api/schema';
 import { ErrorState } from '@/shared/components/ErrorState';
@@ -413,16 +414,13 @@ export function CataloguePage() {
                   ))}
                 </ul>
                 {works.data.items.length < Math.min(works.data.total, MOST) ? (
-                  <button
-                    type="button"
-                    className="cat-more"
-                    disabled={works.isFetching}
-                    onClick={() => {
+                  <MoreOnScroll
+                    busy={works.isFetching}
+                    failed={works.isError}
+                    onMore={() => {
                       setReach({ list, limit: Math.min(limit + PAGE_SIZE, MOST) });
                     }}
-                  >
-                    {more ? 'Завантажуємо…' : 'Показати ще'}
-                  </button>
+                  />
                 ) : null}
               </div>
             ) : null}

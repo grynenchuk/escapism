@@ -5,6 +5,7 @@ import { useMe } from '@/features/auth/session';
 import { UserBadge } from '@/features/economy/Cosmetics';
 import { Avatar } from '@/features/shell/AppShell';
 import { ApiError } from '@/shared/api/errors';
+import { hrefOf } from '@/shared/lib/rich';
 import { IMAGE_TYPES, shrinkImage } from '@/shared/lib/shrinkImage';
 import { MentionList, useMentions } from '@/features/inbox/mentions';
 import { FormatBar } from '@/shared/components/FormatBar';
@@ -124,7 +125,7 @@ export function Composer({
           kind: announce ? 'announcement' : 'post',
           status: mode,
           ...(announce && title.trim() ? { title: title.trim() } : {}),
-          ...(link.trim() ? { link_url: link.trim() } : {}),
+          ...(link.trim() ? { link_url: hrefOf(link.trim()) } : {}),
           ...(pictures.length ? { media_ids: pictures.map((picture) => picture.id) } : {}),
           ...(mode === 'scheduled' ? { publish_at: new Date(when).toISOString() } : {}),
         }
@@ -303,9 +304,12 @@ export function Composer({
         {space && linking ? (
           <div className="sp-composer-extras">
             <input
-              type="url"
+              type="text"
+              inputMode="url"
+              autoComplete="url"
+              maxLength={490}
               aria-label="Посилання"
-              placeholder="https://…"
+              placeholder="Встав адресу: example.com/сторінка"
               // eslint-disable-next-line jsx-a11y/no-autofocus
               autoFocus
               value={link}

@@ -64,3 +64,17 @@ it('the dark theme is the same whether chosen or taken from the system', () => {
   expect(Object.keys(palette(1))).toEqual(Object.keys(palette(0)));
   expect(palette(2)).toEqual(palette(1));
 });
+
+// A sheet from the shop repaints the field with its own dark ink. At night every one of those
+// colours has to go back to the theme's, or the text stays dark on a dark sheet.
+it('writing paper gives back every colour it takes when the theme is dark', () => {
+  const rules = readFileSync('src/features/economy/paper.css', 'utf8');
+  const names = (block = '') => [...block.matchAll(/(--[\w-]+):/g)].map(([, name]) => name);
+  const taken = names(rules.split('.paper-sample {')[1]?.split('}')[0]).filter(
+    (name) => !['--line', '--rule-at', '--surface'].includes(name ?? ''),
+  );
+  const given = [...rules.matchAll(/\.writing-paper \{([^{}]*--paper: inherit;[^{}]*)\}/g)];
+
+  expect(given).toHaveLength(2);
+  for (const [, block] of given) expect(names(block)).toEqual(expect.arrayContaining(taken));
+});

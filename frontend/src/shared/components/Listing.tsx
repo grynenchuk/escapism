@@ -2,8 +2,8 @@ import './cover.css';
 
 import type { ReactNode } from 'react';
 
-import { Button } from './Button';
 import { ErrorState } from './ErrorState';
+import { MoreOnScroll } from './MoreOnScroll';
 
 /** A dashed box that says there is nothing here yet, and what to do about it. */
 export function Empty({ title, children }: { title: string; children?: ReactNode }) {
@@ -70,14 +70,11 @@ export function Listing<T>({
     <div className="grid gap-4">
       <ul className={className}>{items.map(children)}</ul>
       {query.hasNextPage ? (
-        <Button
-          look="secondary"
-          className="justify-self-center"
+        <MoreOnScroll
           busy={query.isFetchingNextPage}
-          onClick={() => void query.fetchNextPage()}
-        >
-          Показати ще
-        </Button>
+          failed={query.isError}
+          onMore={query.fetchNextPage}
+        />
       ) : null}
     </div>
   );

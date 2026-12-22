@@ -3,6 +3,7 @@ import { BookOpen, LayoutGrid, List, Pin } from 'lucide-react';
 import { useEffect, useEffectEvent, useState } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router';
 
+import { MoreOnScroll } from '@/shared/components/MoreOnScroll';
 import { SearchField } from '@/shared/components/SearchField';
 import { api, unwrap } from '@/shared/api/client';
 import { ErrorState } from '@/shared/components/ErrorState';
@@ -257,19 +258,13 @@ export function AuthorWorks({
       ) : null}
 
       {page && page.items.length < page.total ? (
-        <div className="author-more">
-          <button
-            type="button"
-            disabled={works.isFetching}
-            onClick={() => {
-              setLimit((current) => current + PAGE_SIZE);
-            }}
-          >
-            {works.isFetching
-              ? 'Завантажуємо…'
-              : `Показати ще (${String(page.total - page.items.length)})`}
-          </button>
-        </div>
+        <MoreOnScroll
+          busy={works.isFetching}
+          failed={works.isError}
+          onMore={() => {
+            setLimit((current) => current + PAGE_SIZE);
+          }}
+        />
       ) : null}
     </section>
   );

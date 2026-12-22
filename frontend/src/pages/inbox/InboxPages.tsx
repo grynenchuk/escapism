@@ -46,6 +46,7 @@ import {
   type Notification,
   useCounts,
 } from '@/features/social/social';
+import { MoreOnScroll } from '@/shared/components/MoreOnScroll';
 import { api, unwrap } from '@/shared/api/client';
 import { ErrorState } from '@/shared/components/ErrorState';
 import { SearchField } from '@/shared/components/SearchField';
@@ -53,6 +54,7 @@ import { Skeleton } from '@/shared/components/Loader';
 import { useBack } from '@/shared/lib/useBack';
 import { useFullScreenChat } from '@/shared/lib/useFullScreenChat';
 import { Masthead } from '@/shared/components/Masthead';
+import { askConfirm } from '@/shared/popups/popups';
 
 /* ---------------------------------------------------------------- notifications */
 
@@ -211,16 +213,11 @@ export function NotificationsPage() {
             );
           })}
           {notes.hasNextPage ? (
-            <div className="sp-more">
-              <button
-                type="button"
-                className="sp-button is-quiet"
-                disabled={notes.isFetchingNextPage}
-                onClick={() => void notes.fetchNextPage()}
-              >
-                {notes.isFetchingNextPage ? 'Завантажуємо…' : 'Показати ще'}
-              </button>
-            </div>
+            <MoreOnScroll
+              busy={notes.isFetchingNextPage}
+              failed={notes.isFetchNextPageError}
+              onMore={notes.fetchNextPage}
+            />
           ) : null}
         </section>
 
@@ -440,11 +437,17 @@ function ConversationList({ activeId, activeGroup }: { activeId: string; activeG
             onRemove={
               changed
                 ? () => {
-                    if (!window.confirm(`Видалити теку «${changed.name}»? Чати залишаться.`))
-                      return;
-                    saveFolders(folders.filter((item) => item.id !== changed.id));
-                    setFilter('all');
-                    setEditing(null);
+                    void askConfirm({
+                      title: `Видалити теку «${changed.name}»?`,
+                      message: 'Чати залишаться.',
+                      confirmLabel: 'Видалити',
+                      danger: true,
+                    }).then((yes) => {
+                      if (!yes) return;
+                      saveFolders(folders.filter((item) => item.id !== changed.id));
+                      setFilter('all');
+                      setEditing(null);
+                    });
                   }
                 : undefined
             }

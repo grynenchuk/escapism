@@ -1,7 +1,7 @@
 import './tinder.css';
 
 import { useQuery } from '@tanstack/react-query';
-import { ArrowLeft, BookOpen, Heart, RotateCcw, Undo2, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, BookOpen, RotateCcw, Undo2 } from 'lucide-react';
 import { type CSSProperties, type PointerEvent, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 
@@ -16,34 +16,27 @@ import { plain } from '@/shared/lib/rich';
 import { RichText } from '@/shared/components/RichText';
 
 type Work = components['schemas']['WorkCard'];
-type Verdict = 'like' | 'skip';
 
 /*
- * Literary Tinder: one text at a time, three choices — like, skip, read. Swipe the card, use the buttons,
- * or the keys (← → ↑, Z to undo). Choices stay on this device; there is no API for them yet.
- * On wide screens the liked texts gather on a shelf beside the deck, so nothing found is lost.
+ * Literary Tinder: one text at a time — read it or turn to the next. Swipe the card either way, use the
+ * buttons, or the keys (← → next, ↑ read, Z back). Nothing is liked here: a like belongs to the page of
+ * a work. What was seen stays on this device.
  */
 
 const KEY = 'escapism.tinder';
-const GOAL = 20;
 const THRESHOLD = 100;
 
 interface Saved {
-  seen: Record<string, Verdict>;
-  likes: number;
-  /** Order of decisions, newest last: what "Повернути" takes back. */
+  seen: Record<string, true | string>;
+  /** Order of texts turned past, newest last: what "Повернути" takes back. */
   order?: string[];
 }
 
 function load(): Saved {
   try {
-    return {
-      seen: {},
-      likes: 0,
-      ...(JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<Saved>),
-    };
+    return { seen: {}, ...(JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<Saved>) };
   } catch {
-    return { seen: {}, likes: 0 };
+    return { seen: {} };
   }
 }
 
@@ -58,7 +51,8 @@ function plural(n: number, one: string, few: string, many: string) {
 export function LiteraryTinder({ works }: { works: Work[] }) {
   const [saved, setSaved] = useState(load);
   const [drag, setDrag] = useState({ x: 0, y: 0, active: false });
-  const [leaving, setLeaving] = useState<Verdict | null>(null);
+  // Which way the card is flying off: -1 left, 1 right, 0 it stays.
+  const [leaving, setLeaving] = useState<-1 | 0 | 1>(0);
   const [reading, setReading] = useState(false);
   // A text chosen from the queue (or brought back) goes to the top of the deck.
   const [picked, setPicked] = useState<string | null>(null);
@@ -74,44 +68,32 @@ export function LiteraryTinder({ works }: { works: Work[] }) {
     ...unseen.filter((work) => work.id !== picked),
   ];
   const top = deck[0];
-  const matches = works.filter((work) => saved.seen[work.id] === 'like');
   const order = saved.order ?? [];
   const lastId = order.at(-1);
-  const progress = saved.likes % GOAL;
 
   const store = (next: Saved) => {
     setSaved(next);
     localStorage.setItem(KEY, JSON.stringify(next));
   };
 
-  const decide = (verdict: Verdict) => {
+  const turn = (way: -1 | 1) => {
     if (!top || leaving) return;
     setReading(false);
-    setLeaving(verdict);
+    setLeaving(way);
     window.setTimeout(() => {
-      const next: Saved = {
-        seen: { ...saved.seen, [top.id]: verdict },
-        likes: saved.likes + (verdict === 'like' ? 1 : 0),
+      store({
+        seen: { ...saved.seen, [top.id]: true },
         order: [...(saved.order ?? []), top.id].slice(-50),
-      };
-      setSaved(next);
-      localStorage.setItem(KEY, JSON.stringify(next));
-      setLeaving(null);
+      });
+      setLeaving(0);
       setDrag({ x: 0, y: 0, active: false });
     }, 220);
   };
 
   const undo = () => {
     if (!lastId || leaving) return;
-    const verdict = saved.seen[lastId];
     const seen = Object.fromEntries(Object.entries(saved.seen).filter(([id]) => id !== lastId));
-    const next: Saved = {
-      seen,
-      likes: Math.max(0, saved.likes - (verdict === 'like' ? 1 : 0)),
-      order: order.slice(0, -1),
-    };
-    setSaved(next);
-    localStorage.setItem(KEY, JSON.stringify(next));
+    store({ seen, order: order.slice(0, -1) });
     setPicked(lastId);
     setReading(false);
   };
@@ -122,8 +104,8 @@ export function LiteraryTinder({ works }: { works: Work[] }) {
       const target = event.target as HTMLElement;
       if (target.closest('input, textarea, [contenteditable="true"]')) return;
       if (event.metaKey || event.ctrlKey || event.altKey || browsing) return;
-      if (event.key === 'ArrowRight') decide('like');
-      else if (event.key === 'ArrowLeft') decide('skip');
+      if (event.key === 'ArrowRight') turn(1);
+      else if (event.key === 'ArrowLeft') turn(-1);
       else if (event.key === 'ArrowUp' && top) {
         event.preventDefault();
         smooth(() => {
@@ -166,8 +148,7 @@ export function LiteraryTinder({ works }: { works: Work[] }) {
     }
     const x = pointer.current.x - start.current.x;
     const y = pointer.current.y - start.current.y;
-    if (x > THRESHOLD) decide('like');
-    else if (x < -THRESHOLD) decide('skip');
+    if (Math.abs(x) > THRESHOLD) turn(x > 0 ? 1 : -1);
     else {
       // A tap without a swipe opens the text.
       if (Math.abs(x) < 6 && Math.abs(y) < 6)
@@ -179,18 +160,15 @@ export function LiteraryTinder({ works }: { works: Work[] }) {
   };
 
   const lean = Math.max(-1, Math.min(1, drag.x / THRESHOLD));
-  const flying = leaving === 'like' ? 1 : leaving === 'skip' ? -1 : 0;
   const cardStyle = {
-    '--x': flying ? `${String(flying * 120)}%` : `${String(drag.x)}px`,
+    '--x': leaving ? `${String(leaving * 120)}%` : `${String(drag.x)}px`,
     '--y': `${String(drag.y)}px`,
-    '--r': `${String(flying ? flying * 6 : lean * 4)}deg`,
-    '--like': String(Math.max(0, flying > 0 ? 1 : lean)),
-    '--skip': String(Math.max(0, flying < 0 ? 1 : -lean)),
+    '--r': `${String(leaving ? leaving * 6 : lean * 4)}deg`,
     '--h': top ? hue(top.title) : 30,
   } as CSSProperties;
 
   const reset = () => {
-    store({ seen: {}, likes: saved.likes, order: [] });
+    store({ seen: {}, order: [] });
   };
 
   const shelf = (
@@ -203,7 +181,7 @@ export function LiteraryTinder({ works }: { works: Work[] }) {
               <li key={work.id} style={{ '--h': hue(work.title) } as CSSProperties}>
                 <button
                   type="button"
-                  disabled={leaving !== null}
+                  disabled={leaving !== 0}
                   onClick={() => {
                     setPicked(work.id);
                     setReading(false);
@@ -221,30 +199,6 @@ export function LiteraryTinder({ works }: { works: Work[] }) {
           </ol>
         </section>
       ) : null}
-      <div className="tnd-shelf-head">
-        <h2>Твоя полиця</h2>
-        <Ring value={progress} goal={GOAL} />
-      </div>
-      {matches.length ? (
-        <ol className="tnd-shelf-list">
-          {matches
-            .slice()
-            .reverse()
-            .map((work) => (
-              <li key={work.id} style={{ '--h': hue(work.title) } as CSSProperties}>
-                <Link to={`/works/${work.slug}`}>
-                  <strong>{work.title}</strong>
-                  <small>
-                    {work.author.alias}
-                    <UserBadge appearance={work.author.appearance} size={14} /> · {work.minutes} хв
-                  </small>
-                </Link>
-              </li>
-            ))}
-        </ol>
-      ) : (
-        <p className="tnd-shelf-empty">Тут збиратимуться тексти, які ти відправиш «до серця».</p>
-      )}
     </>
   );
 
@@ -254,8 +208,7 @@ export function LiteraryTinder({ works }: { works: Work[] }) {
         <p className="tnd-kicker">Літературний тіндер</p>
         <h1 id="tinder-title">Знайди текст, що зачепить</h1>
         <p className="tnd-lead">
-          Гортай уривки: подобається — вправо, не зараз — вліво. Торкнися картки, щоб прочитати
-          повністю.
+          Гортай уривки свайпом у будь-який бік. Торкнися картки, щоб прочитати повністю.
         </p>
       </header>
 
@@ -292,12 +245,6 @@ export function LiteraryTinder({ works }: { works: Work[] }) {
                     onPointerUp={onUp}
                     onPointerCancel={onUp}
                   >
-                    <span className="tnd-stamp tnd-stamp-like" aria-hidden="true">
-                      До серця
-                    </span>
-                    <span className="tnd-stamp tnd-stamp-skip" aria-hidden="true">
-                      Не зараз
-                    </span>
                     <p className="tnd-meta">
                       <span>{top.category?.label ?? 'Твір'}</span>
                       <span>{top.minutes} хв читання</span>
@@ -330,12 +277,9 @@ export function LiteraryTinder({ works }: { works: Work[] }) {
                 </>
               ) : (
                 <div className="tnd-card tnd-done">
-                  <Heart aria-hidden="true" size={36} />
+                  <BookOpen aria-hidden="true" size={36} />
                   <h2>Колода закінчилась</h2>
-                  <p>
-                    Нові тексти з’являться, щойно автори їх опублікують.
-                    {matches.length ? ' Твої знахідки — на полиці.' : ''}
-                  </p>
+                  <p>Нові тексти з’являться, щойно автори їх опублікують.</p>
                   <button type="button" className="tnd-pill" onClick={reset}>
                     <RotateCcw aria-hidden="true" size={15} /> Перетасувати знову
                   </button>
@@ -345,7 +289,7 @@ export function LiteraryTinder({ works }: { works: Work[] }) {
           )}
 
           {top ? (
-            <div className="tnd-actions" role="group" aria-label="Рішення щодо тексту">
+            <div className="tnd-actions" role="group" aria-label="Дії з текстом">
               <button
                 type="button"
                 className="tnd-act is-small"
@@ -355,17 +299,6 @@ export function LiteraryTinder({ works }: { works: Work[] }) {
               >
                 <Undo2 aria-hidden="true" size={18} />
                 <span>Назад</span>
-              </button>
-              <button
-                type="button"
-                className="tnd-act is-skip"
-                onClick={() => {
-                  decide('skip');
-                }}
-                title="Не зараз (←)"
-              >
-                <X aria-hidden="true" size={24} />
-                <span>Не зараз</span>
               </button>
               <button
                 type="button"
@@ -383,14 +316,14 @@ export function LiteraryTinder({ works }: { works: Work[] }) {
               </button>
               <button
                 type="button"
-                className="tnd-act is-like"
+                className="tnd-act is-skip"
                 onClick={() => {
-                  decide('like');
+                  turn(1);
                 }}
-                title="До серця (→)"
+                title="Далі (→)"
               >
-                <Heart aria-hidden="true" size={24} fill="currentColor" />
-                <span>До серця</span>
+                <ArrowRight aria-hidden="true" size={24} />
+                <span>Далі</span>
               </button>
             </div>
           ) : null}
@@ -407,7 +340,7 @@ export function LiteraryTinder({ works }: { works: Work[] }) {
                 setBrowsing(true);
               }}
             >
-              Черга і полиця{matches.length ? ` · ${String(matches.length)}` : ''}
+              Черга
             </button>
             <span className="tnd-keys" aria-hidden="true">
               <kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>Z</kbd>
@@ -415,7 +348,7 @@ export function LiteraryTinder({ works }: { works: Work[] }) {
           </p>
         </div>
 
-        <aside className="tnd-shelf" aria-label="Черга і полиця">
+        <aside className="tnd-shelf" aria-label="Черга">
           {shelf}
         </aside>
       </div>
@@ -425,36 +358,11 @@ export function LiteraryTinder({ works }: { works: Work[] }) {
         onClose={() => {
           setBrowsing(false);
         }}
-        title="Черга і полиця"
+        title="Черга"
       >
         <div className="tnd-sheet">{shelf}</div>
       </SystemPanel>
     </section>
-  );
-}
-
-function Ring({ value, goal }: { value: number; goal: number }) {
-  const length = 2 * Math.PI * 22;
-  return (
-    <span
-      className="tnd-ring"
-      role="img"
-      aria-label={`До мети: ${String(value)} із ${String(goal)} вподобань`}
-      title={`Мета: ${String(goal)} вподобаних текстів`}
-    >
-      <svg viewBox="0 0 52 52" aria-hidden="true">
-        <circle cx="26" cy="26" r="22" />
-        <circle
-          cx="26"
-          cy="26"
-          r="22"
-          strokeDasharray={length}
-          strokeDashoffset={length * (1 - value / goal)}
-        />
-      </svg>
-      <strong>{value}</strong>
-      <small>/{goal}</small>
-    </span>
   );
 }
 
@@ -510,7 +418,7 @@ function TinderReading({ work, onClose }: { work: Work; onClose: () => void }) {
         </p>
       ) : null}
       <p className="tnd-read-end">
-        Вирішуй кнопками нижче або{' '}
+        Гортай далі кнопками нижче або{' '}
         <Link to={`/works/${work.slug}#discussion`}>відкрий твір з обговоренням</Link>.
       </p>
     </article>

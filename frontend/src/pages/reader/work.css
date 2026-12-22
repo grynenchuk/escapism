@@ -680,11 +680,10 @@
   box-shadow: 0 24px 60px rgb(0 0 0 / 0.35);
 }
 .wk-join[open] {
-  animation: wk-join-in 0.22s ease-out;
+  animation: wk-join-in var(--motion-window);
 }
 .wk-join::backdrop {
-  background: rgb(10 14 24 / 0.55);
-  backdrop-filter: blur(3px);
+  background: rgb(10 14 24 / 0.64);
 }
 .wk-join h2 {
   padding-right: 1.5rem;
