@@ -223,7 +223,11 @@ export function NoteRow({ note, onOpen }: { note: Notification; onOpen?: () => v
         </span>
         {note.note ? (
           <small className="sp-row-note">
-            {note.kind === 'request_new' ? `«${note.note}»` : `Причина: ${note.note}`}
+            {note.kind === 'request_new'
+              ? `«${note.note}»`
+              : note.kind === 'honour_granted'
+                ? note.note
+                : `Причина: ${note.note}`}
           </small>
         ) : null}
         {note.snippet ? <small>«{plain(note.snippet)}»</small> : null}
