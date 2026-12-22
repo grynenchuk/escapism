@@ -29,6 +29,50 @@
   }
 }
 
+.contest-step-body {
+  display: grid;
+  min-width: 0;
+  align-content: start;
+  gap: clamp(2rem, 5vw, 4rem);
+}
+
+/*
+ * A wide screen holds the whole form: the steps stay at the top, the buttons at the bottom, and only a
+ * step that is longer than the room between them scrolls. The page itself does not move.
+ */
+@media (min-width: 64rem) and (min-height: 36rem) {
+  :root .contest-form-page {
+    height: calc(100dvh - var(--contest-form-offset, 10rem));
+    grid-template-rows: auto auto minmax(0, 1fr);
+    overflow: hidden;
+  }
+
+  .contest-form-page form {
+    min-height: 0;
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+
+  .contest-step-body {
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-gutter: stable;
+  }
+
+  /* A calendar is taller than the room of a step, so it stands over the page instead of inside it. */
+  .contest-step-body .date-time-panel {
+    position: fixed;
+    inset: auto;
+    inset-block-start: 50%;
+    inset-inline-start: 50%;
+    z-index: 50;
+    max-height: calc(100dvh - 2rem);
+    overflow-y: auto;
+    translate: -50% -50%;
+  }
+}
+
 .contest-steps ol {
   display: grid;
   max-width: 48rem;
@@ -216,6 +260,10 @@
   }
 
   .contest-form-page form {
+    gap: 0.75rem;
+  }
+
+  .contest-step-body {
     grid-template-columns: minmax(0, 1fr);
     align-items: stretch;
     gap: 0.75rem;
@@ -298,21 +346,24 @@
 }
 
 @media (min-width: 80rem) {
-  .contest-form-page form:has(> .form-section ~ .form-section) {
+  .contest-form-page .contest-step-body:has(> .form-section ~ .form-section) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .contest-form-page form > :not(.form-section) {
+  .contest-step-body > :not(.form-section) {
     grid-column: 1 / -1;
   }
 
   /* Side by side, each chapter carries its note on top. */
-  .contest-form-page form:has(> .form-section ~ .form-section) > .form-section {
+  .contest-form-page .contest-step-body:has(> .form-section ~ .form-section) > .form-section {
     grid-template-columns: minmax(0, 1fr);
     gap: 1rem;
   }
 
-  .contest-form-page form:has(> .form-section ~ .form-section) > .form-section > :first-child {
+  .contest-form-page
+    .contest-step-body:has(> .form-section ~ .form-section)
+    > .form-section
+    > :first-child {
     border-right: 0;
     padding-right: 0;
   }
@@ -327,7 +378,7 @@
 
 @media (min-width: 80rem) {
   .contest-form-page
-    form:has(> .form-section ~ .form-section)
+    .contest-step-body:has(> .form-section ~ .form-section)
     > .form-section
     > :first-child::before {
     content: none;

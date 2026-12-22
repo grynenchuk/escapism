@@ -1,6 +1,6 @@
 import './jury.css';
 
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link } from 'react-router';
 
@@ -319,8 +319,11 @@ function PeopleSearch({
     queryKey: ['people', q],
     queryFn: () => unwrap(api.GET('/api/v1/people', { params: { query: { q } } })),
     enabled: q.trim().length > 1,
+    // Each letter narrows the list shown, instead of emptying it for a moment.
+    placeholderData: keepPreviousData,
   });
-  const people = found.data?.filter((person) => !hidden.includes(person.slug));
+  const people =
+    q.trim().length > 1 ? found.data?.filter((person) => !hidden.includes(person.slug)) : undefined;
   return (
     <div className="grid max-w-xl gap-2">
       <TextField

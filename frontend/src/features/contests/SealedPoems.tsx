@@ -22,7 +22,11 @@ export function SealedPoems({ contest }: { contest: Contest }) {
         {contest.can_manage
           ? 'Поки триває прийом, усі вірші бачиш лише ти як куратор. '
           : 'Поки триває прийом, вірші закриті для всіх. '}
-        Відкриються {formatDate(contest.submissions_close_at)}, разом із голосуванням.
+        {contest.judging !== 'jury'
+          ? `Відкриються ${formatDate(contest.submissions_close_at)}, разом із голосуванням.`
+          : contest.anonymous
+            ? 'Відкриються, коли оголосять результати.'
+            : `Відкриються ${formatDate(contest.submissions_close_at)}, разом із суддівством.`}
       </p>
     </div>
   );

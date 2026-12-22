@@ -135,3 +135,10 @@ li:has(> .poem-form) {
     flex: 1;
   }
 }
+
+/* A very long poem scrolls in its preview instead of making the page as long again. */
+.poem-preview {
+  max-height: 75dvh;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}

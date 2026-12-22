@@ -35,7 +35,8 @@ export function ContestPage() {
   const { slug = '' } = useParams();
   const contest = useContest(slug);
   if (contest.isPending) return <Loader full label="Відкриваємо конкурс…" />;
-  if (contest.isError)
+  // A failed refetch keeps what is already read on screen.
+  if (!contest.data)
     return <ContestGone error={contest.error} onRetry={() => void contest.refetch()} />;
   return <View key={slug} contest={contest.data} />;
 }

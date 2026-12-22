@@ -302,3 +302,19 @@ describe('jury', () => {
     });
   });
 });
+
+describe('long poems', () => {
+  it('stay folded and open in a reader that leads to the others', async () => {
+    const long = { ...ENTRIES[0], body: Array.from({ length: 80 }, () => 'Рядок').join('\n') };
+    server({
+      'GET /api/v1/contests/autumn': () => json(200, CONTEST),
+      'GET /api/v1/contests/autumn/entries': () => json(200, page([long, ENTRIES[1]])),
+    });
+    open('/contests/autumn');
+    await userEvent.click(await screen.findByRole('button', { name: 'Читати повністю' }));
+    const reader = within(screen.getByRole('dialog', { name: 'Вірш 1 з 2' }));
+    expect(reader.getByRole('group', { name: 'Місце для «Листя»' })).toBeInTheDocument();
+    await userEvent.click(reader.getByRole('button', { name: 'Наступний вірш' }));
+    expect(screen.getByRole('dialog', { name: 'Вірш 2 з 2' })).toBeInTheDocument();
+  });
+});

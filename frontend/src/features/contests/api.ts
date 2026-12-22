@@ -1,4 +1,10 @@
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  keepPreviousData,
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
 
 import { api, unwrap } from '@/shared/api/client';
 
@@ -31,6 +37,8 @@ export function useContests(
 ) {
   return useInfiniteQuery({
     queryKey: ['contests', filters, limit],
+    // The old list stays on screen until the new one has come.
+    placeholderData: keepPreviousData,
     queryFn: ({ pageParam }) =>
       unwrap(
         api.GET('/api/v1/contests', {
