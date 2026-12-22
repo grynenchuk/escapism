@@ -27,6 +27,10 @@ export const percent = (value: number | null | undefined) =>
 export const day = (value: string) => DAY.format(new Date(`${value}T00:00:00Z`));
 export const longDay = (value: string) => LONG_DAY.format(new Date(`${value}T00:00:00Z`));
 
+/** The day of a moment, where the hour would only take room. */
+export const date = (value: string | null | undefined) =>
+  value ? LONG_DAY.format(new Date(value)) : '—';
+
 export const moment = (value: string | null | undefined) =>
   value ? MOMENT.format(new Date(value)) : '—';
 

@@ -338,6 +338,8 @@ export function useCounts() {
     notifications: query.data?.notifications ?? 0,
     messages: query.data?.messages ?? 0,
     requests: query.data?.requests ?? 0,
+    complaints: query.data?.complaints ?? 0,
+    suggestions: query.data?.suggestions ?? 0,
   };
 }
 

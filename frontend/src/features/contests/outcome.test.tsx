@@ -25,7 +25,10 @@ test('tells who won, with what, and who judged', () => {
       <OutcomeCard outcome={outcome} />
     </MemoryRouter>,
   );
-  expect(screen.getByRole('listitem')).toHaveTextContent('1 місцеЛистопадАда90 зі 100');
+  const place = screen.getByRole('listitem');
+  for (const told of ['1 місце', '«Листопад»', 'Ада', '90 зі 100'])
+    expect(place).toHaveTextContent(told);
+  expect(screen.getByRole('link', { name: 'Ада' })).toHaveAttribute('href', '/authors/ada');
   expect(screen.getByRole('link', { name: 'Ігор' })).toHaveAttribute('href', '/authors/ihor');
   expect(screen.getByText('2 учасники · 3 твори')).toBeInTheDocument();
 });

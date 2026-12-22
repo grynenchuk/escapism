@@ -2,7 +2,7 @@ import { Link } from 'react-router';
 
 import { useAdminData } from '@/features/admin/api';
 import { Figure } from '@/features/admin/charts';
-import { count, moment } from '@/features/admin/format';
+import { count, date } from '@/features/admin/format';
 import { useFilters } from '@/features/admin/hooks';
 import { PREMIUM_LEVEL_LABELS } from '@/features/admin/labels';
 import { Chips, Data, Pager, Status, Table } from '@/features/admin/ui';
@@ -90,7 +90,7 @@ export function PremiumAdminPage() {
                 {
                   head: view === 'club' ? 'Діє до' : 'Догорить',
                   numeric: true,
-                  cell: (member) => moment(member.until),
+                  cell: (member) => date(member.until),
                 },
                 {
                   head: 'На продовження',

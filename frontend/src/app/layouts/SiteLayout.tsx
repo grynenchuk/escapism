@@ -2,6 +2,7 @@ import { Link, NavLink, Outlet, ScrollRestoration, useLocation } from 'react-rou
 
 import { AccountLink } from '@/features/auth/AccountLink';
 import { useMe } from '@/features/auth/session';
+import { FooterLinks } from '@/features/feedback/FooterLinks';
 import { AppShell } from '@/features/shell/AppShell';
 import { isStandalone, navigationFor } from '@/features/shell/navigation';
 import { useRevealRoot } from '@/shared/motion';
@@ -88,7 +89,10 @@ function GuestFrame() {
       </main>
 
       <footer className="sheet-row py-8 text-sm text-quiet">
-        <p className="sheet-body">Escapism, простір для авторів та їхніх історій</p>
+        <div className="sheet-body flex flex-wrap items-center justify-between gap-x-6">
+          <p>Escapism, простір для авторів та їхніх історій</p>
+          <FooterLinks />
+        </div>
       </footer>
       <ScrollRestoration />
     </div>

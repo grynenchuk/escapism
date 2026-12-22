@@ -347,3 +347,10 @@ async def test_a_tag_shows_nothing_private(world: World) -> None:
     assert await bodies(world.client, "/discussions", tag="дах") == [f"{SECRET} #дах"]
     async with someone(world, "o@example.com", "Чужий") as (outsider, _):
         assert await bodies(outsider, "/discussions", tag="дах") == []
+
+
+async def test_a_person_named_behind_words_is_still_mentioned(world: World) -> None:
+    await seed_author(world)
+    async with someone(world, "m@example.com", "Марія") as (_, her):
+        made = await write(world.client, f"Перемогла [наша Марія](@{her['slug']})!", topic="Т")
+        assert [one["slug"] for one in made["mentions"]] == [her["slug"]]

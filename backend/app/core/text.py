@@ -65,13 +65,20 @@ def excerpt(value: str, limit: int = 220) -> str:
 
 # [words](address), as the application reads it (frontend/src/shared/lib/rich.ts).
 LABELLED = re.compile(
-    r"\[([^\[\]\n]+)\]\((?:https?://|/(?![/\\]))(?:[^\s()<>\"\\]|\([^\s()<>\"\\]*\))*\)", re.IGNORECASE
+    r"\[([^\[\]\n]+)\]\((@[\w-]{1,90}|(?:https?://|/(?![/\\]))(?:[^\s()<>\"\\]|\([^\s()<>\"\\]*\))*)\)",
+    re.IGNORECASE,
 )
 
 
-def without_addresses(value: str) -> str:
-    """A text as its reader sees it: links keep their words and lose the address behind them."""
-    return LABELLED.sub(r"\1", value)
+def without_addresses(value: str, *, keep_people: bool = False) -> str:
+    """A text as its reader sees it: links keep their words and lose the address behind them.
+    `keep_people` leaves the @ of a named person in place, so that they are still told."""
+
+    def words(found: re.Match[str]) -> str:
+        label, target = found[1], found[2]
+        return f"{label} {target}" if keep_people and target.startswith("@") else label
+
+    return LABELLED.sub(words, value)
 
 
 # `@slug` in a post or a message: a person named by their address.

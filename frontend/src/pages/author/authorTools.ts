@@ -1,5 +1,6 @@
 import {
   Award,
+  ChartColumn,
   Drama,
   Gamepad2,
   type LucideIcon,
@@ -34,6 +35,12 @@ export const AUTHOR_TOOLS: { icon: LucideIcon; title: string; text: string; to: 
     title: 'Симулятор письменника',
     text: 'Гра про творче життя',
     to: '/author/simulator',
+  },
+  {
+    icon: ChartColumn,
+    title: 'Статистика',
+    text: 'Перегляди й вподобайки твоїх публікацій',
+    to: '/author/statistics',
   },
   { icon: Award, title: 'Досягнення', text: 'Нагороди за серії й перші кроки', to: '/rewards' },
   { icon: Trophy, title: 'Конкурси', text: 'Змагайся текстами з іншими авторами', to: '/contests' },

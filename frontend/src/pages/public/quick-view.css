@@ -27,21 +27,9 @@
   background: color-mix(in srgb, var(--margin) 9%, transparent);
   color: var(--margin);
 }
-/* The eye blinks once as it is pointed at. */
-.cat-peek:hover svg {
-  animation: cat-blink 0.45s ease-in-out;
-}
-@keyframes cat-blink {
-  45% {
-    scale: 1 0.1;
-  }
-}
 @media (prefers-reduced-motion: reduce) {
   .cat-peek {
     transition: none;
-  }
-  .cat-peek:hover svg {
-    animation: none;
   }
 }
 

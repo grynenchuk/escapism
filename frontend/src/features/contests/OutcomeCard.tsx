@@ -1,9 +1,10 @@
 import './outcome.css';
 
-import { Trophy } from 'lucide-react';
+import { Medal, Sparkles, Trophy } from 'lucide-react';
 import { Link } from 'react-router';
 
 import { UserBadge } from '@/features/economy/Cosmetics';
+import { Avatar } from '@/features/shell/AppShell';
 import type { components } from '@/shared/api/schema';
 import { plural } from '@/shared/lib/plural';
 
@@ -24,25 +25,37 @@ export function OutcomeCard({ outcome }: { outcome: Outcome }) {
   const read = many(outcome.ballots_count, 'бюлетень', 'бюлетені', 'бюлетенів');
   return (
     <section className="outcome" aria-label={`Підсумки конкурсу «${outcome.title}»`}>
-      <p className="outcome-head">
-        <Trophy aria-hidden="true" size={16} />
-        <Link to={`/contests/${outcome.slug}`}>{outcome.title}</Link>
-      </p>
+      <header className="outcome-head">
+        <span className="outcome-cup" aria-hidden="true">
+          <Trophy size={26} />
+        </span>
+        <p>
+          <small>Конкурс завершено</small>
+          <Link to={`/contests/${outcome.slug}`}>{outcome.title}</Link>
+        </p>
+        <Sparkles className="outcome-sparks" aria-hidden="true" size={22} />
+      </header>
       {winners.length ? (
         <ol className="outcome-winners">
           {winners.map((winner, at) => (
             <li key={`${winner.award}-${winner.work}-${String(at)}`} data-place={winner.place}>
-              <span className="outcome-award">{winner.award}</span>
-              <span className="outcome-work">{winner.work}</span>
-              <span className="outcome-who">
-                {winner.author ? (
-                  <>
-                    <Link to={`/authors/${winner.author.slug}`}>{winner.author.alias}</Link>
-                    <UserBadge appearance={winner.author.appearance} size={14} />
-                  </>
-                ) : null}
-                <span>{score(winner.points)}</span>
+              <span className="outcome-award">
+                <Medal aria-hidden="true" size={15} />
+                {winner.award}
               </span>
+              {winner.author ? (
+                <span className="outcome-face" aria-hidden="true">
+                  <Avatar name={winner.author.alias} appearance={winner.author.appearance} />
+                </span>
+              ) : null}
+              {winner.author ? (
+                <span className="outcome-who">
+                  <Link to={`/authors/${winner.author.slug}`}>{winner.author.alias}</Link>
+                  <UserBadge appearance={winner.author.appearance} size={14} />
+                </span>
+              ) : null}
+              <span className="outcome-work">«{winner.work}»</span>
+              <span className="outcome-score">{score(winner.points)}</span>
             </li>
           ))}
         </ol>

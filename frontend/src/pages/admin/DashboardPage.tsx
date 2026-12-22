@@ -1,4 +1,4 @@
-import { ArrowRight, Gavel, TriangleAlert } from 'lucide-react';
+import { ArrowRight, Flag, Gavel, Lightbulb, TriangleAlert } from 'lucide-react';
 import { Link } from 'react-router';
 
 import { useAdminData } from '@/features/admin/api';
@@ -235,8 +235,28 @@ export function DashboardPage() {
 
 /** What waits for a decision; nothing at all when nothing does. */
 function Attention({ failed, can }: { failed: number; can: (permission: string) => boolean }) {
-  const { requests } = useCounts();
+  const { requests, complaints, suggestions } = useCounts();
   const waiting = [
+    ...(complaints
+      ? [
+          {
+            to: '/admin/complaints',
+            icon: Flag,
+            text: `Нових скарг: ${count(complaints)}`,
+            button: 'Розглянути',
+          },
+        ]
+      : []),
+    ...(suggestions
+      ? [
+          {
+            to: '/admin/suggestions',
+            icon: Lightbulb,
+            text: `Нових пропозицій: ${count(suggestions)}`,
+            button: 'Прочитати',
+          },
+        ]
+      : []),
     ...(requests && can('organizers.manage')
       ? [
           {

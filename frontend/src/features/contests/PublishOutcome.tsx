@@ -10,7 +10,7 @@ import { ErrorState } from '@/shared/components/ErrorState';
 import { Skeleton } from '@/shared/components/Loader';
 
 import { useAnnouncement, usePublishOutcome } from './api';
-import { OutcomeCard } from './OutcomeCard';
+import { type Outcome, OutcomeCard } from './OutcomeCard';
 
 /** For those who run a finished contest: tell one of their communities how it ended. */
 export function PublishOutcome({ slug }: { slug: string }) {
@@ -42,11 +42,33 @@ export function PublishOutcome({ slug }: { slug: string }) {
   );
 }
 
+const MEDALS = ['🥇', '🥈', '🥉'];
+
+/** A ready announcement: who won, with links to them and to the works, and a word to the readers. */
+export function suggestion(outcome: Outcome): string {
+  if (!outcome.winners.length) return '';
+  const lines = outcome.winners.map((winner) => {
+    const mark = winner.place ? (MEDALS[winner.place - 1] ?? '🏅') : '✨';
+    const who = winner.author ? ` [${winner.author.alias}](@${winner.author.slug})` : '';
+    return `${mark} **${winner.award}:**${who}, «${winner.work}»`;
+  });
+  return [
+    '**Вітаємо переможців!** 🎉',
+    '',
+    ...lines,
+    '',
+    `[Читати всі роботи](/contests/${outcome.slug})`,
+    '',
+    '__Підтримайте авторів своїми коментарями: кожен відгук важливий.__',
+  ].join('\n');
+}
+
 function Preview({ slug }: { slug: string }) {
   const announcement = useAnnouncement(slug);
   const publish = usePublishOutcome(slug);
   const [chosen, setChosen] = useState('');
-  const [words, setWords] = useState('');
+  // Null until the organiser types: the suggested greeting names the winners.
+  const [typed, setTyped] = useState<string | null>(null);
   if (announcement.isPending) return <Skeleton count={3} />;
   if (announcement.isError)
     return (
@@ -59,6 +81,7 @@ function Preview({ slug }: { slug: string }) {
     );
   const { communities, summary } = announcement.data;
   const free = communities.filter((place) => !place.post_id);
+  const words = typed ?? suggestion(summary);
   const community = free.some((place) => place.slug === chosen) ? chosen : (free[0]?.slug ?? '');
   const told = communities.filter((place) => place.post_id);
   return (
@@ -103,11 +126,11 @@ function Preview({ slug }: { slug: string }) {
           <label>
             Твої слова (необовʼязково)
             <textarea
-              rows={3}
+              rows={9}
               maxLength={2000}
               value={words}
               onChange={(event) => {
-                setWords(event.target.value);
+                setTyped(event.target.value);
               }}
             />
           </label>

@@ -66,13 +66,24 @@ function Tag({ name }: { name: string }) {
   );
 }
 
-/** A link with words of its own. The site's pages open in place; others in a new tab. */
+/**
+ * A link with words of its own: «[Марія](@mariia)» names a person, «[Читати](/contests/osin)» a page
+ * of this site. The site's pages open in place; others in a new tab.
+ */
 function Labelled({ href, children }: { href: string; children: ReactNode }) {
   const routed = useInRouterContext();
+  const person = href.startsWith('@') ? href.slice(1) : '';
   const here = href.startsWith('/') || href.startsWith(`${window.location.origin}/`);
   const stop = (event: { stopPropagation: () => void }) => {
     event.stopPropagation();
   };
+  if (person && !routed) return <span className="rt-mention">{children}</span>;
+  if (person)
+    return (
+      <Link to={`/authors/${person.toLowerCase()}`} className="rt-mention" onClick={stop}>
+        {children}
+      </Link>
+    );
   if (here && routed)
     return (
       <Link to={href.replace(window.location.origin, '')} className="rt-link" onClick={stop}>

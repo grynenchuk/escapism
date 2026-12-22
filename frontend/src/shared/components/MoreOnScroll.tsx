@@ -33,7 +33,8 @@ export function MoreOnScroll({
         observer.disconnect();
         more.current();
       },
-      { rootMargin: '600px 0px' },
+      // Two screens ahead, so the page is usually there before the reader is.
+      { rootMargin: '1600px 0px' },
     );
     observer.observe(el);
     return () => {
@@ -44,7 +45,10 @@ export function MoreOnScroll({
   return (
     <div className="more-on-scroll" ref={end}>
       {busy ? (
-        <p role="status">Завантажуємо…</p>
+        // Said to a screen reader only: a line that comes and goes would blink.
+        <p role="status" className="sr-only">
+          Завантажуємо…
+        </p>
       ) : failed || !watching ? (
         <button type="button" onClick={() => void more.current()}>
           {failed ? 'Не вдалося. Спробувати ще раз' : 'Показати ще'}

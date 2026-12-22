@@ -47,7 +47,12 @@ async def database(settings: Settings, migrated: None) -> AsyncIterator[Database
     database = Database(settings.database_url)
     yield database
     async with database.engine.begin() as connection:
-        await connection.execute(text("truncate app.jobs, app.audit_log, app.users, app.media_blobs cascade"))
+        await connection.execute(
+            text(
+                "truncate app.jobs, app.audit_log, app.users, app.media_blobs, "
+                "app.support_page, app.support_methods cascade"
+            )
+        )
     await database.close()
 
 

@@ -91,6 +91,7 @@ describe('marked text', () => {
     expect(plain('**Увага** і [Конкурс](https://a.te…')).toBe('Увага і Конкурс…');
     expect(plain('**Почалось щось дов…')).toBe('Почалось щось дов…');
     expect(readLength('а [б](https://дуже.довга/адреса)')).toBe(3);
+    expect(plain('[Марія](@mariia) перемогла')).toBe('Марія перемогла');
   });
 
   it('adds bold to italic and takes either off again', () => {

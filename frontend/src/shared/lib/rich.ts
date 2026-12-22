@@ -2,7 +2,7 @@
  * The marks a writer can put on text, as in Telegram. They are stored in the text itself, so the server
  * and every old message stay as they are:
  *   **жирний**  __курсив__  ++підкреслений++  ~~закреслений~~  `моно`  ||спойлер||  «> » — цитата,
- *   [свій текст](адреса) — посилання: лише http(s) або сторінка самого сайту.
+ *   [свій текст](адреса) — посилання: лише http(s), сторінка самого сайту («/…») або людина («@slug»).
  */
 
 export type Mark = 'bold' | 'italic' | 'underline' | 'strike' | 'mono' | 'spoiler';
@@ -26,10 +26,10 @@ const PAIR = /(\*\*|__|\+\+|~~|\|\||`)(?=\S)([\s\S]*?\S)\1/;
 // A web address as people type it, with or without the scheme.
 const ADDRESS = /(?<![\w@/.-])(?:https?:\/\/|www\.)[^\s<>«»"`|]+/i;
 
-// [words](address): the web or a page of this site. Never `//host`, `javascript:` and the like.
+// [words](address): the web, a page of this site or a person. Never `//host`, `javascript:` and the like.
 // The server reads the same (app/core/text.py).
 const LABELLED =
-  /\[([^[\]\n]+)\]\(((?:https?:\/\/|\/(?![/\\]))(?:[^\s()<>"\\]|\([^\s()<>"\\]*\))*)\)/i;
+  /\[([^[\]\n]+)\]\((@[\w-]{1,90}|(?:https?:\/\/|\/(?![/\\]))(?:[^\s()<>"\\]|\([^\s()<>"\\]*\))*)\)/i;
 const EVERY_LABELLED = new RegExp(LABELLED.source, 'gi');
 const EVERY_ADDRESS = new RegExp(ADDRESS.source, 'gi');
 

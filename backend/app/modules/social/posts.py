@@ -516,7 +516,7 @@ async def _index(session: AsyncSession, post: Post, media: Sequence[uuid.UUID] |
         await session.execute(delete(PostMedia).where(PostMedia.post_id == post.id))
         for position, media_id in enumerate(media):
             session.add(PostMedia(post_id=post.id, media_id=media_id, position=position))
-    text = without_addresses(f"{post.title or ''} {post.body}")
+    text = without_addresses(f"{post.title or ''} {post.body}", keep_people=True)
     await session.execute(delete(PostTag).where(PostTag.post_id == post.id))
     for tag in sorted({tag.lower() for tag in TAG.findall(text)})[:MOST_TAGS]:
         session.add(PostTag(post_id=post.id, tag=tag))

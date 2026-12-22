@@ -23,6 +23,7 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { AwardsBadges } from '@/features/contests/AwardsBadges';
 import { QualificationLine } from '@/features/contests/QualificationLine';
 import { useMe } from '@/features/auth/session';
+import { ReportButton } from '@/features/feedback/ReportButton';
 import { FollowButton } from '@/features/follows/FollowButton';
 import { HonoursSections } from '@/features/honours/HonoursSections';
 import { PromoteWorks } from '@/features/premium/PromoteWorks';
@@ -266,6 +267,12 @@ export function AuthorPage() {
                 <Link to={`/duels?opponent=${slug}`} className="sp-button is-quiet">
                   <Swords aria-hidden="true" size={16} /> Дуель
                 </Link>
+                <ReportButton
+                  targetType="profile"
+                  target={slug}
+                  label="Поскаржитись на профіль"
+                  className="sp-button is-quiet"
+                />
               </>
             ) : (
               <Link className="sp-button" to="/sign-in">
