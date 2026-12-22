@@ -8,6 +8,7 @@ import { Button } from '@/shared/components/Button';
 import { Notice } from '@/shared/components/Notice';
 import { FormatBar } from '@/shared/components/FormatBar';
 import { plain } from '@/shared/lib/rich';
+import { askConfirm } from '@/shared/popups/popups';
 
 import { Composer } from './Composer';
 import { FeedList } from './FeedList';
@@ -161,7 +162,13 @@ function Draft({ post }: { post: Post }) {
               look="quiet"
               disabled={remove.isPending}
               onClick={() => {
-                if (window.confirm('Видалити чернетку?')) remove.mutate(post.id);
+                void askConfirm({
+                  title: 'Видалити чернетку?',
+                  confirmLabel: 'Видалити',
+                  danger: true,
+                }).then((yes) => {
+                  if (yes) remove.mutate(post.id);
+                });
               }}
             >
               Видалити
