@@ -116,6 +116,24 @@
   opacity: 0;
 }
 
+.tnd-stamp {
+  position: absolute;
+  top: 1.25rem;
+  border: 2px solid currentColor;
+  border-radius: var(--radius-md);
+  padding: 0.2rem 0.6rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  pointer-events: none;
+}
+.tnd-stamp-like {
+  left: 1.25rem;
+  color: var(--margin);
+  opacity: var(--like, 0);
+}
+
 .tnd-meta {
   display: flex;
   flex-wrap: wrap;
@@ -251,6 +269,19 @@
 .tnd-act.is-small:disabled {
   cursor: default;
   opacity: 0.4;
+}
+.tnd-act.is-like {
+  color: var(--margin);
+}
+.tnd-act.is-like svg {
+  border-color: var(--margin);
+  background: var(--margin);
+  color: var(--on-margin);
+}
+.tnd-problem {
+  margin: 0.5rem 0 0;
+  color: var(--margin);
+  text-align: center;
 }
 .tnd-act.is-read[aria-pressed='true'] svg {
   border-color: var(--ink);
