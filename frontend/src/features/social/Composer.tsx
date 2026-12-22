@@ -35,6 +35,7 @@ export function Composer({
   replyTo,
   work,
   autoFocus = false,
+  initialText = '',
   placeholder,
   onDone,
   onClearWork,
@@ -52,6 +53,8 @@ export function Composer({
   /** A work attached to the post, shown under the field. */
   work?: { slug: string; title: string } | null;
   autoFocus?: boolean;
+  /** What the field starts with: the handle of the person being answered. */
+  initialText?: string;
   placeholder?: string | undefined;
   onDone?: () => void;
   onClearWork?: () => void;
@@ -72,7 +75,7 @@ export function Composer({
 }) {
   const me = useMe().data;
   const create = useCreatePost();
-  const [text, setText] = useState('');
+  const [text, setText] = useState(initialText);
   const [topic, setTopic] = useState('');
   const [title, setTitle] = useState('');
   const [link, setLink] = useState('');

@@ -1028,6 +1028,20 @@
 .sp-replies-toggle:hover::before {
   background: var(--ink-quiet);
 }
+/* The way to the thread's own page, under what was unfolded in the list. */
+.sp-replies-open {
+  display: inline-flex;
+  min-height: 2.25rem;
+  align-items: center;
+  color: var(--ink-quiet);
+  font-size: 0.82rem;
+  text-decoration: none;
+}
+.sp-replies-open:hover {
+  color: var(--ink);
+  text-decoration: underline;
+}
+
 /* The topic line marks focus with its own underline; the shell's ring would box it inside the field. */
 .shell .sp-composer-topic:focus-visible {
   outline: 0;

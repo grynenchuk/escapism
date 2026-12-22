@@ -1,5 +1,6 @@
 import { MessageCircle } from 'lucide-react';
 import { useState } from 'react';
+import { Link } from 'react-router';
 
 import { Composer } from './Composer';
 import { PostItem } from './PostItem';
@@ -28,15 +29,22 @@ export function ThreadItem({
 }) {
   const long = Boolean(post.community ?? post.event);
   const [open, setOpen] = useState(false);
-  const [answering, setAnswering] = useState(false);
+  // Whom the field under the thread answers; null while there is no field.
+  const [answering, setAnswering] = useState<Post['author'] | null>(null);
   const thread = useThread(open ? post.id : '');
-  const reply = () => {
+  const reply = (to: Post) => {
     if (guest) {
       gate();
       return;
     }
+    // A second tap on the same comment button folds the thread back.
+    if (open && to.id === post.id && (readOnly || answering?.slug === to.author.slug)) {
+      setOpen(false);
+      setAnswering(null);
+      return;
+    }
     setOpen(true);
-    setAnswering(!readOnly);
+    setAnswering(readOnly ? null : to.author);
   };
   return (
     <>
@@ -45,7 +53,9 @@ export function ThreadItem({
         showSubject={showSubject}
         inSpace={inSpace}
         threadDown={open && Boolean(thread.data?.replies.length)}
-        onReply={reply}
+        onReply={() => {
+          reply(post);
+        }}
       />
       {post.reply_count && !open ? (
         <button
@@ -66,18 +76,34 @@ export function ThreadItem({
             <p className="sp-section-label">Завантажуємо…</p>
           ) : null}
           {thread.data?.replies.map((item) => (
-            <PostItem key={item.id} post={item} onReply={reply} inSpace={inSpace} />
+            <PostItem
+              key={item.id}
+              post={item}
+              inSpace={inSpace}
+              onReply={() => {
+                reply(item);
+              }}
+            />
           ))}
           {answering ? (
             <Composer
+              key={answering.slug}
               parentId={post.id}
-              replyTo={post.author.alias}
+              replyTo={answering.alias}
+              // The answer joins this thread, so another person in it is named in the text.
+              initialText={answering.slug === post.author.slug ? '' : `@${answering.slug} `}
+              // Opened by a tap on «Відповісти»: the field is where the person is heading.
+              // eslint-disable-next-line jsx-a11y/no-autofocus
+              autoFocus
               long={long}
               onDone={() => {
-                setAnswering(false);
+                setAnswering(null);
               }}
             />
           ) : null}
+          <Link to={`/posts/${post.id}`} className="sp-replies-open">
+            Відкрити всю розмову
+          </Link>
         </div>
       ) : null}
     </>

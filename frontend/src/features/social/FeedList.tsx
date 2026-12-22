@@ -8,7 +8,6 @@ import { MoreOnScroll } from '@/shared/components/MoreOnScroll';
 import { ErrorState } from '@/shared/components/ErrorState';
 import { Skeleton } from '@/shared/components/Loader';
 
-import { PostItem } from './PostItem';
 import { ThreadItem } from './WorkDiscussion';
 import type { FeedPage, Post } from './social';
 
@@ -17,7 +16,6 @@ export function FeedList({
   query,
   empty,
   filter,
-  threads = false,
   inSpace = false,
   readOnly = false,
 }: {
@@ -25,8 +23,6 @@ export function FeedList({
   empty: ReactNode;
   /** Shows only some of the loaded posts; further pages keep loading until some match. */
   filter?: ((post: Post) => boolean) | undefined;
-  /** As in Threads: replies are not unfolded in the list, each post opens on its own page. */
-  threads?: boolean;
   /** The list is on the page of its community or event. */
   inSpace?: boolean;
   readOnly?: boolean;
@@ -47,21 +43,17 @@ export function FeedList({
   if (!posts.length && !query.hasNextPage) return <>{empty}</>;
   return (
     <>
-      {posts.map((post) =>
-        threads ? (
-          <PostItem key={post.id} post={post} showSubject openOnTap />
-        ) : (
-          <ThreadItem
-            key={post.id}
-            post={post}
-            showSubject={!inSpace}
-            inSpace={inSpace}
-            readOnly={readOnly}
-            guest={guest}
-            gate={() => void navigate('/sign-in')}
-          />
-        ),
-      )}
+      {posts.map((post) => (
+        <ThreadItem
+          key={post.id}
+          post={post}
+          showSubject={!inSpace}
+          inSpace={inSpace}
+          readOnly={readOnly}
+          guest={guest}
+          gate={() => void navigate('/sign-in')}
+        />
+      ))}
       {query.hasNextPage ? (
         <MoreOnScroll
           busy={query.isFetchingNextPage}
