@@ -2914,6 +2914,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/contests/{slug}/announcement": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Outcome Preview
+         * @description What a post about the outcome would show, and where the reader may publish it.
+         */
+        get: operations["outcome_preview_api_v1_contests__slug__announcement_get"];
+        put?: never;
+        /** Publish Outcome */
+        post: operations["publish_outcome_api_v1_contests__slug__announcement_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/contests/{slug}/decisions": {
         parameters: {
             query?: never;
@@ -4511,6 +4532,39 @@ export interface components {
             /** Hidden Reason */
             hidden_reason: string | null;
         };
+        /** AnnouncementCreate */
+        AnnouncementCreate: {
+            /** Community */
+            community: string;
+            /**
+             * Words
+             * @default
+             */
+            words: string;
+        };
+        /** AnnouncementDone */
+        AnnouncementDone: {
+            /**
+             * Post Id
+             * Format: uuid
+             */
+            post_id: string;
+        };
+        /** AnnouncementOut */
+        AnnouncementOut: {
+            summary: components["schemas"]["ContestSummary"];
+            /** Communities */
+            communities: components["schemas"]["AnnouncementPlace"][];
+        };
+        /** AnnouncementPlace */
+        AnnouncementPlace: {
+            /** Slug */
+            slug: string;
+            /** Name */
+            name: string;
+            /** Post Id */
+            post_id: string | null;
+        };
         /** AppearanceOut */
         AppearanceOut: {
             /** Appearance */
@@ -5540,6 +5594,27 @@ export interface components {
          * @enum {string}
          */
         ContestStatus: "draft" | "published" | "cancelled";
+        /**
+         * ContestSummary
+         * @description The outcome of a contest as a post tells it.
+         */
+        ContestSummary: {
+            /** Slug */
+            slug: string;
+            /** Title */
+            title: string;
+            judging: components["schemas"]["Judging"];
+            /** Participants */
+            participants: number;
+            /** Works */
+            works: number;
+            /** Ballots Count */
+            ballots_count: number;
+            /** Judges */
+            judges: components["schemas"]["AuthorOut"][];
+            /** Winners */
+            winners: components["schemas"]["SummaryWinner"][];
+        };
         /**
          * ContestUpdate
          * @description A field that is left out stays as it is. Null clears a draft's dates, or `max_participants`.
@@ -7397,6 +7472,7 @@ export interface components {
             quote: string | null;
             /** Topic */
             topic: string | null;
+            contest?: components["schemas"]["ContestSummary"] | null;
             /** Link Url */
             link_url: string | null;
             /** Media */
@@ -8543,6 +8619,18 @@ export interface components {
             /** Background */
             background?: ("plum" | "ink" | "sea" | "sun" | "rose") | null;
             link?: components["schemas"]["StoryLink"] | null;
+        };
+        /** SummaryWinner */
+        SummaryWinner: {
+            /** Place */
+            place: number | null;
+            /** Award */
+            award: string;
+            /** Work */
+            work: string;
+            author: components["schemas"]["AuthorOut"] | null;
+            /** Points */
+            points: number;
         };
         /** Suspension */
         Suspension: {
@@ -16433,6 +16521,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ResultsOut"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    outcome_preview_api_v1_contests__slug__announcement_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnnouncementOut"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    publish_outcome_api_v1_contests__slug__announcement_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AnnouncementCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnnouncementDone"];
                 };
             };
             /** @description Default Response */

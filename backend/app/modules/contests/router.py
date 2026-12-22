@@ -8,9 +8,12 @@ from fastapi import APIRouter, Query, Response, status
 from app.api.dependencies import OptionalUserDep, SessionDep, UserDep
 from app.api.schemas import Page
 from app.modules.awards.schemas import AwardOut
-from app.modules.contests import qualifications, service
+from app.modules.contests import announcement, qualifications, service
 from app.modules.contests.models import ContestScope, QualificationStatus
 from app.modules.contests.schemas import (
+    AnnouncementCreate,
+    AnnouncementDone,
+    AnnouncementOut,
     AssignedEntry,
     Ballot,
     ConfirmResults,
@@ -143,6 +146,19 @@ async def cast_ballot(slug: str, body: Ballot, user: UserDep, session: SessionDe
 @router.get("/contests/{slug}/results")
 async def contest_results(slug: str, session: SessionDep, viewer: OptionalUserDep) -> ResultsOut:
     return await service.results(session, viewer, slug)
+
+
+@router.get("/contests/{slug}/announcement")
+async def outcome_preview(slug: str, user: UserDep, session: SessionDep) -> AnnouncementOut:
+    """What a post about the outcome would show, and where the reader may publish it."""
+    return await announcement.preview(session, user, slug)
+
+
+@router.post("/contests/{slug}/announcement", status_code=status.HTTP_201_CREATED)
+async def publish_outcome(
+    slug: str, body: AnnouncementCreate, user: UserDep, session: SessionDep
+) -> AnnouncementDone:
+    return await announcement.publish(session, user, slug, body)
 
 
 @router.get("/contests/{slug}/decisions")

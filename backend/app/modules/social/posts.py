@@ -19,6 +19,7 @@ from app.core.errors import Conflict, Forbidden, Invalid, NotFound
 from app.core.text import MENTION
 from app.modules.audit import service as audit
 from app.modules.communities import service as communities
+from app.modules.contests import summary as contest_summary
 from app.modules.events import service as events
 from app.modules.events.visibility import listed_event_ids
 from app.modules.follows.models import Follow
@@ -208,6 +209,7 @@ async def _hydrate(session: AsyncSession, posts: Sequence[Post], viewer: User | 
 
     community_names = await communities.names(session, {p.community_id for p in posts if p.community_id})
     event_names = await events.names(session, {p.event_id for p in posts if p.event_id})
+    outcomes = await contest_summary.by_ids(session, {p.contest_id for p in posts if p.contest_id})
     places: dict[tuple[uuid.UUID | None, uuid.UUID | None], Place] = {}
     ranks: dict[tuple[uuid.UUID, uuid.UUID], int] = {}
 
@@ -255,6 +257,7 @@ async def _hydrate(session: AsyncSession, posts: Sequence[Post], viewer: User | 
                 work=WorkCard.of(work) if work is not None else None,
                 quote=post.quote,
                 topic=post.topic,
+                contest=outcomes.get(post.contest_id) if post.contest_id else None,
                 link_url=post.link_url or None,
                 media=[MediaOut.of(item.media) for item in post.media],
                 tags=tags.get(post.id, []),
@@ -632,6 +635,37 @@ async def create(session: AsyncSession, user: User, body: PostCreate) -> PostOut
     return await _one(session, user, post.id)
 
 
+async def tell_outcome(
+    session: AsyncSession,
+    user: User,
+    *,
+    community_id: uuid.UUID,
+    contest_id: uuid.UUID,
+    title: str,
+    words: str,
+) -> Post:
+    """The post of a contest's outcome. The caller has checked who may tell it, and commits."""
+    place = await _in_community(session, user, community_id)
+    kind = PostKind.ANNOUNCEMENT if place.can_announce else PostKind.POST
+    _require_writing(place, kind)
+    post = Post(
+        id=uuid.uuid4(),
+        user_id=user.id,
+        kind=kind,
+        title=title,
+        body=words,
+        community_id=community_id,
+        contest_id=contest_id,
+        created_at=datetime.now(UTC),
+    )
+    _schedule(post, "published", None)
+    session.add(post)
+    await session.flush()
+    await _index(session, post, [])
+    await _tell_mentioned(session, post, None)
+    return post
+
+
 async def update(session: AsyncSession, user: User, post_id: uuid.UUID, body: PostUpdate) -> PostOut:
     """The writer changes a post. One that is out stays out; a draft can be published or scheduled."""
     post = await _visible(session, post_id, user)
@@ -657,7 +691,11 @@ async def update(session: AsyncSession, user: User, post_id: uuid.UUID, body: Po
         await _check_media(session, user, media)
     context_free = post.community_id is None and post.event_id is None
     pictures = [item.media_id for item in post.media] if media is None else media
-    _check_text(post.body, title=post.title, context_free=context_free, media=pictures, link=post.link_url)
+    # A contest's outcome speaks for itself: the writer's own words may be left out.
+    if post.contest_id is None:
+        _check_text(
+            post.body, title=post.title, context_free=context_free, media=pictures, link=post.link_url
+        )
     if out:
         post.edited_at = now
     elif body.status is not None or body.publish_at is not None:

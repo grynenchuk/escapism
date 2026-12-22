@@ -291,6 +291,50 @@ class EntryOut(In):
         )
 
 
+class SummaryWinner(In):
+    # Null for a recognition that is not a place.
+    place: int | None
+    award: str
+    work: str
+    author: AuthorOut | None
+    # Ballot points, or the jury's mean mark out of 100.
+    points: float
+
+
+class ContestSummary(In):
+    """The outcome of a contest as a post tells it."""
+
+    slug: str
+    title: str
+    judging: Judging
+    participants: int
+    works: int
+    ballots_count: int
+    judges: list[AuthorOut]
+    winners: list[SummaryWinner]
+
+
+class AnnouncementPlace(In):
+    slug: str
+    name: str
+    # The post that already tells of the outcome there.
+    post_id: uuid.UUID | None
+
+
+class AnnouncementOut(In):
+    summary: ContestSummary
+    communities: list[AnnouncementPlace]
+
+
+class AnnouncementCreate(In):
+    community: str = Field(max_length=100)
+    words: str = Field("", max_length=2000)
+
+
+class AnnouncementDone(In):
+    post_id: uuid.UUID
+
+
 class ResultOut(In):
     # Null for an entry that got no points.
     place: int | None

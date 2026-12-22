@@ -13,6 +13,7 @@ import {
 import { type CSSProperties, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 
+import { OutcomeCard } from '@/features/contests/OutcomeCard';
 import { UserBadge } from '@/features/economy/Cosmetics';
 import { useIsPremium } from '@/features/premium/api';
 import { PromoteButton } from '@/features/premium/PromoteButton';
@@ -204,7 +205,7 @@ export function PostItem({
           <blockquote className="sp-quote">{plain(post.quote)}</blockquote>
         ) : null}
 
-        {topicOnly ? null : focus ? (
+        {topicOnly || !post.body ? null : focus ? (
           <p className="sp-post-body">
             <RichText text={post.body} mentions />
           </p>
@@ -227,6 +228,7 @@ export function PostItem({
           </p>
         )}
 
+        {post.contest ? <OutcomeCard outcome={post.contest} /> : null}
         {post.media.length ? (
           <ul className="sp-post-media">
             {post.media.map((media, at) => (

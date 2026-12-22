@@ -142,7 +142,7 @@ async def _visible(session: AsyncSession, viewer: User | None, slug: str, *, loc
     raise NotFound("Конкурс не знайдено.")
 
 
-async def _managed(session: AsyncSession, user: User, slug: str) -> Contest:
+async def managed(session: AsyncSession, user: User, slug: str) -> Contest:
     contest = await _visible(session, user, slug, lock=True)
     if not await _manages(session, contest, user):
         raise Forbidden()
@@ -370,7 +370,7 @@ async def create(session: AsyncSession, user: User, body: ContestCreate) -> Cont
 
 
 async def update(session: AsyncSession, user: User, slug: str, body: ContestUpdate) -> ContestOut:
-    contest = await _managed(session, user, slug)
+    contest = await managed(session, user, slug)
     now = datetime.now(UTC)
     published = contest.status == ContestStatus.PUBLISHED
     if contest.status == ContestStatus.CANCELLED or (published and phase_of(contest, now) == "finished"):
@@ -434,7 +434,7 @@ async def update(session: AsyncSession, user: User, slug: str, body: ContestUpda
 
 
 async def publish(session: AsyncSession, user: User, slug: str) -> ContestOut:
-    contest = await _managed(session, user, slug)
+    contest = await managed(session, user, slug)
     if contest.status != ContestStatus.DRAFT:
         raise Conflict("Опублікувати можна тільки чернетку.", "not_draft")
     _check_complete(contest)
@@ -454,7 +454,7 @@ async def publish(session: AsyncSession, user: User, slug: str) -> ContestOut:
 
 
 async def cancel(session: AsyncSession, user: User, slug: str) -> ContestOut:
-    contest = await _managed(session, user, slug)
+    contest = await managed(session, user, slug)
     if contest.status != ContestStatus.PUBLISHED or phase_of(contest, datetime.now(UTC)) == "finished":
         raise Conflict("Скасувати можна тільки опублікований незавершений конкурс.", "not_running")
     contest.status = ContestStatus.CANCELLED
@@ -466,7 +466,7 @@ async def cancel(session: AsyncSession, user: User, slug: str) -> ContestOut:
 
 
 async def delete(session: AsyncSession, user: User, slug: str) -> None:
-    contest = await _managed(session, user, slug)
+    contest = await managed(session, user, slug)
     if contest.status != ContestStatus.DRAFT:
         raise Conflict("Видалити можна тільки чернетку.", "not_draft")
     audit.record(session, user, "contest.delete", "contest", contest.id, contest.title)
@@ -719,7 +719,7 @@ async def _count(session: AsyncSession, contest: Contest) -> dict[str, Any]:
     return {"ballots": len(ballots), "rows": rows}
 
 
-async def _standings(session: AsyncSession, contest: Contest) -> tuple[list[Standing], int]:
+async def standings_of(session: AsyncSession, contest: Contest) -> tuple[list[Standing], int]:
     """(entry, points, first places, second places, place), best first. Ties share a place. Once judging
     has closed this is the frozen outcome, less the entries that no longer exist."""
     frozen = contest.standings or await _count(session, contest)
@@ -784,7 +784,7 @@ async def results(session: AsyncSession, viewer: User | None, slug: str) -> Resu
     if contest.standings is None or (contest.results_at is None and announced(contest)):
         await close_voting(session, contest.id)
         await session.commit()
-    standings, ballots = await _standings(session, contest)
+    standings, ballots = await standings_of(session, contest)
     mine = viewer.id if viewer else None
     items = [
         ResultOut(
@@ -808,7 +808,7 @@ CURATOR_SIGN = "Організатор конкурсу"
 
 
 async def _finished_for_manager(session: AsyncSession, user: User, slug: str) -> Contest:
-    contest = await _managed(session, user, slug)
+    contest = await managed(session, user, slug)
     if contest.status != ContestStatus.PUBLISHED or phase_of(contest, datetime.now(UTC)) != "finished":
         raise Conflict("Результати підтверджують після кінця голосування.", "not_finished")
     if contest.standings is None:
@@ -816,7 +816,7 @@ async def _finished_for_manager(session: AsyncSession, user: User, slug: str) ->
     return contest
 
 
-def _default_title(decision: Decision) -> str:
+def default_title(decision: Decision) -> str:
     named = {
         "finalist": "Фіналіст конкурсу",
         "jury": "Спеціальна відзнака журі",
@@ -829,7 +829,7 @@ def _default_title(decision: Decision) -> str:
 async def decisions(session: AsyncSession, user: User, slug: str) -> DecisionsOut:
     contest = await _finished_for_manager(session, user, slug)
     repository = ContestRepository(session)
-    standings, _ = await _standings(session, contest)
+    standings, _ = await standings_of(session, contest)
     history = await repository.decisions(contest.id)
     if history:
         chosen = [Decision(**item) for item in history[0].decisions if item.get("kind") != "participant"]
@@ -877,7 +877,7 @@ async def confirm(session: AsyncSession, user: User, slug: str, body: ConfirmRes
     if history and len(body.reason) < 3:
         message = "Напиши, чому виправляєш результати."
         raise Invalid(message, "reason_required", {"reason": message})
-    standings, _ = await _standings(session, contest)
+    standings, _ = await standings_of(session, contest)
     entries = {entry.id: (entry, points) for entry, points, *_ in standings}
     curator = await users.get(session, contest.curator_id) if contest.curator_id else None
     # A community's contest may be run by a host who is not its curator.
@@ -922,7 +922,7 @@ async def confirm(session: AsyncSession, user: User, slug: str, body: ConfirmRes
             raise Forbidden("Організатор не може нагородити власний твір.", "self_award")
         if (decision.kind == "place") != (decision.place is not None):
             raise Invalid("Місце вказують тільки для нагороди за місце.", "bad_place")
-        want(entry, points, decision.model_dump(mode="json"), decision.title or _default_title(decision))
+        want(entry, points, decision.model_dump(mode="json"), decision.title or default_title(decision))
     if body.participants:
         recognised = {entries[d.entry_id][0].author_id for d in body.decisions}
         for entry, points in entries.values():
@@ -979,7 +979,7 @@ async def judges(session: AsyncSession, viewer: User | None, slug: str) -> list[
 
 
 async def invite_judge(session: AsyncSession, user: User, slug: str, judge_slug: str) -> None:
-    contest = await _managed(session, user, slug)
+    contest = await managed(session, user, slug)
     await judging.invite(session, user, contest, judge_slug)
     await session.commit()
 
@@ -1001,7 +1001,7 @@ async def offer_to_judge(session: AsyncSession, user: User, slug: str) -> None:
 
 
 async def remove_judge(session: AsyncSession, user: User, slug: str, judge_slug: str) -> None:
-    contest = await _managed(session, user, slug)
+    contest = await managed(session, user, slug)
     await judging.remove(session, user, contest, judge_slug)
     await session.commit()
 
