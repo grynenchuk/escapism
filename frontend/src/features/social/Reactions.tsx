@@ -19,8 +19,8 @@ const KINDS: { kind: ReactionKind; icon: ReactNode; label: string; premium?: boo
   { kind: 'crown', icon: '👑', label: 'Корона', premium: true },
   { kind: 'sparkle', icon: '✨', label: 'Сяйво', premium: true },
   { kind: 'rofl', icon: '🤣', label: 'Регочу', premium: true },
-  { kind: 'melt', icon: '🫠', label: 'Тану', premium: true },
-  { kind: 'quill', icon: '🪶', label: 'Перо', premium: true },
+  { kind: 'melt', icon: '🥰', label: 'Тану', premium: true },
+  { kind: 'quill', icon: '🖋️', label: 'Перо', premium: true },
   ...POETIC_REACTIONS.map(({ kind, label }) => ({
     kind,
     label,
