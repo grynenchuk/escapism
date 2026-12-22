@@ -40,6 +40,10 @@
   .shell .draft > .draft-bar {
     position: static;
   }
+  .shell .draft:not(.is-focus) > .draft-layout {
+    grid-template-columns: minmax(0, 1fr) 22rem;
+    justify-content: stretch;
+  }
   .shell .draft > .draft-layout {
     flex: 1;
     grid-template-rows: minmax(0, 1fr);
@@ -52,12 +56,89 @@
     overflow-y: auto;
     scrollbar-gutter: stable;
   }
+  /* The sheet reaches the bottom of its column; the text field takes the room that is left. */
   .shell .draft .draft-sheet {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    align-items: center;
+    min-height: 100%;
     padding-block: 1.5rem;
+    box-shadow: none;
+  }
+  .shell .draft .draft-sheet > * {
+    width: 100%;
+    max-width: 48rem;
+  }
+  .shell .draft .draft-sheet > .draft-body {
+    flex: 1 0 auto;
+  }
+  /* The settings are packed closer, so that less of them hides below the fold. */
+  .shell .draft .draft-side {
+    gap: 0.75rem;
+  }
+  .shell .draft .draft-card {
+    gap: 0.35rem;
+    padding: 0.85rem 1rem;
+  }
+  .shell .draft .draft-card label {
+    margin-top: 0.2rem;
+  }
+  .shell .draft .draft-checklist button {
+    min-height: 1.6rem;
+  }
+  .shell .draft .draft-cover {
+    width: 4.25rem;
+  }
+  .shell .draft #work-summary {
+    height: 4.5rem;
   }
   .shell .draft .draft-body {
     min-height: 35svh;
   }
+
+  /*
+   * Where an area still has to scroll, its bar is a thin line in the colours of the theme. Chromium draws
+   * the standard thin bar with grey arrows, so there the bar is described piece by piece.
+   */
+  .shell .shell-content :is(.studio, .people, .tool, .sim),
+  .shell
+    .shell-content
+    :is(.studio-start, .studio-main, .studio-aside, .draft-layout > *, .draft textarea) {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--ink) 18%, transparent) transparent;
+  }
+  @supports selector(::-webkit-scrollbar) {
+    .shell .shell-content :is(.studio, .people, .tool, .sim),
+    .shell
+      .shell-content
+      :is(.studio-start, .studio-main, .studio-aside, .draft-layout > *, .draft textarea) {
+      scrollbar-width: auto;
+      scrollbar-color: auto;
+    }
+    .shell .shell-content ::-webkit-scrollbar,
+    .shell .shell-content > ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .shell .shell-content ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .shell .shell-content ::-webkit-scrollbar-thumb {
+      border-radius: 999px;
+      background: color-mix(in srgb, var(--ink) 16%, transparent);
+    }
+    .shell .shell-content ::-webkit-scrollbar-thumb:hover {
+      background: color-mix(in srgb, var(--ink) 34%, transparent);
+    }
+  }
+}
+
+/* One width for every writer's page, so bars and columns line up on a large screen. */
+.shell .shell-content > :is(.studio, .draft, .people, .tool, .sim) {
+  width: 100%;
+  max-width: 88rem;
+  margin-inline: auto;
 }
 
 /* A page appears in place, without sliding or fading in. */
