@@ -1,5 +1,6 @@
 import './results.css';
 
+import { UserBadge } from '@/features/economy/Cosmetics';
 import { ErrorState } from '@/shared/components/ErrorState';
 import { Empty } from '@/shared/components/Listing';
 import { Skeleton } from '@/shared/components/Loader';
@@ -52,7 +53,10 @@ export function ResultsBoard({
             <li key={row.entry.id} data-place={row.place}>
               <strong className="font-display text-3xl text-margin">{row.place} місце</strong>
               <span className="font-display text-xl">{row.entry.title}</span>
-              <span className="text-quiet">{row.entry.author?.alias}</span>
+              <span className="text-quiet">
+                {row.entry.author?.alias}
+                <UserBadge appearance={row.entry.author?.appearance} />
+              </span>
               <span className="font-medium">{score(row.points)}</span>
             </li>
           ))}
@@ -69,6 +73,7 @@ export function ResultsBoard({
               <span className="w-8 text-quiet">{row.place ?? '—'}</span>
               <span className="min-w-0 flex-1">
                 {row.entry.title} · {row.entry.author?.alias}
+                <UserBadge appearance={row.entry.author?.appearance} />
               </span>
               <span className="text-quiet">{score(row.points)}</span>
             </li>

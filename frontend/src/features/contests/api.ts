@@ -206,12 +206,14 @@ export function useJudges(slug: string) {
   });
 }
 
-/** Invite, take away, or answer an invitation. */
+/** Invite, take away, answer an invitation, or offer oneself. */
 export function useJuryChange(slug: string) {
   const refresh = useRefresh(slug);
   const client = useQueryClient();
   return useMutation({
-    mutationFn: async (change: { invite: string } | { remove: string } | { accept: boolean }) => {
+    mutationFn: async (
+      change: { invite: string } | { remove: string } | { accept: boolean } | { offer: true },
+    ) => {
       if ('invite' in change)
         await unwrap(
           api.POST('/api/v1/contests/{slug}/judges', {
@@ -225,6 +227,8 @@ export function useJuryChange(slug: string) {
             params: { path: { slug, judge: change.remove } },
           }),
         );
+      else if ('offer' in change)
+        await unwrap(api.POST('/api/v1/contests/{slug}/judges/me', { params: { path: { slug } } }));
       else
         await unwrap(
           api.PUT('/api/v1/contests/{slug}/judges/me', {

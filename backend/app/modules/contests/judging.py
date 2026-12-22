@@ -16,7 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.errors import Conflict, Forbidden, Invalid, NotFound
 from app.modules.audit import service as audit
 from app.modules.contests import audience
-from app.modules.contests.access import announced, phase_of
+from app.modules.contests.access import announced, may_offer_to_judge, phase_of
 from app.modules.contests.models import (
     WITH_JURY,
     Contest,
@@ -45,6 +45,7 @@ from app.modules.contests.schemas import (
 from app.modules.publications import service as publications
 from app.modules.social.models import NotificationKind
 from app.modules.social.notify import retract
+from app.modules.users.appearance import is_premium
 from app.modules.users.models import User
 
 SITTING = (JudgeStatus.INVITED, JudgeStatus.ACCEPTED)
@@ -161,11 +162,81 @@ async def invite(session: AsyncSession, actor: User, contest: Contest, user_slug
     _log(session, actor, "contest.judge_invite", contest, judge=profile.alias)
 
 
+async def may_offer(
+    session: AsyncSession,
+    user: User | None,
+    contest: Contest,
+    *,
+    manages: bool,
+    member: bool,
+    own_entries: int,
+    judge: str | None,
+) -> bool:
+    if user is None or not may_offer_to_judge(
+        contest, user, manages=manages, member=member, own_entries=own_entries, judge=judge
+    ):
+        return False
+    return contest.scope != ContestScope.OFFICIAL or await ContestRepository(session).may_judge(
+        user.id, contest.category_id
+    )
+
+
+async def offer(session: AsyncSession, user: User, contest: Contest, *, manages: bool, member: bool) -> None:
+    """A Premium holder asks to be on the jury. Asking again changes nothing."""
+    _jury_only(contest)
+    _open_for_changes(contest)
+    repository = ContestRepository(session)
+    row = await repository.judge(contest.id, user.id)
+    if row is not None and row.status == JudgeStatus.REQUESTED:
+        return
+    if not is_premium(user.profile.premium_until):
+        raise Forbidden("Заявка в судді відкривається з Преміумом.", "premium_required")
+    allowed = await may_offer(
+        session,
+        user,
+        contest,
+        manages=manages,
+        member=member,
+        own_entries=len(await repository.entries_of(contest.id, user.id)),
+        judge=row.status if row else None,
+    )
+    if not allowed:
+        raise Conflict("Подати заявку в судді цього конкурсу не можна.", "cannot_apply")
+    if row is None:
+        row = ContestJudge(contest_id=contest.id, user_id=user.id, status=JudgeStatus.REQUESTED)
+        await repository.add(row)
+    row.status, row.invited_by, row.responded_at = JudgeStatus.REQUESTED, None, None
+    _log(session, user, "contest.judge_offer", contest)
+
+
+async def withdraw_offer(session: AsyncSession, contest: Contest, user_id: uuid.UUID) -> None:
+    row = await ContestRepository(session).judge(contest.id, user_id)
+    if row is not None and row.status == JudgeStatus.REQUESTED:
+        row.status, row.responded_at = JudgeStatus.DECLINED, datetime.now(UTC)
+
+
+async def dissolve(session: AsyncSession, contest: Contest) -> None:
+    """A contest that no longer has a jury keeps no invitations: nobody could answer them, and the
+    invited would stay barred from entering."""
+    repository = ContestRepository(session)
+    for row in await repository.judges(contest.id):
+        if row.status == JudgeStatus.REQUESTED:
+            row.status = JudgeStatus.DECLINED
+        elif row.status in SITTING:
+            row.status = JudgeStatus.REMOVED
+            await repository.unassign(contest.id, row.user_id)
+            await retract(session, row.user_id, f"{NotificationKind.CONTEST_JUDGE_INVITE}:{contest.id}")
+
+
 async def answer(session: AsyncSession, user: User, contest: Contest, accept: bool) -> None:
     _jury_only(contest)
     _open_for_changes(contest)
     repository = ContestRepository(session)
     row = await repository.judge(contest.id, user.id)
+    if row is not None and row.status == JudgeStatus.REQUESTED and not accept:
+        await withdraw_offer(session, contest, user.id)
+        return
+    # One's own offer is not an invitation: it cannot be accepted by oneself.
     if row is None or row.status not in SITTING:
         raise NotFound("Запрошення не знайдено.")
     if accept and await repository.entries_of(contest.id, user.id):

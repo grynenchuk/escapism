@@ -175,6 +175,12 @@ async def invite_judge(slug: str, body: JudgeInvite, user: UserDep, session: Ses
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
+@router.post("/contests/{slug}/judges/me", status_code=status.HTTP_204_NO_CONTENT)
+async def offer_to_judge(slug: str, user: UserDep, session: SessionDep) -> Response:
+    await service.offer_to_judge(session, user, slug)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
 @router.put("/contests/{slug}/judges/me", status_code=status.HTTP_204_NO_CONTENT)
 async def answer_invitation(slug: str, body: JudgeAnswer, user: UserDep, session: SessionDep) -> Response:
     await service.answer_invitation(session, user, slug, body.accept)

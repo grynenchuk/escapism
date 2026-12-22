@@ -4,6 +4,7 @@ import { ChevronDown } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
 import { Link } from 'react-router';
 
+import { UserBadge } from '@/features/economy/Cosmetics';
 import { Notice } from '@/shared/components/Notice';
 
 import { EntryForm } from './EntryForm';
@@ -70,7 +71,10 @@ export function Poem({
         folded={long && !open}
         author={
           entry.author ? (
-            <Link to={`/authors/${entry.author.slug}`}>{entry.author.alias}</Link>
+            <>
+              <Link to={`/authors/${entry.author.slug}`}>{entry.author.alias}</Link>
+              <UserBadge appearance={entry.author.appearance} />
+            </>
           ) : null
         }
       />

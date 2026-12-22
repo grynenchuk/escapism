@@ -68,6 +68,8 @@ class JudgeStatus(StrEnum):
     ACCEPTED = "accepted"
     DECLINED = "declined"
     REMOVED = "removed"
+    # Offered to judge; nothing until the organiser invites them.
+    REQUESTED = "requested"
 
 
 class QualificationKind(StrEnum):

@@ -2,8 +2,9 @@
 
 from datetime import UTC, datetime
 
-from app.modules.contests.models import WITH_JURY, Contest, ContestScope, ContestStatus
+from app.modules.contests.models import WITH_JURY, Contest, ContestScope, ContestStatus, JudgeStatus
 from app.modules.contests.schemas import ContestPhase, EnterBlock
+from app.modules.users.appearance import is_premium
 from app.modules.users.models import User
 from app.modules.users.permissions import Permission, permissions_of
 
@@ -74,6 +75,34 @@ def entry_block(
     if not own_entries and limit is not None and participants >= limit:
         return "full"
     return None
+
+
+def may_offer_to_judge(
+    contest: Contest,
+    user: User | None,
+    *,
+    manages: bool,
+    member: bool,
+    own_entries: int,
+    judge: str | None,
+) -> bool:
+    """Premium's part in judging: offering oneself to a jury. The organiser still decides, and Premium
+    changes no mark and no place. An official contest also asks for the judge's qualification, which the
+    caller checks. Only until entries close: after that the poems may have been read."""
+    return (
+        user is not None
+        and is_premium(user.profile.premium_until)
+        and user.profile.is_public
+        and contest.judging in WITH_JURY
+        and contest.status == ContestStatus.PUBLISHED
+        and phase_of(contest, datetime.now(UTC)) in ("upcoming", "submissions")
+        and not manages
+        and contest.curator_id != user.id
+        and not own_entries
+        # Someone the organiser turned away does not ask again.
+        and judge in (None, JudgeStatus.DECLINED)
+        and (contest.scope != ContestScope.COMMUNITY or member)
+    )
 
 
 BLOCK_MESSAGES: dict[EnterBlock, str] = {

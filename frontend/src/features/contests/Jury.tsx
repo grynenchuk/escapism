@@ -5,6 +5,8 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 
 import { useMe } from '@/features/auth/session';
+import { UserBadge } from '@/features/economy/Cosmetics';
+import { useIsPremium } from '@/features/premium/api';
 import { api, unwrap } from '@/shared/api/client';
 import { Button } from '@/shared/components/Button';
 import { ErrorState } from '@/shared/components/ErrorState';
@@ -20,6 +22,7 @@ const STATES: Record<Judge['status'], string> = {
   accepted: 'у журі',
   declined: 'відмова',
   removed: 'прибрано з журі',
+  requested: 'просить взяти в журі',
 };
 
 /** The invitation a judge has not yet answered. */
@@ -91,6 +94,7 @@ export function JuryPanel({ contest }: { contest: Contest }) {
                 <Link to={`/authors/${row.judge.slug}`} className="font-medium">
                   {row.judge.alias}
                 </Link>
+                <UserBadge appearance={row.judge.appearance} />
                 <p className="text-sm text-quiet">
                   {manages ? STATES[row.status] : null}
                   {row.assigned === null
@@ -102,16 +106,34 @@ export function JuryPanel({ contest }: { contest: Contest }) {
                 </p>
               </div>
               {manages && open && row.status !== 'removed' ? (
-                <Button
-                  look="quiet"
-                  disabled={change.isPending}
-                  aria-label={`Прибрати з журі: ${row.judge.alias}`}
-                  onClick={() => {
-                    change.mutate({ remove: row.judge.slug });
-                  }}
-                >
-                  Прибрати
-                </Button>
+                <div className="flex flex-wrap gap-2">
+                  {row.status === 'requested' ? (
+                    <Button
+                      look="secondary"
+                      disabled={change.isPending}
+                      aria-label={`Запросити в журі: ${row.judge.alias}`}
+                      onClick={() => {
+                        change.mutate({ invite: row.judge.slug });
+                      }}
+                    >
+                      Запросити
+                    </Button>
+                  ) : null}
+                  <Button
+                    look="quiet"
+                    disabled={change.isPending}
+                    aria-label={
+                      row.status === 'requested'
+                        ? `Відхилити заявку: ${row.judge.alias}`
+                        : `Прибрати з журі: ${row.judge.alias}`
+                    }
+                    onClick={() => {
+                      change.mutate({ remove: row.judge.slug });
+                    }}
+                  >
+                    {row.status === 'requested' ? 'Відхилити' : 'Прибрати'}
+                  </Button>
+                </div>
               ) : null}
             </li>
           ))}
@@ -126,21 +148,95 @@ export function JuryPanel({ contest }: { contest: Contest }) {
       {manages && open ? (
         <InviteJudge
           busy={change.isPending}
+          // Those already asked are not offered again; who declined or was removed can be.
+          hidden={[
+            ...judges.data
+              .filter((row) => ['invited', 'accepted', 'requested'].includes(row.status))
+              .map((row) => row.judge.slug),
+            ...(contest.curator ? [contest.curator.slug] : []),
+          ]}
+          onType={() => {
+            // A new search: the refusal of the last invitation no longer says anything.
+            if (change.isError) change.reset();
+          }}
           onInvite={(slug) => {
             change.mutate({ invite: slug });
           }}
         />
       ) : null}
+      {manages ? null : <OfferToJudge contest={contest} change={change} />}
     </section>
   );
 }
 
-function InviteJudge({ busy, onInvite }: { busy: boolean; onInvite: (slug: string) => void }) {
+/** Premium's part in judging: asking the organiser for a place on the jury. */
+function OfferToJudge({
+  contest,
+  change,
+}: {
+  contest: Contest;
+  change: ReturnType<typeof useJuryChange>;
+}) {
+  const me = useMe().data;
+  const premium = useIsPremium();
+  if (contest.judge_status === 'requested')
+    return (
+      <div className="jury-offer">
+        <p role="status">Твою заявку в судді надіслано. Вирішує організатор.</p>
+        <Button
+          look="quiet"
+          busy={change.isPending}
+          onClick={() => {
+            change.mutate({ accept: false });
+          }}
+        >
+          Забрати заявку
+        </Button>
+      </div>
+    );
+  if (contest.can_offer_to_judge)
+    return (
+      <div className="jury-offer">
+        <p>Хочеш судити? Подай заявку: організатор вирішить, чи взяти тебе в журі.</p>
+        <Button
+          look="secondary"
+          busy={change.isPending}
+          onClick={() => {
+            change.mutate({ offer: true });
+          }}
+        >
+          Подати заявку в судді
+        </Button>
+      </div>
+    );
+  const early = contest.phase === 'upcoming' || contest.phase === 'submissions';
+  if (!me || premium || contest.status !== 'published' || !early || contest.judge_status)
+    return null;
+  return (
+    <p className="text-sm text-quiet">
+      З <Link to="/premium">Преміумом</Link> можна подати заявку в судді цього конкурсу.
+    </p>
+  );
+}
+
+function InviteJudge({
+  busy,
+  hidden,
+  onType,
+  onInvite,
+}: {
+  busy: boolean;
+  hidden: string[];
+  onType: () => void;
+  onInvite: (slug: string) => void;
+}) {
   return (
     <PeopleSearch
       label="Запросити суддю"
       action="Запросити"
       busy={busy}
+      hidden={hidden}
+      onType={onType}
       onPick={(person) => {
         onInvite(person.slug);
       }}
@@ -151,6 +247,7 @@ function InviteJudge({ busy, onInvite }: { busy: boolean; onInvite: (slug: strin
 interface Person {
   slug: string;
   alias: string;
+  appearance?: Record<string, string>;
 }
 
 /** The judges of a contest that is not saved yet: they are invited together with its draft. */
@@ -179,7 +276,10 @@ export function JudgePicker({
         <ul className="jury-list" aria-label="Обрані судді">
           {chosen.map((person) => (
             <li key={person.slug}>
-              <span className="min-w-0 wrap-anywhere">{person.alias}</span>
+              <span className="min-w-0 wrap-anywhere">
+                {person.alias}
+                <UserBadge appearance={person.appearance} />
+              </span>
               <Button
                 look="quiet"
                 aria-label={`Прибрати: ${person.alias}`}
@@ -203,6 +303,7 @@ function PeopleSearch({
   busy = false,
   error,
   hidden = [],
+  onType,
   onPick,
 }: {
   label: string;
@@ -210,6 +311,7 @@ function PeopleSearch({
   busy?: boolean;
   error?: string | undefined;
   hidden?: string[];
+  onType?: () => void;
   onPick: (person: Person) => void;
 }) {
   const [q, setQ] = useState('');
@@ -229,6 +331,7 @@ function PeopleSearch({
         value={q}
         onChange={(event) => {
           setQ(event.target.value);
+          onType?.();
         }}
         // Inside a form, Enter in a search must not send the form.
         onKeyDown={(event) => {
@@ -244,12 +347,17 @@ function PeopleSearch({
                 disabled={busy}
                 aria-label={`${action}: ${person.alias}`}
                 onClick={() => {
-                  onPick({ slug: person.slug, alias: person.alias });
+                  onPick({
+                    slug: person.slug,
+                    alias: person.alias,
+                    appearance: person.appearance,
+                  });
                   setQ('');
                 }}
               >
                 <span className="min-w-0">
                   {person.alias}
+                  <UserBadge appearance={person.appearance} />
                   {/* The search also looks in profile addresses, so show what matched. */}
                   <small>@{person.slug}</small>
                 </span>

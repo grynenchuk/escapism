@@ -29,25 +29,101 @@
   }
 }
 
-.contest-steps {
-  display: flex;
-  overflow-x: auto;
-  gap: 0.25rem;
-  border-bottom: 1px solid var(--rule);
+.contest-steps ol {
+  display: grid;
+  max-width: 48rem;
+  margin-inline: auto;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+}
+
+.contest-steps li {
+  position: relative;
+  display: grid;
+}
+
+/* The line from the step before. It turns solid once that step is behind. */
+.contest-steps li + li::before {
+  content: '';
+  position: absolute;
+  top: 1.35rem;
+  right: calc(50% + 1.45rem);
+  left: calc(-50% + 1.45rem);
+  border-top: 2px dashed var(--field);
+}
+
+.contest-steps li[data-state='done'] + li::before {
+  border-top: 2px solid var(--ink);
 }
 
 .contest-steps button {
+  display: grid;
   min-height: 2.75rem;
-  padding-inline: 0.85rem;
-  border-bottom: 2px solid transparent;
+  justify-items: center;
+  align-content: start;
+  gap: 0.4rem;
+  padding: 0.25rem 0.15rem;
+  border-radius: var(--radius-sm);
   color: var(--ink-quiet);
-  white-space: nowrap;
+  font-size: 0.8rem;
+  line-height: 1.25;
+  text-align: center;
+}
+
+.contest-step-mark {
+  display: grid;
+  width: 2.25rem;
+  height: 2.25rem;
+  place-items: center;
+  border: 2px solid var(--field);
+  border-radius: 50%;
+  background: var(--paper);
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.contest-steps button:hover .contest-step-mark {
+  border-color: var(--ink);
+}
+
+.contest-steps li[data-state='done'] button {
+  color: var(--ink);
+}
+
+.contest-steps li[data-state='done'] .contest-step-mark {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--paper);
 }
 
 .contest-steps button[aria-current] {
-  border-bottom-color: var(--margin);
   color: var(--ink);
-  font-weight: 500;
+  font-weight: 700;
+}
+
+.contest-steps li button[aria-current] .contest-step-mark {
+  border-color: var(--margin);
+  background: var(--margin);
+  color: var(--on-margin);
+  box-shadow:
+    0 0 0 3px var(--paper),
+    0 0 0 5px var(--margin);
+}
+
+/* A mistake shows on the current step too, inside its ring. */
+.contest-steps li[data-state='error'] button {
+  color: var(--margin);
+}
+
+.contest-steps li[data-state='error'] button:not([aria-current]) .contest-step-mark {
+  border-color: var(--margin);
+  color: var(--margin);
+}
+
+@media (min-width: 40rem) {
+  .contest-steps button {
+    font-size: 0.95rem;
+  }
 }
 
 .contest-criterion {

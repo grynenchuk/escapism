@@ -1,7 +1,7 @@
 import '@/features/economy/economy.css';
 import '@/features/premium/premium.css';
 
-import { Crown, Megaphone, Smile, Sparkles, Sun, UserRound } from 'lucide-react';
+import { Crown, Gavel, Megaphone, Smile, Sparkles, Sun, UserRound } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router';
 
@@ -23,6 +23,7 @@ const PERKS = [
   [Crown, 'Корона біля імені', 'Тебе помітно в стрічці, коментарях і на сторінках.'],
   [Megaphone, 'Просування дешевше', 'Знижка 30% і одне просування на 6 годин щомісяця даром.'],
   [Sun, 'Подвійний щоденний бонус', 'Щодня вдвічі більше Іскорок за візит.'],
+  [Gavel, 'Заявка в судді', 'Можна проситися в журі конкурсів. Вирішує організатор.'],
   [Sparkles, 'Ефекти й обкладинки', 'Жарини, сяйво, зоряна ніч для профілю.'],
 ] as const;
 

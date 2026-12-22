@@ -166,6 +166,7 @@ class Viewing(In):
     enter_block: EnterBlock | None
     can_vote: bool
     judge_status: JudgeStatus | None
+    can_offer_to_judge: bool
     community: CommunityRef | None
 
 
@@ -210,6 +211,8 @@ class ContestOut(In):
     enter_block: EnterBlock | None
     can_vote: bool
     judge_status: JudgeStatus | None
+    # Premium only: the viewer may ask the organiser for a place on the jury.
+    can_offer_to_judge: bool
     results_confirmed_at: datetime | None
     created_at: datetime
     updated_at: datetime
@@ -255,6 +258,7 @@ class ContestOut(In):
             enter_block=viewer.enter_block,
             can_vote=viewer.can_vote,
             judge_status=viewer.judge_status,
+            can_offer_to_judge=viewer.can_offer_to_judge,
             results_confirmed_at=row.results_confirmed_at,
             created_at=row.created_at,
             updated_at=row.updated_at,

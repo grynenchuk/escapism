@@ -103,3 +103,10 @@
   color: var(--margin);
   font-weight: 600;
 }
+
+.jury-offer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+}

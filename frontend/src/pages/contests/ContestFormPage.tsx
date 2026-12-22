@@ -36,6 +36,8 @@ import { Masthead } from '@/shared/components/Masthead';
 import { Notice } from '@/shared/components/Notice';
 import { TextField } from '@/shared/components/TextField';
 
+import { ContestSteps, type StepState } from './ContestSteps';
+
 /** The scopes this person may open a contest in. */
 function scopesOf(access: ContestAccess): ContestScope[] {
   const scopes: ContestScope[] = [];
@@ -48,7 +50,7 @@ function scopesOf(access: ContestAccess): ContestScope[] {
 export function NewContestPage() {
   const access = useContestAccess();
   if (access.isPending) return <Loader full label="Перевіряємо можливості…" />;
-  if (access.isError)
+  if (!access.data)
     return (
       <ErrorState
         title="Форма не завантажилась"
@@ -75,9 +77,10 @@ export function EditContestPage() {
   const { slug = '' } = useParams();
   const contest = useContest(slug);
   const access = useContestAccess();
-  if (contest.isPending || contest.isFetching || access.isPending)
+  // Only the first answer is waited for: a later refetch must not take the form and what was typed in it.
+  if (contest.isPending || !contest.isFetchedAfterMount || access.isPending)
     return <Loader full label="Відкриваємо конкурс…" />;
-  if (contest.isError)
+  if (!contest.data)
     return <ContestGone error={contest.error} onRetry={() => void contest.refetch()} />;
   const { can_manage, status, phase } = contest.data;
   if (!can_manage || status === 'cancelled' || (status === 'published' && phase === 'finished'))
@@ -127,6 +130,8 @@ function Form({ contest, access }: { contest?: Contest; access?: ContestAccess |
   const [draft, setDraft] = useState<Draft>(initial);
   const [local, setLocal] = useState<Problems>({});
   const [step, setStep] = useState(0);
+  // The furthest step opened. A contest being edited has been through them all.
+  const [reached, setReached] = useState(contest ? STEPS.length - 1 : 0);
   const categories = useCategories();
   const create = useCreateContest();
   const update = useUpdateContest(contest?.slug ?? '');
@@ -166,10 +171,24 @@ function Form({ contest, access }: { contest?: Contest; access?: ContestAccess |
     const found = check(draft);
     const here = STEP_FIELDS.slice(0, next).flat();
     const blocking = here.filter((name) => found[name]);
-    setLocal(found);
+    // Only steps already gone through are complained about, not ones still ahead.
+    setLocal((shown) =>
+      Object.fromEntries(
+        Object.entries(found).filter(
+          ([name]) => name in shown || here.includes(name as keyof Draft),
+        ),
+      ),
+    );
     const first = STEP_FIELDS.findIndex((names) => names.some((name) => blocking.includes(name)));
-    setStep(first === -1 ? next : first);
+    const target = first === -1 ? next : first;
+    setStep(target);
+    setReached((furthest) => Math.max(furthest, target));
   };
+
+  const states = STEP_FIELDS.map((names, at): StepState => {
+    if (names.some((name) => errorOf(name))) return 'error';
+    return at !== step && at < reached ? 'done' : 'todo';
+  });
 
   const submit = (event: SyntheticEvent) => {
     event.preventDefault();
@@ -201,20 +220,7 @@ function Form({ contest, access }: { contest?: Contest; access?: ContestAccess |
             : 'Спочатку це чернетка: її бачиш лише ти. Для публікації потрібні опис і всі три строки.'
         }
       />
-      <nav aria-label="Кроки" className="contest-steps">
-        {STEPS.map((label, at) => (
-          <button
-            key={label}
-            type="button"
-            aria-current={step === at ? 'step' : undefined}
-            onClick={() => {
-              goTo(at);
-            }}
-          >
-            <span>{at + 1}</span> {label}
-          </button>
-        ))}
-      </nav>
+      <ContestSteps labels={STEPS} current={step} states={states} onPick={goTo} />
       <form noValidate onSubmit={submit} className="grid min-w-0 gap-8">
         {step === 0 ? (
           <FormSection title="Про конкурс" text="Хто може брати участь і про що конкурс.">

@@ -5,6 +5,7 @@ import { type ReactNode, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
 
 import { useMe } from '@/features/auth/session';
+import { UserBadge } from '@/features/economy/Cosmetics';
 import { useContest } from '@/features/contests/api';
 import { ContestGone } from '@/features/contests/ContestGone';
 import { ContestManage } from '@/features/contests/ContestManage';
@@ -133,7 +134,10 @@ function View({ contest }: { contest: Contest }) {
           ) : null}
           <Fact term="Організатор">
             {contest.curator ? (
-              <Link to={`/authors/${contest.curator.slug}`}>{contest.curator.alias}</Link>
+              <>
+                <Link to={`/authors/${contest.curator.slug}`}>{contest.curator.alias}</Link>
+                <UserBadge appearance={contest.curator.appearance} />
+              </>
             ) : (
               'обліковий запис видалено'
             )}

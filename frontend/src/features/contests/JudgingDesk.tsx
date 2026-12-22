@@ -2,6 +2,7 @@ import './jury.css';
 
 import { useState } from 'react';
 
+import { UserBadge } from '@/features/economy/Cosmetics';
 import { Button } from '@/shared/components/Button';
 import { ErrorState } from '@/shared/components/ErrorState';
 import { TextArea } from '@/shared/components/Field';
@@ -67,7 +68,12 @@ function JudgedEntry({
   const [comment, setComment] = useState(score?.comment ?? '');
   const complete = contest.criteria.every((c, at) => {
     const value = marks[at] ?? '';
-    return value !== '' && Number(value) >= 0 && Number(value) <= c.max;
+    return (
+      value !== '' &&
+      Number.isInteger(Number(value)) &&
+      Number(value) >= 0 &&
+      Number(value) <= c.max
+    );
   });
   return (
     <li className="poem" data-chosen={(score && !score.recused) || undefined}>
@@ -76,7 +82,16 @@ function JudgedEntry({
         title={entry.title}
         body={entry.body}
         folded={false}
-        author={entry.author ? entry.author.alias : 'Автор прихований'}
+        author={
+          entry.author ? (
+            <>
+              {entry.author.alias}
+              <UserBadge appearance={entry.author.appearance} />
+            </>
+          ) : (
+            'Автор прихований'
+          )
+        }
       />
       {score ? (
         <p className="poem-mark">
@@ -92,7 +107,8 @@ function JudgedEntry({
           }}
         >
           {contest.criteria.map((criterion, at) => (
-            <label key={criterion.name}>
+            // Two criteria may carry one name.
+            <label key={`${String(at)}-${criterion.name}`}>
               <span>
                 {criterion.name}{' '}
                 <small>
