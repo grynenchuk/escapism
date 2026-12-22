@@ -684,3 +684,22 @@
   opacity: 0.35;
   cursor: default;
 }
+
+/* Administration: each part says what it is for. */
+.hn-block {
+  display: grid;
+  min-width: 0;
+  gap: 0.75rem;
+}
+.hn-block > p,
+.hn form > p.hn-quiet {
+  margin: 0;
+}
+.hn-empty {
+  margin: 0;
+  border: 1px dashed var(--field);
+  border-radius: var(--radius-sm);
+  padding: 1rem;
+  color: var(--ink-quiet);
+  text-align: center;
+}

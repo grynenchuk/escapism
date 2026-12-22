@@ -55,14 +55,42 @@ export function Loaded<T>({
 }
 
 /** A form with its own busy state and the server's answer under it. */
+/** A part of the page: what it is for, in a sentence, and then the thing itself. */
+export function Block({
+  title,
+  hint,
+  children,
+}: {
+  title: string;
+  hint: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className="hn-block">
+      <h3>{title}</h3>
+      <p className="hn-quiet">{hint}</p>
+      {children}
+    </div>
+  );
+}
+
+/** A list with nothing in it yet says what will appear there. */
+export function Rows({ empty, children }: { empty: string; children: ReactNode[] }) {
+  if (!children.length) return <p className="hn-empty">{empty}</p>;
+  return <ul className="hn-rows">{children}</ul>;
+}
+
 export function AdminForm({
   title,
+  hint,
   submit,
   action,
   onSubmit,
   children,
 }: {
   title: string;
+  /** What filling this form in does. */
+  hint?: string;
   submit: string;
   action: { isPending: boolean; isSuccess: boolean; error: Error | null };
   onSubmit: () => void;
@@ -78,6 +106,7 @@ export function AdminForm({
       }}
     >
       <h3>{title}</h3>
+      {hint ? <p className="hn-quiet">{hint}</p> : null}
       <div className="grid min-w-0 gap-3 sm:grid-cols-2">{children}</div>
       {action.error ? <Notice tone="error" title={action.error.message} /> : null}
       {action.isSuccess ? <Notice tone="success" title="Збережено" /> : null}

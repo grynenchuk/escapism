@@ -7,9 +7,10 @@ import type { components } from '@/shared/api/schema';
 import { Button } from '@/shared/components/Button';
 import { SelectField } from '@/shared/components/Field';
 import { TextField } from '@/shared/components/TextField';
+import { Helped } from '@/shared/components/Help';
 
 import { slugOf, useAdminAction } from './admin';
-import { AdminForm, Loaded, WithReason } from './AdminParts';
+import { AdminForm, Block, Loaded, Rows, WithReason } from './AdminParts';
 import { day } from './labels';
 
 type Template = components['schemas']['TemplateOut'];
@@ -53,61 +54,67 @@ export function Certificates() {
     <section aria-label="Сертифікати">
       <ForAchievement />
       {reissue.error ? <p role="alert">{reissue.error.message}</p> : null}
-      <Loaded query={certificates}>
-        {(page) => (
-          <ul className="hn-rows">
-            {page.items.map(({ certificate: cert, revoke_reason }) => (
-              <li key={cert.number} className="hn-row">
-                <span>
-                  <Link to={`/certificates/${cert.number}`} className="underline">
-                    {cert.number}
-                  </Link>
-                  <span className="hn-quiet block">
-                    {cert.recipient} · {cert.title} · {day(cert.issued_at)} · {STATUS[cert.status]}
-                    {revoke_reason ? `: ${revoke_reason}` : ''}
+      <Block title="Видані сертифікати" hint="Номер відкриває диплом так, як його бачать інші.">
+        <Loaded query={certificates}>
+          {(page) => (
+            <Rows empty="Сертифікатів ще немає.">
+              {page.items.map(({ certificate: cert, revoke_reason }) => (
+                <li key={cert.number} className="hn-row">
+                  <span>
+                    <Link to={`/certificates/${cert.number}`} className="underline">
+                      {cert.number}
+                    </Link>
+                    <span className="hn-quiet block">
+                      {cert.recipient} · {cert.title} · {day(cert.issued_at)} ·{' '}
+                      {STATUS[cert.status]}
+                      {revoke_reason ? `: ${revoke_reason}` : ''}
+                    </span>
                   </span>
-                </span>
-                {cert.status === 'issued' ? (
-                  <>
-                    <Button
-                      look="quiet"
-                      aria-label={`Перевидати ${cert.number}`}
-                      onClick={() => {
-                        reissue.mutate(cert.number);
-                      }}
-                    >
-                      Перевидати
-                    </Button>
-                    <WithReason
-                      label="Відкликати"
-                      name={cert.number}
-                      busy={revoke.isPending}
-                      error={revoke.variables?.number === cert.number ? revoke.error : null}
-                      onConfirm={(reason) => {
-                        revoke.mutate({ number: cert.number, reason });
-                      }}
-                    />
-                  </>
-                ) : null}
-              </li>
-            ))}
-          </ul>
-        )}
-      </Loaded>
-      <h3>Шаблони</h3>
-      <p className="hn-quiet">Зміни стосуються лише сертифікатів, виданих після збереження.</p>
-      <Loaded query={templates}>
-        {(rows) => (
-          <>
-            {rows.map((row) => (
-              <details key={row.kind}>
-                <summary className="hn-check">{KINDS[row.kind]}</summary>
-                <TemplateForm row={row} />
-              </details>
-            ))}
-          </>
-        )}
-      </Loaded>
+                  {cert.status === 'issued' ? (
+                    <>
+                      <Button
+                        look="quiet"
+                        aria-label={`Перевидати ${cert.number}`}
+                        onClick={() => {
+                          reissue.mutate(cert.number);
+                        }}
+                      >
+                        Перевидати
+                      </Button>
+                      <WithReason
+                        label="Відкликати"
+                        name={cert.number}
+                        busy={revoke.isPending}
+                        error={revoke.variables?.number === cert.number ? revoke.error : null}
+                        onConfirm={(reason) => {
+                          revoke.mutate({ number: cert.number, reason });
+                        }}
+                      />
+                    </>
+                  ) : null}
+                </li>
+              ))}
+            </Rows>
+          )}
+        </Loaded>
+      </Block>
+      <Block
+        title="Шаблони"
+        hint="Натисніть на вид, щоб змінити його. Зміни стосуються лише сертифікатів, виданих після збереження."
+      >
+        <Loaded query={templates}>
+          {(rows) => (
+            <>
+              {rows.map((row) => (
+                <details key={row.kind}>
+                  <summary className="hn-check">{KINDS[row.kind]}</summary>
+                  <TemplateForm row={row} />
+                </details>
+              ))}
+            </>
+          )}
+        </Loaded>
+      </Block>
     </section>
   );
 }
@@ -130,20 +137,26 @@ function ForAchievement() {
   return (
     <AdminForm
       title="Сертифікат за досягнення"
+      hint="Для автора, який уже має це досягнення."
       submit="Видати"
       action={issue}
       onSubmit={() => {
         issue.mutate(undefined);
       }}
     >
-      <TextField
-        label="Імʼя автора в адресі"
-        required
-        value={author}
-        onChange={(e) => {
-          setAuthor(e.target.value);
-        }}
-      />
+      <Helped
+        about="автор"
+        text="Останнє слово з адреси профілю: у /authors/lesia це lesia. Можна з @ на початку."
+      >
+        <TextField
+          label="Імʼя автора в адресі"
+          required
+          value={author}
+          onChange={(e) => {
+            setAuthor(e.target.value);
+          }}
+        />
+      </Helped>
       <SelectField
         label="Досягнення"
         value={id}

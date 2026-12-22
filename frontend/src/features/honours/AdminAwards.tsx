@@ -6,9 +6,10 @@ import { api, unwrap } from '@/shared/api/client';
 import type { components } from '@/shared/api/schema';
 import { SelectField, TextArea } from '@/shared/components/Field';
 import { TextField } from '@/shared/components/TextField';
+import { Helped } from '@/shared/components/Help';
 
 import { slugOf, useAdminAction } from './admin';
-import { AdminForm, Loaded, WithReason } from './AdminParts';
+import { AdminForm, Block, Loaded, Rows, WithReason } from './AdminParts';
 import { AWARD_KINDS, day } from './labels';
 
 type Input = components['schemas']['AwardIn'];
@@ -47,6 +48,7 @@ export function Awards() {
     <section aria-label="Нагороди">
       <AdminForm
         title="Присудити нагороду"
+        hint="Заповніть, кому та за що. Обовʼязкові лише автор, вид і назва (для призера ще й місце)."
         submit="Присудити"
         action={grant}
         onSubmit={() => {
@@ -60,14 +62,19 @@ export function Awards() {
           );
         }}
       >
-        <TextField
-          label="Імʼя автора в адресі"
-          required
-          value={form.author_slug}
-          onChange={(e) => {
-            set({ author_slug: e.target.value });
-          }}
-        />
+        <Helped
+          about="автор"
+          text="Останнє слово з адреси профілю: у /authors/lesia це lesia. Можна з @ на початку."
+        >
+          <TextField
+            label="Імʼя автора в адресі"
+            required
+            value={form.author_slug}
+            onChange={(e) => {
+              set({ author_slug: e.target.value });
+            }}
+          />
+        </Helped>
         <SelectField
           label="Вид"
           value={form.kind}
@@ -91,14 +98,19 @@ export function Awards() {
             set({ title: e.target.value });
           }}
         />
-        <TextField
-          label="Адреса конкурсу"
-          hint="Необовʼязково"
-          value={form.contest_slug ?? ''}
-          onChange={(e) => {
-            set({ contest_slug: e.target.value.trim() || null });
-          }}
-        />
+        <Helped
+          about="адреса конкурсу"
+          text="Останнє слово з адреси конкурсу. Тоді нагорода посилатиметься на нього."
+        >
+          <TextField
+            label="Адреса конкурсу"
+            hint="Необовʼязково"
+            value={form.contest_slug ?? ''}
+            onChange={(e) => {
+              set({ contest_slug: e.target.value.trim() || null });
+            }}
+          />
+        </Helped>
         <TextField
           label="Номінація"
           maxLength={120}
@@ -147,44 +159,46 @@ export function Awards() {
           Видати сертифікат
         </label>
       </AdminForm>
-      <Loaded query={awards}>
-        {(page) => (
-          <ul className="hn-rows">
-            {page.items.map(({ award, author_alias, author_slug, revoke_reason }) => (
-              <li key={award.id} className="hn-row">
-                <span>
-                  <strong>{award.title}</strong> ·{' '}
-                  <Link to={`/authors/${author_slug}`} className="underline">
-                    {author_alias}
-                  </Link>
-                  <span className="hn-quiet block">
-                    {[AWARD_KINDS[award.kind], award.contest_title, day(award.created_at)]
-                      .filter(Boolean)
-                      .join(' · ')}
-                    {award.status === 'revoked' ? ` · відкликана: ${revoke_reason ?? ''}` : ''}
+      <Block title="Присуджені" hint="Останні нагороди: кому, за що та чи чинні вони.">
+        <Loaded query={awards}>
+          {(page) => (
+            <Rows empty="Нагород ще не присуджували.">
+              {page.items.map(({ award, author_alias, author_slug, revoke_reason }) => (
+                <li key={award.id} className="hn-row">
+                  <span>
+                    <strong>{award.title}</strong> ·{' '}
+                    <Link to={`/authors/${author_slug}`} className="underline">
+                      {author_alias}
+                    </Link>
+                    <span className="hn-quiet block">
+                      {[AWARD_KINDS[award.kind], award.contest_title, day(award.created_at)]
+                        .filter(Boolean)
+                        .join(' · ')}
+                      {award.status === 'revoked' ? ` · відкликана: ${revoke_reason ?? ''}` : ''}
+                    </span>
                   </span>
-                </span>
-                {award.certificate ? (
-                  <Link to={`/certificates/${award.certificate}`} className="underline">
-                    Сертифікат
-                  </Link>
-                ) : null}
-                {award.status === 'confirmed' ? (
-                  <WithReason
-                    label="Відкликати"
-                    name={`${award.title}, ${author_alias}`}
-                    busy={revoke.isPending}
-                    error={revoke.variables?.id === award.id ? revoke.error : null}
-                    onConfirm={(reason) => {
-                      revoke.mutate({ id: award.id, reason });
-                    }}
-                  />
-                ) : null}
-              </li>
-            ))}
-          </ul>
-        )}
-      </Loaded>
+                  {award.certificate ? (
+                    <Link to={`/certificates/${award.certificate}`} className="underline">
+                      Сертифікат
+                    </Link>
+                  ) : null}
+                  {award.status === 'confirmed' ? (
+                    <WithReason
+                      label="Відкликати"
+                      name={`${award.title}, ${author_alias}`}
+                      busy={revoke.isPending}
+                      error={revoke.variables?.id === award.id ? revoke.error : null}
+                      onConfirm={(reason) => {
+                        revoke.mutate({ id: award.id, reason });
+                      }}
+                    />
+                  ) : null}
+                </li>
+              ))}
+            </Rows>
+          )}
+        </Loaded>
+      </Block>
     </section>
   );
 }
