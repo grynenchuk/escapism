@@ -83,7 +83,7 @@ describe('useMentions', () => {
     );
     await userEvent.type(screen.getByLabelText('Поле'), 'Дякую, @ма');
     const option = await screen.findByRole('option', { name: /Марта/ });
-    expect(String((fetched.mock.calls[0]?.[0] as Request).url)).toContain(
+    expect((fetched.mock.calls[0]?.[0] as Request).url).toContain(
       '/communities/verse/topics/mentionable',
     );
     await userEvent.keyboard('{Enter}');
