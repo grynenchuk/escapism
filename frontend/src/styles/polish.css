@@ -91,10 +91,5 @@
 /* The studio's greeting should open the page, not fill it. */
 :root .studio .studio-hero h1 {
   max-width: 46rem;
-  font-size: clamp(2rem, 1.4rem + 2.2vw, 3rem);
-}
-:root .studio .studio-scribble {
-  bottom: auto;
-  top: 0;
-  opacity: 0.35;
+  font-size: clamp(1.9rem, 1.4rem + 1.8vw, 2.7rem);
 }

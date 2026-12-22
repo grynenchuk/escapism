@@ -1,5 +1,6 @@
 import './draft.css';
 import './tools.css';
+import './fit.css';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, Pin, Plus, Trash2 } from 'lucide-react';
