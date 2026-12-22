@@ -8,6 +8,7 @@
 @import './polish.css';
 @import './calm.css';
 @import './feedback.css';
+@import './shape.css';
 
 @theme inline {
   --color-*: initial;

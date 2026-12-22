@@ -2,11 +2,10 @@ import '@/features/economy/economy.css';
 
 import { useMe } from '@/features/auth/session';
 import { type Category, type Item, useResetAppearance, useShop } from '@/features/economy/api';
-import { UserBadge } from '@/features/economy/Cosmetics';
 import { ItemPreview } from '@/features/economy/ItemPreview';
+import { Mirror } from '@/features/economy/Mirror';
 import { ModeSwitch } from '@/features/economy/ModeSwitch';
 import { overlay, stopTrying, tryOn, usePreview } from '@/features/economy/preview';
-import { Avatar } from '@/features/shell/AppShell';
 import { Button, ButtonLink } from '@/shared/components/Button';
 import { ErrorState } from '@/shared/components/ErrorState';
 import { Loader } from '@/shared/components/Loader';
@@ -49,15 +48,8 @@ export function AppearancePage() {
       {reset.isError ? <Notice tone="error" title={reset.error.message} /> : null}
 
       {me ? (
-        <section className="eco-panel" aria-label="Так тебе бачать інші">
-          <p className="eco-quiet">Так тебе бачать інші</p>
-          <div className="eco-row">
-            <Avatar name={me.alias} size="lg" appearance={shown} />
-            <strong>
-              {me.alias}
-              <UserBadge appearance={shown} size={20} />
-            </strong>
-          </div>
+        <section className="eco-panel" aria-label="Як це виглядає">
+          <Mirror />
           <div className="eco-row">
             <span className="eco-quiet">Світла чи темна:</span>
             <ModeSwitch />

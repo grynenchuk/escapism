@@ -166,3 +166,113 @@ describe('administration of works', () => {
     expect(await screen.findByText('Не вдалося завантажити')).toBeInTheDocument();
   });
 });
+
+describe('administration of organisers', () => {
+  it('grants a right to a person found by name', async () => {
+    const person = {
+      id: 'u1',
+      email: 'lesia@example.test',
+      alias: 'Леся',
+      slug: 'lesia',
+      status: 'active',
+      status_reason: null,
+      roles: ['reader'],
+      email_verified: true,
+      created_at: '2026-12-01T10:00:00Z',
+      last_seen_at: null,
+      published_works: 0,
+    };
+    const asked = server(['organizers.manage', 'user.view'], {
+      'GET /api/v1/admin/contest-qualifications': EMPTY,
+      'GET /api/v1/admin/users': () => json(200, { items: [person], total: 1 }),
+      'POST /api/v1/admin/contest-qualifications': () => json(201, {}),
+    });
+    open('/admin/organizers');
+    expect(await screen.findByRole('button', { name: 'Спершу обери людину' })).toBeDisabled();
+    await userEvent.type(screen.getByRole('searchbox', { name: 'Пошук людини' }), 'Лес');
+    await userEvent.click(await screen.findByRole('button', { name: /Леся.*Обрати/ }));
+    await userEvent.click(screen.getByRole('radio', { name: /Суддя/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Надати: Леся' }));
+    expect(await screen.findByText('Повноваження надано: Леся')).toBeInTheDocument();
+    const sent = asked.find(
+      (request) => request.method === 'POST' && request.url.endsWith('contest-qualifications'),
+    );
+    expect(await sent?.json()).toMatchObject({ user: 'lesia', kind: 'judge', level: null });
+  });
+});
+
+describe('administration filters', () => {
+  it('folds the rare filters, counts the chosen ones and resets them', async () => {
+    server(['user.view'], { 'GET /api/v1/admin/users': EMPTY });
+    const router = open('/admin/users?role=author');
+    const more = await screen.findByRole('button', { name: /Фільтри/ });
+    expect(more).toHaveAttribute('aria-expanded', 'true');
+    expect(more).toHaveTextContent('1');
+    await userEvent.click(screen.getByRole('button', { name: 'Скинути фільтри' }));
+    expect(router.state.location.search).toBe('');
+    await userEvent.click(more);
+    expect(more).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('keeps the menu on the pages with addresses of their own', async () => {
+    server(['economy.manage']);
+    open('/economy');
+    const nav = await screen.findByRole('navigation', { name: 'Розділи адміністрування' });
+    expect(within(nav).getByRole('link', { name: 'Економіка' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+  });
+});
+
+describe('what people use most', () => {
+  it('orders pages and functions and names the unused ones', async () => {
+    server(['analytics.view'], {
+      'GET /api/v1/admin/dashboard': () =>
+        json(200, {
+          period: {
+            start: '2026-12-01',
+            end: '2026-12-30',
+            previous_start: '2026-11-01',
+            previous_end: '2026-11-30',
+            bucket: 'day',
+          },
+          metrics: [],
+          totals: {},
+          failed_jobs: 0,
+          genres: [],
+          formats: [],
+          weekdays: null,
+          top_works: [],
+          top_authors: [],
+          latest_users: [],
+          latest_works: [],
+        }),
+      'GET /api/v1/admin/analytics/traffic': () =>
+        json(200, {
+          sections: [
+            { label: 'shop', value: 2 },
+            { label: 'read', value: 9 },
+          ],
+        }),
+      'GET /api/v1/admin/analytics/engagement': () =>
+        json(200, {
+          features: [
+            { key: 'duels', actions: 0, people: 0 },
+            { key: 'posts', actions: 3, people: 2 },
+            { key: 'reactions', actions: 8, people: 4 },
+          ],
+        }),
+    });
+    open('/admin');
+    const pages = await screen.findByRole('list', { name: 'Найпопулярніші сторінки' });
+    expect(
+      within(pages)
+        .getAllByRole('listitem')
+        .map((one) => one.textContent),
+    ).toEqual(['Каталог9', 'Магазин2']);
+    const functions = await screen.findByRole('list', { name: 'Найпопулярніші функції' });
+    expect(within(functions).getAllByRole('listitem')[0]).toHaveTextContent('Реакції · людей: 48');
+    expect(screen.getByText('Ніхто не користувався: Виклики на дуель.')).toBeInTheDocument();
+  });
+});

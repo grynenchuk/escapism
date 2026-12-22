@@ -9,11 +9,18 @@ import type { Category, Design } from './api';
 
 export type Preview = Partial<Record<Category, Design | null>>;
 
-let preview: Preview = {};
+const NOTHING: Preview = {};
+let preview: Preview = NOTHING;
+let peeking = false;
 const listeners = new Set<() => void>();
 
 function publish(next: Preview): void {
   preview = next;
+  peeking = false;
+  tell();
+}
+
+function tell(): void {
   listeners.forEach((listener) => {
     listener();
   });
@@ -23,8 +30,19 @@ export function tryOn(category: Category, design: Design | null): void {
   publish({ ...preview, [category]: design });
 }
 
+/** Tries on a whole set at once, in place of whatever was tried on before. */
+export function tryOutfit(set: Preview): void {
+  publish(set);
+}
+
 export function stopTrying(): void {
-  publish({});
+  publish(NOTHING);
+}
+
+/** Shows the page as it is without what is tried on, to compare. Nothing tried on is lost. */
+export function peek(on: boolean): void {
+  peeking = on && preview !== NOTHING;
+  tell();
 }
 
 function subscribe(listener: () => void): () => void {
@@ -34,7 +52,13 @@ function subscribe(listener: () => void): () => void {
   };
 }
 
+/** What is tried on and shown right now. */
 export function usePreview(): Preview {
+  return useSyncExternalStore(subscribe, () => (peeking ? NOTHING : preview));
+}
+
+/** What is tried on, also while the page is shown without it. */
+export function useTried(): Preview {
   return useSyncExternalStore(subscribe, () => preview);
 }
 

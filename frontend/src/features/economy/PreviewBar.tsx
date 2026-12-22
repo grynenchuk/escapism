@@ -1,22 +1,23 @@
 import './economy.css';
 
-import { Check, Eye, X } from 'lucide-react';
+import { ArrowLeftRight, Check, Eye, X } from 'lucide-react';
 import { Link } from 'react-router';
 
 import { Button } from '@/shared/components/Button';
 
 import { type Category, type Item, useShop, useWear } from './api';
-import { type Preview, stopTrying, usePreview } from './preview';
+import { peek, type Preview, stopTrying, usePreview, useTried } from './preview';
 
 /** Shown while something is tried on: keep it or take it off, from any page. */
 export function PreviewBar() {
-  const preview = usePreview();
+  const preview = useTried();
   return Object.keys(preview).length ? <Bar preview={preview} /> : null;
 }
 
 function Bar({ preview }: { preview: Preview }) {
   const shop = useShop();
   const wear = useWear();
+  const hidden = usePreview() !== preview;
   const tried = Object.entries(preview);
   const missing = tried
     .map(([, design]) => shop.data?.items.find((item) => item.slug === design?.slug))
@@ -35,7 +36,7 @@ function Bar({ preview }: { preview: Preview }) {
       <p>
         <Eye aria-hidden="true" size={18} />
         <span>
-          <strong>Попередній перегляд</strong>
+          <strong>{hidden ? 'Так було' : 'Попередній перегляд'}</strong>
           <small>{names}</small>
           {missing.length ? (
             <small>
@@ -49,6 +50,15 @@ function Bar({ preview }: { preview: Preview }) {
         </span>
       </p>
       <div>
+        <Button
+          look="quiet"
+          aria-pressed={hidden}
+          onClick={() => {
+            peek(!hidden);
+          }}
+        >
+          <ArrowLeftRight aria-hidden="true" size={16} /> {hidden ? 'Як стане' : 'Як було'}
+        </Button>
         <Button look="secondary" onClick={stopTrying}>
           <X aria-hidden="true" size={16} /> Скасувати
         </Button>

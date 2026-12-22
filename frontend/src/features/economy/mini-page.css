@@ -1,0 +1,174 @@
+/* A page of the site in miniature: what a theme, a style, a font or a whole outfit does. */
+
+.mini-page {
+  isolation: isolate;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--face-sans);
+}
+.mini-page[data-faced] {
+  font-size-adjust: 0.5;
+}
+.mini-back {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background-position: center;
+}
+.mini-card {
+  --sweep: linear-gradient(100deg, var(--margin), var(--margin-2, var(--margin)));
+  display: grid;
+  justify-items: start;
+  gap: 0.4rem;
+  width: 80%;
+  max-width: 20rem;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--rule);
+  border-radius: 0.35rem;
+  background: var(--raised);
+  text-align: start;
+}
+.mini-card strong {
+  overflow: hidden;
+  max-width: 100%;
+  background: var(--sweep);
+  background-clip: text;
+  color: transparent;
+  font-family: var(--face-display);
+  font-size: 1.35rem;
+  font-weight: 500;
+  line-height: 1.25;
+}
+.mini-line {
+  color: var(--ink-quiet);
+  font-family: var(--face-reading);
+  font-size: 0.85rem;
+  line-height: 1.4;
+}
+.mini-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.2rem;
+  font-size: 0.75rem;
+}
+.mini-buttons > * {
+  padding: 0.25rem 0.7rem;
+  border: 1px solid transparent;
+  border-radius: 0.3rem;
+  font-style: normal;
+  font-weight: 500;
+}
+.mini-buttons b {
+  background: var(--sweep);
+  color: var(--on-margin);
+}
+.mini-buttons i {
+  border-color: var(--field);
+}
+
+.mini-page[data-set='italic'] strong {
+  font-style: italic;
+}
+.mini-page[data-set='bold'] strong {
+  font-weight: 700;
+}
+.mini-page[data-set='caps'] strong {
+  font-weight: 600;
+  text-transform: uppercase;
+}
+.mini-page[data-set='airy'] strong {
+  letter-spacing: 0.06em;
+}
+
+.mini-page[data-shape='classic'] .mini-card {
+  border: 4px double var(--rule);
+  border-radius: 0;
+}
+.mini-page[data-shape='classic'] .mini-buttons > * {
+  border-radius: 0;
+}
+.mini-page[data-shape='classic'] strong::after {
+  content: ' ❦';
+  font-size: 0.8em;
+}
+.mini-page[data-shape='soft'] .mini-card {
+  border-color: transparent;
+  border-radius: 1.4rem;
+  box-shadow: 0 12px 24px -12px color-mix(in srgb, var(--ink) 45%, transparent);
+}
+.mini-page[data-shape='soft'] .mini-buttons > * {
+  border-radius: 999px;
+}
+.mini-page[data-shape='airy'] .mini-card {
+  border-color: transparent;
+  background: none;
+}
+.mini-page[data-shape='airy'] strong {
+  font-weight: 300;
+}
+.mini-page[data-shape='stitched'] .mini-card {
+  border: 0;
+  border-radius: 0.8rem;
+  outline: 2px dashed color-mix(in srgb, var(--margin) 65%, var(--raised));
+  outline-offset: -6px;
+}
+.mini-page[data-shape='stitched'] .mini-buttons > * {
+  outline: 1px dashed currentColor;
+  outline-offset: -3px;
+}
+.mini-page[data-shape='comic'] .mini-card {
+  border: 2.5px solid var(--ink);
+  border-radius: 0.5rem;
+  box-shadow: 5px 5px 0 var(--ink);
+}
+.mini-page[data-shape='comic'] .mini-buttons > * {
+  border: 2px solid var(--ink);
+  box-shadow: 2px 2px 0 var(--ink);
+  font-weight: 700;
+}
+.mini-page[data-shape='vivid'] .mini-card {
+  border-color: color-mix(in srgb, var(--margin) 38%, var(--paper));
+  border-radius: 1rem;
+  background:
+    radial-gradient(
+      90% 90% at 0 0,
+      color-mix(in srgb, var(--margin) 28%, transparent),
+      transparent 75%
+    ),
+    radial-gradient(
+      90% 90% at 100% 100%,
+      color-mix(in srgb, var(--margin-2, var(--success)) 28%, transparent),
+      transparent 75%
+    ),
+    var(--paper);
+}
+.mini-page[data-shape='glass'] {
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--margin) 38%, var(--paper)),
+    color-mix(in srgb, var(--margin-2, var(--success)) 32%, var(--paper))
+  );
+}
+.mini-page[data-shape='glass'] .mini-card {
+  border-color: color-mix(in srgb, #ffffff 55%, transparent);
+  border-radius: 1.1rem;
+  background: color-mix(in srgb, var(--paper) 80%, transparent);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.6);
+}
+.mini-page[data-shape='neon'] .mini-card {
+  border: 1.5px solid var(--margin);
+  box-shadow:
+    0 0 14px var(--margin),
+    inset 0 0 16px -8px var(--margin-2, var(--margin));
+}
+.mini-page[data-shape='neon'] .mini-buttons b {
+  box-shadow: 0 0 10px var(--margin);
+}
+.mini-page[data-shape='gilded'] .mini-card {
+  border: 3px solid;
+  border-image: linear-gradient(120deg, #8a6414, #f3d98b 30%, #b98a2b 52%, #ffe9a8 72%, #8a6414) 1;
+}
+.mini-page[data-shape='gilded'] .mini-buttons > * {
+  border: 1.5px solid #c2963a;
+}

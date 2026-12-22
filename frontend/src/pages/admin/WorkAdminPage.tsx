@@ -1,15 +1,26 @@
+import { ExternalLink, Eye, EyeOff, FolderTree } from 'lucide-react';
 import { Link, useParams } from 'react-router';
 
 import { useAdminChange, useAdminData } from '@/features/admin/api';
 import { Columns, Figure } from '@/features/admin/charts';
 import { count, longDay, moment } from '@/features/admin/format';
-import { FORMAT_LABELS, STATE_LABELS } from '@/features/admin/labels';
+import { FORMAT_LABELS, STATE_LABELS, STATE_TONES } from '@/features/admin/labels';
 import { AuditRows } from '@/features/admin/tables';
-import { Choice, Confirm, Data, Empty, Panel } from '@/features/admin/ui';
+import {
+  ActionRow,
+  CardHead,
+  Choice,
+  Confirm,
+  Data,
+  Empty,
+  Panel,
+  Status,
+} from '@/features/admin/ui';
 import { useMe } from '@/features/auth/session';
 import { WithReason } from '@/features/honours/AdminParts';
 import { api, unwrap } from '@/shared/api/client';
 import type { components } from '@/shared/api/schema';
+import { ButtonLink } from '@/shared/components/Button';
 import { Notice } from '@/shared/components/Notice';
 
 type Card = components['schemas']['WorkCardAdmin'];
@@ -19,16 +30,7 @@ export function WorkAdminPage() {
   const work = useAdminData(['work', work_id], () =>
     unwrap(api.GET('/api/v1/admin/works/{work_id}', { params: { path: { work_id } } })),
   );
-  return (
-    <>
-      <p>
-        <Link className="adm-link" to="/admin/works">
-          ← Усі твори
-        </Link>
-      </p>
-      <Data query={work}>{(card) => <Details card={card} />}</Data>
-    </>
-  );
+  return <Data query={work}>{(card) => <Details card={card} />}</Data>;
 }
 
 function Details({ card }: { card: Card }) {
@@ -53,103 +55,84 @@ function Details({ card }: { card: Card }) {
 
   return (
     <>
-      <Panel title={title}>
-        <dl className="adm-facts">
-          <div>
-            <dt>Автор</dt>
-            <dd>
-              {userLink ? (
-                <Link className="adm-link" to={`/admin/users/${work.author_id}`}>
-                  {work.author}
-                </Link>
-              ) : (
-                work.author
-              )}
-            </dd>
-          </div>
-          <div>
-            <dt>Стан</dt>
-            <dd>{STATE_LABELS[work.state]}</dd>
-          </div>
-          <div>
-            <dt>Формат</dt>
-            <dd>{FORMAT_LABELS[work.format] ?? work.format}</dd>
-          </div>
-          <div>
-            <dt>Створено</dt>
-            <dd>{moment(work.created_at)}</dd>
-          </div>
-          <div>
-            <dt>Опубліковано</dt>
-            <dd>{moment(work.published_at)}</dd>
-          </div>
-          {work.hidden_at ? (
-            <div>
-              <dt>Приховано</dt>
-              <dd>
-                {moment(work.hidden_at)}: {work.hidden_reason}
-              </dd>
-            </div>
-          ) : null}
-        </dl>
-        {work.state === 'published' ? (
-          <p>
-            <Link className="adm-link" to={`/works/${work.slug}`}>
-              Відкрити на сайті
-            </Link>
-          </p>
-        ) : null}
-        <div className="adm-actions">
-          {work.hidden_at ? (
-            <Confirm
-              label="Повернути на сайт"
-              question="Твір знову побачать читачі."
-              busy={restore.isPending}
-              onConfirm={() => {
-                restore.mutate();
-              }}
-            />
-          ) : (
-            <WithReason
-              label="Приховати твір"
-              name={title}
-              busy={hide.isPending}
-              error={hide.error}
-              onConfirm={(reason) => {
-                hide.mutate(reason);
-              }}
-            />
-          )}
-          <Choice
-            label="Категорія"
-            value={work.category_id ?? ''}
-            options={[
-              ['', 'Без категорії'],
-              ...(categories.data ?? []).map((one) => [one.id, one.label] as const),
-            ]}
-            onChange={(value) => {
-              move.mutate(value);
-            }}
-          />
-        </div>
-        {failed ? <Notice tone="error" title={failed.message} /> : null}
-        <p className="adm-note">
-          Приховання зберігає текст: автор бачить причину, а твір можна повернути.
-        </p>
-      </Panel>
-      <div className="adm-tiles">
-        <Figure label="Перегляди за весь час" value={count(work.view_count)} />
-        <Figure label="Слів" value={count(work.word_count)} />
-      </div>
-      <Panel
-        title="Перегляди за 30 днів"
-        hint={
-          card.views_tracked_since
-            ? `Вимірюються з ${longDay(card.views_tracked_since)}.`
-            : 'Перегляди по днях ще не зафіксовано.'
-        }
+      <CardHead
+        back={{ to: '/admin/works', label: 'Усі твори' }}
+        title={title}
+        status={<Status tone={STATE_TONES[work.state]}>{STATE_LABELS[work.state]}</Status>}
       >
-        <Columns label="Перегляди" points={card.views} bucket="day" />
+        {userLink ? (
+          <Link className="adm-link" to={`/admin/users/${work.author_id}`}>
+            {work.author}
+          </Link>
+        ) : (
+          <span>{work.author}</span>
+        )}
+        <span>{FORMAT_LABELS[work.format] ?? work.format}</span>
+      </CardHead>
+      <Panel title="Що можна зробити">
+        <ul className="adm-action-list">
+          <ActionRow
+            icon={work.hidden_at ? EyeOff : Eye}
+            title="Видимість на сайті"
+            text={
+              work.hidden_at
+                ? `Приховано ${moment(work.hidden_at)}: ${work.hidden_reason ?? 'без пояснення'}`
+                : 'Приховання зберігає текст: автор бачить причину, а твір можна повернути.'
+            }
+          >
+            {work.hidden_at ? (
+              <Confirm
+                label="Повернути на сайт"
+                question="Твір знову побачать читачі."
+                busy={restore.isPending}
+                onConfirm={() => {
+                  restore.mutate();
+                }}
+              />
+            ) : (
+              <WithReason
+                label="Приховати твір"
+                look="secondary"
+                className="adm-danger"
+                name={title}
+                busy={hide.isPending}
+                error={hide.error}
+                onConfirm={(reason) => {
+                  hide.mutate(reason);
+                }}
+              />
+            )}
+          </ActionRow>
+          <ActionRow
+            icon={FolderTree}
+            title="Категорія"
+            text="Де читачі знайдуть твір. Зберігається одразу після вибору."
+          >
+            <Choice
+              label="Категорія"
+              value={work.category_id ?? ''}
+              options={[
+                ['', 'Без категорії'],
+                ...(categories.data ?? []).map((one) => [one.id, one.label] as const),
+              ]}
+              onChange={(value) => {
+                move.mutate(value);
+              }}
+            />
+          </ActionRow>
+          {work.state === 'published' ? (
+            <ActionRow
+              icon={ExternalLink}
+              title="Сторінка на сайті"
+              text="Побачити твір так, як його бачать читачі."
+            >
+              <ButtonLink look="secondary" to={`/works/${work.slug}`}>
+                Відкрити на сайті
+              </ButtonLink>
+            </ActionRow>
+          ) : null}
+        </ul>
+        {failed ? <Notice tone="error" title={failed.message} /> : null}
       </Panel>
       <Panel title="Текст">
         {card.texts.length ? (
@@ -162,6 +145,25 @@ function Details({ card }: { card: Card }) {
         ) : (
           <Empty text="Чернетку бачить лише автор." />
         )}
+      </Panel>
+      <div className="adm-tiles">
+        <Figure label="Перегляди за весь час" value={count(work.view_count)} />
+        <Figure label="Слів" value={count(work.word_count)} />
+        <Figure label="Створено" value={longDay(work.created_at.slice(0, 10))} />
+        <Figure
+          label="Опубліковано"
+          value={work.published_at ? longDay(work.published_at.slice(0, 10)) : '—'}
+        />
+      </div>
+      <Panel
+        title="Перегляди за 30 днів"
+        hint={
+          card.views_tracked_since
+            ? `Вимірюються з ${longDay(card.views_tracked_since)}.`
+            : 'Перегляди по днях ще не зафіксовано.'
+        }
+      >
+        <Columns label="Перегляди" points={card.views} bucket="day" />
       </Panel>
       <Panel title="Історія модерації">
         <AuditRows rows={card.history} />

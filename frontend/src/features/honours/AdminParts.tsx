@@ -123,6 +123,8 @@ export function WithReason({
   name,
   busy,
   error,
+  look = 'quiet',
+  className = '',
   onConfirm,
 }: {
   label: string;
@@ -130,6 +132,8 @@ export function WithReason({
   name: string;
   busy: boolean;
   error: Error | null;
+  look?: 'secondary' | 'quiet';
+  className?: string;
   onConfirm: (reason: string) => void;
 }) {
   const [open, setOpen] = useState(false);
@@ -137,7 +141,8 @@ export function WithReason({
   if (!open)
     return (
       <Button
-        look="quiet"
+        look={look}
+        className={className}
         aria-label={`${label}: ${name}`}
         onClick={() => {
           setOpen(true);

@@ -4,6 +4,7 @@ export const CATEGORIES: [Category, string][] = [
   ['theme', 'Теми'],
   ['accent', 'Кольори'],
   ['font', 'Шрифти'],
+  ['style', 'Стилі'],
   ['background', 'Фони'],
   ['avatar', 'Аватарки'],
   ['frame', 'Рамки'],
@@ -11,6 +12,20 @@ export const CATEGORIES: [Category, string][] = [
   ['effect', 'Ефекти'],
   ['paper', 'Папір'],
 ];
+
+/** What on the site an item of each category changes, said on its card. */
+export const CHANGES: Partial<Record<Category, string>> = {
+  theme: 'усі кольори сайту',
+  accent: 'кнопки, посилання й виділення',
+  font: 'заголовки, меню й тексти творів',
+  style: 'кути, лінії, тіні й кнопки',
+  background: 'тло довкола сторінок',
+  avatar: 'твій малюнок для всіх',
+  frame: 'рамку твого аватара для всіх',
+  cover: 'шапку твого профілю для всіх',
+  effect: 'рух довкола аватара для всіх',
+  paper: 'аркуш, на якому ти пишеш',
+};
 
 export const TAGS: Record<Item['access'], string> = {
   free: 'Безкоштовно',

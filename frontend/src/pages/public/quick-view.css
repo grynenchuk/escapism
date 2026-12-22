@@ -2,35 +2,28 @@
 
 /* ---- The eye ---- */
 /*
- * In the card's foot, beside sharing: it is always in reach and covers neither the lines of a face nor
- * the title of a book. It stands above the title link, which covers the whole card.
+ * In the card's foot, beside sharing and as small as it: the author's name keeps its room. It stands
+ * above the title link, which covers the whole card.
  */
 .cat-peek {
   position: relative;
   z-index: 1;
-  display: inline-flex;
-  min-width: 2.75rem;
-  min-height: 2.75rem;
+  display: grid;
+  width: 2.75rem;
+  height: 2.75rem;
   flex: none;
-  align-items: center;
-  justify-content: center;
-  gap: 0.4rem;
+  place-items: center;
   margin-inline-start: auto;
-  border: 1px solid var(--rule);
+  border: 0;
   border-radius: var(--radius-pill);
   background: transparent;
-  padding-inline: 0.85rem;
   color: var(--ink-quiet);
-  font-size: 0.85rem;
-  font-weight: 600;
   cursor: pointer;
   transition:
     color var(--motion-base),
-    border-color var(--motion-base),
     background-color var(--motion-base);
 }
 .cat-peek:hover {
-  border-color: var(--margin);
   background: color-mix(in srgb, var(--margin) 9%, transparent);
   color: var(--margin);
 }
@@ -41,15 +34,6 @@
 @keyframes cat-blink {
   45% {
     scale: 1 0.1;
-  }
-}
-/* Two cards to a phone's screen: only the eye fits. */
-@media (max-width: 40rem) {
-  .cat-peek {
-    padding-inline: 0;
-  }
-  .cat-peek span {
-    display: none;
   }
 }
 @media (prefers-reduced-motion: reduce) {

@@ -34,10 +34,10 @@ export interface Backdrop {
  * One veil per kind, and never a second one. Pages stand on a sheet of plain paper of their own
  * (styles/backdrop.css), so the picture shows only around them; the veil keeps it a quiet setting.
  */
-const VEIL = { texture: 0, gradient: 0, mesh: 35, art: 72, image: 72 } as const;
+const VEIL = { texture: 0, gradient: 0, mesh: 0, art: 38, image: 45 } as const;
 
 /** Enough to melt hard edges, such as lit windows, and still tell what is drawn. */
-const SOFT = 5;
+const SOFT = 2;
 
 const encode = (body: string, box: string, fit: string) =>
   `url("data:image/svg+xml,${encodeURIComponent(
@@ -252,6 +252,102 @@ const ART_PARTICLES: Record<string, string> = {
 const tint = (colour: string, share: number) =>
   `color-mix(in srgb, ${colour} ${String(share)}%, transparent)`;
 
+/** Patterns drawn in the item's own colours, as tiles. */
+const COLOURED: Record<string, (colours: string[]) => Omit<Backdrop, 'veil'>> = {
+  confetti: (colours) => ({
+    image: tile(
+      scatter(22, 240, 240, 3)
+        .map(({ x, y, size }, at) => {
+          const colour = colours[at % colours.length] ?? '';
+          const [left, top] = [x.toFixed(0), y.toFixed(0)];
+          return size === 1
+            ? `<circle cx='${left}' cy='${top}' r='3.4' fill='${colour}'/>`
+            : `<rect x='${left}' y='${top}' width='9' height='4.5' rx='1' fill='${colour}' transform='rotate(${String((at * 47) % 180)} ${left} ${top})'/>`;
+        })
+        .join(''),
+      240,
+      240,
+    ),
+    size: '240px 240px',
+  }),
+  hearts: ([one = '', two = one]) => ({
+    image: tile(
+      [
+        [22, 26, 1, one],
+        [70, 72, 0.7, two],
+      ]
+        .map(
+          ([x, y, scale, colour]) =>
+            `<path transform='translate(${String(x)} ${String(y)}) scale(${String(scale)})' fill='${String(colour)}' opacity='.55' d='M0 9C-14-1-9-11-3.5-9-1.5-8.5 0-6 0-5 0-6 1.5-8.5 3.5-9 9-11 14-1 0 9z'/>`,
+        )
+        .join(''),
+      96,
+      96,
+    ),
+    size: '96px 96px',
+  }),
+  letters: ([one = '']) => ({
+    image: tile(
+      ['Ї', 'є', 'Ґ', 'а', 'Щ', 'і', 'ю', 'Ж', '’']
+        .map((letter, at) => {
+          const [x, y] = [24 + (at % 3) * 84, 52 + Math.floor(at / 3) * 84];
+          return `<text x='${String(x)}' y='${String(y)}' font-family='Georgia,serif' font-size='${String(30 + ((at * 7) % 4) * 6)}' fill='${one}' opacity='.3' transform='rotate(${String(((at * 53) % 50) - 25)} ${String(x)} ${String(y)})'>${letter}</text>`;
+        })
+        .join(''),
+      252,
+      252,
+    ),
+    size: '252px 252px',
+  }),
+  /* Cross-stitch: each mark below is one stitch, mirrored into a diamond. */
+  embroidery: ([one = '', two = one]) => ({
+    image: tile(
+      [
+        'r.......',
+        '.r....b.',
+        '..r..b..',
+        '...rb...',
+        'b...r...',
+        '.b.b.r..',
+        '..b...r.',
+        'r......r',
+      ]
+        .flatMap((row, y) =>
+          [...row].map((mark, x) => {
+            if (mark === '.') return '';
+            const colour = mark === 'r' ? one : two;
+            return [
+              [x, y],
+              [15 - x, y],
+              [x, 15 - y],
+              [15 - x, 15 - y],
+            ]
+              .map(
+                ([a = 0, b = 0]) =>
+                  `<path stroke='${colour}' stroke-width='1.6' opacity='.75' d='M${String(a * 6 + 1)} ${String(b * 6 + 1)}l4 4m0-4l-4 4'/>`,
+              )
+              .join('');
+          }),
+        )
+        .join(''),
+      96,
+      96,
+    ),
+    size: '96px 96px',
+  }),
+  damask: ([one = '']) => {
+    const flower = `<path d='M0-34C12-20 22-14 18 0 14 12 6 10 0 30-6 10-14 12-18 0-22-14-12-20 0-34zM0-16C6-8 8-4 6 2 4 8 2 8 0 14-2 8-4 8-6 2-8-4-6-8 0-16zM-26 6c-8 4-10 14-2 20 6-2 10-6 10-12M26 6c8 4 10 14 2 20-6-2-10-6-10-12' fill-rule='evenodd'/>`;
+    return {
+      image: tile(
+        `<g fill='${one}' opacity='.3'><g transform='translate(40 40)'>${flower}</g><g transform='translate(120 120)'>${flower}</g></g>`,
+        160,
+        160,
+      ),
+      size: '160px 160px',
+    };
+  },
+};
+
 /** Soft lights of the item's colours, placed around the page. */
 function mesh(colours: string[]): string {
   const spots = ['12% 18%', '88% 22%', '72% 88%', '18% 82%'];
@@ -289,6 +385,9 @@ export function backdrop(value: BackgroundValue, imageUrl: string | null): Backd
       veil: VEIL.mesh,
     };
   }
+  const coloured = value.colours?.length ? COLOURED[value.pattern ?? ''] : undefined;
+  if (value.kind === 'texture' && coloured)
+    return { ...coloured(value.colours ?? []), veil: VEIL.texture };
   if (value.kind === 'texture') {
     const line = tint('var(--field)', 18);
     const faint = tint('var(--field)', 11);

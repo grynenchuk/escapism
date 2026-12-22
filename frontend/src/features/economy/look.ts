@@ -14,6 +14,7 @@ export interface Look {
   theme?: Design | undefined;
   accent?: Design | undefined;
   font?: Design | undefined;
+  style?: Design | undefined;
   background?: Design | undefined;
 }
 
@@ -30,9 +31,27 @@ const THEME_VARS: Record<string, string> = {
   on_margin: '--on-margin',
   success: '--success',
   warning: '--warning',
+  second: '--margin-2',
 };
 
 const VARIABLES = [...Object.values(THEME_VARS), '--face-sans', '--face-display', '--face-reading'];
+
+/*
+ * Lines are part of a style, but a theme sets their colour on the page itself, over any style sheet. So
+ * a style that needs lines of its own gives them here, mixed from whatever theme is on. The rest of a
+ * style is in styles/shape.css.
+ */
+const STYLE_LINES: Record<string, Record<string, string>> = {
+  classic: { '--rule': 'color-mix(in srgb, var(--ink) 34%, var(--paper))' },
+  airy: { '--rule': 'transparent' },
+  comic: { '--rule': 'var(--ink)', '--field': 'var(--ink)' },
+  vivid: { '--rule': 'color-mix(in srgb, var(--margin) 30%, var(--paper))' },
+  neon: {
+    '--rule': 'color-mix(in srgb, var(--margin) 50%, var(--paper))',
+    '--field': 'color-mix(in srgb, var(--margin) 80%, var(--ink-quiet))',
+  },
+  gilded: { '--rule': 'color-mix(in srgb, #c2963a 70%, var(--paper))' },
+};
 
 export function luminance(hex: string): number {
   const [r = 0, g = 0, b = 0] = [1, 3, 5].map((at) => {
@@ -69,6 +88,25 @@ function themeMode(look: Look): Mode | undefined {
   return (look.theme?.value as { mode?: Mode } | undefined)?.mode;
 }
 
+function shapeOf(look: Look): string | undefined {
+  return (look.style?.value as { shape?: string } | undefined)?.shape;
+}
+
+/** What the style sheets need to know: marks on the page, by name. public/theme.js restores them. */
+const MARKS = ['style', 'title', 'font', 'second', 'backdrop'] as const;
+
+export function marksFor(look: Look, variables: Record<string, string>): Record<string, string> {
+  const marks: Record<string, string> = {};
+  const shape = shapeOf(look);
+  if (shape) marks['style'] = shape;
+  const title = (look.font?.value as { title?: string } | undefined)?.title;
+  if (title && title !== 'plain') marks['title'] = title;
+  if (look.font) marks['font'] = '';
+  if (variables['--margin-2']) marks['second'] = '';
+  if (look.background) marks['backdrop'] = '';
+  return marks;
+}
+
 export function variablesFor(look: Look, mode: Mode): Record<string, string> {
   const variables: Record<string, string> = {};
   const theme = look.theme?.value as Record<string, string> | undefined;
@@ -78,7 +116,8 @@ export function variablesFor(look: Look, mode: Mode): Record<string, string> {
       if (colour) variables[variable] = colour;
     }
   }
-  const accent = look.accent?.value as { light: string; dark: string } | undefined;
+  const accent = look.accent?.value as
+    { light: string; dark: string; light_second?: string; dark_second?: string } | undefined;
   if (accent) {
     const effective = themeMode(look) ?? mode;
     const colour = accent[effective];
@@ -87,8 +126,13 @@ export function variablesFor(look: Look, mode: Mode): Record<string, string> {
     if (contrast(colour, paper) >= 4.5) {
       variables['--margin'] = colour;
       variables['--on-margin'] = effective === 'dark' ? paper : '#ffffff';
+      // The theme's second colour was chosen for the theme's first, not for this one.
+      const second = effective === 'dark' ? accent.dark_second : accent.light_second;
+      if (second && contrast(second, paper) >= 4.5) variables['--margin-2'] = second;
+      else delete variables['--margin-2'];
     }
   }
+  Object.assign(variables, STYLE_LINES[shapeOf(look) ?? '']);
   const font = look.font?.value as
     { interface: string; display: string; reading: string } | undefined;
   if (font) {
@@ -144,6 +188,12 @@ function paintLook(look: Look, drawn: ReturnType<typeof backdrop>): void {
     if (value) root.style.setProperty(name, value);
     else root.style.removeProperty(name);
   }
+  const marks = marksFor(look, variables);
+  for (const name of MARKS) {
+    const value = marks[name];
+    if (value === undefined) delete root.dataset[name];
+    else root.dataset[name] = value;
+  }
 
   const mode = themeMode(look) ?? savedMode();
   if (mode) root.dataset['theme'] = mode;
@@ -154,13 +204,11 @@ function paintLook(look: Look, drawn: ReturnType<typeof backdrop>): void {
     root.style.setProperty('--backdrop-size', drawn.size);
     root.style.setProperty('--backdrop-veil', `${String(drawn.veil)}%`);
     root.style.setProperty('--backdrop-blur', `${String(drawn.blur ?? 0)}px`);
-    root.dataset['backdrop'] = '';
   } else {
     root.style.removeProperty('--backdrop-image');
     root.style.removeProperty('--backdrop-size');
     root.style.removeProperty('--backdrop-veil');
     root.style.removeProperty('--backdrop-blur');
-    delete root.dataset['backdrop'];
   }
   if (drawn?.overlay) {
     root.style.setProperty('--backdrop-overlay', drawn.overlay);
@@ -178,8 +226,9 @@ export function rememberLook(look: Look): void {
   const mode = themeMode(look);
   const variables = variablesFor(look, chosenMode());
   try {
-    if (mode || Object.keys(variables).length)
-      localStorage.setItem(LOOK_KEY, JSON.stringify({ mode, variables }));
+    const marks = marksFor(look, variables);
+    if (mode || Object.keys(variables).length || Object.keys(marks).length)
+      localStorage.setItem(LOOK_KEY, JSON.stringify({ mode, variables, marks }));
     else localStorage.removeItem(LOOK_KEY);
   } catch {
     // Storage is blocked: the look is applied once the account has loaded.

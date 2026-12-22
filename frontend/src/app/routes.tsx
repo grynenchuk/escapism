@@ -190,10 +190,18 @@ const authRoutes: RouteObject[] = [
         element: <RequirePermission permission="economy.manage" />,
         children: [
           {
-            path: 'economy',
+            // The same frame and menu as the rest of the administration.
             lazy: async () => ({
-              Component: (await import('@/pages/workspaces/EconomyPage')).EconomyPage,
+              Component: (await import('@/pages/admin/AdminLayout')).AdminLayout,
             }),
+            children: [
+              {
+                path: 'economy',
+                lazy: async () => ({
+                  Component: (await import('@/pages/workspaces/EconomyPage')).EconomyPage,
+                }),
+              },
+            ],
           },
         ],
       },
@@ -201,10 +209,18 @@ const authRoutes: RouteObject[] = [
         element: <RequirePermission permission="honours.manage" />,
         children: [
           {
-            path: 'honours-admin',
+            // The same frame and menu as the rest of the administration.
             lazy: async () => ({
-              Component: (await import('@/pages/honours/HonoursAdminPage')).HonoursAdminPage,
+              Component: (await import('@/pages/admin/AdminLayout')).AdminLayout,
             }),
+            children: [
+              {
+                path: 'honours-admin',
+                lazy: async () => ({
+                  Component: (await import('@/pages/honours/HonoursAdminPage')).HonoursAdminPage,
+                }),
+              },
+            ],
           },
         ],
       },

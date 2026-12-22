@@ -1,13 +1,16 @@
+import { MessageSquareText } from 'lucide-react';
 import { Link } from 'react-router';
 
 import { useAdminChange, useAdminData } from '@/features/admin/api';
 import { moment } from '@/features/admin/format';
 import { useFilters, useSettled } from '@/features/admin/hooks';
-import { Choice, Confirm, Data, Empty, Pager, Panel } from '@/features/admin/ui';
+import { Chips, Confirm, Data, Empty, Filters, Pager, Status } from '@/features/admin/ui';
 import { useMe } from '@/features/auth/session';
 import { WithReason } from '@/features/honours/AdminParts';
+import { Avatar } from '@/features/shell/AppShell';
 import { api, unwrap } from '@/shared/api/client';
 import type { components, operations } from '@/shared/api/schema';
+import { ButtonLink } from '@/shared/components/Button';
 import { SearchField } from '@/shared/components/SearchField';
 import { Notice } from '@/shared/components/Notice';
 
@@ -35,44 +38,47 @@ export function CommentsPage() {
   const userLinks = Boolean(me.data?.permissions.includes('user.view'));
 
   return (
-    <Panel
-      title="Дописи й коментарі"
-      hint="Лише публічні обговорення: приватні повідомлення й чати сюди не потрапляють."
-    >
-      <div className="adm-filters">
-        <SearchField
-          label="Пошук у тексті"
-          placeholder="Слова з тексту або автор"
-          value={get('q')}
-          onChange={(value) => {
-            set({ q: value });
-          }}
-        />
-        <Choice
-          label="Вид"
-          value={kind}
-          options={[
-            ['', 'Усе'],
-            ['post', 'Дописи'],
-            ['reply', 'Коментарі'],
-          ]}
-          onChange={(value) => {
-            set({ kind: value });
-          }}
-        />
-        <Choice
-          label="Видимість"
-          value={get('hidden')}
-          options={[
-            ['', 'Усі'],
-            ['false', 'Видимі'],
-            ['true', 'Приховані'],
-          ]}
-          onChange={(value) => {
-            set({ hidden: value });
-          }}
-        />
-      </div>
+    <div className="adm-stack">
+      <Filters
+        search={
+          <SearchField
+            label="Пошук у тексті"
+            placeholder="Слова з тексту або автор"
+            value={get('q')}
+            onChange={(value) => {
+              set({ q: value });
+            }}
+          />
+        }
+        main={
+          <div className="adm-chip-rows">
+            <Chips
+              label="Вид"
+              value={kind}
+              options={[
+                ['', 'Усе'],
+                ['post', 'Дописи'],
+                ['reply', 'Коментарі'],
+              ]}
+              onChange={(value) => {
+                set({ kind: value });
+              }}
+            />
+            <Chips
+              label="Видимість"
+              value={get('hidden')}
+              options={[
+                ['', 'Видимі й приховані'],
+                ['false', 'Лише видимі'],
+                ['true', 'Лише приховані'],
+              ]}
+              onChange={(value) => {
+                set({ hidden: value });
+              }}
+            />
+          </div>
+        }
+      />
       {get('user') ? (
         <p className="adm-note">
           Лише від однієї людини.{' '}
@@ -110,7 +116,7 @@ export function CommentsPage() {
           </>
         )}
       </Data>
-    </Panel>
+    </div>
   );
 }
 
@@ -123,25 +129,30 @@ function Entry({ post, userLinks }: { post: Post; userLinks: boolean }) {
     unwrap(api.DELETE('/api/v1/admin/posts/{post_id}/hidden', path)),
   );
   return (
-    <li className="grid min-w-0 gap-2 border-t border-rule pt-3">
-      <p className="adm-note">
-        {userLinks ? (
-          <Link className="adm-link" to={`/admin/users/${post.author_id}`}>
-            {post.author}
-          </Link>
-        ) : (
-          post.author
-        )}{' '}
-        · {post.kind === 'reply' ? 'Коментар' : 'Допис'} · {moment(post.published_at)}
-        {post.work_title ? ` · про «${post.work_title}»` : ''}
-        {post.hidden ? ' · приховано' : ''}
-      </p>
+    <li className="adm-entry" data-hidden={post.hidden || undefined}>
+      <header className="adm-person">
+        <Avatar name={post.author} />
+        <div>
+          {userLinks ? (
+            <Link className="adm-link" to={`/admin/users/${post.author_id}`}>
+              {post.author}
+            </Link>
+          ) : (
+            <strong>{post.author}</strong>
+          )}
+          <span className="adm-sub">
+            {post.kind === 'reply' ? 'Коментар' : 'Допис'} · {moment(post.published_at)}
+            {post.work_title ? ` · про «${post.work_title}»` : ''}
+          </span>
+        </div>
+        {post.hidden ? <Status tone="bad">Приховано</Status> : null}
+      </header>
       {post.title ? <p className="font-medium">{post.title}</p> : null}
       <p className="adm-quote">{post.body}</p>
       <div className="adm-actions">
-        <Link className="adm-link inline-flex min-h-11 items-center" to={`/posts/${post.id}`}>
-          Відкрити обговорення
-        </Link>
+        <ButtonLink look="secondary" to={`/posts/${post.id}`}>
+          <MessageSquareText aria-hidden="true" size={16} /> Відкрити обговорення
+        </ButtonLink>
         {post.hidden ? (
           <Confirm
             label="Повернути"
@@ -154,6 +165,8 @@ function Entry({ post, userLinks }: { post: Post; userLinks: boolean }) {
         ) : (
           <WithReason
             label="Приховати"
+            look="secondary"
+            className="adm-danger"
             name={`${post.author}: ${post.body.slice(0, 40)}`}
             busy={hide.isPending}
             error={hide.error}
