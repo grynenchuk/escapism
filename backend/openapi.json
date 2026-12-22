@@ -10849,6 +10849,99 @@
         }
       }
     },
+    "/api/v1/contests/{slug}/announcement": {
+      "get": {
+        "tags": [
+          "contests"
+        ],
+        "summary": "Outcome Preview",
+        "description": "What a post about the outcome would show, and where the reader may publish it.",
+        "operationId": "outcome_preview_api_v1_contests__slug__announcement_get",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnnouncementOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "contests"
+        ],
+        "summary": "Publish Outcome",
+        "operationId": "publish_outcome_api_v1_contests__slug__announcement_post",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnnouncementCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnnouncementDone"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        }
+      }
+    },
     "/api/v1/contests/{slug}/decisions": {
       "get": {
         "tags": [
@@ -16162,6 +16255,95 @@
         ],
         "title": "AdminWork"
       },
+      "AnnouncementCreate": {
+        "properties": {
+          "community": {
+            "type": "string",
+            "maxLength": 100,
+            "title": "Community"
+          },
+          "words": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Words",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "community"
+        ],
+        "title": "AnnouncementCreate"
+      },
+      "AnnouncementDone": {
+        "properties": {
+          "post_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Post Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "post_id"
+        ],
+        "title": "AnnouncementDone"
+      },
+      "AnnouncementOut": {
+        "properties": {
+          "summary": {
+            "$ref": "#/components/schemas/ContestSummary"
+          },
+          "communities": {
+            "items": {
+              "$ref": "#/components/schemas/AnnouncementPlace"
+            },
+            "type": "array",
+            "title": "Communities"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "summary",
+          "communities"
+        ],
+        "title": "AnnouncementOut"
+      },
+      "AnnouncementPlace": {
+        "properties": {
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "post_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Post Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "slug",
+          "name",
+          "post_id"
+        ],
+        "title": "AnnouncementPlace"
+      },
       "AppearanceOut": {
         "properties": {
           "appearance": {
@@ -18980,6 +19162,61 @@
           "cancelled"
         ],
         "title": "ContestStatus"
+      },
+      "ContestSummary": {
+        "properties": {
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "judging": {
+            "$ref": "#/components/schemas/Judging"
+          },
+          "participants": {
+            "type": "integer",
+            "title": "Participants"
+          },
+          "works": {
+            "type": "integer",
+            "title": "Works"
+          },
+          "ballots_count": {
+            "type": "integer",
+            "title": "Ballots Count"
+          },
+          "judges": {
+            "items": {
+              "$ref": "#/components/schemas/AuthorOut"
+            },
+            "type": "array",
+            "title": "Judges"
+          },
+          "winners": {
+            "items": {
+              "$ref": "#/components/schemas/SummaryWinner"
+            },
+            "type": "array",
+            "title": "Winners"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "slug",
+          "title",
+          "judging",
+          "participants",
+          "works",
+          "ballots_count",
+          "judges",
+          "winners"
+        ],
+        "title": "ContestSummary",
+        "description": "The outcome of a contest as a post tells it."
       },
       "ContestUpdate": {
         "properties": {
@@ -24689,6 +24926,16 @@
             ],
             "title": "Topic"
           },
+          "contest": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ContestSummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "link_url": {
             "anyOf": [
               {
@@ -27642,6 +27889,53 @@
         "type": "object",
         "title": "StoryUpdate",
         "description": "A field that is left out stays as it is. Null takes the work, the file or the link away."
+      },
+      "SummaryWinner": {
+        "properties": {
+          "place": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Place"
+          },
+          "award": {
+            "type": "string",
+            "title": "Award"
+          },
+          "work": {
+            "type": "string",
+            "title": "Work"
+          },
+          "author": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AuthorOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "points": {
+            "type": "number",
+            "title": "Points"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "place",
+          "award",
+          "work",
+          "author",
+          "points"
+        ],
+        "title": "SummaryWinner"
       },
       "Suspension": {
         "properties": {
