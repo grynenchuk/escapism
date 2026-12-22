@@ -3922,6 +3922,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/statistics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My Statistics */
+        get: operations["my_statistics_api_v1_me_statistics_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/errors": {
         parameters: {
             query?: never;
@@ -6871,10 +6888,110 @@ export interface components {
             /** Works */
             works: number;
         };
+        /** MyCounts */
+        MyCounts: {
+            /**
+             * Views
+             * @default 0
+             */
+            views: number;
+            /**
+             * Likes
+             * @default 0
+             */
+            likes: number;
+            /**
+             * Saves
+             * @default 0
+             */
+            saves: number;
+            /**
+             * Comments
+             * @default 0
+             */
+            comments: number;
+            /**
+             * Followers
+             * @default 0
+             */
+            followers: number;
+        };
+        /** MyPoint */
+        MyPoint: {
+            /**
+             * Views
+             * @default 0
+             */
+            views: number;
+            /**
+             * Likes
+             * @default 0
+             */
+            likes: number;
+            /**
+             * Saves
+             * @default 0
+             */
+            saves: number;
+            /**
+             * Comments
+             * @default 0
+             */
+            comments: number;
+            /**
+             * Followers
+             * @default 0
+             */
+            followers: number;
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+        };
         /** MyRole */
         MyRole: {
             role: components["schemas"]["TeamRole"];
             status: components["schemas"]["TeamStatus"];
+        };
+        /** MyStatistics */
+        MyStatistics: {
+            /**
+             * Start
+             * Format: date
+             */
+            start: string;
+            /**
+             * End
+             * Format: date
+             */
+            end: string;
+            /**
+             * Bucket
+             * @enum {string}
+             */
+            bucket: "day" | "week" | "month";
+            totals: components["schemas"]["MyCounts"];
+            previous: components["schemas"]["MyCounts"];
+            /** Series */
+            series: components["schemas"]["MyPoint"][];
+            /** Works */
+            works: components["schemas"]["MyWorkNumbers"][];
+        };
+        /** MyWorkNumbers */
+        MyWorkNumbers: {
+            /** Slug */
+            slug: string;
+            /** Title */
+            title: string;
+            /** Views */
+            views: number;
+            /** Likes */
+            likes: number;
+            /** Saves */
+            saves: number;
+            /** Comments */
+            comments: number;
         };
         /** NewCategory */
         NewCategory: {
@@ -18792,6 +18909,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Contests"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    my_statistics_api_v1_me_statistics_get: {
+        parameters: {
+            query?: {
+                start?: string | null;
+                end?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyStatistics"];
                 };
             };
             /** @description Default Response */

@@ -26,38 +26,57 @@ function Spoiler({ children }: { children: ReactNode }) {
   );
 }
 
-// The same as the server reads: an @ and an address, not part of a word or an e-mail.
-const MENTION = /(?<![\w@])@([\w-]{1,90})/g;
+/* «[Марія](@mariia)» names a person and «[Читати](/contests/osin)» a page of this site. */
+const TOKEN =
+  /\[([^\]\n]{1,90})\]\((@[\w-]{1,90}|\/(?!\/)[\w/-]{1,200})\)|(?<![\w@])@([\w-]{1,90})/g;
 
-/** Someone named with an @ opens their page; the text around may itself be clickable. */
-function Mention({ slug }: { slug: string }) {
+/** A link inside the site; the text around may itself be clickable. */
+function Inner({ to, className, label }: { to: string; className: string; label: string }) {
   const routed = useInRouterContext();
-  if (!routed) return <span className="rt-mention">@{slug}</span>;
+  if (!routed) return <span className={className}>{label}</span>;
   return (
     <Link
-      to={`/authors/${slug.toLowerCase()}`}
-      className="rt-mention"
+      to={to}
+      className={className}
       onClick={(event) => {
         event.stopPropagation();
       }}
     >
-      @{slug}
+      {label}
     </Link>
   );
 }
 
+const page = (slug: string) => `/authors/${slug.toLowerCase()}`;
+
 function withMentions(text: string): ReactNode[] {
   const out: ReactNode[] = [];
   let from = 0;
-  for (const found of text.matchAll(MENTION)) {
+  for (const found of text.matchAll(TOKEN)) {
     if (found.index > from) out.push(text.slice(from, found.index));
-    out.push(<Mention key={found.index} slug={found[1] ?? ''} />);
+    const [, label, target = '', slug] = found;
+    out.push(
+      label === undefined ? (
+        <Inner
+          key={found.index}
+          className="rt-mention"
+          to={page(slug ?? '')}
+          label={`@${slug ?? ''}`}
+        />
+      ) : (
+        <Inner
+          key={found.index}
+          className={target.startsWith('@') ? 'rt-mention' : 'rt-link'}
+          to={target.startsWith('@') ? page(target.slice(1)) : target}
+          label={label}
+        />
+      ),
+    );
     from = found.index + found[0].length;
   }
   if (from < text.length) out.push(text.slice(from));
   return out;
 }
-
 function draw(nodes: Node[], mentions: boolean): ReactNode[] {
   return nodes.map((node, at) => {
     if (typeof node === 'string') {

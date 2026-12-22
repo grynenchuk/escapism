@@ -5,6 +5,7 @@ from app.api.errors import ErrorResponse
 from app.modules.achievements.router import router as honours
 from app.modules.admin.router import router as admin
 from app.modules.analytics.collect import router as collect
+from app.modules.analytics.router import own as own_analytics
 from app.modules.analytics.router import router as analytics
 from app.modules.auction.router import router as auction
 from app.modules.audit.router import router as audit
@@ -63,5 +64,6 @@ router.include_router(titles)
 router.include_router(certificates)
 router.include_router(media)
 router.include_router(analytics)
+router.include_router(own_analytics)
 router.include_router(collect)
 router.include_router(admin)

@@ -14411,6 +14411,73 @@
         }
       }
     },
+    "/api/v1/me/statistics": {
+      "get": {
+        "tags": [
+          "analytics"
+        ],
+        "summary": "My Statistics",
+        "operationId": "my_statistics_api_v1_me_statistics_get",
+        "parameters": [
+          {
+            "name": "start",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Start"
+            }
+          },
+          {
+            "name": "end",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "End"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyStatistics"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        }
+      }
+    },
     "/api/v1/errors": {
       "post": {
         "tags": [
@@ -23332,6 +23399,76 @@
         ],
         "title": "MonthOut"
       },
+      "MyCounts": {
+        "properties": {
+          "views": {
+            "type": "integer",
+            "title": "Views",
+            "default": 0
+          },
+          "likes": {
+            "type": "integer",
+            "title": "Likes",
+            "default": 0
+          },
+          "saves": {
+            "type": "integer",
+            "title": "Saves",
+            "default": 0
+          },
+          "comments": {
+            "type": "integer",
+            "title": "Comments",
+            "default": 0
+          },
+          "followers": {
+            "type": "integer",
+            "title": "Followers",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "title": "MyCounts"
+      },
+      "MyPoint": {
+        "properties": {
+          "views": {
+            "type": "integer",
+            "title": "Views",
+            "default": 0
+          },
+          "likes": {
+            "type": "integer",
+            "title": "Likes",
+            "default": 0
+          },
+          "saves": {
+            "type": "integer",
+            "title": "Saves",
+            "default": 0
+          },
+          "comments": {
+            "type": "integer",
+            "title": "Comments",
+            "default": 0
+          },
+          "followers": {
+            "type": "integer",
+            "title": "Followers",
+            "default": 0
+          },
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date"
+          }
+        },
+        "type": "object",
+        "required": [
+          "date"
+        ],
+        "title": "MyPoint"
+      },
       "MyRole": {
         "properties": {
           "role": {
@@ -23348,6 +23485,98 @@
           "status"
         ],
         "title": "MyRole"
+      },
+      "MyStatistics": {
+        "properties": {
+          "start": {
+            "type": "string",
+            "format": "date",
+            "title": "Start"
+          },
+          "end": {
+            "type": "string",
+            "format": "date",
+            "title": "End"
+          },
+          "bucket": {
+            "type": "string",
+            "enum": [
+              "day",
+              "week",
+              "month"
+            ],
+            "title": "Bucket"
+          },
+          "totals": {
+            "$ref": "#/components/schemas/MyCounts"
+          },
+          "previous": {
+            "$ref": "#/components/schemas/MyCounts"
+          },
+          "series": {
+            "items": {
+              "$ref": "#/components/schemas/MyPoint"
+            },
+            "type": "array",
+            "title": "Series"
+          },
+          "works": {
+            "items": {
+              "$ref": "#/components/schemas/MyWorkNumbers"
+            },
+            "type": "array",
+            "title": "Works"
+          }
+        },
+        "type": "object",
+        "required": [
+          "start",
+          "end",
+          "bucket",
+          "totals",
+          "previous",
+          "series",
+          "works"
+        ],
+        "title": "MyStatistics"
+      },
+      "MyWorkNumbers": {
+        "properties": {
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "views": {
+            "type": "integer",
+            "title": "Views"
+          },
+          "likes": {
+            "type": "integer",
+            "title": "Likes"
+          },
+          "saves": {
+            "type": "integer",
+            "title": "Saves"
+          },
+          "comments": {
+            "type": "integer",
+            "title": "Comments"
+          }
+        },
+        "type": "object",
+        "required": [
+          "slug",
+          "title",
+          "views",
+          "likes",
+          "saves",
+          "comments"
+        ],
+        "title": "MyWorkNumbers"
       },
       "NewCategory": {
         "properties": {

@@ -4,7 +4,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Query
 
 from app.api.dependencies import RedisDep, SessionDep, UserDep
-from app.modules.analytics import schemas, service
+from app.modules.analytics import mine, schemas, service
 from app.modules.analytics.period import Period, period
 from app.modules.publications.models import WorkFormat
 
@@ -18,6 +18,15 @@ def _period(
 
 
 PeriodDep = Annotated[Period, Depends(_period)]
+# Outside the administration: whoever is signed in asks about their own works.
+own = APIRouter(prefix="/me", tags=["analytics"])
+
+
+@own.get("/statistics")
+async def my_statistics(user: UserDep, session: SessionDep, days: PeriodDep) -> mine.MyStatistics:
+    return await mine.statistics(session, user, days)
+
+
 Limit = Annotated[int, Query(ge=1, le=100)]
 Offset = Annotated[int, Query(ge=0)]
 

@@ -251,6 +251,17 @@ const authRoutes: RouteObject[] = [
         element: <RequirePermission permission="work.create" />,
         children: [
           {
+            path: 'author/statistics',
+            lazy: async () => ({
+              Component: (await import('@/pages/author/StatisticsPage')).StatisticsPage,
+            }),
+          },
+        ],
+      },
+      {
+        element: <RequirePermission permission="work.create" />,
+        children: [
+          {
             path: 'author/plot',
             lazy: async () => ({
               Component: (await import('@/pages/author/PlotPage')).PlotPage,

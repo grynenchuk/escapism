@@ -1,7 +1,7 @@
 import './reader.css';
 import './home.css';
 
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import {
   ArrowRight,
   BookOpen,
@@ -15,7 +15,7 @@ import {
   Star,
   Check,
 } from 'lucide-react';
-import { useState } from 'react';
+import { memo, useState } from 'react';
 import { Link } from 'react-router';
 
 import { MoreOnScroll } from '@/shared/components/MoreOnScroll';
@@ -185,24 +185,35 @@ function LineOfDay() {
 /** New works, all of them or of one rubric, a page at a time. */
 function Stream({ featured }: { featured: Work | undefined }) {
   const [rubric, setRubric] = useState('');
-  const [limit, setLimit] = useState(PAGE);
   const categories = useQuery({
     queryKey: ['categories'],
     queryFn: () => unwrap(api.GET('/api/v1/categories')),
   });
-  const works = useQuery({
-    queryKey: ['catalogue', 'home', rubric, limit],
-    queryFn: () =>
+  // Only the new page is asked for and drawn: what is already on screen stays as it is.
+  const works = useInfiniteQuery({
+    queryKey: ['catalogue', 'home', rubric],
+    queryFn: ({ pageParam }) =>
       unwrap(
         api.GET('/api/v1/works', {
-          params: { query: { limit, ...(rubric ? { category_id: rubric } : {}) } },
+          params: {
+            query: { limit: PAGE, offset: pageParam, ...(rubric ? { category_id: rubric } : {}) },
+          },
         }),
       ),
+    initialPageParam: 0,
+    getNextPageParam: (last, pages) => {
+      const loaded = pages.reduce((count, page) => count + page.items.length, 0);
+      return last.items.length && loaded < last.total ? loaded : undefined;
+    },
     placeholderData: keepPreviousData,
   });
-  const page = works.data;
+  const loaded = works.data?.pages.flatMap((page) => page.items);
+  // A work published while one reads shifts the pages by one; it is not shown twice.
+  const all = loaded?.filter(
+    (work, at) => loaded.findIndex((other) => other.id === work.id) === at,
+  );
   // Shown above as the work of the day; within its own rubric it takes its place again.
-  const items = page?.items.filter((work) => rubric || work.id !== featured?.id) ?? [];
+  const items = all?.filter((work) => rubric || work.id !== featured?.id) ?? [];
   const rubrics = (categories.data ?? []).filter((category) => category.work_count > 0);
   return (
     <section id="feed" className="rh-stream" aria-labelledby="stream-title">
@@ -223,7 +234,6 @@ function Stream({ featured }: { featured: Work | undefined }) {
               aria-pressed={rubric === id}
               onClick={() => {
                 setRubric(id);
-                setLimit(PAGE);
               }}
             >
               {label}
@@ -235,7 +245,7 @@ function Stream({ featured }: { featured: Work | undefined }) {
       {works.isError ? (
         <ErrorState compact title="Твори не завантажились" onRetry={() => void works.refetch()} />
       ) : null}
-      {page && !items.length ? (
+      {all && !items.length ? (
         <p className="rh-quiet">
           Тут поки чистий аркуш. Нові твори з’являться, щойно їх опублікують.
         </p>
@@ -245,13 +255,11 @@ function Stream({ featured }: { featured: Work | undefined }) {
           <Post key={work.id} work={work} />
         ))}
       </div>
-      {page && page.items.length < page.total && limit < 100 ? (
+      {works.hasNextPage ? (
         <MoreOnScroll
-          busy={works.isFetching}
-          failed={works.isError}
-          onMore={() => {
-            setLimit((current) => Math.min(current + PAGE, 100));
-          }}
+          busy={works.isFetchingNextPage}
+          failed={works.isFetchNextPageError}
+          onMore={works.fetchNextPage}
         />
       ) : null}
     </section>
@@ -307,7 +315,7 @@ function DayCard({ work }: { work: Work }) {
 }
 
 /** A post in the feed. */
-function Post({ work }: { work: Work }) {
+const Post = memo(function Post({ work }: { work: Work }) {
   const { liked, saved, toggleLike, toggleSave } = useWorkMarks(work.slug);
   const [copied, setCopied] = useState(false);
   const text = work.excerpt || work.summary;
@@ -388,4 +396,4 @@ function Post({ work }: { work: Work }) {
       </footer>
     </article>
   );
-}
+});
