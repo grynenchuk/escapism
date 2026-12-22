@@ -70,7 +70,9 @@ async def counts(session: AsyncSession, user: User) -> CountsOut:
             or_(mine.last_read_at.is_(None), Message.created_at > mine.last_read_at),
         )
     )
-    return CountsOut(notifications=notes, messages=(unread or 0) + await community_chat.unread_total(session, user))
+    return CountsOut(
+        notifications=notes, messages=(unread or 0) + await community_chat.unread_total(session, user)
+    )
 
 
 # ---------------------------------------------------------------- conversations

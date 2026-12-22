@@ -5,6 +5,8 @@ import { type RefObject, useEffect, useId, useLayoutEffect, useState } from 'rea
 import { FormatBar } from '@/shared/components/FormatBar';
 import { plain } from '@/shared/lib/rich';
 
+import { MentionList, useMentions } from './mentions';
+
 const EMOJI = [
   '😊',
   '😂',
@@ -45,6 +47,7 @@ export function ChatComposer({
   onSave,
   onEditLast,
   placeholder = 'Повідомлення…',
+  community,
   busy,
   onSend,
 }: {
@@ -58,6 +61,8 @@ export function ChatComposer({
   /** Arrow up in an empty field, as in most messengers. */
   onEditLast: () => void;
   placeholder?: string;
+  /** In a community's chat, @ suggests its members. */
+  community?: string;
   busy: boolean;
   /** Calls `done` once the message is accepted, so a failed one stays in the field. */
   onSend: (body: string, done: () => void) => void;
@@ -72,6 +77,8 @@ export function ChatComposer({
     if (editing) setChange({ id: editing.id, text: next.slice(0, 2000) });
     else setText(next.slice(0, 2000));
   };
+
+  const mentions = useMentions({ field, value, write, community });
 
   useLayoutEffect(() => {
     if (field.current) grow(field.current, value !== '');
@@ -144,6 +151,7 @@ export function ChatComposer({
           ))}
         </div>
       ) : null}
+      <MentionList mentions={mentions} />
       <FormatBar field={field} onChange={write} />
       <form
         className="msg-compose"
@@ -177,9 +185,14 @@ export function ChatComposer({
           placeholder={placeholder}
           onChange={(event) => {
             write(event.target.value);
+            mentions.track(event.target);
+          }}
+          onSelect={(event) => {
+            mentions.track(event.currentTarget);
           }}
           onKeyDown={(event) => {
             if (event.nativeEvent.isComposing) return;
+            if (mentions.onKeyDown(event)) return;
             if (event.key === 'Escape') {
               if (emoji) setEmoji(false);
               else if (editing) stopEditing();
@@ -210,8 +223,8 @@ export function ChatComposer({
         </button>
       </form>
       <p className="msg-keys">
-        Enter — надіслати · Shift+Enter — новий рядок · ↑ — змінити останнє · виділи слова, щоб
-        оформити
+        Enter — надіслати · Shift+Enter — новий рядок · ↑ — змінити останнє · @ — згадати людину ·
+        виділи слова, щоб оформити
       </p>
     </div>
   );

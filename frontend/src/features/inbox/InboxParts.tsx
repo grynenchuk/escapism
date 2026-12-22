@@ -18,6 +18,7 @@ import {
 import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 
+import { type GroupChat, useGroupChats } from '@/features/communities/chat';
 import { Avatar } from '@/features/shell/AppShell';
 import {
   type Conversation,
@@ -119,6 +120,9 @@ function subjectOf(note: Notification): string {
 /** Where a notification leads: the post it is about, or the community, event, contest or person. */
 export function targetOf(note: Notification): string {
   if (note.post_id && ABOUT_POST.includes(note.kind)) return `/posts/${note.post_id}`;
+  // Named in a community's chat: the chat is where it was said.
+  if (note.kind === 'mention' && note.target.slug && note.target.type === 'community')
+    return `/messages/c/${note.target.slug}`;
   if (note.kind === 'follow') return `/authors/${note.actor.slug}`;
   const { type, slug } = note.target;
   if (slug && type === 'community') return `/communities/${slug}`;
@@ -163,6 +167,62 @@ export function NoteRow({ note, onOpen }: { note: Notification; onOpen?: () => v
       <span className="sp-row-meta">
         <time dateTime={note.created_at}>{since(note.created_at)}</time>
         {note.read ? null : <span className="sp-dot" aria-label="Непрочитане" />}
+      </span>
+    </Link>
+  );
+}
+
+/** The picture of a community in a list: its avatar, or the first letter of its name. */
+export function GroupFace({ chat }: { chat: Pick<GroupChat, 'name' | 'avatar_url'> }) {
+  return (
+    <span className="gc-face" aria-hidden="true">
+      {chat.avatar_url ? (
+        <img src={chat.avatar_url} alt="" loading="lazy" />
+      ) : (
+        chat.name.trim().charAt(0).toUpperCase()
+      )}
+    </span>
+  );
+}
+
+/** A community's chat in the list of chats; it opens on the thread with most to read. */
+export function GroupRow({
+  chat,
+  active = false,
+  onOpen,
+}: {
+  chat: GroupChat;
+  active?: boolean;
+  onOpen?: () => void;
+}) {
+  const topic = chat.unread_topic_id ? `/${chat.unread_topic_id}` : '';
+  return (
+    <Link
+      to={`/messages/c/${chat.slug}${topic}`}
+      className={`sp-row ${active ? 'is-active' : ''} ${chat.unread ? 'is-unread' : ''}`}
+      aria-current={active ? 'page' : undefined}
+      onClick={onOpen}
+    >
+      <span className="sp-row-face">
+        <GroupFace chat={chat} />
+      </span>
+      <span className="sp-row-text">
+        <strong>
+          <Users aria-hidden="true" size={14} /> {chat.name}
+        </strong>
+        <small>
+          {chat.last_message
+            ? `${chat.last_author ?? ''}: ${plain(chat.last_message)}`
+            : 'У чаті ще тихо'}
+        </small>
+      </span>
+      <span className="sp-row-meta">
+        {chat.last_message_at ? (
+          <time dateTime={chat.last_message_at}>{since(chat.last_message_at)}</time>
+        ) : null}
+        {chat.unread ? (
+          <span className="sp-count">{chat.unread > 99 ? '99+' : chat.unread}</span>
+        ) : null}
       </span>
     </Link>
   );
@@ -350,6 +410,9 @@ export function MessagesPopover() {
 
 function MessagesPanel({ close }: { close: () => void }) {
   const chats = useConversations();
+  const groups = useGroupChats();
+  // Only the communities that have something to read, so the popup stays a glance.
+  const lively = (groups.data ?? []).filter((chat) => chat.unread > 0).slice(0, 4);
   return (
     <>
       <header className="ib-pop-head">
@@ -357,12 +420,15 @@ function MessagesPanel({ close }: { close: () => void }) {
       </header>
       <div className="ib-pop-list">
         {chats.isPending ? <p className="sp-empty">Завантажуємо…</p> : null}
-        {chats.data && !chats.data.length ? (
+        {chats.data && !chats.data.length && !lively.length ? (
           <div className="sp-empty">
             <MessageCircle aria-hidden="true" size={32} />
             <p>Напиши комусь зі сторінки автора — розмова з’явиться тут.</p>
           </div>
         ) : null}
+        {lively.map((chat) => (
+          <GroupRow key={chat.slug} chat={chat} onOpen={close} />
+        ))}
         {chats.data?.slice(0, 8).map((chat) => (
           <ConversationRow key={chat.id} chat={chat} onOpen={close} />
         ))}

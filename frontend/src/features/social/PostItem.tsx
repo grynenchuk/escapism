@@ -176,7 +176,7 @@ export function PostItem({
 
         {topicOnly ? null : focus ? (
           <p className="sp-post-body">
-            <RichText text={post.body} />
+            <RichText text={post.body} mentions />
           </p>
         ) : (
           // The text opens the thread for pointer users; the time link does it for the keyboard.
@@ -192,7 +192,7 @@ export function PostItem({
                   }
             }
           >
-            <RichText text={post.body} />
+            <RichText text={post.body} mentions />
           </p>
         )}
 

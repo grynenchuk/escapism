@@ -6,6 +6,7 @@ import { UserBadge } from '@/features/economy/Cosmetics';
 import { Avatar } from '@/features/shell/AppShell';
 import { ApiError } from '@/shared/api/errors';
 import { IMAGE_TYPES, shrinkImage } from '@/shared/lib/shrinkImage';
+import { MentionList, useMentions } from '@/features/inbox/mentions';
 import { FormatBar } from '@/shared/components/FormatBar';
 
 import {
@@ -85,6 +86,7 @@ export function Composer({
   const drop = useDeleteMedia();
   const field = useRef<HTMLTextAreaElement>(null);
   const id = useId();
+  const mentions = useMentions({ field, value: text, write: setText });
   const limit = space || long ? LONG_LIMIT : LIMIT;
   const left = limit - text.length;
   // A picture or a link is enough for a post of a community or an event.
@@ -251,15 +253,21 @@ export function Composer({
           }
           onChange={(event) => {
             setText(event.target.value);
+            mentions.track(event.target);
             grow();
           }}
+          onSelect={(event) => {
+            mentions.track(event.currentTarget);
+          }}
           onKeyDown={(event) => {
+            if (mentions.onKeyDown(event)) return;
             if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
               event.preventDefault();
               submit();
             }
           }}
         />
+        <MentionList mentions={mentions} />
         {work ? (
           <div className="sp-composer-work">
             <BookOpen aria-hidden="true" size={16} />

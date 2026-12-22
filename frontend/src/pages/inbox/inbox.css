@@ -541,3 +541,17 @@
     display: none;
   }
 }
+
+/* Which chats the list shows: all, people, or communities. */
+.msg-tabs {
+  position: static;
+  margin-inline: -1rem;
+  padding-inline: 0.5rem;
+}
+.msg-tabs button {
+  min-height: 2.5rem;
+  font-size: 0.88rem;
+}
+.msg-tabs .nt-tab-count {
+  margin-inline-start: 0.35rem;
+}

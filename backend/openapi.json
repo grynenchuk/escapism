@@ -680,6 +680,63 @@
         }
       }
     },
+    "/api/v1/communities/{slug}/topics/mentionable": {
+      "get": {
+        "tags": [
+          "communities"
+        ],
+        "summary": "Mentionable",
+        "operationId": "mentionable_api_v1_communities__slug__topics_mentionable_get",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 60,
+              "default": "",
+              "title": "Q"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AuthorOut"
+                  },
+                  "title": "Response Mentionable Api V1 Communities  Slug  Topics Mentionable Get"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        }
+      }
+    },
     "/api/v1/communities/{slug}/topics/{topic_id}": {
       "delete": {
         "tags": [
@@ -839,6 +896,51 @@
                 }
               }
             }
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        }
+      }
+    },
+    "/api/v1/communities/{slug}/topics/{topic_id}/read": {
+      "post": {
+        "tags": [
+          "communities"
+        ],
+        "summary": "Read Topic",
+        "operationId": "read_topic_api_v1_communities__slug__topics__topic_id__read_post",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          },
+          {
+            "name": "topic_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Topic Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
           },
           "default": {
             "content": {
@@ -1046,6 +1148,42 @@
               }
             },
             "description": "Default Response"
+          }
+        }
+      }
+    },
+    "/api/v1/me/group-chats": {
+      "get": {
+        "tags": [
+          "communities"
+        ],
+        "summary": "Group Chats",
+        "description": "The chats of the communities one belongs to, with what is unread in each.",
+        "operationId": "group_chats_api_v1_me_group_chats_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/GroupChatOut"
+                  },
+                  "type": "array",
+                  "title": "Response Group Chats Api V1 Me Group Chats Get"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         }
       }
@@ -19648,6 +19786,98 @@
         ],
         "title": "Grant"
       },
+      "GroupChatOut": {
+        "properties": {
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "avatar_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avatar Url"
+          },
+          "topics": {
+            "type": "integer",
+            "title": "Topics"
+          },
+          "last_message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Message"
+          },
+          "last_author": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Author"
+          },
+          "last_message_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Message At"
+          },
+          "unread": {
+            "type": "integer",
+            "title": "Unread"
+          },
+          "unread_topic_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unread Topic Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "slug",
+          "name",
+          "avatar_url",
+          "topics",
+          "last_message",
+          "last_author",
+          "last_message_at",
+          "unread",
+          "unread_topic_id"
+        ],
+        "title": "GroupChatOut",
+        "description": "A community chat as one line of the list of someone's chats."
+      },
       "HomeOut": {
         "properties": {
           "latest": {
@@ -24940,6 +25170,11 @@
               }
             ],
             "title": "Last Message At"
+          },
+          "unread": {
+            "type": "integer",
+            "title": "Unread",
+            "default": 0
           }
         },
         "additionalProperties": false,

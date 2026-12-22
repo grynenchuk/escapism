@@ -1,15 +1,6 @@
 import '@/features/economy/economy.css';
 
-import {
-  FerrisWheel,
-  Gift,
-  Hourglass,
-  Play,
-  RotateCcw,
-  Shirt,
-  Wallet,
-  SlidersHorizontal,
-} from 'lucide-react';
+import { Gift, Hourglass, Play, RotateCcw, Shirt, Wallet, SlidersHorizontal } from 'lucide-react';
 import { type CSSProperties, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 
@@ -141,7 +132,7 @@ export function ShopPage() {
       <title>Магазин · Escapism</title>
       <Masthead
         title="Магазин"
-        lead="Знайди стиль через категорії й фільтри. «Приміряти» покаже його на сайті; придбаний предмет можна вдягнути тут або пізніше зі своєї колекції."
+        lead="«Приміряти» покаже предмет на сайті, а вдягнути придбане можна одразу або пізніше."
         actions={
           <>
             {shop.data ? (
@@ -152,9 +143,6 @@ export function ShopPage() {
             <ButtonLink to="/rewards" look="secondary">
               <Gift aria-hidden="true" size={17} /> Заробити
             </ButtonLink>
-            <ButtonLink to="/wheel" look="secondary">
-              <FerrisWheel aria-hidden="true" size={17} /> Колесо фортуни
-            </ButtonLink>
             <ButtonLink to="/appearance" look="secondary">
               <Shirt aria-hidden="true" size={17} /> Оформлення
             </ButtonLink>
@@ -162,49 +150,51 @@ export function ShopPage() {
         }
       />
 
-      <div className="eco-chips" role="group" aria-label="Розділ магазину">
-        <button
-          type="button"
-          aria-pressed={!collection}
-          onClick={() => {
-            set('tab', null);
-          }}
-        >
-          Крамниця
-        </button>
-        <button
-          type="button"
-          aria-pressed={collection}
-          onClick={() => {
-            set('tab', 'collection');
-          }}
-        >
-          Моя колекція
-        </button>
-      </div>
-
-      <div className="eco-chips" role="group" aria-label="Категорія">
-        <button
-          type="button"
-          aria-pressed={!category}
-          onClick={() => {
-            set('category', null);
-          }}
-        >
-          Усе <small>{all.length}</small>
-        </button>
-        {CATEGORIES.map(([id, label]) => (
+      <div className="eco-nav">
+        <div className="eco-chips eco-tabs" role="group" aria-label="Розділ магазину">
           <button
-            key={id}
             type="button"
-            aria-pressed={category === id}
+            aria-pressed={!collection}
             onClick={() => {
-              set('category', id);
+              set('tab', null);
             }}
           >
-            {label} <small>{counts.get(id) ?? 0}</small>
+            Крамниця
           </button>
-        ))}
+          <button
+            type="button"
+            aria-pressed={collection}
+            onClick={() => {
+              set('tab', 'collection');
+            }}
+          >
+            Моя колекція
+          </button>
+        </div>
+
+        <div className="eco-chips" role="group" aria-label="Категорія">
+          <button
+            type="button"
+            aria-pressed={!category}
+            onClick={() => {
+              set('category', null);
+            }}
+          >
+            Усе <small>{all.length}</small>
+          </button>
+          {CATEGORIES.map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              aria-pressed={category === id}
+              onClick={() => {
+                set('category', id);
+              }}
+            >
+              {label} <small>{counts.get(id) ?? 0}</small>
+            </button>
+          ))}
+        </div>
       </div>
 
       <div className="eco-toolbar">

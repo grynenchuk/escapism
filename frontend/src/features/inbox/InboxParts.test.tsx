@@ -28,6 +28,12 @@ describe('targetOf', () => {
     expect(targetOf(note({ kind: 'mention', target: community }))).toBe('/posts/p1');
   });
 
+  it('opens the community chat for a mention made there, and the post for one made in a post', () => {
+    expect(targetOf(note({ kind: 'mention', post_id: null, target: community }))).toBe(
+      '/messages/c/verse',
+    );
+  });
+
   it('opens the community, event or contest for invitations and news', () => {
     expect(targetOf(note({ kind: 'community_invite', post_id: null, target: community }))).toBe(
       '/communities/verse',

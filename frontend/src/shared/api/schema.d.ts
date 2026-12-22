@@ -304,6 +304,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/communities/{slug}/topics/mentionable": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Mentionable */
+        get: operations["mentionable_api_v1_communities__slug__topics_mentionable_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/communities/{slug}/topics/{topic_id}": {
         parameters: {
             query?: never;
@@ -339,6 +356,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/communities/{slug}/topics/{topic_id}/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Read Topic */
+        post: operations["read_topic_api_v1_communities__slug__topics__topic_id__read_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/communities/{slug}/topics/{topic_id}/messages/{message_id}": {
         parameters: {
             query?: never;
@@ -367,6 +401,26 @@ export interface paths {
         get?: never;
         /** React To Topic Message */
         put: operations["react_to_topic_message_api_v1_communities__slug__topics__topic_id__messages__message_id__reaction_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/group-chats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Group Chats
+         * @description The chats of the communities one belongs to, with what is unread in each.
+         */
+        get: operations["group_chats_api_v1_me_group_chats_get"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -5629,6 +5683,30 @@ export interface components {
              */
             user_id: string;
         };
+        /**
+         * GroupChatOut
+         * @description A community chat as one line of the list of someone's chats.
+         */
+        GroupChatOut: {
+            /** Slug */
+            slug: string;
+            /** Name */
+            name: string;
+            /** Avatar Url */
+            avatar_url: string | null;
+            /** Topics */
+            topics: number;
+            /** Last Message */
+            last_message: string | null;
+            /** Last Author */
+            last_author: string | null;
+            /** Last Message At */
+            last_message_at: string | null;
+            /** Unread */
+            unread: number;
+            /** Unread Topic Id */
+            unread_topic_id: string | null;
+        };
         /** HomeOut */
         HomeOut: {
             /** Latest */
@@ -7442,6 +7520,11 @@ export interface components {
             last_author: string | null;
             /** Last Message At */
             last_message_at: string | null;
+            /**
+             * Unread
+             * @default 0
+             */
+            unread: number;
         };
         /** Totals */
         Totals: {
@@ -8440,6 +8523,39 @@ export interface operations {
             };
         };
     };
+    mentionable_api_v1_communities__slug__topics_mentionable_get: {
+        parameters: {
+            query?: {
+                q?: string;
+            };
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuthorOut"][];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     delete_topic_api_v1_communities__slug__topics__topic_id__delete: {
         parameters: {
             query?: never;
@@ -8528,6 +8644,36 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ChatMessageOut"];
                 };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    read_topic_api_v1_communities__slug__topics__topic_id__read_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+                topic_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Default Response */
             default: {
@@ -8632,6 +8778,35 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ChatMessageOut"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    group_chats_api_v1_me_group_chats_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GroupChatOut"][];
                 };
             };
             /** @description Default Response */

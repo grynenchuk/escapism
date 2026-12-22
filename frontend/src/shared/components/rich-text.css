@@ -60,3 +60,18 @@ button.rt-spoiler > span {
   background: color-mix(in srgb, var(--margin) 14%, transparent);
   color: var(--ink);
 }
+
+/* Someone named with an @. */
+.rt-mention {
+  border-radius: 0.3rem;
+  background: color-mix(in srgb, var(--margin) 14%, transparent);
+  padding: 0 0.25em;
+  color: inherit;
+  font-weight: 600;
+  text-decoration: none;
+}
+a.rt-mention:hover,
+a.rt-mention:focus-visible {
+  background: color-mix(in srgb, var(--margin) 28%, transparent);
+  text-decoration: underline;
+}

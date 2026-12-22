@@ -361,7 +361,7 @@ function Comments({ storyId }: { storyId: string }) {
           <li key={comment.id}>
             <p>
               <Link to={`/authors/${comment.author.slug}`}>{comment.author.alias}</Link>{' '}
-              <RichText text={comment.body} />
+              <RichText text={comment.body} mentions />
             </p>
             {comment.can_delete ? (
               <button

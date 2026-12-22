@@ -1,6 +1,7 @@
 import './rich-text.css';
 
-import { createElement, type ReactNode, useMemo, useState } from 'react';
+import { createElement, Fragment, type ReactNode, useMemo, useState } from 'react';
+import { Link, useInRouterContext } from 'react-router';
 
 import { type Node, parse } from '@/shared/lib/rich';
 
@@ -25,10 +26,45 @@ function Spoiler({ children }: { children: ReactNode }) {
   );
 }
 
-function draw(nodes: Node[]): ReactNode[] {
+// The same as the server reads: an @ and an address, not part of a word or an e-mail.
+const MENTION = /(?<![\w@])@([\w-]{1,90})/g;
+
+/** Someone named with an @ opens their page; the text around may itself be clickable. */
+function Mention({ slug }: { slug: string }) {
+  const routed = useInRouterContext();
+  if (!routed) return <span className="rt-mention">@{slug}</span>;
+  return (
+    <Link
+      to={`/authors/${slug.toLowerCase()}`}
+      className="rt-mention"
+      onClick={(event) => {
+        event.stopPropagation();
+      }}
+    >
+      @{slug}
+    </Link>
+  );
+}
+
+function withMentions(text: string): ReactNode[] {
+  const out: ReactNode[] = [];
+  let from = 0;
+  for (const found of text.matchAll(MENTION)) {
+    if (found.index > from) out.push(text.slice(from, found.index));
+    out.push(<Mention key={found.index} slug={found[1] ?? ''} />);
+    from = found.index + found[0].length;
+  }
+  if (from < text.length) out.push(text.slice(from));
+  return out;
+}
+
+function draw(nodes: Node[], mentions: boolean): ReactNode[] {
   return nodes.map((node, at) => {
-    if (typeof node === 'string') return node;
-    const children = draw(node.children);
+    if (typeof node === 'string') {
+      return mentions ? <Fragment key={at}>{withMentions(node)}</Fragment> : node;
+    }
+    // Words in code are shown as they were typed.
+    const children = draw(node.children, mentions && node.mark !== 'mono');
     if (node.mark === 'spoiler') return <Spoiler key={at}>{children}</Spoiler>;
     if (node.mark === 'quote')
       return (
@@ -41,7 +77,7 @@ function draw(nodes: Node[]): ReactNode[] {
 }
 
 /** What someone wrote, with its marks. The parent keeps line breaks (`white-space: pre-wrap`). */
-export function RichText({ text }: { text: string }) {
+export function RichText({ text, mentions = false }: { text: string; mentions?: boolean }) {
   const nodes = useMemo(() => parse(text), [text]);
-  return draw(nodes);
+  return draw(nodes, mentions);
 }

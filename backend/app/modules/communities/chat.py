@@ -126,12 +126,15 @@ def _unread_messages(user: User) -> Select[tuple[uuid.UUID]]:
         )
         .where(
             CommunityMessage.sender_id != user.id,
-            CommunityMessage.created_at > func.coalesce(CommunityTopicRead.read_at, CommunityMember.joined_at),
+            CommunityMessage.created_at
+            > func.coalesce(CommunityTopicRead.read_at, CommunityMember.joined_at),
         )
     )
 
 
-async def _unread_by_topic(session: AsyncSession, user: User, topic_ids: list[uuid.UUID]) -> dict[uuid.UUID, int]:
+async def _unread_by_topic(
+    session: AsyncSession, user: User, topic_ids: list[uuid.UUID]
+) -> dict[uuid.UUID, int]:
     if not topic_ids:
         return {}
     rows = await session.execute(
@@ -367,7 +370,9 @@ async def mentionable(session: AsyncSession, user: User, slug: str, q: str) -> l
     if text := q.strip().removeprefix("@"):
         escaped = text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
         pattern = f"%{escaped}%"
-        query = query.where(Profile.alias.ilike(pattern, escape="\\") | Profile.slug.ilike(pattern, escape="\\"))
+        query = query.where(
+            Profile.alias.ilike(pattern, escape="\\") | Profile.slug.ilike(pattern, escape="\\")
+        )
     return [AuthorOut.of(profile) for profile in await session.scalars(query)]
 
 

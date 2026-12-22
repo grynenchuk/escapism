@@ -86,7 +86,7 @@ export function MessageItem({
             </button>
           ) : null}
           <p>
-            <RichText text={message.body} />
+            <RichText text={message.body} mentions />
           </p>
         </div>
       </MessageShell>

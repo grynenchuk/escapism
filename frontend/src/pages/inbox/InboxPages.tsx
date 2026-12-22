@@ -3,17 +3,28 @@ import '@/features/social/social.css';
 import './inbox.css';
 
 import { useQuery } from '@tanstack/react-query';
-import { ArrowDown, ArrowLeft, Bell, CheckCheck, MessageCircle, Settings2 } from 'lucide-react';
+import {
+  ArrowDown,
+  ArrowLeft,
+  Bell,
+  CheckCheck,
+  MessageCircle,
+  Settings2,
+  Users,
+} from 'lucide-react';
 import { type CSSProperties, Fragment, useEffect, useRef, useState } from 'react';
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
+import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router';
 
-import { ConversationRow, KIND, NoteRow } from '@/features/inbox/InboxParts';
+import { type GroupChat, useGroupChats } from '@/features/communities/chat';
+import { GroupChatPane } from '@/features/communities/GroupChat';
+import { ConversationRow, GroupRow, KIND, NoteRow } from '@/features/inbox/InboxParts';
 import { ChatComposer } from '@/features/inbox/ChatComposer';
 import { MessageItem } from '@/features/inbox/MessageItem';
 import { useChatScroll } from '@/features/inbox/useChatScroll';
 import { Avatar } from '@/features/shell/AppShell';
 import {
   type ChatMessage,
+  type Conversation,
   clock,
   dayLabel,
   useConversation,
@@ -244,48 +255,134 @@ export function NotificationsPage() {
 
 /* ---------------------------------------------------------------- messages */
 
-function ConversationList({ activeId }: { activeId: string }) {
+type Filter = 'all' | 'people' | 'groups';
+const FILTERS: [Filter, string][] = [
+  ['all', 'Усі'],
+  ['people', 'Особисті'],
+  ['groups', 'Спільноти'],
+];
+const FILTER_KEY = 'escapism:messages-filter';
+
+/** The chosen tab is kept for the visit, so coming back from a chat finds the list as it was. */
+function useFilter(): [Filter, (next: Filter) => void] {
+  const [filter, set] = useState<Filter>(() => {
+    const saved = sessionStorage.getItem(FILTER_KEY);
+    return FILTERS.some(([id]) => id === saved) ? (saved as Filter) : 'all';
+  });
+  return [
+    filter,
+    (next) => {
+      sessionStorage.setItem(FILTER_KEY, next);
+      set(next);
+    },
+  ];
+}
+
+type Entry =
+  | { kind: 'person'; key: string; at: number; chat: Conversation }
+  | { kind: 'group'; key: string; at: number; chat: GroupChat };
+
+const when = (value: string | null) => (value ? Date.parse(value) : 0);
+
+/** One list for everything: people one writes to and the chats of one's communities, the freshest first. */
+function ConversationList({ activeId, activeGroup }: { activeId: string; activeGroup: string }) {
   const chats = useConversations();
+  const groups = useGroupChats();
   const open = useOpenConversation();
   const navigate = useNavigate();
   const [term, setTerm] = useState('');
+  const [filter, setFilter] = useFilter();
   const text = term.trim().replace(/^@/, '').toLowerCase();
   const people = useQuery({
     queryKey: ['people', text],
     queryFn: () => unwrap(api.GET('/api/v1/people', { params: { query: { q: text } } })),
-    enabled: text.length >= 2,
+    enabled: text.length >= 2 && filter !== 'groups',
   });
-  const shown = (chats.data ?? []).filter((chat) =>
-    `${chat.with.alias} ${chat.with.slug}`.toLowerCase().includes(text),
-  );
+
+  const entries: Entry[] = [
+    ...(filter === 'groups' ? [] : (chats.data ?? [])).map((chat): Entry => ({
+      kind: 'person',
+      key: chat.id,
+      at: when(chat.last_message_at),
+      chat,
+    })),
+    ...(filter === 'people' ? [] : (groups.data ?? [])).map((chat): Entry => ({
+      kind: 'group',
+      key: `c:${chat.slug}`,
+      at: when(chat.last_message_at),
+      chat,
+    })),
+  ]
+    .filter((entry) =>
+      (entry.kind === 'person'
+        ? `${entry.chat.with.alias} ${entry.chat.with.slug}`
+        : entry.chat.name
+      )
+        .toLowerCase()
+        .includes(text),
+    )
+    .sort((a, b) => b.at - a.at);
+
   const known = new Set(chats.data?.map((chat) => chat.with.slug));
-  const strangers = (people.data ?? []).filter((person) => !known.has(person.slug)).slice(0, 6);
+  const strangers =
+    filter === 'groups'
+      ? []
+      : (people.data ?? []).filter((person) => !known.has(person.slug)).slice(0, 6);
+  const unreadPeople = (chats.data ?? []).reduce((sum, chat) => sum + chat.unread, 0);
+  const unreadGroups = (groups.data ?? []).reduce((sum, chat) => sum + chat.unread, 0);
+  const loading = chats.isPending || groups.isPending;
+  const nothing = !chats.data?.length && !groups.data?.length;
 
   return (
     <aside className="msg-list" aria-label="Розмови">
       <div className="msg-list-head">
         <h1 className="sp-page-title">Повідомлення</h1>
         <SearchField
-          label="Пошук розмов і людей"
+          label="Пошук розмов, спільнот і людей"
           placeholder="Пошук або нова розмова"
           value={term}
           onChange={setTerm}
         />
+        <div className="sp-tabs msg-tabs" role="tablist" aria-label="Які розмови показувати">
+          {FILTERS.map(([id, label]) => {
+            const count = id === 'people' ? unreadPeople : id === 'groups' ? unreadGroups : 0;
+            return (
+              <button
+                key={id}
+                type="button"
+                role="tab"
+                aria-selected={filter === id}
+                onClick={() => {
+                  setFilter(id);
+                }}
+              >
+                {label}
+                {count ? <span className="nt-tab-count">{count > 99 ? '99+' : count}</span> : null}
+              </button>
+            );
+          })}
+        </div>
       </div>
       <div className="msg-list-body">
-        {chats.isPending ? (
-          <Skeleton variant="line" count={5} label="Завантажуємо розмови…" />
-        ) : null}
-        {chats.isError ? (
+        {loading ? <Skeleton variant="line" count={5} label="Завантажуємо розмови…" /> : null}
+        {chats.isError && filter !== 'groups' ? (
           <ErrorState
             compact
             title="Розмови не завантажились"
             onRetry={() => void chats.refetch()}
           />
         ) : null}
-        {shown.map((chat) => (
-          <ConversationRow key={chat.id} chat={chat} active={chat.id === activeId} />
-        ))}
+        {entries.map((entry) =>
+          entry.kind === 'person' ? (
+            <ConversationRow
+              key={entry.key}
+              chat={entry.chat}
+              active={entry.chat.id === activeId}
+            />
+          ) : (
+            <GroupRow key={entry.key} chat={entry.chat} active={entry.chat.slug === activeGroup} />
+          ),
+        )}
         {strangers.length ? <p className="sp-section-label">Почати розмову</p> : null}
         {strangers.map((person) => (
           <button
@@ -317,17 +414,31 @@ function ConversationList({ activeId }: { activeId: string }) {
             </span>
           </button>
         ))}
-        {text.length === 1 && chats.data && !shown.length ? (
+        {text.length === 1 && !entries.length ? (
           <p className="sp-empty">Напиши щонайменше дві літери.</p>
         ) : null}
-        {chats.data && !chats.data.length && !text ? (
+        {!loading && nothing && !text ? (
           <div className="sp-empty">
             <MessageCircle aria-hidden="true" size={40} />
             <strong>Ще немає розмов</strong>
-            <p>Знайди людину в пошуку вище або натисни «Написати» на сторінці автора.</p>
+            <p>
+              Знайди людину в пошуку вище або натисни «Написати» на сторінці автора. Чати спільнот,
+              до яких ти долучишся, зʼявляться тут самі.
+            </p>
           </div>
         ) : null}
-        {text.length >= 2 && people.data && !shown.length && !strangers.length ? (
+        {!loading && !nothing && !text && !entries.length ? (
+          <div className="sp-empty">
+            <Users aria-hidden="true" size={36} />
+            <strong>{filter === 'groups' ? 'Ти ще не в спільнотах' : 'Тут порожньо'}</strong>
+            {filter === 'groups' ? (
+              <Link to="/community" className="sp-button is-quiet">
+                Знайти спільноту
+              </Link>
+            ) : null}
+          </div>
+        ) : null}
+        {text.length >= 2 && people.data && !entries.length && !strangers.length ? (
           <p className="sp-empty">Нікого не знайдено.</p>
         ) : null}
       </div>
@@ -538,22 +649,30 @@ function ChatView({ id }: { id: string }) {
   );
 }
 
-/** /messages lists conversations; /messages/:id opens one beside the list (or alone, on phones). */
+/** /messages lists every chat; /messages/:id and /messages/c/:slug open one beside the list (or alone, on phones). */
 export function MessagesPage() {
-  const { id = '' } = useParams();
-  useFullScreenChat(Boolean(id));
+  const { id = '', slug = '', topic = '' } = useParams();
+  useFullScreenChat(Boolean(id || slug));
   return (
-    <div className={`msg ${id ? 'has-chat' : ''}`}>
+    <div className={`msg ${id || slug ? 'has-chat' : ''}`}>
       <title>Повідомлення · Escapism</title>
-      <ConversationList activeId={id} />
-      {id ? (
+      <ConversationList activeId={id} activeGroup={slug} />
+      {slug ? (
+        <GroupChatPane key={slug} slug={slug} topicId={topic} />
+      ) : id ? (
         <ChatView key={id} id={id} />
       ) : (
         <div className="msg-placeholder">
           <MessageCircle aria-hidden="true" size={44} />
-          <p>Обери розмову ліворуч або почни нову.</p>
+          <p>Обери розмову або чат спільноти ліворуч, або почни нову.</p>
         </div>
       )}
     </div>
   );
+}
+
+/** The chat of a community used to have a page of its own. */
+export function CommunityChatRedirect() {
+  const { slug = '', topic } = useParams();
+  return <Navigate replace to={`/messages/c/${slug}${topic ? `/${topic}` : ''}`} />;
 }

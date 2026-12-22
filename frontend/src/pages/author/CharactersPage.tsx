@@ -2,7 +2,7 @@ import './draft.css';
 import './characters.css';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, Plus, Trash2, UserRound, X } from 'lucide-react';
+import { ArrowLeft, Drama, Plus, Swords, Trash2, Trophy, UserRound, X } from 'lucide-react';
 import { type CSSProperties, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 
@@ -38,6 +38,12 @@ const EMPTY = {
   description: '',
   arc: '',
 };
+
+const TOOLS = [
+  { icon: Drama, title: 'Персонажі', to: '/author/characters' },
+  { icon: Trophy, title: 'Досягнення', to: '/rewards' },
+  { icon: Swords, title: 'Конкурси', to: '/contests' },
+];
 
 const ROLE_HINTS = [
   'Головна героїня',
@@ -110,6 +116,15 @@ export function CharactersPage() {
           </label>
         ) : null}
       </header>
+
+      <nav className="people-tools" aria-label="Інструменти автора">
+        {TOOLS.map(({ icon: Icon, title: name, to }) => (
+          <Link key={to} to={to} aria-current={to === '/author/characters' ? 'page' : undefined}>
+            <Icon aria-hidden="true" size={15} />
+            {name}
+          </Link>
+        ))}
+      </nav>
 
       {book ? (
         <Board key={book.id} workId={book.id} title={book.title || 'Без назви'} />

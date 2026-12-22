@@ -6,6 +6,35 @@ import type { components } from '@/shared/api/schema';
 
 export type Topic = components['schemas']['TopicOut'];
 export type ChatPost = components['schemas']['ChatMessageOut'];
+export type GroupChat = components['schemas']['GroupChatOut'];
+
+/** The chats of every community the person belongs to, with what is unread in each. */
+export function useGroupChats() {
+  return useQuery({
+    queryKey: ['group-chats'],
+    queryFn: () => unwrap(api.GET('/api/v1/me/group-chats')),
+    refetchInterval: 20_000,
+  });
+}
+
+/** Marks a thread as read, and brings the numbers on the lists and the badge up to date. */
+export function useReadTopic(slug: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (topicId: string) =>
+      unwrap(
+        api.POST('/api/v1/communities/{slug}/topics/{topic_id}/read', {
+          params: { path: { slug, topic_id: topicId } },
+        }),
+      ),
+    onSuccess: () =>
+      Promise.all([
+        client.invalidateQueries({ queryKey: ['group-chats'] }),
+        client.invalidateQueries({ queryKey: ['topics', slug] }),
+        client.invalidateQueries({ queryKey: ['counts'] }),
+      ]),
+  });
+}
 
 export function useTopics(slug: string) {
   return useQuery({
@@ -35,6 +64,7 @@ export function useTopicActions(slug: string, topicId: string) {
   const client = useQueryClient();
   const refresh = () => {
     void client.invalidateQueries({ queryKey: ['topics', slug] });
+    void client.invalidateQueries({ queryKey: ['group-chats'] });
     return client.invalidateQueries({ queryKey: ['topic-messages', topicId] });
   };
   const at = (messageId: string) => ({ slug, topic_id: topicId, message_id: messageId });
@@ -102,7 +132,10 @@ export function useTopicActions(slug: string, topicId: string) {
 
 export function useTopicManage(slug: string) {
   const client = useQueryClient();
-  const refresh = () => client.invalidateQueries({ queryKey: ['topics', slug] });
+  const refresh = () => {
+    void client.invalidateQueries({ queryKey: ['group-chats'] });
+    return client.invalidateQueries({ queryKey: ['topics', slug] });
+  };
   const add = useMutation({
     mutationFn: (title: string) =>
       unwrap(

@@ -133,7 +133,7 @@ function View({ community }: { community: Community }) {
           </div>
           <div className="cd-actions">
             {active ? (
-              <ButtonLink to={`/communities/${community.slug}/chat`} className="cd-chat-link">
+              <ButtonLink to={`/messages/c/${community.slug}`} className="cd-chat-link">
                 <MessagesSquare aria-hidden="true" size={16} /> Чат і гілки
               </ButtonLink>
             ) : null}

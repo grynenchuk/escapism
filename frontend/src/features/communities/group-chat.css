@@ -1,0 +1,166 @@
+.chat-back {
+  display: inline-flex;
+  min-height: 2.5rem;
+  align-items: center;
+  gap: 0.35rem;
+  color: var(--ink-quiet);
+  font-size: 0.85rem;
+}
+.chat-topic.is-active {
+  background: var(--raised);
+}
+.chat-new-topic {
+  display: flex;
+  gap: 0.35rem;
+  padding: 0.75rem;
+}
+.chat-new-topic input {
+  flex: 1;
+  min-width: 0;
+  min-height: 2.75rem;
+  border: 1px solid var(--field);
+  border-radius: 999px;
+  background: transparent;
+  padding-inline: 0.9rem;
+}
+.chat-new-topic button {
+  display: grid;
+  width: 2.75rem;
+  height: 2.75rem;
+  flex: none;
+  place-items: center;
+  border: 0;
+  border-radius: 999px;
+  background: var(--margin);
+  color: var(--on-margin);
+  cursor: pointer;
+}
+.chat-new-topic button:disabled {
+  opacity: 0.5;
+}
+.chat-line {
+  display: flex;
+  flex-direction: column;
+}
+.chat-author {
+  padding-inline: 0.4rem;
+  color: var(--margin);
+  font-family: var(--font-display);
+  font-weight: 600;
+}
+
+/* ---- A community's chat inside the list of all chats ---- */
+
+.gc-head-who {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  align-items: center;
+  gap: 0.7rem;
+  border-radius: 0.75rem;
+  padding: 0.25rem 0.5rem 0.25rem 0.25rem;
+  color: var(--ink);
+  text-decoration: none;
+}
+.gc-head-who:hover {
+  background: var(--raised);
+}
+.gc-head-who > span:last-child {
+  display: grid;
+  min-width: 0;
+  line-height: 1.25;
+}
+.gc-head-who strong,
+.gc-head-who small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.gc-head-who small {
+  color: var(--ink-quiet);
+  font-size: 0.82rem;
+}
+.gc-face {
+  display: grid;
+  width: 2.5rem;
+  height: 2.5rem;
+  flex: none;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 0.8rem;
+  background: color-mix(in srgb, var(--margin) 18%, var(--paper));
+  color: var(--margin);
+  font-family: var(--font-display);
+  font-weight: 700;
+}
+.gc-face img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* The threads: one row of tabs that scrolls sideways, so switching is a single tap. */
+.gc-topics {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.4rem;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--rule);
+  padding: 0.45rem 0.75rem;
+  scrollbar-width: thin;
+}
+.gc-topic {
+  display: inline-flex;
+  min-height: 2.5rem;
+  flex: none;
+  align-items: center;
+  gap: 0.35rem;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  background: transparent;
+  padding: 0 0.85rem;
+  color: var(--ink);
+  font-size: 0.9rem;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.gc-topic:hover {
+  background: var(--raised);
+}
+.gc-topic[aria-current='page'] {
+  border-color: var(--margin);
+  background: color-mix(in srgb, var(--margin) 14%, transparent);
+  font-weight: 600;
+}
+.gc-topic .sp-count {
+  margin-inline-start: 0.1rem;
+}
+.gc-new {
+  display: flex;
+  flex: none;
+  gap: 0.3rem;
+}
+.gc-new input {
+  width: 9rem;
+  min-height: 2.5rem;
+  border: 1px solid var(--field);
+  border-radius: 999px;
+  background: transparent;
+  padding-inline: 0.8rem;
+}
+.gc-new button {
+  display: grid;
+  width: 2.5rem;
+  height: 2.5rem;
+  flex: none;
+  place-items: center;
+  border: 0;
+  border-radius: 999px;
+  background: var(--margin);
+  color: var(--on-margin);
+  cursor: pointer;
+}
+.gc-new button:disabled {
+  opacity: 0.5;
+}

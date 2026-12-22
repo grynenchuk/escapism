@@ -133,8 +133,12 @@ const authRoutes: RouteObject[] = [
       {
         path: 'communities/:slug/chat/:topic?',
         lazy: async () => ({
-          Component: (await import('@/pages/communities/CommunityChatPage')).CommunityChatPage,
+          Component: (await import('@/pages/inbox/InboxPages')).CommunityChatRedirect,
         }),
+      },
+      {
+        path: 'messages/c/:slug/:topic?',
+        lazy: async () => ({ Component: (await import('@/pages/inbox/InboxPages')).MessagesPage }),
       },
       {
         path: 'messages/:id',

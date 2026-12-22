@@ -192,7 +192,7 @@ export function ChatPage() {
                           </button>
                         ) : null}
                         <p>
-                          <RichText text={message.text} />
+                          <RichText text={message.text} mentions />
                         </p>
                       </div>
                     </MessageShell>

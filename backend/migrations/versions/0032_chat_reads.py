@@ -32,9 +32,7 @@ def upgrade() -> None:
         sa.PrimaryKeyConstraint("topic_id", "user_id", name=op.f("pk_community_topic_reads")),
         schema=S,
     )
-    op.create_index(
-        "ix_community_topic_reads_user_id", "community_topic_reads", ["user_id"], schema=S
-    )
+    op.create_index("ix_community_topic_reads_user_id", "community_topic_reads", ["user_id"], schema=S)
 
 
 def downgrade() -> None:

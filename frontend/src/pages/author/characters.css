@@ -801,3 +801,33 @@
     animation: none;
   }
 }
+
+/* Author tools: the same three doors as in the studio, one step away. */
+.people-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.people-tools a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.4rem 0.85rem;
+  border: 1px solid var(--f-line);
+  border-radius: 999px;
+  color: var(--f-quiet);
+  font-size: 0.82rem;
+  transition:
+    border-color var(--motion-fast),
+    color var(--motion-fast),
+    background var(--motion-fast);
+}
+.people-tools a:hover {
+  border-color: color-mix(in srgb, var(--margin) 45%, var(--f-line));
+  color: var(--f-ink);
+}
+.people-tools a[aria-current='page'] {
+  border-color: color-mix(in srgb, var(--margin) 55%, var(--f-line));
+  background: color-mix(in srgb, var(--margin) 10%, transparent);
+  color: var(--margin);
+}
