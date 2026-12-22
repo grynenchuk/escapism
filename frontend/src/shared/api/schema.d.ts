@@ -2959,7 +2959,8 @@ export interface paths {
         get?: never;
         /** Answer Invitation */
         put: operations["answer_invitation_api_v1_contests__slug__judges_me_put"];
-        post?: never;
+        /** Offer To Judge */
+        post: operations["offer_to_judge_api_v1_contests__slug__judges_me_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5457,6 +5458,8 @@ export interface components {
             /** Can Vote */
             can_vote: boolean;
             judge_status: components["schemas"]["JudgeStatus"] | null;
+            /** Can Offer To Judge */
+            can_offer_to_judge: boolean;
             /** Results Confirmed At */
             results_confirmed_at: string | null;
             /**
@@ -6549,7 +6552,7 @@ export interface components {
          * JudgeStatus
          * @enum {string}
          */
-        JudgeStatus: "invited" | "accepted" | "declined" | "removed";
+        JudgeStatus: "invited" | "accepted" | "declined" | "removed" | "requested";
         /**
          * Judging
          * @enum {string}
@@ -16428,6 +16431,35 @@ export interface operations {
                 "application/json": components["schemas"]["JudgeAnswer"];
             };
         };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    offer_to_judge_api_v1_contests__slug__judges_me_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             204: {

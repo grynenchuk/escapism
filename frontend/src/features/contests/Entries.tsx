@@ -1,5 +1,6 @@
 import './poems.css';
 
+import { useState } from 'react';
 import { Link } from 'react-router';
 
 import { ButtonLink } from '@/shared/components/Button';
@@ -11,6 +12,7 @@ import { Notice } from '@/shared/components/Notice';
 import { useEntries } from './api';
 import { BallotBar, BallotCast, PlacePicker } from './Ballot';
 import { Poem } from './Poem';
+import { PoemReader, type ReadPoem } from './PoemReader';
 import { SealedPoems } from './SealedPoems';
 import type { Contest, Entry } from './types';
 import { useBallot } from './useBallot';
@@ -18,6 +20,7 @@ import { useBallot } from './useBallot';
 /** The poems of a contest: sealed while they are being sent, then open to read and to vote for. */
 export function Entries({ contest, signedIn }: { contest: Contest; signedIn: boolean }) {
   const entries = useEntries(contest.slug);
+  const [reading, setReading] = useState<string | null>(null);
   if (entries.isPending) return <Skeleton count={3} />;
   if (entries.isError)
     return (
@@ -41,10 +44,18 @@ export function Entries({ contest, signedIn }: { contest: Contest; signedIn: boo
         {list.length ? (
           <ul className="poems" aria-label={contest.can_manage ? 'Подані вірші' : 'Твої вірші'}>
             {list.map((entry) => (
-              <Poem key={entry.id} contest={contest} entry={entry} />
+              <Poem
+                key={entry.id}
+                contest={contest}
+                entry={entry}
+                onRead={() => {
+                  setReading(entry.id);
+                }}
+              />
             ))}
           </ul>
         ) : null}
+        {reading ? <PoemReader poems={list.map(asRead)} at={reading} onAt={setReading} /> : null}
       </div>
     );
   if (!list.length)
@@ -56,6 +67,13 @@ export function Entries({ contest, signedIn }: { contest: Contest; signedIn: boo
   return <OpenPoems contest={contest} list={list} signedIn={signedIn} />;
 }
 
+const asRead = (entry: Entry): ReadPoem => ({
+  id: entry.id,
+  title: entry.title,
+  body: entry.body,
+  author: entry.author?.alias,
+});
+
 function OpenPoems({
   contest,
   list,
@@ -66,6 +84,7 @@ function OpenPoems({
   signedIn: boolean;
 }) {
   const ballot = useBallot(contest, list, signedIn);
+  const [reading, setReading] = useState<string | null>(null);
   const voting = contest.status === 'published' && contest.phase === 'voting';
   const sent = contest.my_ballot;
   const cast = sent ? [sent.first, sent.second, sent.third] : [];
@@ -95,6 +114,9 @@ function OpenPoems({
             entry={entry}
             chosen={ballot.open && ballot.chosen.includes(entry.id)}
             cast={cast.indexOf(entry.id)}
+            onRead={() => {
+              setReading(entry.id);
+            }}
           >
             {ballot.open && !entry.mine && entry.status === 'active' ? (
               <PlacePicker entry={entry} ballot={ballot} />
@@ -103,6 +125,19 @@ function OpenPoems({
         ))}
       </ul>
       {ballot.open ? <BallotBar contest={contest} ballot={ballot} titleOf={titleOf} /> : null}
+      {reading ? (
+        <PoemReader
+          poems={list.map(asRead)}
+          at={reading}
+          onAt={setReading}
+          actions={(id) => {
+            const entry = list.find((item) => item.id === id);
+            return ballot.open && entry && !entry.mine && entry.status === 'active' ? (
+              <PlacePicker entry={entry} ballot={ballot} />
+            ) : null;
+          }}
+        />
+      ) : null}
     </div>
   );
 }

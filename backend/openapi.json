@@ -11072,6 +11072,39 @@
       }
     },
     "/api/v1/contests/{slug}/judges/me": {
+      "post": {
+        "tags": [
+          "contests"
+        ],
+        "summary": "Offer To Judge",
+        "operationId": "offer_to_judge_api_v1_contests__slug__judges_me_post",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        }
+      },
       "put": {
         "tags": [
           "contests"
@@ -18797,6 +18830,10 @@
               }
             ]
           },
+          "can_offer_to_judge": {
+            "type": "boolean",
+            "title": "Can Offer To Judge"
+          },
           "results_confirmed_at": {
             "anyOf": [
               {
@@ -18861,6 +18898,7 @@
           "enter_block",
           "can_vote",
           "judge_status",
+          "can_offer_to_judge",
           "results_confirmed_at",
           "created_at",
           "updated_at"
@@ -22329,7 +22367,8 @@
           "invited",
           "accepted",
           "declined",
-          "removed"
+          "removed",
+          "requested"
         ],
         "title": "JudgeStatus"
       },

@@ -201,6 +201,15 @@ async def _views(session: AsyncSession, rows: Sequence[Contest], viewer: User | 
             enter_block=block,
             can_vote=can_vote,
             judge_status=JudgeStatus(judge) if judge else None,
+            can_offer_to_judge=await judging.may_offer(
+                session,
+                viewer,
+                row,
+                manages=manages(row, viewer, hosted=row.community_id in hosted),
+                member=member,
+                own_entries=own.get(row.id, 0),
+                judge=judge,
+            ),
             community=community,
         )
         out.append(ContestOut.of(row, phase=phase, announced=announced(row, now), viewer=standing))
@@ -404,8 +413,13 @@ async def update(session: AsyncSession, user: User, slug: str, body: ContestUpda
         await _require_right(session, user, contest, publishing=False)
     if "category_id" in changes:
         await _check_category(session, contest.category_id)
+    if "judging" in changes and contest.judging not in WITH_JURY:
+        await judging.dissolve(session, contest)
     if published:
         _check_complete(contest)
+        if contest.judging in WITH_JURY:
+            # Marks cannot be weighed without criteria.
+            contest.criteria = contest.criteria or DEFAULT_CRITERIA
         if "judging" in changes and contest.judging in WITH_JURY:
             await _check_panel(session, contest)
         await audience.schedule(session, contest)
@@ -424,6 +438,10 @@ async def publish(session: AsyncSession, user: User, slug: str) -> ContestOut:
     if contest.status != ContestStatus.DRAFT:
         raise Conflict("Опублікувати можна тільки чернетку.", "not_draft")
     _check_complete(contest)
+    closes = contest.submissions_close_at
+    if closes is not None and closes <= datetime.now(UTC):
+        message = "Прийом уже мав би закінчитися. Зміни строки."
+        raise Invalid(message, "past", {"submissions_close_at": message})
     await _require_right(session, user, contest, publishing=True)
     if contest.judging in WITH_JURY:
         await _check_panel(session, contest)
@@ -537,6 +555,8 @@ async def add_entry(session: AsyncSession, user: User, slug: str, body: EntryCre
         error = Conflict if block in ("closed", "limit_reached", "full") else Forbidden
         raise error(BLOCK_MESSAGES[block], block)
     _same_title(own, body.title)
+    # Whoever takes part no longer asks to judge.
+    await judging.withdraw_offer(session, contest, user.id)
     entry = ContestEntry(id=uuid.uuid4(), contest_id=contest.id, author_id=user.id, **body.model_dump())
     await repository.add(entry)
     if not own:
@@ -747,7 +767,10 @@ async def _may_read_results(session: AsyncSession, viewer: User | None, contest:
         repository = ContestRepository(session)
         inside = viewer is not None and (
             viewer.id in await repository.participants(contest.id)
-            or await repository.judge(contest.id, viewer.id) is not None
+            or (
+                (judge := await repository.judge(contest.id, viewer.id)) is not None
+                and judge.status != JudgeStatus.REQUESTED
+            )
         )
         if not inside:
             raise Forbidden("Результати цього конкурсу бачать лише учасники.", "participants_only")
@@ -964,6 +987,16 @@ async def invite_judge(session: AsyncSession, user: User, slug: str, judge_slug:
 async def answer_invitation(session: AsyncSession, user: User, slug: str, accept: bool) -> None:
     contest = await _visible(session, user, slug, lock=True)
     await judging.answer(session, user, contest, accept)
+    await session.commit()
+
+
+async def offer_to_judge(session: AsyncSession, user: User, slug: str) -> None:
+    contest = await _visible(session, user, slug, lock=True)
+    member = contest.community_id is not None and bool(
+        await communities.members_among(session, contest.community_id, [user.id])
+    )
+    runs = await _manages(session, contest, user)
+    await judging.offer(session, user, contest, manages=runs, member=member)
     await session.commit()
 
 

@@ -52,6 +52,7 @@ const CONTEST: Contest = {
   my_entries_count: 1,
   my_ballot: null,
   can_manage: false,
+  can_offer_to_judge: false,
   scope: 'followers',
   community: null,
   category: null,
@@ -232,5 +233,88 @@ describe('submissions and results', () => {
     expect(await screen.findByText('1 місце')).toBeVisible();
     expect(screen.getByText('9 балів')).toBeVisible();
     expect(screen.queryByRole('button', { name: 'Проголосувати' })).not.toBeInTheDocument();
+  });
+});
+
+describe('jury', () => {
+  const DRAFT: Contest = {
+    ...CONTEST,
+    status: 'draft',
+    phase: 'upcoming',
+    judging: 'jury',
+    can_manage: true,
+    can_vote: false,
+  };
+  const judge = (slug: string, alias: string, status: string) => ({
+    judge: { slug, alias, appearance: {} },
+    status,
+    competences: [],
+    assigned: null,
+    scored: null,
+  });
+
+  it('does not offer those already invited and drops an old refusal when one types', async () => {
+    server({
+      'GET /api/v1/contests/autumn': () => json(200, DRAFT),
+      'GET /api/v1/contests/autumn/judges': () => json(200, [judge('ihor', 'Ігор', 'invited')]),
+      'GET /api/v1/people': () =>
+        json(200, [
+          { slug: 'ihor', alias: 'Ігор', appearance: {} },
+          { slug: 'iryna', alias: 'Ірина', appearance: { premium: '1' } },
+        ]),
+      'POST /api/v1/contests/autumn/judges': () =>
+        json(409, {
+          error: { code: 'duplicate', message: 'Цю людину вже запрошено.', fields: {} },
+        }),
+    });
+    open('/contests/autumn');
+    const search = await screen.findByLabelText('Запросити суддю');
+    await userEvent.type(search, 'ір');
+    const invite = await screen.findByRole('button', { name: 'Запросити: Ірина' });
+    expect(screen.queryByRole('button', { name: 'Запросити: Ігор' })).not.toBeInTheDocument();
+    expect(within(invite).getByRole('img', { name: 'Преміум' })).toBeInTheDocument();
+    await userEvent.click(invite);
+    expect(await screen.findByText('Цю людину вже запрошено.')).toBeVisible();
+    await userEvent.type(search, 'и');
+    await waitFor(() => {
+      expect(screen.queryByText('Цю людину вже запрошено.')).not.toBeInTheDocument();
+    });
+  });
+
+  it('lets a Premium holder ask to judge', async () => {
+    const asked = server({
+      'GET /api/v1/contests/autumn': () =>
+        json(200, {
+          ...CONTEST,
+          judging: 'jury',
+          phase: 'submissions',
+          can_vote: false,
+          can_offer_to_judge: true,
+        }),
+      'GET /api/v1/contests/autumn/judges': () => json(200, []),
+      'GET /api/v1/contests/autumn/entries': () => json(200, page([])),
+      'POST /api/v1/contests/autumn/judges/me': () => new Response(null, { status: 204 }),
+    });
+    open('/contests/autumn');
+    await userEvent.click(await screen.findByRole('button', { name: 'Подати заявку в судді' }));
+    await waitFor(() => {
+      expect(asked.some((request) => request.method === 'POST')).toBe(true);
+    });
+  });
+});
+
+describe('long poems', () => {
+  it('stay folded and open in a reader that leads to the others', async () => {
+    const long = { ...ENTRIES[0], body: Array.from({ length: 80 }, () => 'Рядок').join('\n') };
+    server({
+      'GET /api/v1/contests/autumn': () => json(200, CONTEST),
+      'GET /api/v1/contests/autumn/entries': () => json(200, page([long, ENTRIES[1]])),
+    });
+    open('/contests/autumn');
+    await userEvent.click(await screen.findByRole('button', { name: 'Читати повністю' }));
+    const reader = within(screen.getByRole('dialog', { name: 'Вірш 1 з 2' }));
+    expect(reader.getByRole('group', { name: 'Місце для «Листя»' })).toBeInTheDocument();
+    await userEvent.click(reader.getByRole('button', { name: 'Наступний вірш' }));
+    expect(screen.getByRole('dialog', { name: 'Вірш 2 з 2' })).toBeInTheDocument();
   });
 });

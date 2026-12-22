@@ -16,7 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.errors import Conflict, Forbidden, Invalid, NotFound
 from app.modules.audit import service as audit
 from app.modules.contests import audience
-from app.modules.contests.access import announced, phase_of
+from app.modules.contests.access import announced, may_offer_to_judge, phase_of
 from app.modules.contests.models import (
     WITH_JURY,
     Contest,
@@ -44,7 +44,8 @@ from app.modules.contests.schemas import (
 )
 from app.modules.publications import service as publications
 from app.modules.social.models import NotificationKind
-from app.modules.social.notify import notify, retract
+from app.modules.social.notify import notify, retract, settle_request
+from app.modules.users.appearance import is_premium
 from app.modules.users.models import User
 
 SITTING = (JudgeStatus.INVITED, JudgeStatus.ACCEPTED)
@@ -131,6 +132,10 @@ def _log(session: AsyncSession, actor: User, action: str, contest: Contest, **de
     audit.record(session, actor, action, "contest", contest.id, contest.title, **details)
 
 
+def _offer_group(contest: Contest, user_id: uuid.UUID) -> str:
+    return f"offer:{contest.id.hex}:{user_id.hex}"  # group_key holds 80
+
+
 async def invite(session: AsyncSession, actor: User, contest: Contest, user_slug: str) -> None:
     """The caller has checked that the actor runs the contest."""
     _jury_only(contest)
@@ -157,8 +162,86 @@ async def invite(session: AsyncSession, actor: User, contest: Contest, user_slug
     elif row.status in SITTING:
         raise Conflict("Цю людину вже запрошено.", "duplicate")
     row.status, row.invited_by, row.responded_at = JudgeStatus.INVITED, actor.id, None
+    await settle_request(session, _offer_group(contest, profile.user_id))
     await audience.tell(session, contest, [profile.user_id], NotificationKind.CONTEST_JUDGE_INVITE, actor.id)
     _log(session, actor, "contest.judge_invite", contest, judge=profile.alias)
+
+
+async def may_offer(
+    session: AsyncSession,
+    user: User | None,
+    contest: Contest,
+    *,
+    manages: bool,
+    member: bool,
+    own_entries: int,
+    judge: str | None,
+) -> bool:
+    if user is None or not may_offer_to_judge(
+        contest, user, manages=manages, member=member, own_entries=own_entries, judge=judge
+    ):
+        return False
+    return contest.scope != ContestScope.OFFICIAL or await ContestRepository(session).may_judge(
+        user.id, contest.category_id
+    )
+
+
+async def offer(session: AsyncSession, user: User, contest: Contest, *, manages: bool, member: bool) -> None:
+    """A Premium holder asks to be on the jury. Asking again changes nothing."""
+    _jury_only(contest)
+    _open_for_changes(contest)
+    repository = ContestRepository(session)
+    row = await repository.judge(contest.id, user.id)
+    if row is not None and row.status == JudgeStatus.REQUESTED:
+        return
+    if not is_premium(user.profile.premium_until):
+        raise Forbidden("Заявка в судді відкривається з Преміумом.", "premium_required")
+    allowed = await may_offer(
+        session,
+        user,
+        contest,
+        manages=manages,
+        member=member,
+        own_entries=len(await repository.entries_of(contest.id, user.id)),
+        judge=row.status if row else None,
+    )
+    if not allowed:
+        raise Conflict("Подати заявку в судді цього конкурсу не можна.", "cannot_apply")
+    if row is None:
+        row = ContestJudge(contest_id=contest.id, user_id=user.id, status=JudgeStatus.REQUESTED)
+        await repository.add(row)
+    row.status, row.invited_by, row.responded_at = JudgeStatus.REQUESTED, None, None
+    await notify(
+        session,
+        [contest.curator_id] if contest.curator_id else [],
+        user.id,
+        NotificationKind.REQUEST_NEW,
+        group=_offer_group(contest, user.id),
+        subject=f"заявка в судді конкурсу «{contest.title}»",
+        link=f"/contests/{contest.slug}",
+    )
+    _log(session, user, "contest.judge_offer", contest)
+
+
+async def withdraw_offer(session: AsyncSession, contest: Contest, user_id: uuid.UUID) -> None:
+    row = await ContestRepository(session).judge(contest.id, user_id)
+    if row is not None and row.status == JudgeStatus.REQUESTED:
+        row.status, row.responded_at = JudgeStatus.DECLINED, datetime.now(UTC)
+        await settle_request(session, _offer_group(contest, user_id))
+
+
+async def dissolve(session: AsyncSession, contest: Contest) -> None:
+    """A contest that no longer has a jury keeps no invitations: nobody could answer them, and the
+    invited would stay barred from entering."""
+    repository = ContestRepository(session)
+    for row in await repository.judges(contest.id):
+        if row.status == JudgeStatus.REQUESTED:
+            row.status = JudgeStatus.DECLINED
+            await settle_request(session, _offer_group(contest, row.user_id))
+        elif row.status in SITTING:
+            row.status = JudgeStatus.REMOVED
+            await repository.unassign(contest.id, row.user_id)
+            await retract(session, row.user_id, f"{NotificationKind.CONTEST_JUDGE_INVITE}:{contest.id}")
 
 
 async def answer(session: AsyncSession, user: User, contest: Contest, accept: bool) -> None:
@@ -166,6 +249,10 @@ async def answer(session: AsyncSession, user: User, contest: Contest, accept: bo
     _open_for_changes(contest)
     repository = ContestRepository(session)
     row = await repository.judge(contest.id, user.id)
+    if row is not None and row.status == JudgeStatus.REQUESTED and not accept:
+        await withdraw_offer(session, contest, user.id)
+        return
+    # One's own offer is not an invitation: it cannot be accepted by oneself.
     if row is None or row.status not in SITTING:
         raise NotFound("Запрошення не знайдено.")
     if accept and await repository.entries_of(contest.id, user.id):
@@ -205,6 +292,17 @@ async def remove(session: AsyncSession, actor: User, contest: Contest, user_slug
                 NotificationKind.MEMBER_REMOVED,
                 group=f"judge_removed:{contest.id}",
                 subject=f"журі конкурсу «{contest.title}»",
+                link=f"/contests/{contest.slug}",
+            )
+        if row.status == JudgeStatus.REQUESTED:
+            await settle_request(session, _offer_group(contest, row.user_id))
+            await notify(
+                session,
+                [row.user_id],
+                actor.id,
+                NotificationKind.REQUEST_REJECTED,
+                group=_offer_group(contest, row.user_id),
+                subject=f"заявка в судді конкурсу «{contest.title}»",
                 link=f"/contests/{contest.slug}",
             )
         row.status = JudgeStatus.REMOVED

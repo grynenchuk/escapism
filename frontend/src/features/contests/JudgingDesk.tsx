@@ -2,6 +2,7 @@ import './jury.css';
 
 import { useState } from 'react';
 
+import { UserBadge } from '@/features/economy/Cosmetics';
 import { Button } from '@/shared/components/Button';
 import { ErrorState } from '@/shared/components/ErrorState';
 import { TextArea } from '@/shared/components/Field';
@@ -9,12 +10,15 @@ import { Skeleton } from '@/shared/components/Loader';
 import { Notice } from '@/shared/components/Notice';
 
 import { useJudgingQueue, useScore } from './api';
+import { PoemReader } from './PoemReader';
+import { isLong } from './reading';
 import type { AssignedEntry, Contest } from './types';
 import { Verse } from './Verse';
 
 /** A judge's own poems to read, one mark per criterion. Nobody else's marks are shown. */
 export function JudgingDesk({ contest }: { contest: Contest }) {
   const queue = useJudgingQueue(contest.slug);
+  const [reading, setReading] = useState<string | null>(null);
   if (queue.isPending) return <Skeleton count={3} />;
   if (queue.isError)
     return (
@@ -43,9 +47,24 @@ export function JudgingDesk({ contest }: { contest: Contest }) {
             contest={contest}
             item={item}
             open={contest.phase === 'voting'}
+            onRead={() => {
+              setReading(item.entry.id);
+            }}
           />
         ))}
       </ul>
+      {reading ? (
+        <PoemReader
+          poems={queue.data.map(({ entry }) => ({
+            id: entry.id,
+            title: entry.title,
+            body: entry.body,
+            author: entry.author?.alias ?? 'Автор прихований',
+          }))}
+          at={reading}
+          onAt={setReading}
+        />
+      ) : null}
     </section>
   );
 }
@@ -54,10 +73,12 @@ function JudgedEntry({
   contest,
   item,
   open,
+  onRead,
 }: {
   contest: Contest;
   item: AssignedEntry;
   open: boolean;
+  onRead: () => void;
 }) {
   const { entry, score } = item;
   const save = useScore(contest.slug, entry.id);
@@ -67,17 +88,41 @@ function JudgedEntry({
   const [comment, setComment] = useState(score?.comment ?? '');
   const complete = contest.criteria.every((c, at) => {
     const value = marks[at] ?? '';
-    return value !== '' && Number(value) >= 0 && Number(value) <= c.max;
+    return (
+      value !== '' &&
+      Number.isInteger(Number(value)) &&
+      Number(value) >= 0 &&
+      Number(value) <= c.max
+    );
   });
   return (
-    <li className="poem" data-chosen={(score && !score.recused) || undefined}>
+    <li
+      id={`poem-${entry.id}`}
+      tabIndex={-1}
+      className="poem"
+      data-chosen={(score && !score.recused) || undefined}
+    >
       <Verse
         heading="h3"
         title={entry.title}
         body={entry.body}
-        folded={false}
-        author={entry.author ? entry.author.alias : 'Автор прихований'}
+        folded={isLong(entry.body)}
+        author={
+          entry.author ? (
+            <>
+              {entry.author.alias}
+              <UserBadge appearance={entry.author.appearance} />
+            </>
+          ) : (
+            'Автор прихований'
+          )
+        }
       />
+      {isLong(entry.body) ? (
+        <button type="button" className="poem-unfold" onClick={onRead}>
+          Читати повністю
+        </button>
+      ) : null}
       {score ? (
         <p className="poem-mark">
           {score.recused ? 'Самовідвід' : `Твоя оцінка: ${String(score.total)} зі 100`}
@@ -92,7 +137,8 @@ function JudgedEntry({
           }}
         >
           {contest.criteria.map((criterion, at) => (
-            <label key={criterion.name}>
+            // Two criteria may carry one name.
+            <label key={`${String(at)}-${criterion.name}`}>
               <span>
                 {criterion.name}{' '}
                 <small>
