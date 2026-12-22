@@ -21,6 +21,7 @@ import {
   stateOf,
   timeLeft,
 } from '@/features/contests/labels';
+import { PublishOutcome } from '@/features/contests/PublishOutcome';
 import { ResultsBoard } from '@/features/contests/Results';
 import { FollowButton } from '@/features/follows/FollowButton';
 import { ContestHonours } from '@/features/honours/ContestHonours';
@@ -159,6 +160,7 @@ function View({ contest }: { contest: Contest }) {
         ) : null}
         {running && contest.phase === 'finished' ? (
           <>
+            {contest.can_manage ? <PublishOutcome slug={contest.slug} /> : null}
             <ResultsBoard slug={contest.slug} judging={contest.judging} />
             {jury && me ? <ScoreSheet contest={contest} /> : null}
             <ContestHonours slug={contest.slug} canManage={contest.can_manage} />

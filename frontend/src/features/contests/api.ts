@@ -279,3 +279,27 @@ export function useScoreSheet(slug: string) {
       unwrap(api.GET('/api/v1/contests/{slug}/scores', { params: { path: { slug } } })),
   });
 }
+
+export function useAnnouncement(slug: string) {
+  return useQuery({
+    queryKey: ['announcement', slug],
+    queryFn: () =>
+      unwrap(api.GET('/api/v1/contests/{slug}/announcement', { params: { path: { slug } } })),
+    retry: false,
+  });
+}
+
+export function usePublishOutcome(slug: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (body: { community: string; words: string }) =>
+      unwrap(
+        api.POST('/api/v1/contests/{slug}/announcement', { params: { path: { slug } }, body }),
+      ),
+    onSuccess: () =>
+      Promise.all([
+        client.invalidateQueries({ queryKey: ['announcement', slug] }),
+        client.invalidateQueries({ queryKey: ['space-posts'] }),
+      ]),
+  });
+}

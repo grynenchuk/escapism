@@ -22,7 +22,7 @@ export function SupportAdminPage() {
   const page = useAdminData(['support'], () => unwrap(api.GET('/api/v1/admin/support')));
   return (
     <Panel
-      title="Сторінка «Підтримати»"
+      title="Вміст сторінки"
       hint="Сайт не приймає платежів: реквізити показуються лише як текст, який можна скопіювати."
       actions={
         <Link className="adm-link" to="/support">

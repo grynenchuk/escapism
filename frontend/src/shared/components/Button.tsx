@@ -34,6 +34,7 @@ export function Button({
       type={type}
       disabled={disabled || busy}
       aria-busy={busy || undefined}
+      data-look={look}
       className={`${BASE} ${LOOKS[look]} ${className}`}
       {...rest}
     >
@@ -50,5 +51,7 @@ export function ButtonLink({
 }: LinkProps & { look?: Look; className?: string }) {
   // The app frame's `.feed a { color: inherit }` would otherwise win over the colour of a filled button.
   const colour = look === 'primary' ? 'text-on-margin!' : '';
-  return <Link className={`${BASE} ${LOOKS[look]} ${colour} ${className}`} {...rest} />;
+  return (
+    <Link data-look={look} className={`${BASE} ${LOOKS[look]} ${colour} ${className}`} {...rest} />
+  );
 }

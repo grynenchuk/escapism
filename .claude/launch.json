@@ -6,6 +6,8 @@
       "runtimeExecutable": "npm",
       "runtimeArgs": ["--prefix", "frontend", "run", "dev"],
       "port": 5173
-    }
+    },
+    { "name": "premium-api", "runtimeExecutable": "D:/proj/escapism/.venv/Scripts/python.exe", "runtimeArgs": ["C:/Users/Administrator/AppData/Local/Temp/claude/s/752735776797/scratchpad/preview_api.py"], "port": 8011 },
+    { "name": "premium-web", "runtimeExecutable": "D:/proj/escapism/.venv/Scripts/python.exe", "runtimeArgs": ["C:/Users/Administrator/AppData/Local/Temp/claude/s/752735776797/scratchpad/preview_web.py"], "port": 5174 }
   ]
 }

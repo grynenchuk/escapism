@@ -23,6 +23,19 @@ Face = Literal[
     "unbounded",
     "comfortaa",
     "jetbrains",
+    "cormorant",
+    "oldstandard",
+    "yeseva",
+    "poiret",
+    "marck",
+    "caveat",
+    "pacifico",
+    "amatic",
+    "balsamiq",
+    "oswald",
+    "russo",
+    "ruslan",
+    "pixel",
 ]
 Icon = Literal[
     "feather",
@@ -119,6 +132,8 @@ class Theme(_Design):
     on_margin: Colour
     success: Colour
     warning: Colour
+    # A second main colour: buttons, titles and lines then run from `margin` to it.
+    second: Colour | None = None
 
     @model_validator(mode="after")
     def readable(self) -> "Theme":
@@ -129,6 +144,9 @@ class Theme(_Design):
         ]
         pairs.append(("on_margin", self.on_margin, self.margin, 4.5))
         pairs.append(("field", self.field, self.paper, 3))
+        if self.second:
+            pairs += [("second", self.second, back, 4.5) for back in (self.paper, self.raised)]
+            pairs.append(("second", self.on_margin, self.second, 4.5))
         _readable(pairs)
         return self
 
@@ -138,16 +156,23 @@ class Accent(_Design):
 
     light: Colour
     dark: Colour
+    # What the colour runs into, for accents that are a gradient.
+    light_second: Colour | None = None
+    dark_second: Colour | None = None
 
     @model_validator(mode="after")
     def readable(self) -> "Accent":
-        _readable(
-            [
-                ("light", self.light, "#fbfcfd", 4.5),
-                ("light", "#ffffff", self.light, 4.5),
-                ("dark", self.dark, "#121722", 4.5),
-            ]
-        )
+        if (self.light_second is None) != (self.dark_second is None):
+            raise ValueError("Другий колір потрібен і для світлої, і для темної теми.")
+        for light, dark in ((self.light, self.dark), (self.light_second, self.dark_second)):
+            if light and dark:
+                _readable(
+                    [
+                        ("light", light, "#fbfcfd", 4.5),
+                        ("light", "#ffffff", light, 4.5),
+                        ("dark", dark, "#121722", 4.5),
+                    ]
+                )
         return self
 
 
@@ -155,13 +180,38 @@ class Font(_Design):
     interface: Face
     display: Face
     reading: Face
+    # How titles are set, besides their face.
+    title: Literal["plain", "italic", "caps", "bold", "airy"] = "plain"
+
+
+class Style(_Design):
+    """The shape of everything on the page: corners, lines, shadows and buttons (styles/shape.css)."""
+
+    shape: Literal["classic", "soft", "airy", "stitched", "comic", "vivid", "glass", "neon", "gilded"]
 
 
 class Background(_Design):
     # A mesh is several soft lights of the item's colours; it slowly drifts when `motion` is set.
     kind: Literal["plain", "gradient", "mesh", "texture", "art", "image"]
     colours: list[Colour] = Field(default_factory=list, max_length=4)
-    pattern: Literal["dots", "grid", "lines", "grain", "diagonal", "cross", "hex", "checks"] | None = None
+    pattern: (
+        Literal[
+            "dots",
+            "grid",
+            "lines",
+            "grain",
+            "diagonal",
+            "cross",
+            "hex",
+            "checks",
+            "confetti",
+            "hearts",
+            "letters",
+            "embroidery",
+            "damask",
+        ]
+        | None
+    ) = None
     art: (
         Literal[
             "dawn",
@@ -243,6 +293,7 @@ DESIGNS: dict[Category, type[_Design]] = {
     Category.THEME: Theme,
     Category.ACCENT: Accent,
     Category.FONT: Font,
+    Category.STYLE: Style,
     Category.BACKGROUND: Background,
     Category.BADGE: Badge,
     Category.FRAME: Frame,

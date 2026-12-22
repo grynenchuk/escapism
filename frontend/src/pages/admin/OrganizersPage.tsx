@@ -1,18 +1,23 @@
-import { Check, CheckCheck } from 'lucide-react';
+import { Check, CheckCheck, Crown, Scale, Trophy } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router';
 
 import { useAdminChange, useAdminData } from '@/features/admin/api';
-import { useFilters } from '@/features/admin/hooks';
-import { Choice, Data, Pager, Panel } from '@/features/admin/ui';
-import { LEVEL_LABELS, QUALIFICATION_STATES, qualificationName } from '@/features/contests/labels';
+import { useFilters, useSettled } from '@/features/admin/hooks';
+import { Chips, Choice, Data, Empty, Pager, Panel } from '@/features/admin/ui';
+import { useMe } from '@/features/auth/session';
+import { LEVEL_LABELS, qualificationName } from '@/features/contests/labels';
 import type { Qualification } from '@/features/contests/types';
 import { Avatar } from '@/features/shell/AppShell';
 import { api, unwrap } from '@/shared/api/client';
+import { ApiError } from '@/shared/api/errors';
+import type { components } from '@/shared/api/schema';
 import { Button } from '@/shared/components/Button';
 import { Notice } from '@/shared/components/Notice';
 import { Refusal } from '@/shared/components/Refusal';
-import { TextField } from '@/shared/components/TextField';
+import { SearchField } from '@/shared/components/SearchField';
+
+type Person = components['schemas']['UserListItem'];
 
 const LIMIT = 50;
 const LEVELS = Object.entries(LEVEL_LABELS);
@@ -28,21 +33,24 @@ export function OrganizersPage() {
     ),
   );
   return (
-    <>
+    <div className="adm-split">
       <Panel
         title="Заявки та повноваження"
         hint="Власні повноваження вирішує інший адміністратор. Кожна дія потрапляє в журнал."
-        actions={
-          <Choice
-            label="Стан"
-            value={state}
-            options={Object.entries(QUALIFICATION_STATES)}
-            onChange={(next) => {
-              set({ state: next });
-            }}
-          />
-        }
       >
+        <Chips
+          label="Стан"
+          value={state}
+          options={[
+            ['pending', 'Чекають рішення'],
+            ['active', 'Чинні'],
+            ['rejected', 'Відхилені'],
+            ['revoked', 'Відкликані'],
+          ]}
+          onChange={(next) => {
+            set({ state: next === 'pending' ? '' : next });
+          }}
+        />
         <Data query={list}>
           {(page) => (
             <>
@@ -76,7 +84,7 @@ export function OrganizersPage() {
         </Data>
       </Panel>
       <Grant />
-    </>
+    </div>
   );
 }
 
@@ -157,52 +165,173 @@ function Request({ row }: { row: Qualification }) {
   );
 }
 
+const RIGHTS = [
+  {
+    id: 'basic',
+    icon: Trophy,
+    title: LEVEL_LABELS.basic,
+    text: 'Проводить конкурси для своїх підписників, до трьох одночасно.',
+  },
+  {
+    id: 'senior',
+    icon: Crown,
+    title: LEVEL_LABELS.senior,
+    text: 'Те саме, але без обмеження на кількість конкурсів.',
+  },
+  {
+    id: 'judge',
+    icon: Scale,
+    title: 'Суддя',
+    text: 'Підтверджений суддя конкурсів у всіх категоріях.',
+  },
+] as const;
+
 /** Without a request: also how an organiser's level is changed. */
 function Grant() {
-  const [user, setUser] = useState('');
-  const [what, setWhat] = useState('basic');
-  const grant = useAdminChange(async () => {
+  const me = useMe();
+  const [search, setSearch] = useState('');
+  const [person, setPerson] = useState<Person | null>(null);
+  const [what, setWhat] = useState<(typeof RIGHTS)[number]['id']>('basic');
+  const [done, setDone] = useState('');
+  const q = useSettled(search.trim());
+  const found = useAdminData(
+    ['users', 'pick', q],
+    () =>
+      unwrap(
+        api.GET('/api/v1/admin/users', { params: { query: { q, status: 'active', limit: 6 } } }),
+      ),
+    q.length > 1 && !person,
+  );
+  const grant = useAdminChange(async (to: Person) => {
     await unwrap(
       api.POST('/api/v1/admin/contest-qualifications', {
         body: {
-          user: user.trim(),
+          user: to.slug,
           kind: what === 'judge' ? 'judge' : 'organizer',
-          level: what === 'judge' ? null : (what as 'basic' | 'senior'),
+          level: what === 'judge' ? null : what,
           category_id: null,
           note: '',
         },
       }),
     );
-    setUser('');
+    setDone(to.alias);
+    setPerson(null);
+    setSearch('');
   });
+  // Nobody decides about themselves: the server refuses it too.
+  const people = (found.data?.items ?? []).filter((one) => one.id !== me.data?.id);
+
   return (
-    <Panel title="Надати повноваження">
+    <Panel
+      title="Надати без заявки"
+      hint="Так само змінюють рівень: нове повноваження замінить попереднє."
+    >
       <form
-        className="adm-actions"
+        className="adm-steps"
         onSubmit={(event) => {
           event.preventDefault();
-          grant.mutate();
+          if (person) grant.mutate(person);
         }}
       >
-        <TextField
-          label="Адреса профілю"
-          required
-          value={user}
-          onChange={(event) => {
-            setUser(event.target.value);
-          }}
-        />
-        <Choice
-          label="Повноваження"
-          value={what}
-          options={[...LEVELS, ['judge', 'Суддя · усі категорії']]}
-          onChange={setWhat}
-        />
-        <Button type="submit" busy={grant.isPending}>
-          Надати
+        <section aria-label="Кому">
+          <h3>1. Обери людину</h3>
+          {person ? (
+            <div className="adm-person adm-picked">
+              <Avatar name={person.alias} />
+              <div>
+                <strong>{person.alias}</strong>
+                <span className="adm-sub">{person.email}</span>
+              </div>
+              <Button
+                look="quiet"
+                onClick={() => {
+                  setPerson(null);
+                  grant.reset();
+                }}
+              >
+                Змінити
+              </Button>
+            </div>
+          ) : (
+            <>
+              <SearchField
+                label="Пошук людини"
+                placeholder="Псевдонім або пошта"
+                value={search}
+                onChange={(value) => {
+                  setSearch(value);
+                  setDone('');
+                }}
+              />
+              {q.length > 1 ? (
+                <Data query={found}>
+                  {() =>
+                    people.length ? (
+                      <ul className="adm-pick" aria-label="Знайдені люди">
+                        {people.map((one) => (
+                          <li key={one.id}>
+                            <button
+                              type="button"
+                              className="adm-person"
+                              onClick={() => {
+                                setPerson(one);
+                              }}
+                            >
+                              <Avatar name={one.alias} />
+                              <span>
+                                <strong>{one.alias}</strong>
+                                <span className="adm-sub">{one.email}</span>
+                              </span>
+                              <span className="adm-pick-go">Обрати</span>
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <Empty text="Нікого не знайдено. Спробуй інше імʼя чи пошту." />
+                    )
+                  }
+                </Data>
+              ) : null}
+            </>
+          )}
+        </section>
+        <fieldset>
+          <legend>2. Обери повноваження</legend>
+          <div className="adm-rights">
+            {RIGHTS.map((right) => (
+              <label key={right.id}>
+                <input
+                  type="radio"
+                  name="right"
+                  className="sr-only"
+                  checked={what === right.id}
+                  onChange={() => {
+                    setWhat(right.id);
+                  }}
+                />
+                <right.icon aria-hidden="true" size={22} />
+                <span>
+                  <strong>{right.title}</strong>
+                  <small>{right.text}</small>
+                </span>
+                <Check aria-hidden="true" size={18} className="adm-rights-on" />
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        {grant.error ? (
+          <Notice tone="error" title={grant.error.message}>
+            {grant.error instanceof ApiError && grant.error.code === 'not_found'
+              ? 'Повноваження можна надати лише людині з відкритим профілем.'
+              : null}
+          </Notice>
+        ) : null}
+        {done ? <Notice tone="success" title={`Повноваження надано: ${done}`} /> : null}
+        <Button type="submit" disabled={!person} busy={grant.isPending}>
+          {person ? `Надати: ${person.alias}` : 'Спершу обери людину'}
         </Button>
       </form>
-      {grant.error ? <Notice tone="error" title={grant.error.message} /> : null}
     </Panel>
   );
 }

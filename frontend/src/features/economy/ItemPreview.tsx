@@ -7,6 +7,7 @@ import { Avatar } from '@/features/shell/AppShell';
 import type { Design } from './api';
 import { backdrop } from './backgrounds';
 import { BadgeMark, coverStyle } from './Cosmetics';
+import { MiniPage } from './MiniPage';
 import { type PaperValue, sheetStyle } from './paper';
 import { family, loadFace } from './fonts';
 
@@ -21,11 +22,13 @@ export function ItemPreview({ item, name = 'Ти' }: { item: Design; name?: stri
 
   switch (item.category) {
     case 'theme':
-      return <ThemeSample value={item.value as Record<string, string>} />;
+      return <MiniPage look={{ theme: item }} title="Заголовок" line="Рядок тексту під ним." />;
+    case 'style':
+      return <MiniPage look={{ style: item }} title="Заголовок" line="Рядок тексту під ним." />;
     case 'accent':
-      return <AccentSample value={item.value as { light: string; dark: string }} />;
+      return <AccentSample value={item.value as unknown as AccentValue} />;
     case 'font':
-      return <FontSample value={item.value as { interface: string; display: string }} />;
+      return <FontSample value={item.value as unknown as FontValue} />;
     case 'background': {
       const drawn = backdrop(item.value, item.preview_url);
       return (
@@ -89,47 +92,46 @@ export function ItemPreview({ item, name = 'Ти' }: { item: Design; name?: stri
   }
 }
 
-function ThemeSample({ value }: { value: Record<string, string> }) {
-  return (
-    <span
-      className="eco-preview eco-sample"
-      style={{ background: value['paper'], color: value['ink'] }}
-      aria-hidden="true"
-    >
-      <span
-        className="eco-sample-card"
-        style={{ background: value['raised'], borderColor: value['rule'] }}
-      >
-        <strong>Заголовок</strong>
-        <small style={{ color: value['ink_quiet'] }}>Рядок тексту</small>
-        <span style={{ background: value['margin'], color: value['on_margin'] }}>Читати</span>
-      </span>
-    </span>
-  );
+interface AccentValue {
+  light: string;
+  dark: string;
+  light_second?: string;
+  dark_second?: string;
 }
 
-function AccentSample({ value }: { value: { light: string; dark: string } }) {
+function AccentSample({ value }: { value: AccentValue }) {
+  const colours = (one: string, two = one) => ({ '--one': one, '--two': two }) as CSSProperties;
   return (
     <span className="eco-preview eco-accents" aria-hidden="true">
       <span style={{ background: '#fbfcfd' }}>
-        <b style={{ background: value.light, color: '#ffffff' }}>Аа</b>
+        <b style={{ ...colours(value.light, value.light_second), color: '#ffffff' }}>Аа</b>
       </span>
       <span style={{ background: '#121722' }}>
-        <b style={{ background: value.dark, color: '#121722' }}>Аа</b>
+        <b style={{ ...colours(value.dark, value.dark_second), color: '#121722' }}>Аа</b>
       </span>
     </span>
   );
 }
 
-function FontSample({ value }: { value: { interface: string; display: string } }) {
+interface FontValue {
+  interface: string;
+  display: string;
+  reading: string;
+  title?: string;
+}
+
+/** A title, a verse and a line of the interface: the three places a font changes. */
+function FontSample({ value }: { value: FontValue }) {
   useEffect(() => {
-    loadFace(value.interface);
-    loadFace(value.display);
-  }, [value.interface, value.display]);
+    for (const face of [value.interface, value.display, value.reading]) loadFace(face);
+  }, [value.interface, value.display, value.reading]);
   return (
-    <span className="eco-preview eco-type" aria-hidden="true">
+    <span className="eco-preview eco-type" data-set={value.title} aria-hidden="true">
       <strong style={{ fontFamily: family(value.display) }}>Їжак і зорі</strong>
-      <span style={{ fontFamily: family(value.interface) }}>Ґанок, де пишуть вірші</span>
+      <span className="eco-type-verse" style={{ fontFamily: family(value.reading) }}>
+        Ґанок, де пишуть вірші
+      </span>
+      <span style={{ fontFamily: family(value.interface) }}>Читати · Зберегти</span>
     </span>
   );
 }

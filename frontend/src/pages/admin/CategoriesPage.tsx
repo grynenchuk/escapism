@@ -1,3 +1,4 @@
+import { Pencil, Plus } from 'lucide-react';
 import { useState } from 'react';
 
 import { useAdminChange, useAdminData } from '@/features/admin/api';
@@ -23,21 +24,21 @@ export function CategoriesPage() {
           <Panel title="Категорії" hint="Видалити можна лише порожню категорію без підкатегорій.">
             <Table<Category>
               label="Категорії"
-              rows={all}
+              rows={tree(all)}
               rowKey={(one) => one.id}
               empty="Категорій ще немає."
               columns={[
                 {
                   head: 'Назва',
                   cell: (one) => (
-                    <>
+                    <span className={one.parent_id ? 'adm-child' : 'font-medium'}>
                       {one.label}
                       {one.parent_id ? (
                         <span className="adm-sub">
                           у «{all.find((other) => other.id === one.parent_id)?.label}»
                         </span>
                       ) : null}
-                    </>
+                    </span>
                   ),
                 },
                 { head: 'Творів', numeric: true, cell: (one) => count(one.works) },
@@ -49,6 +50,16 @@ export function CategoriesPage() {
       )}
     </Data>
   );
+}
+
+/** Each category followed by those inside it. */
+function tree(all: Category[]): Category[] {
+  const known = new Set(all.map((one) => one.id));
+  const branch = (one: Category): Category[] => [
+    one,
+    ...all.filter((other) => other.parent_id === one.id).flatMap(branch),
+  ];
+  return all.filter((one) => !one.parent_id || !known.has(one.parent_id)).flatMap(branch);
 }
 
 function NewCategory({ all }: { all: Category[] }) {
@@ -89,7 +100,7 @@ function NewCategory({ all }: { all: Category[] }) {
           onChange={setParent}
         />
         <Button type="submit" busy={add.isPending}>
-          Додати
+          <Plus aria-hidden="true" size={16} /> Додати категорію
         </Button>
       </form>
       {add.error ? <Notice tone="error" title={add.error.message} /> : null}
@@ -114,13 +125,13 @@ function Actions({ category, all }: { category: Category; all: Category[] }) {
     <div className="adm-actions">
       {name === null ? (
         <Button
-          look="quiet"
+          look="secondary"
           aria-label={`Перейменувати: ${category.label}`}
           onClick={() => {
             setName(category.label);
           }}
         >
-          Перейменувати
+          <Pencil aria-hidden="true" size={16} /> Перейменувати
         </Button>
       ) : (
         <form

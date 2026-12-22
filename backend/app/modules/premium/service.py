@@ -4,6 +4,9 @@ Every purchase takes the wallet's lock first (see wallet.service.apply), so two 
 cannot both pass a limit or be charged twice.
 """
 
+import re
+import uuid
+from collections.abc import Sequence
 from datetime import UTC, datetime, timedelta
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -15,7 +18,13 @@ from app.modules.premium.schemas import (
     BuyPremium,
     PlanCode,
     PlanOut,
+    PremiumChronicle,
+    PremiumClub,
+    PremiumLevel,
+    PremiumMember,
     PremiumOut,
+    PremiumPeriod,
+    PremiumView,
     Promote,
     PromotedOut,
     PromotionOut,
@@ -28,8 +37,9 @@ from app.modules.social import posts
 from app.modules.users import service as users
 from app.modules.users.appearance import is_premium
 from app.modules.users.models import User
+from app.modules.users.permissions import Permission, permissions_of, require
 from app.modules.wallet import service as wallet
-from app.modules.wallet.models import TransactionKind
+from app.modules.wallet.models import TransactionKind, WalletTransaction
 from app.modules.wallet.repository import WalletRepository
 
 # Days and price in Sparks.
@@ -49,6 +59,11 @@ PREMIUM_MAX_ACTIVE = 5
 # How many are shown at once.
 SHOWN_POSTS = 2
 SHOWN_WORKS = 4
+# Days of unbroken Premium that earn a level in the administration's list.
+REGULAR_DAYS = 90
+LEGEND_DAYS = 180
+# How soon Premium has to end to be listed as fading.
+FADING_WITHIN = timedelta(days=7)
 
 
 def price_of(hours: int, premium: bool) -> int:
@@ -93,6 +108,116 @@ async def buy(session: AsyncSession, user: User, body: BuyPremium) -> PremiumOut
         profile.premium_until = (start or now) + timedelta(days=days)
     await session.commit()
     return await state(session, user)
+
+
+# Who buys Premium, for the administration. Read from the wallet's history: nothing is stored twice.
+
+
+def _periods(rows: Sequence[WalletTransaction]) -> list[PremiumPeriod]:
+    """One person's purchases, oldest first, laid end to end as `buy` adds them."""
+    periods: list[PremiumPeriod] = []
+    end: datetime | None = None
+    for row in rows:
+        # The note is written by `buy`. It keeps the term sold, even if the plans change later.
+        found = re.search(r"\d+", row.note)
+        if found is None:
+            continue
+        days = int(found[0])
+        lapsed = end is not None and row.created_at > end
+        start = row.created_at if end is None or lapsed else end
+        gap = (row.created_at - end).days if end is not None and lapsed else 0
+        end = start + timedelta(days=days)
+        periods.append(
+            PremiumPeriod(
+                bought_at=row.created_at,
+                days=days,
+                price=-row.amount,
+                starts_at=start,
+                ends_at=end,
+                gap_days=gap,
+            )
+        )
+    return periods
+
+
+def _streak(periods: list[PremiumPeriod]) -> int:
+    """Days in the newest run of periods with no break between them."""
+    start = periods[-1].starts_at
+    for before, after in zip(reversed(periods[:-1]), reversed(periods[1:]), strict=True):
+        if before.ends_at != after.starts_at:
+            break
+        start = before.starts_at
+    return (periods[-1].ends_at - start).days
+
+
+def _level(streak: int) -> PremiumLevel:
+    if streak >= LEGEND_DAYS:
+        return PremiumLevel.LEGEND
+    return PremiumLevel.REGULAR if streak >= REGULAR_DAYS else PremiumLevel.NEWCOMER
+
+
+async def club(session: AsyncSession, actor: User, view: PremiumView, limit: int, offset: int) -> PremiumClub:
+    require(permissions_of(actor), Permission.ECONOMY_MANAGE)
+    bought: dict[uuid.UUID, list[WalletTransaction]] = {}
+    # Every purchase is read and counted here; move the counting into SQL if there come to be very many.
+    for row in await wallet.purchases(session, "premium"):
+        bought.setdefault(row.user_id, []).append(row)
+    profiles = await users.profiles(session, list(bought))
+    balances = await wallet.balances(session, list(bought))
+    prices = dict(PLANS.values())
+    now = datetime.now(UTC)
+
+    members: list[PremiumMember] = []
+    for user_id, rows in bought.items():
+        periods = _periods(rows)
+        if not periods:
+            continue
+        until = profiles[user_id].premium_until
+        active = is_premium(until)
+        streak = _streak(periods) if active else 0
+        balance = balances.get(user_id, 0)
+        members.append(
+            PremiumMember(
+                user_id=user_id,
+                alias=profiles[user_id].alias,
+                purchases=len(periods),
+                spent=sum(period.price for period in periods),
+                streak_days=streak,
+                level=_level(streak) if active else None,
+                last_plan_days=periods[-1].days,
+                until=until,
+                active=active,
+                balance=balance,
+                short=max(0, prices.get(periods[-1].days, periods[-1].price) - balance),
+            )
+        )
+
+    returning = [member for member in members if member.purchases > 1]
+    fading = [m for m in returning if m.active and m.until and m.until - now <= FADING_WITHIN]
+    if view == PremiumView.FADING:
+        chosen = sorted(fading, key=lambda m: (m.until or now, m.alias))
+    else:
+        chosen = sorted(returning, key=lambda m: (-m.streak_days, -m.purchases, m.alias))
+    return PremiumClub(
+        buyers=len(members),
+        active=sum(member.active for member in members),
+        returning=len(returning),
+        fading=len(fading),
+        spent=sum(member.spent for member in members),
+        items=chosen[offset : offset + limit],
+        total=len(chosen),
+    )
+
+
+async def chronicle(session: AsyncSession, actor: User, user_id: uuid.UUID) -> PremiumChronicle:
+    """Every purchase of one person, newest first."""
+    require(permissions_of(actor), Permission.ECONOMY_MANAGE)
+    target = await users.get(session, user_id)
+    if target is None:
+        raise NotFound("Користувача не знайдено.")
+    until = target.profile.premium_until
+    periods = _periods(await wallet.purchases(session, "premium", user_id))
+    return PremiumChronicle(until=until, active=is_premium(until), periods=periods[::-1])
 
 
 # Promotion

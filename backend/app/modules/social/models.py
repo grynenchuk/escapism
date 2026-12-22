@@ -4,7 +4,7 @@ import uuid
 from datetime import datetime
 from enum import StrEnum
 
-from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, Integer, String, Text, func
+from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, Integer, String, Text, func, text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.infrastructure.database import Base, one_of
@@ -98,6 +98,8 @@ class Post(Base):
     community_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("communities.id", ondelete="CASCADE"))
     event_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("events.id", ondelete="CASCADE"))
     link_url: Mapped[str] = mapped_column(String(500), default="", server_default="")
+    # The contest whose outcome the post tells; what it says is read from the contest, never from the writer.
+    contest_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("contests.id", ondelete="SET NULL"))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
     media: Mapped[list["PostMedia"]] = relationship(
@@ -121,6 +123,13 @@ class Post(Base):
         Index("ix_posts_user_created", "user_id", "created_at"),
         Index("ix_posts_parent_created", "parent_id", "created_at"),
         Index("ix_posts_work_created", "work_id", "created_at"),
+        Index(
+            "uq_posts_contest_community",
+            "contest_id",
+            "community_id",
+            unique=True,
+            postgresql_where=text("contest_id is not null and status <> 'removed'"),
+        ),
     )
 
 

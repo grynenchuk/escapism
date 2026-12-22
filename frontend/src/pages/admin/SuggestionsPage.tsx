@@ -6,7 +6,7 @@ import { Link } from 'react-router';
 import { useAdminChange, useAdminData } from '@/features/admin/api';
 import { moment } from '@/features/admin/format';
 import { useFilters } from '@/features/admin/hooks';
-import { Choice, Data, Empty, Pager, Panel } from '@/features/admin/ui';
+import { Chips, Choice, Data, Empty, Pager } from '@/features/admin/ui';
 import { useMe } from '@/features/auth/session';
 import { CATEGORIES, SUGGESTION_STATUSES, type SuggestionStatus } from '@/features/feedback/labels';
 import { api, unwrap } from '@/shared/api/client';
@@ -31,16 +31,17 @@ export function SuggestionsPage() {
     unwrap(api.GET('/api/v1/admin/suggestions', { params: { query: params } })),
   );
   return (
-    <Panel title="Пропозиції" hint="Коли змінюється стан чи відповідь, автор отримує сповіщення.">
+    <div className="adm-stack">
+      <p className="adm-note">Коли змінюється стан чи відповідь, автор отримує сповіщення.</p>
+      <Chips
+        label="Стан"
+        value={state}
+        options={[['open', 'Відкриті'], ...Object.entries(SUGGESTION_STATUSES), ['all', 'Усі']]}
+        onChange={(value) => {
+          set({ state: value === 'open' ? '' : value });
+        }}
+      />
       <div className="adm-filters">
-        <Choice
-          label="Стан"
-          value={state}
-          options={[['open', 'Відкриті'], ...Object.entries(SUGGESTION_STATUSES), ['all', 'Усі']]}
-          onChange={(value) => {
-            set({ state: value });
-          }}
-        />
         <Choice
           label="Категорія"
           value={category ?? ''}
@@ -73,7 +74,7 @@ export function SuggestionsPage() {
           </>
         )}
       </Data>
-    </Panel>
+    </div>
   );
 }
 

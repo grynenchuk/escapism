@@ -198,7 +198,9 @@ describe('complaints and suggestions', () => {
     expect(await screen.findByText(/відкритих скарг на це: 2/)).toBeVisible();
     expect(screen.getByRole('button', { name: 'Приховати: Допис від Марти' })).toBeVisible();
     await user.type(screen.getByRole('textbox', { name: 'Відповідь заявнику' }), 'Приберемо');
-    await user.click(screen.getByRole('button', { name: 'Вжито заходів' }));
+    // The state filter has a button of the same name: the decision is the one inside the list.
+    const list = screen.getByRole('list', { name: 'Скарги' });
+    await user.click(within(list).getByRole('button', { name: 'Вжито заходів' }));
     await waitFor(() => {
       expect(sent(asked, 'PUT')).toBeDefined();
     });

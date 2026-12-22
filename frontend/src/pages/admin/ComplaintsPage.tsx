@@ -6,7 +6,7 @@ import { Link } from 'react-router';
 import { useAdminChange, useAdminData } from '@/features/admin/api';
 import { moment } from '@/features/admin/format';
 import { useFilters } from '@/features/admin/hooks';
-import { Choice, Data, Empty, Pager, Panel } from '@/features/admin/ui';
+import { Chips, Choice, Data, Empty, Pager } from '@/features/admin/ui';
 import { useMe } from '@/features/auth/session';
 import { COMPLAINT_STATUSES, REASONS } from '@/features/feedback/labels';
 import { WithReason } from '@/features/honours/AdminParts';
@@ -32,19 +32,20 @@ export function ComplaintsPage() {
     unwrap(api.GET('/api/v1/admin/complaints', { params: { query: params } })),
   );
   return (
-    <Panel
-      title="Скарги"
-      hint="Рішення «Вжито заходів» чи «Порушень не знайдено» закриває всі відкриті скарги на той самий об'єкт і надсилає відповідь кожному, хто скаржився. Скарг на твої власні тексти тут немає."
-    >
+    <div className="adm-stack">
+      <p className="adm-note">
+        Рішення «Вжито заходів» чи «Порушень не знайдено» закриває всі відкриті скарги на той самий
+        об'єкт і надсилає відповідь кожному, хто скаржився. Скарг на твої власні тексти тут немає.
+      </p>
+      <Chips
+        label="Стан"
+        value={state}
+        options={[['open', 'Відкриті'], ...Object.entries(COMPLAINT_STATUSES), ['all', 'Усі']]}
+        onChange={(value) => {
+          set({ state: value === 'open' ? '' : value });
+        }}
+      />
       <div className="adm-filters">
-        <Choice
-          label="Стан"
-          value={state}
-          options={[['open', 'Відкриті'], ...Object.entries(COMPLAINT_STATUSES), ['all', 'Усі']]}
-          onChange={(value) => {
-            set({ state: value });
-          }}
-        />
         <Choice
           label="На що"
           value={type}
@@ -83,7 +84,7 @@ export function ComplaintsPage() {
           </>
         )}
       </Data>
-    </Panel>
+    </div>
   );
 }
 

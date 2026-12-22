@@ -7,6 +7,7 @@ from typing import Literal
 from pydantic import AwareDatetime, ConfigDict, Field
 
 from app.api.schemas import In
+from app.modules.contests.schemas import ContestSummary
 from app.modules.events.schemas import WebAddress
 from app.modules.media.schemas import MediaOut
 from app.modules.publications.schemas import AuthorOut, WorkCard
@@ -89,6 +90,8 @@ class PostOut(In):
     work: WorkCard | None
     quote: str | None
     topic: str | None
+    # The outcome the post tells, as the contest has it now; null on other posts.
+    contest: ContestSummary | None = None
     link_url: str | None
     media: list[MediaOut]
     tags: list[str]

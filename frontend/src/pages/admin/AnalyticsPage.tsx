@@ -99,19 +99,19 @@ function Audience() {
           <Compared period={data.period} />
           <div className="adm-tiles">
             <Figure
-              label="DAU"
+              label="Активні за день"
               value={count(data.daily_active)}
-              hint="Активні користувачі останнього дня періоду."
+              hint="DAU: активні користувачі останнього дня періоду."
             />
             <Figure
-              label="WAU"
+              label="Активні за тиждень"
               value={count(data.weekly_active)}
-              hint="Активні за останні 7 днів."
+              hint="WAU: активні за останні 7 днів."
             />
             <Figure
-              label="MAU"
+              label="Активні за місяць"
               value={count(data.monthly_active)}
-              hint="Активні за останні 30 днів."
+              hint="MAU: активні за останні 30 днів."
             />
             <Figure
               label="Повернулися"

@@ -8,6 +8,7 @@ import httpx
 import pytest
 from sqlalchemy import select
 
+from app.core.errors import Invalid
 from app.modules.shop import designs
 from app.modules.shop.models import Category, ShopItem
 from app.modules.users.models import Role
@@ -52,6 +53,14 @@ async def test_every_item_of_the_starting_catalogue_is_a_valid_design(world: Wor
     assert {item.category for item in items} == set(Category)
     for item in items:
         designs.check(Category(item.category), item.value)
+
+
+def test_a_second_colour_must_be_as_readable_as_the_first() -> None:
+    accent = {"light": "#b3261e", "dark": "#ffb26b"}
+    designs.check(Category.ACCENT, {**accent, "light_second": "#8e24aa", "dark_second": "#ff8fc0"})
+    for second in ({"light_second": "#8e24aa"}, {"light_second": "#ffff00", "dark_second": "#ff8fc0"}):
+        with pytest.raises(Invalid):
+            designs.check(Category.ACCENT, {**accent, **second})
 
 
 async def test_a_new_account_is_welcomed_once_and_the_daily_visit_pays_once(world: World) -> None:

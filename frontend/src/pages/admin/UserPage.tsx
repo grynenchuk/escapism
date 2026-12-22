@@ -1,18 +1,42 @@
+import {
+  ExternalLink,
+  MessageSquareText,
+  NotebookText,
+  PenLine,
+  ShieldBan,
+  Wallet,
+} from 'lucide-react';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router';
 
 import { useAdminChange, useAdminData } from '@/features/admin/api';
 import { Figure } from '@/features/admin/charts';
 import { count, longDay, moment } from '@/features/admin/format';
-import { AWARD_LABELS, STATE_LABELS, USER_STATUS_LABELS } from '@/features/admin/labels';
+import {
+  AWARD_LABELS,
+  STATE_LABELS,
+  STATE_TONES,
+  USER_STATUS_LABELS,
+  USER_STATUS_TONES,
+} from '@/features/admin/labels';
 import { AuditRows } from '@/features/admin/tables';
-import { Confirm, Data, Empty, Panel, Table } from '@/features/admin/ui';
+import {
+  ActionRow,
+  CardHead,
+  Confirm,
+  Data,
+  Empty,
+  Panel,
+  Status,
+  Table,
+} from '@/features/admin/ui';
 import { ROLE_NAMES } from '@/features/auth/roles';
 import { useMe } from '@/features/auth/session';
 import { WithReason } from '@/features/honours/AdminParts';
+import { Avatar } from '@/features/shell/AppShell';
 import { api, unwrap } from '@/shared/api/client';
 import type { components } from '@/shared/api/schema';
-import { Button } from '@/shared/components/Button';
+import { Button, ButtonLink } from '@/shared/components/Button';
 import { Notice } from '@/shared/components/Notice';
 
 type Summary = components['schemas']['UserSummary'];
@@ -30,25 +54,82 @@ export function UserPage() {
   );
 
   return (
-    <>
-      <p>
-        <Link className="adm-link" to="/admin/users">
-          ← Усі користувачі
-        </Link>
-      </p>
-      <Data query={user}>
-        {(found) => (
-          <>
-            <Account user={found} />
-            <Data query={activity}>{(data) => <Life user={found} data={data} />}</Data>
-          </>
-        )}
-      </Data>
-    </>
+    <Data query={user}>
+      {(found) => (
+        <>
+          <CardHead
+            back={{ to: '/admin/users', label: 'Усі користувачі' }}
+            title={found.alias}
+            avatar={<Avatar name={found.alias} size="lg" />}
+            status={
+              <Status tone={USER_STATUS_TONES[found.status]}>
+                {USER_STATUS_LABELS[found.status]}
+              </Status>
+            }
+          >
+            <span>{found.roles.map((role) => ROLE_NAMES[role]).join(', ')}</span>
+          </CardHead>
+          <Account user={found} life={activity.data} />
+          <Data query={activity}>{(data) => <Life user={found} data={data} />}</Data>
+          <PremiumChronicle userId={found.id} />
+        </>
+      )}
+    </Data>
   );
 }
 
-function Account({ user }: { user: Summary }) {
+/** Every purchase of Premium this person made, with the breaks between. */
+function PremiumChronicle({ userId }: { userId: string }) {
+  const me = useMe();
+  const allowed = Boolean(me.data?.permissions.includes('economy.manage'));
+  const chronicle = useAdminData(
+    ['premium-user', userId],
+    () =>
+      unwrap(
+        api.GET('/api/v1/admin/premium/users/{user_id}', {
+          params: { path: { user_id: userId } },
+        }),
+      ),
+    allowed,
+  );
+  if (!allowed) return null;
+  return (
+    <Panel title="Літопис преміуму">
+      <Data query={chronicle}>
+        {(found) => (
+          <>
+            {found.periods.length ? (
+              <p className="adm-note">
+                {found.active ? `Діє до ${moment(found.until)}.` : 'Зараз преміуму немає.'}
+              </p>
+            ) : null}
+            <Table
+              label="Літопис преміуму"
+              rows={found.periods}
+              rowKey={(period) => period.bought_at}
+              empty="Преміум ще не купували."
+              columns={[
+                { head: 'Куплено', cell: (period) => moment(period.bought_at) },
+                { head: 'Тариф', numeric: true, cell: (period) => `${count(period.days)} днів` },
+                { head: 'Іскорок', numeric: true, cell: (period) => count(period.price) },
+                { head: 'З', numeric: true, cell: (period) => moment(period.starts_at) },
+                { head: 'До', numeric: true, cell: (period) => moment(period.ends_at) },
+                {
+                  head: 'Перерва перед цим',
+                  numeric: true,
+                  cell: (period) => (period.gap_days ? `${count(period.gap_days)} днів` : '—'),
+                },
+              ]}
+            />
+          </>
+        )}
+      </Data>
+    </Panel>
+  );
+}
+
+/** Everything that can be done with this account, each with what will happen. */
+function Account({ user, life }: { user: Summary; life: Activity | undefined }) {
   const me = useMe();
   const can = (permission: string) =>
     Boolean(me.data?.permissions.some((own) => own === permission));
@@ -60,56 +141,36 @@ function Account({ user }: { user: Summary }) {
   const restore = useAdminChange(() =>
     unwrap(api.DELETE('/api/v1/admin/users/{user_id}/suspension', path)),
   );
-  const failed = restore.error;
+  const restrict = useAdminChange((reason: string) =>
+    unwrap(
+      api.PUT('/api/v1/admin/users/{user_id}/publishing-restriction', {
+        ...path,
+        body: { reason },
+      }),
+    ),
+  );
+  const allow = useAdminChange(() =>
+    unwrap(api.DELETE('/api/v1/admin/users/{user_id}/publishing-restriction', path)),
+  );
+  const failed = restore.error ?? allow.error;
+  const manages = can('user.suspend') && !self;
 
   return (
-    <Panel title={user.alias}>
-      <dl className="adm-facts">
-        <div>
-          <dt>Пошта</dt>
-          <dd>
-            {user.email}
-            {user.email_verified ? ' (підтверджена)' : ' (не підтверджена)'}
-          </dd>
-        </div>
-        <div>
-          <dt>Статус</dt>
-          <dd>
-            {USER_STATUS_LABELS[user.status]}
-            {user.status_reason ? `: ${user.status_reason}` : ''}
-          </dd>
-        </div>
-        <div>
-          <dt>Ролі</dt>
-          <dd>{user.roles.map((role) => ROLE_NAMES[role]).join(', ')}</dd>
-        </div>
-        <div>
-          <dt>Реєстрація</dt>
-          <dd>{moment(user.created_at)}</dd>
-        </div>
-        <div>
-          <dt>Остання активність</dt>
-          <dd>{moment(user.last_seen_at)}</dd>
-        </div>
-        <div>
-          <dt>Публічна сторінка</dt>
-          <dd>
-            <Link className="adm-link" to={`/authors/${user.slug}`}>
-              /authors/{user.slug}
-            </Link>
-          </dd>
-        </div>
-      </dl>
-      {self ? (
-        <p className="adm-note">Це твій обліковий запис: змінювати його тут не можна.</p>
-      ) : (
-        <>
-          {can('role.assign') ? (
-            <Roles user={user} admins={can('role.assign_admin')} key={user.roles.join()} />
-          ) : null}
-          {can('user.suspend') && user.status !== 'deactivated' ? (
-            <div className="adm-actions">
-              {user.status === 'suspended' ? (
+    <>
+      {self ? <Notice title="Це твій обліковий запис: змінювати його тут не можна." /> : null}
+      <Panel title="Що можна зробити">
+        <ul className="adm-action-list">
+          {user.status !== 'deactivated' && (manages || user.status === 'suspended') ? (
+            <ActionRow
+              icon={ShieldBan}
+              title="Доступ до сайту"
+              text={
+                user.status === 'suspended'
+                  ? `Заблоковано${user.status_reason ? `: ${user.status_reason}` : ''}.`
+                  : 'Людина входить і користується сайтом. Блокування закриє їй вхід.'
+              }
+            >
+              {!manages ? null : user.status === 'suspended' ? (
                 <Confirm
                   label="Розблокувати"
                   question="Людина знову зможе користуватися сайтом."
@@ -121,6 +182,8 @@ function Account({ user }: { user: Summary }) {
               ) : (
                 <WithReason
                   label="Заблокувати"
+                  look="secondary"
+                  className="adm-danger"
                   name={user.alias}
                   busy={suspend.isPending}
                   error={suspend.error}
@@ -129,14 +192,129 @@ function Account({ user }: { user: Summary }) {
                   }}
                 />
               )}
+            </ActionRow>
+          ) : null}
+          {life ? (
+            <ActionRow
+              icon={PenLine}
+              title="Право публікувати"
+              text={
+                life.publishing_restricted
+                  ? `Обмежене: ${life.publishing_restriction_reason ?? 'без пояснення'}`
+                  : 'Публікує без обмежень.'
+              }
+            >
+              {!manages ? null : life.publishing_restricted ? (
+                <Confirm
+                  label="Повернути право"
+                  question="Автор знову зможе публікувати."
+                  busy={allow.isPending}
+                  onConfirm={() => {
+                    allow.mutate();
+                  }}
+                />
+              ) : (
+                <WithReason
+                  label="Обмежити публікацію"
+                  look="secondary"
+                  className="adm-danger"
+                  name={user.alias}
+                  busy={restrict.isPending}
+                  error={restrict.error}
+                  onConfirm={(reason) => {
+                    restrict.mutate(reason);
+                  }}
+                />
+              )}
+            </ActionRow>
+          ) : null}
+          {can('comment.moderate') ? (
+            <ActionRow
+              icon={MessageSquareText}
+              title="Дописи й коментарі"
+              text="Прочитати все, що людина писала публічно, і приховати зайве."
+            >
+              <ButtonLink look="secondary" to={`/admin/comments?user=${user.id}`}>
+                Переглянути дописи
+              </ButtonLink>
+            </ActionRow>
+          ) : null}
+          {can('work.edit_any') ? (
+            <ActionRow
+              icon={NotebookText}
+              title="Твори"
+              text="Усі твори автора разом із чернетками та прихованими."
+            >
+              <ButtonLink look="secondary" to={`/admin/works?author=${user.id}`}>
+                Переглянути твори
+              </ButtonLink>
+            </ActionRow>
+          ) : null}
+          {can('economy.manage') ? (
+            <ActionRow
+              icon={Wallet}
+              title="Іскорки й подарунки"
+              text="Нарахувати, списати чи подарувати предмет: вкладка «Користувачі» в «Економіці»."
+            >
+              <ButtonLink look="secondary" to="/economy">
+                До економіки
+              </ButtonLink>
+            </ActionRow>
+          ) : null}
+          <ActionRow icon={ExternalLink} title="Сторінка на сайті" text={`/authors/${user.slug}`}>
+            <ButtonLink look="secondary" to={`/authors/${user.slug}`}>
+              Відкрити сторінку
+            </ButtonLink>
+          </ActionRow>
+        </ul>
+        {failed ? <Notice tone="error" title={failed.message} /> : null}
+      </Panel>
+      {!self && can('role.assign') ? (
+        <Panel
+          title="Ролі"
+          hint="Познач потрібні й натисни «Зберегти ролі». Роль читача є в кожного."
+        >
+          <Roles user={user} admins={can('role.assign_admin')} key={user.roles.join()} />
+        </Panel>
+      ) : null}
+      <Panel title="Обліковий запис">
+        <dl className="adm-facts">
+          <div>
+            <dt>Пошта</dt>
+            <dd>
+              {user.email}
+              {user.email_verified ? ' (підтверджена)' : ' (не підтверджена)'}
+            </dd>
+          </div>
+          <div>
+            <dt>Реєстрація</dt>
+            <dd>{moment(user.created_at)}</dd>
+          </div>
+          <div>
+            <dt>Остання активність</dt>
+            <dd>{moment(user.last_seen_at)}</dd>
+          </div>
+          {user.status_reason ? (
+            <div>
+              <dt>Причина статусу</dt>
+              <dd>{user.status_reason}</dd>
             </div>
           ) : null}
-          {failed ? <Notice tone="error" title={failed.message} /> : null}
-        </>
-      )}
-    </Panel>
+        </dl>
+      </Panel>
+    </>
   );
 }
+
+/** What each role adds, as the API grants it. */
+const ROLE_NOTES: Record<Role, string> = {
+  reader: 'Читає й обговорює',
+  author: 'Пише та публікує власні твори',
+  moderator: 'Приховує коментарі, бачить користувачів',
+  editor: 'Керує творами й категоріями',
+  administrator: 'Усе вище, а також люди, відзнаки, економіка й аналітика',
+  super_administrator: 'Повний доступ, зокрема призначає адміністраторів',
+};
 
 function Roles({ user, admins }: { user: Summary; admins: boolean }) {
   const [chosen, setChosen] = useState<Role[]>(user.roles);
@@ -157,12 +335,12 @@ function Roles({ user, admins }: { user: Summary; admins: boolean }) {
         save.mutate(chosen);
       }}
     >
-      <fieldset className="adm-actions gap-x-5">
-        <legend className="mb-1.5 font-medium">Ролі (роль читача є в кожного)</legend>
+      <fieldset className="adm-roles">
+        <legend className="sr-only">Ролі</legend>
         {(Object.entries(ROLE_NAMES) as [Role, string][])
           .filter(([role]) => role !== 'reader')
           .map(([role, name]) => (
-            <label key={role} className="flex min-h-11 items-center gap-2">
+            <label key={role}>
               <input
                 type="checkbox"
                 checked={chosen.includes(role)}
@@ -175,7 +353,10 @@ function Roles({ user, admins }: { user: Summary; admins: boolean }) {
                   );
                 }}
               />
-              {name}
+              <span>
+                {name}
+                <small>{ROLE_NOTES[role]}</small>
+              </span>
             </label>
           ))}
       </fieldset>
@@ -193,19 +374,6 @@ function Life({ user, data }: { user: Summary; data: Activity }) {
   const me = useMe();
   const can = (permission: string) =>
     Boolean(me.data?.permissions.some((own) => own === permission));
-  const path = { params: { path: { user_id: user.id } } };
-  const restrict = useAdminChange((reason: string) =>
-    unwrap(
-      api.PUT('/api/v1/admin/users/{user_id}/publishing-restriction', {
-        ...path,
-        body: { reason },
-      }),
-    ),
-  );
-  const allow = useAdminChange(() =>
-    unwrap(api.DELETE('/api/v1/admin/users/{user_id}/publishing-restriction', path)),
-  );
-  const mayRestrict = can('user.suspend') && me.data?.id !== user.id;
 
   return (
     <>
@@ -220,51 +388,9 @@ function Life({ user, data }: { user: Summary; data: Activity }) {
         <Figure label="Активних днів із 30" value={count(data.active_days_30)} />
       </div>
       <div className="adm-grid">
-        <Panel title="Право публікувати">
-          <p>
-            {data.publishing_restricted
-              ? `Обмежене: ${data.publishing_restriction_reason ?? 'без пояснення'}`
-              : 'Публікує без обмежень.'}
-          </p>
-          {mayRestrict ? (
-            <div className="adm-actions">
-              {data.publishing_restricted ? (
-                <Confirm
-                  label="Повернути право"
-                  question="Автор знову зможе публікувати."
-                  busy={allow.isPending}
-                  onConfirm={() => {
-                    allow.mutate();
-                  }}
-                />
-              ) : (
-                <WithReason
-                  label="Обмежити публікацію"
-                  name={user.alias}
-                  busy={restrict.isPending}
-                  error={restrict.error}
-                  onConfirm={(reason) => {
-                    restrict.mutate(reason);
-                  }}
-                />
-              )}
-              {allow.error ? <Notice tone="error" title={allow.error.message} /> : null}
-            </div>
-          ) : null}
-        </Panel>
         <Panel title="Профіль">
           <p className="adm-note">{data.is_public ? 'Відкритий' : 'Прихований'} профіль.</p>
           {data.bio ? <p className="adm-quote">{data.bio}</p> : <Empty text="Опису немає." />}
-          {can('comment.moderate') ? (
-            <Link className="adm-link" to={`/admin/comments?user=${user.id}`}>
-              Дописи й коментарі цієї людини
-            </Link>
-          ) : null}
-          {can('economy.manage') ? (
-            <Link className="adm-link" to="/economy">
-              Гаманець і перекази — в «Економіці»
-            </Link>
-          ) : null}
         </Panel>
         <Panel
           title="Твори"
@@ -292,7 +418,12 @@ function Life({ user, data }: { user: Summary; data: Activity }) {
                     work.title || 'Без назви'
                   ),
               },
-              { head: 'Стан', cell: (work) => STATE_LABELS[work.state] },
+              {
+                head: 'Стан',
+                cell: (work) => (
+                  <Status tone={STATE_TONES[work.state]}>{STATE_LABELS[work.state]}</Status>
+                ),
+              },
               { head: 'Перегляди', numeric: true, cell: (work) => count(work.view_count) },
               {
                 head: 'Створено',

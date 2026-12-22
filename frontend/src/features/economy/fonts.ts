@@ -37,6 +37,75 @@ export const FACES: Record<string, { family: string; load?: () => Promise<unknow
     family: `'JetBrains Mono Variable', ui-monospace, monospace`,
     load: () => import('@fontsource-variable/jetbrains-mono/index.css'),
   },
+  cormorant: {
+    family: `'Cormorant Garamond Variable', Georgia, serif`,
+    load: () =>
+      Promise.all([
+        import('@fontsource-variable/cormorant-garamond/index.css'),
+        import('@fontsource-variable/cormorant-garamond/wght-italic.css'),
+      ]),
+  },
+  oldstandard: {
+    family: `'Old Standard TT', Georgia, serif`,
+    load: () =>
+      Promise.all([
+        import('@fontsource/old-standard-tt/400.css'),
+        import('@fontsource/old-standard-tt/400-italic.css'),
+        import('@fontsource/old-standard-tt/700.css'),
+      ]),
+  },
+  yeseva: {
+    family: `'Yeseva One', Georgia, serif`,
+    load: () => import('@fontsource/yeseva-one/index.css'),
+  },
+  poiret: {
+    family: `'Poiret One', ${system}`,
+    load: () => import('@fontsource/poiret-one/index.css'),
+  },
+  marck: {
+    family: `'Marck Script', cursive`,
+    load: () => import('@fontsource/marck-script/index.css'),
+  },
+  caveat: {
+    family: `'Caveat Variable', cursive`,
+    load: () => import('@fontsource-variable/caveat/index.css'),
+  },
+  pacifico: {
+    family: `'Pacifico', cursive`,
+    load: () => import('@fontsource/pacifico/index.css'),
+  },
+  amatic: {
+    family: `'Amatic SC', ${system}`,
+    load: () =>
+      Promise.all([
+        import('@fontsource/amatic-sc/400.css'),
+        import('@fontsource/amatic-sc/700.css'),
+      ]),
+  },
+  balsamiq: {
+    family: `'Balsamiq Sans', ${system}`,
+    load: () =>
+      Promise.all([
+        import('@fontsource/balsamiq-sans/400.css'),
+        import('@fontsource/balsamiq-sans/700.css'),
+      ]),
+  },
+  oswald: {
+    family: `'Oswald Variable', ${system}`,
+    load: () => import('@fontsource-variable/oswald/index.css'),
+  },
+  russo: {
+    family: `'Russo One', ${system}`,
+    load: () => import('@fontsource/russo-one/index.css'),
+  },
+  ruslan: {
+    family: `'Ruslan Display', Georgia, serif`,
+    load: () => import('@fontsource/ruslan-display/index.css'),
+  },
+  pixel: {
+    family: `'Press Start 2P', ui-monospace, monospace`,
+    load: () => import('@fontsource/press-start-2p/index.css'),
+  },
 };
 
 export function loadFace(key: string): void {

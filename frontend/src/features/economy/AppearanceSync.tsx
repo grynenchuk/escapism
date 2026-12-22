@@ -8,7 +8,7 @@ import { applyLook, type Look, rememberLook } from './look';
 import { applyPaper, type PaperValue } from './paper';
 import { usePreview } from './preview';
 
-const SLOTS = ['theme', 'accent', 'font', 'background'] as const;
+const SLOTS = ['theme', 'accent', 'font', 'style', 'background'] as const;
 
 /** Keeps the page dressed in what the signed-in person wears, or is trying on. Renders nothing. */
 export function AppearanceSync() {

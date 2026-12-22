@@ -27,8 +27,8 @@ router = APIRouter(tags=["analytics"])
 # The first part of an address. Anything else is "other": the rest of an address is never stored.
 SECTIONS = frozenset(
     """read works authors certificates contests duels events communities community discussions posts messages
-chat people discover notifications shop wallet rewards wheel reader account achievements appearance author
-sign-in register""".split()  # noqa: SIM905
+chat people discover notifications shop premium auction wallet rewards wheel reader account achievements
+appearance author sign-in register""".split()  # noqa: SIM905
 )
 TABLET = re.compile(r"ipad|tablet|android(?!.*mobile)", re.IGNORECASE)
 PHONE = re.compile(r"mobi|iphone|ipod", re.IGNORECASE)

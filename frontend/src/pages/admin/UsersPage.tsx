@@ -3,9 +3,10 @@ import { Link } from 'react-router';
 import { useAdminData } from '@/features/admin/api';
 import { count, longDay, moment } from '@/features/admin/format';
 import { useFilters, useSettled } from '@/features/admin/hooks';
-import { USER_STATUS_LABELS } from '@/features/admin/labels';
-import { Choice, Data, Pager, Panel, Table } from '@/features/admin/ui';
+import { USER_STATUS_LABELS, USER_STATUS_TONES } from '@/features/admin/labels';
+import { Chips, Choice, Data, Filters, Pager, Status, Table } from '@/features/admin/ui';
 import { ROLE_NAMES } from '@/features/auth/roles';
+import { Avatar } from '@/features/shell/AppShell';
 import { api, unwrap } from '@/shared/api/client';
 import type { components, operations } from '@/shared/api/schema';
 import { SearchField } from '@/shared/components/SearchField';
@@ -42,77 +43,96 @@ export function UsersPage() {
   };
 
   return (
-    <Panel title="Користувачі">
-      <div className="adm-filters">
-        <SearchField
-          label="Пошук користувача"
-          placeholder="Псевдонім або пошта"
-          value={get('q')}
-          onChange={filter('q')}
-        />
-        <Choice
-          label="Роль"
-          value={role}
-          options={[['', 'Усі'], ...Object.entries(ROLE_NAMES)]}
-          onChange={filter('role')}
-        />
-        <Choice
-          label="Статус"
-          value={status}
-          options={[['', 'Усі'], ...Object.entries(USER_STATUS_LABELS)]}
-          onChange={filter('status')}
-        />
-        <Choice
-          label="Твори"
-          value={get('works')}
-          options={[
-            ['', 'Неважливо'],
-            ['yes', 'Мають опубліковані'],
-            ['no', 'Без опублікованих'],
-          ]}
-          onChange={filter('works')}
-        />
-        <Choice
-          label="Активність"
-          value={get('active')}
-          options={[
-            ['', 'Будь-яка'],
-            ['1', 'За добу'],
-            ['7', 'За 7 днів'],
-            ['30', 'За 30 днів'],
-            ['90', 'За 90 днів'],
-          ]}
-          onChange={filter('active')}
-        />
-        <TextField
-          label="Реєстрація з"
-          type="date"
-          value={get('from')}
-          onChange={(event) => {
-            set({ from: event.target.value });
-          }}
-        />
-        <TextField
-          label="Реєстрація по"
-          type="date"
-          value={get('to')}
-          onChange={(event) => {
-            set({ to: event.target.value });
-          }}
-        />
-        <Choice
-          label="Сортувати"
-          value={sort}
-          options={[
-            ['newest', 'Спочатку нові'],
-            ['oldest', 'Спочатку давні'],
-            ['active', 'За активністю'],
-            ['alias', 'За псевдонімом'],
-            ['works', 'За кількістю творів'],
-          ]}
-          onChange={filter('sort')}
-        />
-      </div>
+    <div className="adm-stack">
+      <Filters
+        search={
+          <SearchField
+            label="Пошук користувача"
+            placeholder="Псевдонім або пошта"
+            value={get('q')}
+            onChange={filter('q')}
+          />
+        }
+        main={
+          <Chips
+            label="Статус"
+            value={status}
+            options={[
+              ['', 'Усі'],
+              ['active', 'Активні'],
+              ['suspended', 'Заблоковані'],
+              ['deactivated', 'Деактивовані'],
+            ]}
+            onChange={filter('status')}
+          />
+        }
+        chosen={[role, get('works'), get('active'), get('from'), get('to'), get('sort')]}
+        onReset={() => {
+          set({ role: '', works: '', active: '', from: '', to: '', sort: '' });
+        }}
+        more={
+          <>
+            <Choice
+              label="Роль"
+              value={role}
+              options={[['', 'Усі'], ...Object.entries(ROLE_NAMES)]}
+              onChange={filter('role')}
+            />
+            <Choice
+              label="Твори"
+              value={get('works')}
+              options={[
+                ['', 'Неважливо'],
+                ['yes', 'Мають опубліковані'],
+                ['no', 'Без опублікованих'],
+              ]}
+              onChange={filter('works')}
+            />
+            <Choice
+              label="Активність"
+              value={get('active')}
+              options={[
+                ['', 'Будь-яка'],
+                ['1', 'За добу'],
+                ['7', 'За 7 днів'],
+                ['30', 'За 30 днів'],
+                ['90', 'За 90 днів'],
+              ]}
+              onChange={filter('active')}
+            />
+            <TextField
+              label="Реєстрація з"
+              type="date"
+              value={get('from')}
+              onChange={(event) => {
+                set({ from: event.target.value });
+              }}
+            />
+            <TextField
+              label="Реєстрація по"
+              type="date"
+              value={get('to')}
+              onChange={(event) => {
+                set({ to: event.target.value });
+              }}
+            />
+            <Choice
+              label="Сортувати"
+              value={sort}
+              options={[
+                ['newest', 'Спочатку нові'],
+                ['oldest', 'Спочатку давні'],
+                ['active', 'За активністю'],
+                ['alias', 'За псевдонімом'],
+                ['works', 'За кількістю творів'],
+              ]}
+              onChange={(value) => {
+                set({ sort: value === 'newest' ? '' : value });
+              }}
+            />
+          </>
+        }
+      />
       <Data query={users}>
         {(page) => (
           <>
@@ -125,17 +145,27 @@ export function UsersPage() {
                 {
                   head: 'Користувач',
                   cell: (user) => (
-                    <>
-                      <Link to={`/admin/users/${user.id}`}>{user.alias}</Link>
-                      <span className="adm-sub">{user.email}</span>
-                    </>
+                    <div className="adm-person">
+                      <Avatar name={user.alias} />
+                      <div>
+                        <Link to={`/admin/users/${user.id}`}>{user.alias}</Link>
+                        <span className="adm-sub">{user.email}</span>
+                      </div>
+                    </div>
                   ),
                 },
                 {
                   head: 'Ролі',
                   cell: (user) => user.roles.map((one) => ROLE_NAMES[one]).join(', '),
                 },
-                { head: 'Статус', cell: (user) => USER_STATUS_LABELS[user.status] },
+                {
+                  head: 'Статус',
+                  cell: (user) => (
+                    <Status tone={USER_STATUS_TONES[user.status]}>
+                      {USER_STATUS_LABELS[user.status]}
+                    </Status>
+                  ),
+                },
                 { head: 'Твори', numeric: true, cell: (user) => count(user.published_works) },
                 {
                   head: 'Реєстрація',
@@ -160,6 +190,6 @@ export function UsersPage() {
           </>
         )}
       </Data>
-    </Panel>
+    </div>
   );
 }

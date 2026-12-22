@@ -3,8 +3,8 @@ import { Link } from 'react-router';
 import { useAdminData } from '@/features/admin/api';
 import { count, longDay } from '@/features/admin/format';
 import { useFilters, useSettled } from '@/features/admin/hooks';
-import { FORMAT_LABELS, STATE_LABELS } from '@/features/admin/labels';
-import { Choice, Data, Pager, Panel, Table } from '@/features/admin/ui';
+import { FORMAT_LABELS, STATE_LABELS, STATE_TONES } from '@/features/admin/labels';
+import { Chips, Choice, Data, Filters, Pager, Status, Table } from '@/features/admin/ui';
 import { api, unwrap } from '@/shared/api/client';
 import type { components, operations } from '@/shared/api/schema';
 import { SearchField } from '@/shared/components/SearchField';
@@ -44,64 +44,83 @@ export function WorksPage() {
   };
 
   return (
-    <Panel title="Твори">
-      <div className="adm-filters">
-        <SearchField
-          label="Пошук твору"
-          placeholder="Назва або автор"
-          value={get('q')}
-          onChange={filter('q')}
-        />
-        <Choice
-          label="Стан"
-          value={state}
-          options={[['', 'Усі'], ...Object.entries(STATE_LABELS)]}
-          onChange={filter('state')}
-        />
-        <Choice
-          label="Формат"
-          value={format}
-          options={[['', 'Усі'], ...Object.entries(FORMAT_LABELS)]}
-          onChange={filter('format')}
-        />
-        <Choice
-          label="Категорія"
-          value={get('category')}
-          options={[
-            ['', 'Усі'],
-            ...(categories.data ?? []).map((one) => [one.id, one.label] as const),
-          ]}
-          onChange={filter('category')}
-        />
-        <TextField
-          label="Створено з"
-          type="date"
-          value={get('from')}
-          onChange={(event) => {
-            set({ from: event.target.value });
-          }}
-        />
-        <TextField
-          label="Створено по"
-          type="date"
-          value={get('to')}
-          onChange={(event) => {
-            set({ to: event.target.value });
-          }}
-        />
-        <Choice
-          label="Сортувати"
-          value={sort}
-          options={[
-            ['newest', 'Спочатку нові'],
-            ['oldest', 'Спочатку давні'],
-            ['published', 'За датою публікації'],
-            ['views', 'За переглядами'],
-            ['title', 'За назвою'],
-          ]}
-          onChange={filter('sort')}
-        />
-      </div>
+    <div className="adm-stack">
+      <Filters
+        search={
+          <SearchField
+            label="Пошук твору"
+            placeholder="Назва або автор"
+            value={get('q')}
+            onChange={filter('q')}
+          />
+        }
+        main={
+          <Chips
+            label="Стан"
+            value={state}
+            options={[
+              ['', 'Усі'],
+              ['published', 'Опубліковані'],
+              ['draft', 'Чернетки'],
+              ['hidden', 'Приховані'],
+            ]}
+            onChange={filter('state')}
+          />
+        }
+        chosen={[format, get('category'), get('from'), get('to'), get('sort')]}
+        onReset={() => {
+          set({ format: '', category: '', from: '', to: '', sort: '' });
+        }}
+        more={
+          <>
+            <Choice
+              label="Формат"
+              value={format}
+              options={[['', 'Усі'], ...Object.entries(FORMAT_LABELS)]}
+              onChange={filter('format')}
+            />
+            <Choice
+              label="Категорія"
+              value={get('category')}
+              options={[
+                ['', 'Усі'],
+                ...(categories.data ?? []).map((one) => [one.id, one.label] as const),
+              ]}
+              onChange={filter('category')}
+            />
+            <TextField
+              label="Створено з"
+              type="date"
+              value={get('from')}
+              onChange={(event) => {
+                set({ from: event.target.value });
+              }}
+            />
+            <TextField
+              label="Створено по"
+              type="date"
+              value={get('to')}
+              onChange={(event) => {
+                set({ to: event.target.value });
+              }}
+            />
+            <Choice
+              label="Сортувати"
+              value={sort}
+              options={[
+                ['newest', 'Спочатку нові'],
+                ['oldest', 'Спочатку давні'],
+                ['published', 'За датою публікації'],
+                ['views', 'За переглядами'],
+                ['title', 'За назвою'],
+              ]}
+              onChange={(value) => {
+                set({ sort: value === 'newest' ? '' : value });
+              }}
+            />
+          </>
+        }
+      />
       {get('author') ? (
         <p className="adm-note">
           Лише твори одного автора.{' '}
@@ -134,7 +153,12 @@ export function WorksPage() {
                     </>
                   ),
                 },
-                { head: 'Стан', cell: (work) => STATE_LABELS[work.state] },
+                {
+                  head: 'Стан',
+                  cell: (work) => (
+                    <Status tone={STATE_TONES[work.state]}>{STATE_LABELS[work.state]}</Status>
+                  ),
+                },
                 { head: 'Формат', cell: (work) => FORMAT_LABELS[work.format] ?? work.format },
                 { head: 'Категорія', cell: (work) => work.category ?? '—' },
                 { head: 'Слів', numeric: true, cell: (work) => count(work.word_count) },
@@ -157,6 +181,6 @@ export function WorksPage() {
           </>
         )}
       </Data>
-    </Panel>
+    </div>
   );
 }

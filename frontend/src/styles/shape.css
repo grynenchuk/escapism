@@ -1,0 +1,574 @@
+/*
+ * What a person's style, font and second colour from the shop do to every page. The marks on <html> are
+ * set by features/economy/look.ts: data-style (corners, lines, shadows, buttons), data-title (how titles
+ * are set), data-font (a shop font is on) and data-second (a second main colour, --margin-2).
+ *
+ * Text keeps the theme's own colours everywhere, so a style can never make it harder to read. The colour
+ * of the lines themselves is mixed in look.ts, because a theme sets it on the page.
+ */
+
+/* ---- Fonts ---- */
+
+/* Faces differ a lot in the height of their letters: all are brought to the size of the site's own. */
+:root[data-font] {
+  font-size-adjust: 0.5;
+}
+:root:root[data-title='italic'] :is(h1, h2) {
+  font-style: italic;
+}
+:root:root[data-title='bold'] :is(h1, h2, h3) {
+  font-weight: 700;
+}
+:root:root[data-title='caps'] :is(h1, h2) {
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+}
+:root:root[data-title='airy'] :is(h1, h2) {
+  letter-spacing: 0.06em;
+}
+/* The tight setting of large titles was made for the site's own face. */
+:root:root[data-font]:not([data-title='caps'], [data-title='airy']) .masthead h1 {
+  letter-spacing: -0.01em;
+}
+:root:root[data-font] .masthead h1 {
+  line-height: 1.15;
+}
+
+/* ---- A second main colour ---- */
+:root:root[data-second] {
+  --sweep: linear-gradient(100deg, var(--margin), var(--margin-2));
+}
+:root:root[data-second] [data-look='primary'] {
+  background-image: var(--sweep);
+}
+:root:root[data-second] [data-look='primary']:hover {
+  filter: brightness(0.93);
+}
+:root:root[data-second] .masthead h1 {
+  background: var(--sweep);
+  background-clip: text;
+  color: transparent;
+}
+:root:root[data-second] .masthead h1 em {
+  color: inherit;
+}
+:root:root[data-second] .masthead {
+  border-bottom: 2px solid;
+  border-image: var(--sweep) 1;
+}
+:root:root[data-second] .masthead-kicker {
+  color: var(--margin-2);
+}
+:root:root[data-second] .feed.shell .feed-rail-link.is-active {
+  background: linear-gradient(
+    100deg,
+    color-mix(in srgb, var(--margin) 18%, transparent),
+    color-mix(in srgb, var(--margin-2) 18%, transparent)
+  );
+}
+@media (forced-colors: active) {
+  :root .masthead h1 {
+    background: none !important;
+    color: CanvasText !important;
+  }
+}
+
+/* ---- Styles ---- */
+
+/* Every style works on the same three things: cards, buttons and page titles. */
+:root:root[data-style='classic'] {
+  --radius-sm: 0;
+  --radius-md: 0;
+  --radius-lg: 0;
+  --radius-pill: 0;
+}
+:root:root[data-style='classic'] .masthead {
+  border-bottom: 4px double var(--ink);
+}
+:root:root[data-style='classic'] .masthead-title::after {
+  content: '❦';
+  display: block;
+  margin-top: 0.5rem;
+  color: var(--margin);
+  font-size: 1.4rem;
+  font-size-adjust: none;
+  line-height: 1;
+}
+
+:root:root[data-style='classic']
+  :is(
+    .tile,
+    .cat-card,
+    .hub-card,
+    .hub-deck-card,
+    .reader-work-card,
+    .people-card,
+    .tool-card,
+    .duel-card,
+    .contest-card,
+    .draft-card,
+    .share-post,
+    .sp-post-work,
+    .sp-work-ctx,
+    .wk-author,
+    .wk-compose,
+    .rh-door,
+    .mood-card,
+    .system-panel,
+    .eco-preview-bar,
+    .mirror-card,
+    .style-card
+  ) {
+  border: 3px double var(--rule);
+  border-radius: 0;
+}
+
+:root:root[data-style='classic'] [data-look='primary'] {
+  outline: 1px solid var(--on-margin);
+  outline-offset: -4px;
+}
+
+/* Round and lifted. */
+:root:root[data-style='soft'] {
+  --radius-sm: 1rem;
+  --radius-md: 1.5rem;
+  --radius-lg: 1.75rem;
+  --radius-pill: 999px;
+}
+
+:root:root[data-style='soft']
+  :is(
+    .tile,
+    .cat-card,
+    .hub-card,
+    .hub-deck-card,
+    .reader-work-card,
+    .people-card,
+    .tool-card,
+    .duel-card,
+    .contest-card,
+    .draft-card,
+    .share-post,
+    .sp-post-work,
+    .sp-work-ctx,
+    .wk-author,
+    .wk-compose,
+    .rh-door,
+    .mood-card,
+    .system-panel,
+    .eco-preview-bar,
+    .mirror-card,
+    .style-card
+  ) {
+  border-color: transparent;
+  border-radius: 1.5rem;
+  background: var(--raised);
+  box-shadow: 0 10px 26px -12px color-mix(in srgb, var(--ink) 38%, transparent);
+}
+
+:root:root[data-style='soft'] [data-look] {
+  border-radius: 999px;
+}
+
+:root:root[data-style='soft'] [data-look='primary'] {
+  box-shadow: 0 8px 18px -8px var(--margin);
+}
+
+/* No lines at all: room does their work. */
+:root:root[data-style='airy'] .masthead {
+  padding-block: clamp(1.5rem, 4vw, 3.5rem);
+  border-bottom: 0;
+}
+
+:root:root[data-style='airy'] .masthead h1 {
+  font-weight: 300;
+}
+
+:root:root[data-style='airy']
+  :is(
+    .tile,
+    .cat-card,
+    .hub-card,
+    .hub-deck-card,
+    .reader-work-card,
+    .people-card,
+    .tool-card,
+    .duel-card,
+    .contest-card,
+    .draft-card,
+    .share-post,
+    .sp-post-work,
+    .sp-work-ctx,
+    .wk-author,
+    .wk-compose,
+    .rh-door,
+    .mood-card,
+    .system-panel,
+    .eco-preview-bar,
+    .mirror-card,
+    .style-card
+  ) {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--raised) 55%, transparent);
+  box-shadow: none;
+}
+
+/* Sewn on with a running stitch, a little way in from the edge. */
+:root:root[data-style='stitched'] {
+  --radius-sm: 0.6rem;
+  --radius-md: 0.9rem;
+  --radius-lg: 1.1rem;
+  --radius-pill: 999px;
+}
+
+:root:root[data-style='stitched']
+  :is(
+    .tile,
+    .cat-card,
+    .hub-card,
+    .hub-deck-card,
+    .reader-work-card,
+    .people-card,
+    .tool-card,
+    .duel-card,
+    .contest-card,
+    .draft-card,
+    .share-post,
+    .sp-post-work,
+    .sp-work-ctx,
+    .wk-author,
+    .wk-compose,
+    .rh-door,
+    .mood-card,
+    .system-panel,
+    .eco-preview-bar,
+    .mirror-card,
+    .style-card
+  ) {
+  border: 0;
+  border-radius: 0.9rem;
+  background: var(--raised);
+  outline: 2px dashed color-mix(in srgb, var(--margin) 65%, var(--raised));
+  outline-offset: -7px;
+  box-shadow: 0 2px 5px -1px color-mix(in srgb, var(--ink) 30%, transparent);
+}
+
+:root:root[data-style='stitched'] [data-look]:not(:focus-visible) {
+  outline: 1.5px dashed color-mix(in srgb, currentColor 70%, transparent);
+  outline-offset: -5px;
+}
+
+:root:root[data-style='stitched'] .masthead {
+  border-bottom: 2px dashed var(--margin);
+}
+
+/* Drawn with a thick pen, with a hard shadow. */
+:root:root[data-style='comic'] {
+  --radius-sm: 0.4rem;
+  --radius-md: 0.6rem;
+  --radius-lg: 0.8rem;
+  --radius-pill: 999px;
+}
+
+:root:root[data-style='comic']
+  :is(
+    .tile,
+    .cat-card,
+    .hub-card,
+    .hub-deck-card,
+    .reader-work-card,
+    .people-card,
+    .tool-card,
+    .duel-card,
+    .contest-card,
+    .draft-card,
+    .share-post,
+    .sp-post-work,
+    .sp-work-ctx,
+    .wk-author,
+    .wk-compose,
+    .rh-door,
+    .mood-card,
+    .system-panel,
+    .eco-preview-bar,
+    .mirror-card,
+    .style-card
+  ) {
+  border: 2.5px solid var(--ink);
+  border-radius: 0.6rem;
+  box-shadow: 5px 5px 0 var(--ink);
+}
+
+:root:root[data-style='comic'] [data-look]:not([data-look='quiet']) {
+  border: 2.5px solid var(--ink);
+  box-shadow: 3px 3px 0 var(--ink);
+  font-weight: 700;
+}
+
+:root:root[data-style='comic'] [data-look]:not([data-look='quiet']):active {
+  box-shadow: 0 0 0 var(--ink);
+  translate: 3px 3px;
+}
+
+:root:root[data-style='comic'] .masthead {
+  border-bottom: 4px solid var(--ink);
+}
+
+:root:root[data-style='comic'] .feed-avatar {
+  border: 2.5px solid var(--ink);
+}
+
+/* Washed with the theme's own colours, neighbours in turn. */
+:root:root[data-style='vivid'] {
+  --radius-sm: 0.7rem;
+  --radius-md: 1.1rem;
+  --radius-lg: 1.3rem;
+  --radius-pill: 999px;
+}
+
+:root:root[data-style='vivid'] {
+  --wash-2: var(--margin-2, var(--success));
+}
+
+:root:root[data-style='vivid']
+  :is(
+    .tile,
+    .cat-card,
+    .hub-card,
+    .hub-deck-card,
+    .reader-work-card,
+    .people-card,
+    .tool-card,
+    .duel-card,
+    .contest-card,
+    .draft-card,
+    .share-post,
+    .sp-post-work,
+    .sp-work-ctx,
+    .wk-author,
+    .wk-compose,
+    .rh-door,
+    .mood-card,
+    .system-panel,
+    .eco-preview-bar,
+    .mirror-card,
+    .style-card
+  ) {
+  background:
+    radial-gradient(
+      120% 90% at 0% 0%,
+      color-mix(in srgb, var(--wash, var(--margin)) 22%, transparent),
+      transparent 70%
+    ),
+    var(--paper);
+  border-color: color-mix(in srgb, var(--wash, var(--margin)) 38%, var(--paper));
+  border-radius: 1.1rem;
+}
+
+:root:root[data-style='vivid'] :nth-child(3n + 2) {
+  --wash: var(--wash-2);
+}
+
+:root:root[data-style='vivid'] :nth-child(3n) {
+  --wash: var(--warning);
+}
+
+:root:root[data-style='vivid'] .masthead {
+  border: 0;
+  border-radius: 1.3rem;
+  background:
+    radial-gradient(
+      60% 120% at 0% 0%,
+      color-mix(in srgb, var(--margin) 22%, transparent),
+      transparent
+    ),
+    radial-gradient(
+      60% 120% at 100% 100%,
+      color-mix(in srgb, var(--wash-2) 24%, transparent),
+      transparent
+    );
+  padding-inline: clamp(1rem, 2.5vw, 2rem);
+}
+
+/* Frosted glass. The page's sheet lets a little of the background through as well. */
+:root:root[data-style='glass'] {
+  --radius-sm: 0.8rem;
+  --radius-md: 1.2rem;
+  --radius-lg: 1.5rem;
+  --radius-pill: 999px;
+}
+
+:root:root[data-style='glass']
+  :is(
+    .tile,
+    .cat-card,
+    .hub-card,
+    .hub-deck-card,
+    .reader-work-card,
+    .people-card,
+    .tool-card,
+    .duel-card,
+    .contest-card,
+    .draft-card,
+    .share-post,
+    .sp-post-work,
+    .sp-work-ctx,
+    .wk-author,
+    .wk-compose,
+    .rh-door,
+    .mood-card,
+    .system-panel,
+    .eco-preview-bar,
+    .mirror-card,
+    .style-card
+  ) {
+  border: 1px solid color-mix(in srgb, var(--ink) 16%, transparent);
+  border-radius: 1.2rem;
+  background: linear-gradient(
+    145deg,
+    color-mix(in srgb, var(--margin) 13%, var(--raised)),
+    color-mix(in srgb, var(--paper) 88%, transparent) 55%
+  );
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, #ffffff 55%, transparent),
+    0 12px 30px -16px color-mix(in srgb, var(--ink) 55%, transparent);
+}
+
+:root:root[data-style='glass'] [data-look='primary'] {
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.45),
+    0 8px 20px -10px var(--margin);
+}
+
+:root:root[data-style='glass'] [data-look='secondary'] {
+  background: color-mix(in srgb, var(--raised) 60%, transparent);
+}
+
+/* Lit tubes. The glow stays outside the letters, so they keep their edge. */
+:root:root[data-style='neon'] {
+  --radius-sm: 0.5rem;
+  --radius-md: 0.8rem;
+  --radius-lg: 1rem;
+  --radius-pill: 999px;
+}
+
+:root:root[data-style='neon'] {
+  --tube: color-mix(in srgb, var(--margin) 70%, transparent);
+  --tube-2: color-mix(in srgb, var(--margin-2, var(--margin)) 55%, transparent);
+}
+
+:root:root[data-style='neon']
+  :is(
+    .tile,
+    .cat-card,
+    .hub-card,
+    .hub-deck-card,
+    .reader-work-card,
+    .people-card,
+    .tool-card,
+    .duel-card,
+    .contest-card,
+    .draft-card,
+    .share-post,
+    .sp-post-work,
+    .sp-work-ctx,
+    .wk-author,
+    .wk-compose,
+    .rh-door,
+    .mood-card,
+    .system-panel,
+    .eco-preview-bar,
+    .mirror-card,
+    .style-card
+  ) {
+  border: 1.5px solid var(--margin);
+  box-shadow:
+    0 0 10px -1px var(--tube),
+    inset 0 0 16px -8px var(--tube-2);
+}
+
+:root:root[data-style='neon'] [data-look='primary'] {
+  box-shadow:
+    0 0 6px var(--tube),
+    0 0 20px var(--tube-2);
+}
+
+:root:root[data-style='neon'] [data-look='secondary'] {
+  border-color: var(--margin);
+  box-shadow: inset 0 0 8px -2px var(--tube);
+}
+
+:root:root[data-style='neon'] .masthead h1 {
+  filter: drop-shadow(0 0 9px var(--tube));
+}
+
+:root:root[data-style='neon'] .masthead {
+  border-bottom: 2px solid var(--margin);
+  box-shadow: 0 12px 14px -14px var(--margin);
+}
+
+/* Gold leaf: on frames and under titles, never on small text. */
+:root:root[data-style='gilded'] {
+  --radius-sm: 0.15rem;
+  --radius-md: 0.25rem;
+  --radius-lg: 0.35rem;
+  --radius-pill: 0.25rem;
+}
+
+:root:root[data-style='gilded'] {
+  --gold-leaf: linear-gradient(120deg, #8a6414, #f3d98b 30%, #b98a2b 52%, #ffe9a8 72%, #8a6414);
+}
+
+:root:root[data-style='gilded']
+  :is(
+    .tile,
+    .cat-card,
+    .hub-card,
+    .hub-deck-card,
+    .reader-work-card,
+    .people-card,
+    .tool-card,
+    .duel-card,
+    .contest-card,
+    .draft-card,
+    .share-post,
+    .sp-post-work,
+    .sp-work-ctx,
+    .wk-author,
+    .wk-compose,
+    .rh-door,
+    .mood-card,
+    .system-panel,
+    .eco-preview-bar,
+    .mirror-card,
+    .style-card
+  ) {
+  border: 2px solid;
+  border-image: var(--gold-leaf) 1;
+  box-shadow:
+    inset 0 0 0 4px var(--paper),
+    inset 0 0 0 5px color-mix(in srgb, #c2963a 55%, transparent);
+}
+
+:root:root[data-style='gilded'] [data-look]:not([data-look='quiet']) {
+  border: 2px solid;
+  border-image: var(--gold-leaf) 1;
+}
+
+:root:root[data-style='gilded'] .masthead {
+  border-bottom: 3px solid;
+  border-image: var(--gold-leaf) 1;
+}
+
+:root:root[data-style='gilded'] .masthead-title::after {
+  content: '✦ ✦ ✦';
+  display: block;
+  margin-top: 0.6rem;
+  background: var(--gold-leaf);
+  background-clip: text;
+  color: transparent;
+  font-size: 0.9rem;
+  letter-spacing: 0.6em;
+  line-height: 1.2;
+}

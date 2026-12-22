@@ -1,5 +1,7 @@
 import type { components } from '@/shared/api/schema';
 
+import type { Tone } from './ui';
+
 type Schemas = components['schemas'];
 
 export const METRIC_LABELS: Record<Schemas['Metric']['key'], string> = {
@@ -54,6 +56,8 @@ export const SECTION_LABELS: Record<string, string> = {
   discover: 'Відкриття',
   notifications: 'Сповіщення',
   shop: 'Магазин',
+  premium: 'Преміум',
+  auction: 'Аукціон',
   wallet: 'Гаманець',
   rewards: 'Нагороди',
   wheel: 'Колесо фортуни',
@@ -103,6 +107,18 @@ export const USER_STATUS_LABELS: Record<Schemas['UserStatus'], string> = {
   active: 'Активний',
   suspended: 'Заблокований',
   deactivated: 'Деактивований',
+};
+
+export const STATE_TONES: Record<Schemas['AdminWork']['state'], Tone> = {
+  published: 'good',
+  draft: 'quiet',
+  hidden: 'bad',
+};
+
+export const USER_STATUS_TONES: Record<Schemas['UserStatus'], Tone> = {
+  active: 'good',
+  suspended: 'bad',
+  deactivated: 'quiet',
 };
 
 export const FEATURE_LABELS: Record<string, string> = {
@@ -254,3 +270,9 @@ export const DETAIL_LABELS: Record<string, string> = {
   to: 'стало',
   status: 'стан був',
 };
+
+export const PREMIUM_LEVEL_LABELS = {
+  newcomer: 'Новачок',
+  regular: 'Постійний',
+  legend: 'Легенда',
+} as const;
