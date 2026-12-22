@@ -14,7 +14,6 @@ import {
   PinOff,
   Shuffle,
   Target,
-  Gamepad2,
   Send,
   Trash2,
   Undo2,
@@ -214,7 +213,7 @@ export function AuthorStudio() {
           >
             <fieldset className="studio-formats">
               <legend className="sr-only">Тип твору</legend>
-              {FORMATS.map(({ id, label, hint, icon: Icon }) => (
+              {FORMATS.map(({ id, label, icon: Icon }) => (
                 <label key={id} className={`studio-format ${format === id ? 'is-on' : ''}`}>
                   <input
                     type="radio"
@@ -225,12 +224,12 @@ export function AuthorStudio() {
                       setFormat(id);
                     }}
                   />
-                  <Icon aria-hidden="true" size={24} />
-                  <strong>{label}</strong>
-                  <small>{hint}</small>
+                  <Icon aria-hidden="true" size={16} />
+                  {label}
                 </label>
               ))}
             </fieldset>
+            <p className="studio-format-hint">{FORMATS.find(({ id }) => id === format)?.hint}</p>
             <label htmlFor="draft-title" className="studio-label">
               Назва твору
             </label>
@@ -240,7 +239,7 @@ export function AuthorStudio() {
                 value={title}
                 maxLength={180}
                 required
-                placeholder={prompt}
+                placeholder="Як назвеш?"
                 className={promptTyping ? 'is-prompt-typing' : undefined}
                 onChange={(event) => {
                   if (typingRef.current !== null) {
@@ -267,7 +266,6 @@ export function AuthorStudio() {
             </div>
             {create.isError ? <Notice tone="error" title={create.error.message} /> : null}
             <div className="studio-prompt">
-              <Gamepad2 aria-hidden="true" size={18} />
               <p>
                 <small>Ідея на сьогодні</small>
                 <span key={prompt}>{prompt}</span>

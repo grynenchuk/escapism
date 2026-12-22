@@ -166,65 +166,55 @@
   gap: 0.6rem;
   margin-top: 1rem;
 }
-/* The three types share one rounded frame, split by hairlines, instead of three separate cards. */
+/* The type: one low row of pills; the line under it says what the chosen one is for. */
 .studio-formats {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  display: flex;
+  gap: 0.25rem;
   margin: 0;
-  padding: 0;
-  overflow: hidden;
-  border: 1.5px solid var(--f-line);
-  /* Arched top, square base: the three types read as one shape that opens into the form below. */
-  border-radius: var(--radius-md);
+  padding: 0.25rem;
+  border: 1px solid var(--f-line);
+  border-radius: 999px;
 }
 .studio-format {
   position: relative;
-  display: grid;
-  gap: 0.25rem;
-  padding: 0.9rem;
-  border-radius: 0;
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  min-height: 2.4rem;
+  padding: 0 0.5rem;
+  border-radius: 999px;
+  color: var(--f-quiet);
+  font-size: 0.9rem;
+  font-weight: 600;
   cursor: pointer;
   transition:
-    border-color var(--motion-fast),
-    background var(--motion-fast);
-}
-.studio-format + .studio-format {
-  border-inline-start: 1px solid var(--f-line);
+    background var(--motion-fast),
+    color var(--motion-fast);
 }
 .studio-format input {
   position: absolute;
   opacity: 0;
 }
+.studio-format svg {
+  flex: none;
+}
 .studio-format:hover {
-  background: color-mix(in srgb, var(--margin) 8%, transparent);
+  color: var(--f-ink);
 }
 .studio-format:has(input:focus-visible) {
   outline: 2px solid var(--margin);
-  outline-offset: 2px;
-}
-.studio-format svg {
-  color: var(--f-quiet);
-  transition:
-    transform var(--motion-base),
-    color var(--motion-fast);
-}
-.studio-format small {
-  color: var(--f-quiet);
-  font-size: 0.75rem;
-  line-height: 1.3;
+  outline-offset: 1px;
 }
 .studio-format.is-on {
-  background: var(--f-gold-soft);
-  box-shadow: inset 0 0 0 1.5px var(--margin);
-}
-.studio-format.is-on svg {
+  background: color-mix(in srgb, var(--margin) 14%, transparent);
   color: var(--margin);
-  transform: rotate(-8deg) scale(1.15);
 }
-@media (max-width: 30rem) {
-  .studio-format small {
-    display: none;
-  }
+.studio-format-hint {
+  color: var(--f-quiet);
+  font-size: 0.8rem;
+  text-align: center;
 }
 
 .studio-label {
@@ -324,52 +314,44 @@
 .studio-prompt {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
-  margin-top: 1rem;
-  padding: 0.75rem 0.9rem;
-  border: 1px dashed color-mix(in srgb, var(--margin) 50%, var(--f-line));
-  border-radius: var(--radius-md);
-  background: var(--f-gold-soft);
-  color: var(--f-gold);
+  gap: 0.25rem;
 }
 .studio-prompt p {
   display: grid;
   flex: 1;
-  color: var(--f-ink);
+  min-width: 0;
 }
 .studio-prompt small {
   color: var(--f-quiet);
   font-size: 0.72rem;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
 }
 .studio-prompt span {
   font-family: var(--font-display);
-  font-size: 1.05rem;
-  animation: studio-rise 0.45s var(--motion-base) both;
+  font-size: 0.95rem;
+  font-style: italic;
+  line-height: 1.3;
 }
 .studio-prompt button {
   display: grid;
+  flex: none;
   place-items: center;
   min-width: 2.4rem;
   height: 2.4rem;
-  border-radius: var(--radius-sm);
-  color: var(--f-gold);
-  transition:
-    background var(--motion-fast),
-    transform var(--motion-base);
+  border-radius: 999px;
+  color: var(--margin);
+  transition: background var(--motion-fast);
 }
 .studio-prompt button:hover {
-  background: color-mix(in srgb, var(--margin) 14%, transparent);
-}
-.studio-prompt button:active svg {
-  transform: rotate(180deg);
+  background: color-mix(in srgb, var(--margin) 12%, transparent);
 }
 .studio-prompt svg {
   transition: transform 0.4s var(--motion-base);
 }
+.studio-prompt button:active svg {
+  transform: rotate(180deg);
+}
 .studio-prompt-use {
-  padding: 0 0.9rem;
+  padding: 0 0.7rem;
   font-size: 0.85rem;
   font-weight: 600;
 }
@@ -471,13 +453,14 @@
 }
 
 .feed.shell .studio-start.has-resume .studio-submit {
-  border: 1px solid var(--margin);
-  background: transparent;
+  width: 100%;
+  border: 0;
+  background: color-mix(in srgb, var(--margin) 16%, transparent);
   color: var(--margin) !important; /* .feed-pill forces its own */
   box-shadow: none;
 }
 .feed.shell .studio-start.has-resume .studio-submit:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--margin) 10%, transparent);
+  background: color-mix(in srgb, var(--margin) 26%, transparent);
 }
 
 /* The studio's guide has four answers: one row on a wide screen, not three and a stray one. */
@@ -854,12 +837,6 @@
   color: var(--margin);
 }
 
-@keyframes studio-rise {
-  from {
-    opacity: 0;
-    transform: translateY(14px);
-  }
-}
 @keyframes studio-bob {
   50% {
     transform: translateY(-6px) rotate(-4deg);
@@ -938,31 +915,13 @@
     overflow-y: auto;
     scrollbar-gutter: stable;
   }
-  .studio-format {
-    padding: 0.6rem 0.5rem;
-  }
-  .studio-format small {
-    display: none;
-  }
   .studio .studio-create form {
     gap: 0.45rem;
     margin-top: 0.5rem;
   }
-  /* The idea goes under the button: writing must be reachable without scrolling the column. */
-  .studio .studio-prompt {
-    order: 1;
-  }
   :root .studio .studio-hero h1 {
     margin-top: 0.2rem;
     font-size: 2rem;
-  }
-  .studio-prompt {
-    gap: 0.4rem;
-    margin-top: 0.2rem;
-    padding: 0.5rem 0.6rem;
-  }
-  .studio-prompt > svg {
-    display: none;
   }
   .studio-resume {
     gap: 0.3rem;
@@ -973,10 +932,6 @@
   }
   .feed.shell .studio-resume-go {
     min-height: 2.6rem;
-  }
-  .studio-format svg {
-    width: 1.2rem;
-    height: 1.2rem;
   }
   .studio-start .studio-panel {
     padding-top: 0.75rem;
