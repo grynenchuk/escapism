@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
 
 from app.core.errors import Forbidden, Invalid, NotFound
+from app.modules.communities import chat as community_chat
 from app.modules.follows.models import Follow
 from app.modules.publications import service as publications
 from app.modules.publications.schemas import AuthorOut
@@ -69,7 +70,7 @@ async def counts(session: AsyncSession, user: User) -> CountsOut:
             or_(mine.last_read_at.is_(None), Message.created_at > mine.last_read_at),
         )
     )
-    return CountsOut(notifications=notes, messages=unread or 0)
+    return CountsOut(notifications=notes, messages=(unread or 0) + await community_chat.unread_total(session, user))
 
 
 # ---------------------------------------------------------------- conversations

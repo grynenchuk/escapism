@@ -61,3 +61,17 @@ def excerpt(value: str, limit: int = 220) -> str:
     if len(flat) <= limit:
         return flat
     return flat[:limit].rsplit(" ", 1)[0].rstrip(" ,.;:—-") + "…"
+
+
+# `@slug` in a post or a message: a person named by their address.
+MENTION = re.compile(r"(?<![\w@])@([\w-]{1,90})")
+
+
+def mentioned_slugs(text: str, most: int = 10) -> set[str]:
+    """The addresses named with an @ in the text, lower-cased; at most `most` of them."""
+    found: list[str] = []
+    for name in MENTION.findall(text):
+        lowered = name.lower()
+        if lowered not in found:
+            found.append(lowered)
+    return set(found[:most])

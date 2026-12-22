@@ -21,8 +21,25 @@ class TopicOut(In):
     last_message: str | None
     last_author: str | None
     last_message_at: datetime | None
+    unread: int = 0
 
 
 class ChatMessageOut(MessageOut):
     author: AuthorOut
     can_delete: bool
+
+
+class GroupChatOut(In):
+    """A community chat as one line of the list of someone's chats."""
+
+    slug: str
+    name: str
+    avatar_url: str | None
+    topics: int
+    last_message: str | None
+    last_author: str | None
+    last_message_at: datetime | None
+    # Messages of others, in all of its threads, that the member has not read.
+    unread: int
+    # The thread with the most to read, to open the chat on.
+    unread_topic_id: uuid.UUID | None

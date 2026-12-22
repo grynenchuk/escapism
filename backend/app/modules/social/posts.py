@@ -16,6 +16,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import Conflict, Forbidden, Invalid, NotFound
+from app.core.text import MENTION
 from app.modules.audit import service as audit
 from app.modules.communities import service as communities
 from app.modules.events import service as events
@@ -56,7 +57,6 @@ from app.modules.wallet import rewards
 # The common feed keeps posts short.
 SHORT = 1000
 TAG = re.compile(r"(?<![\w#])#(\w{1,50})")
-MENTION = re.compile(r"(?<![\w@])@([\w-]{1,90})")
 MOST_TAGS = 10
 
 

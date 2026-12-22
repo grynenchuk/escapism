@@ -144,3 +144,17 @@ class CommunityMessageReaction(Base):
     )
     user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
     kind: Mapped[str] = mapped_column(String(8))
+
+
+class CommunityTopicRead(Base):
+    """Until when a member has read a thread; what is newer and not their own is unread."""
+
+    __tablename__ = "community_topic_reads"
+
+    topic_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("community_topics.id", ondelete="CASCADE"), primary_key=True
+    )
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    read_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+    __table_args__ = (Index("ix_community_topic_reads_user_id", "user_id"),)

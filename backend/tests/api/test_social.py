@@ -150,3 +150,50 @@ async def test_a_community_chat_has_threads_for_members(world: World) -> None:
         assert [m["body"] for m in (await reader.get(base)).json()] == ["Вітаємо"]
         assert (await reader.delete(f"{topics}/{drafts['id']}")).status_code == 403
     assert (await world.client.delete(f"{topics}/{drafts['id']}")).status_code == 204
+
+
+async def test_group_chats_gather_unread_and_tell_those_who_are_mentioned(world: World) -> None:
+    owner = await publish_profile(world, "Марта", "marta@example.com")
+    created = await world.client.post(
+        f"{API}/communities", json={"name": "Поети", "summary": "Вірші", "privacy": "public"}
+    )
+    slug = created.json()["slug"]
+    topics = f"{API}/communities/{slug}/topics"
+    general = (await world.client.get(topics)).json()[0]["id"]
+    assert (await world.client.get(f"{API}/me/group-chats")).json()[0]["unread"] == 0
+
+    async with world.other_client() as reader, world.other_client() as outsider:
+        me = await world.register("lesia@example.com", alias="Леся", client=reader)
+        await world.register("ivan@example.com", alias="Іван", client=outsider)
+        await outsider.patch(f"{API}/me", json={"is_public": True})
+        await reader.patch(f"{API}/me", json={"is_public": True})
+        await reader.put(f"{API}/communities/{slug}/membership")
+
+        base = f"{topics}/{general}/messages"
+        await world.client.post(base, json={"body": f"Вітаю, @{me['slug']}! І @{owner}, і @nobody-here"})
+        chats = (await reader.get(f"{API}/me/group-chats")).json()
+        assert [(c["slug"], c["unread"], c["last_author"]) for c in chats] == [(slug, 1, "Марта")]
+        assert chats[0]["unread_topic_id"] == general
+        assert (await reader.get(f"{API}/me/counts")).json()["messages"] == 1
+        assert (await reader.get(topics)).json()[0]["unread"] == 1
+
+        # Only the member who was named is told, and not the author of the message.
+        notes = (await reader.get(f"{API}/notifications")).json()
+        assert [(n["kind"], n["target"]["slug"]) for n in notes] == [("mention", slug)]
+        assert (await world.client.get(f"{API}/notifications")).json() == []
+
+        assert (await reader.post(f"{topics}/{general}/read")).status_code == 204
+        assert (await reader.get(f"{API}/me/group-chats")).json()[0]["unread"] == 0
+        assert (await reader.get(f"{API}/me/counts")).json()["messages"] == 0
+
+        # One's own messages are never unread, and editing in a name tells that member once.
+        mine = (await reader.post(base, json={"body": "Дякую"})).json()
+        assert (await reader.get(f"{API}/me/group-chats")).json()[0]["unread"] == 0
+        assert (await world.client.get(f"{API}/me/group-chats")).json()[0]["unread"] == 1
+        await reader.patch(f"{base}/{mine['id']}", json={"body": f"Дякую, @{owner}"})
+        assert [n["kind"] for n in (await world.client.get(f"{API}/notifications")).json()] == ["mention"]
+
+        suggestions = await reader.get(f"{topics}/mentionable", params={"q": "март"})
+        assert [p["alias"] for p in suggestions.json()] == ["Марта"]
+        assert (await outsider.get(f"{topics}/mentionable")).status_code == 403
+        assert (await outsider.get(f"{API}/me/group-chats")).json() == []

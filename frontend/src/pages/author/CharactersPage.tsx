@@ -16,9 +16,18 @@ type Character = components['schemas']['CharacterOut'];
 type CharacterLink = components['schemas']['CharacterLinkOut'];
 
 const CHARACTER_COLORS = [
-  '#8B2938', '#C2414B', '#E4775B', '#D69A38', '#829447',
-  '#3D8B78', '#3985A3', '#5367A8', '#8057A3', '#B45183',
-  '#6E6258', '#343B4B',
+  '#8B2938',
+  '#C2414B',
+  '#E4775B',
+  '#D69A38',
+  '#829447',
+  '#3D8B78',
+  '#3985A3',
+  '#5367A8',
+  '#8057A3',
+  '#B45183',
+  '#6E6258',
+  '#343B4B',
 ];
 
 const EMPTY = {
@@ -29,6 +38,33 @@ const EMPTY = {
   description: '',
   arc: '',
 };
+
+const ROLE_HINTS = [
+  'Головна героїня',
+  'Наставник',
+  'Антагоніст',
+  'Вірний друг',
+  'Мандрівниця',
+  'Тінь минулого',
+];
+const KIND_HINTS = ['Людина', 'Дух', 'Місто', 'Звір', 'Спогад', 'Божество'];
+const RELATION_HINTS = ['сестра', 'ворог', 'наставник', 'кохання', 'давній друг', 'тінь'];
+const EPIGRAPHS = [
+  'Кожен герой починається з одного слова — і лишається в пам’яті, як мелодія.',
+  'Імена — це ліхтарі, які ми розвішуємо над темними сторінками.',
+  'Хто не має слабкості, той не має історії.',
+  'Серед тисячі облич знайди те, що дивиться на тебе з кожного рядка.',
+];
+
+function epigraphFor(id: string) {
+  let sum = 0;
+  for (const char of id) sum += char.charCodeAt(0);
+  return EPIGRAPHS[sum % EPIGRAPHS.length] ?? EPIGRAPHS[0];
+}
+
+function initialOf(name: string) {
+  return name.trim().charAt(0).toLocaleUpperCase('uk-UA') || '✳';
+}
 
 export function CharactersPage() {
   const [search, setSearch] = useSearchParams();
@@ -121,6 +157,9 @@ function Board({ workId, title }: { workId: string; title: string }) {
           <p className="people-eyebrow">Атлас історії</p>
           <h2>{title}</h2>
           <p className="people-lead">Обличчя, голоси й долі, з яких складається твій світ.</p>
+          <p className="people-epigraph">
+            <span aria-hidden="true">❝</span> {epigraphFor(workId)}
+          </p>
         </div>
         <div className="people-counts" aria-label="Підсумок атласу">
           <span>
@@ -153,6 +192,14 @@ function Board({ workId, title }: { workId: string; title: string }) {
               <small>Заповни картку праворуч — і він з’явиться тут.</small>
             </div>
           ) : null}
+          {characters.length > 0 ? (
+            <Constellation
+              characters={characters}
+              links={links}
+              chosen={chosen}
+              onPick={setChosen}
+            />
+          ) : null}
           <ul className="people-grid">
             {characters.map((person, index) => (
               <li key={person.id}>
@@ -167,7 +214,7 @@ function Board({ workId, title }: { workId: string; title: string }) {
                 >
                   <span className="people-card-top">
                     <span className="people-avatar" aria-hidden="true">
-                      {person.name.trim().charAt(0).toLocaleUpperCase('uk-UA') || '✳'}
+                      {initialOf(person.name)}
                     </span>
                     <span className="people-card-mark" aria-hidden="true">
                       {String(index + 1).padStart(2, '0')}
@@ -193,6 +240,20 @@ function Board({ workId, title }: { workId: string; title: string }) {
                 </button>
               </li>
             ))}
+            <li>
+              <button
+                type="button"
+                className="people-card people-card-new"
+                aria-pressed={chosen === null}
+                onClick={() => {
+                  setChosen(null);
+                }}
+              >
+                <Plus aria-hidden="true" size={22} />
+                <strong>Новий герой</strong>
+                <small>Чиста сторінка чекає</small>
+              </button>
+            </li>
           </ul>
         </section>
 
@@ -240,6 +301,135 @@ function Board({ workId, title }: { workId: string; title: string }) {
         </aside>
       </div>
     </div>
+  );
+}
+
+function Constellation({
+  characters,
+  links,
+  chosen,
+  onPick,
+}: {
+  characters: Character[];
+  links: CharacterLink[];
+  chosen: string | null;
+  onPick: (id: string) => void;
+}) {
+  const W = 440;
+  const H = 250;
+  const total = characters.length;
+  const spots = new Map<string, { x: number; y: number }>();
+  characters.forEach((person, index) => {
+    const angle = -Math.PI / 2 + (index / total) * Math.PI * 2;
+    spots.set(
+      person.id,
+      total === 1
+        ? { x: W / 2, y: H / 2 }
+        : { x: W / 2 + Math.cos(angle) * W * 0.34, y: H / 2 + Math.sin(angle) * H * 0.31 },
+    );
+  });
+
+  return (
+    <figure className="people-sky">
+      <svg
+        viewBox={`0 0 ${String(W)} ${String(H)}`}
+        role="group"
+        aria-label="Сузір’я зв’язків між героями"
+      >
+        {links.map((link) => {
+          const a = spots.get(link.from_id);
+          const b = spots.get(link.to_id);
+          if (!a || !b) return null;
+          const cx = W / 2 + ((a.x + b.x) / 2 - W / 2) * 0.45;
+          const cy = H / 2 + ((a.y + b.y) / 2 - H / 2) * 0.45;
+          const lit = chosen === link.from_id || chosen === link.to_id;
+          return (
+            <g key={link.id} className={lit ? 'people-thread is-lit' : 'people-thread'}>
+              <path
+                d={`M${String(a.x)} ${String(a.y)} Q${String(cx)} ${String(cy)} ${String(b.x)} ${String(b.y)}`}
+              />
+              {lit ? (
+                <text
+                  x={(a.x + b.x + 2 * cx) / 4}
+                  y={(a.y + b.y + 2 * cy) / 4 - 4}
+                  textAnchor="middle"
+                >
+                  {link.relation}
+                </text>
+              ) : null}
+            </g>
+          );
+        })}
+        {characters.map((person) => {
+          const spot = spots.get(person.id);
+          if (!spot) return null;
+          return (
+            <g
+              key={person.id}
+              role="button"
+              tabIndex={0}
+              aria-label={person.name}
+              aria-pressed={person.id === chosen}
+              className={person.id === chosen ? 'people-star is-chosen' : 'people-star'}
+              style={{ '--c': person.color } as CSSProperties}
+              transform={`translate(${String(spot.x)} ${String(spot.y)})`}
+              onClick={() => {
+                onPick(person.id);
+              }}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter' || event.key === ' ') {
+                  event.preventDefault();
+                  onPick(person.id);
+                }
+              }}
+            >
+              <circle className="people-star-halo" r="21" />
+              <circle className="people-star-core" r="14" />
+              <text className="people-star-letter" y="5" textAnchor="middle">
+                {initialOf(person.name)}
+              </text>
+              <text className="people-star-name" y="34" textAnchor="middle">
+                {person.name.length > 14 ? `${person.name.slice(0, 13)}…` : person.name}
+              </text>
+            </g>
+          );
+        })}
+      </svg>
+      <figcaption>
+        {total === 1
+          ? 'Одна зоря ще не сузір’я — приведи їй супутників.'
+          : 'Сузір’я історії: торкнись зорі, щоб побачити, з ким її пов’язано.'}
+      </figcaption>
+    </figure>
+  );
+}
+
+function Hints({
+  items,
+  value,
+  onPick,
+  label,
+}: {
+  items: string[];
+  value: string;
+  onPick: (value: string) => void;
+  label: string;
+}) {
+  return (
+    <span className="people-hints" role="group" aria-label={label}>
+      {items.map((item) => (
+        <button
+          key={item}
+          type="button"
+          aria-pressed={value.toLocaleLowerCase('uk-UA') === item.toLocaleLowerCase('uk-UA')}
+          onClick={() => {
+            onPick(item);
+          }}
+        >
+          {item}
+        </button>
+      ))}
+    </span>
   );
 }
 
@@ -304,6 +494,22 @@ function CharacterForm({
         save.mutate();
       }}
     >
+      <div className="people-portrait" style={{ '--c': fields.color } as CSSProperties}>
+        <span className="people-portrait-initial" aria-hidden="true">
+          {initialOf(fields.name)}
+        </span>
+        <div>
+          <strong>{fields.name.trim() || 'Ще без імені'}</strong>
+          <small>
+            {[fields.role, fields.kind].filter(Boolean).join(' · ') || 'Роль і природа — згодом'}
+          </small>
+          <p>
+            {fields.description.trim()
+              ? `${fields.description.trim().slice(0, 96)}${fields.description.trim().length > 96 ? '…' : ''}`
+              : 'Тут проступатиме його портрет — слово за словом.'}
+          </p>
+        </div>
+      </div>
       <label>
         <span>
           Ім’я <i>обов’язково</i>
@@ -312,7 +518,7 @@ function CharacterForm({
           value={fields.name}
           maxLength={120}
           required
-          placeholder="Як його звати?"
+          placeholder="Як його кличуть, коли ніхто не чує?"
           onChange={set('name')}
         />
       </label>
@@ -324,6 +530,14 @@ function CharacterForm({
           placeholder="Головна героїня, антагоніст…"
           onChange={set('role')}
         />
+        <Hints
+          label="Підказки ролі"
+          items={ROLE_HINTS}
+          value={fields.role}
+          onPick={(value) => {
+            set('role')({ target: { value } });
+          }}
+        />
       </label>
       <div className="people-pair">
         <label>
@@ -334,8 +548,16 @@ function CharacterForm({
             placeholder="Людина, дух, місто…"
             onChange={set('kind')}
           />
+          <Hints
+            label="Підказки типу"
+            items={KIND_HINTS}
+            value={fields.kind}
+            onPick={(value) => {
+              set('kind')({ target: { value } });
+            }}
+          />
         </label>
-        <label>
+        <div className="people-field" role="group" aria-label="Колір персонажа">
           <span>
             Колір персонажа
             <i>Акцент у атласі</i>
@@ -350,7 +572,9 @@ function CharacterForm({
                   style={{ '--swatch': color } as CSSProperties}
                   aria-label={`Колір ${color}`}
                   aria-pressed={fields.color.toUpperCase() === color}
-                  onClick={() => set('color')({ target: { value: color } })}
+                  onClick={() => {
+                    set('color')({ target: { value: color } });
+                  }}
                 />
               ))}
             </span>
@@ -367,22 +591,44 @@ function CharacterForm({
                   if (/^#[0-9A-F]{0,6}$/.test(value)) set('color')({ target: { value } });
                 }}
                 onBlur={() => {
-                  if (!/^#[0-9A-F]{6}$/.test(fields.color.toUpperCase())) set('color')({ target: { value: EMPTY.color } });
+                  if (!/^#[0-9A-F]{6}$/.test(fields.color.toUpperCase()))
+                    set('color')({ target: { value: EMPTY.color } });
                 }}
               />
             </span>
           </span>
-        </label>
+        </div>
       </div>
       <label>
-        Характер і зовнішність
-        <textarea value={fields.description} maxLength={3000} onChange={set('description')} />
+        <span>
+          Характер і зовнішність
+          <i>{fields.description.length}/3000</i>
+        </span>
+        <textarea
+          value={fields.description}
+          maxLength={3000}
+          placeholder="Які в нього очі, коли він бреше? Чим пахне його плащ? Що він ховає за усмішкою…"
+          onChange={set('description')}
+        />
       </label>
       <label>
-        Шлях персонажа
-        <textarea value={fields.arc} maxLength={3000} onChange={set('arc')} />
+        <span>
+          Шлях персонажа
+          <i>{fields.arc.length}/3000</i>
+        </span>
+        <textarea
+          value={fields.arc}
+          maxLength={3000}
+          placeholder="З чим він починає цю історію — і ким стає, коли згасне останнє світло?"
+          onChange={set('arc')}
+        />
       </label>
       {error ? <Notice tone="error" title={error.message} /> : null}
+      {save.isSuccess ? (
+        <p className="people-saved" role="status">
+          ✦ Записано в атлас
+        </p>
+      ) : null}
       <div className="people-actions">
         <button
           type="submit"
@@ -494,6 +740,12 @@ function Links({
             onChange={(event) => {
               setRelation(event.target.value);
             }}
+          />
+          <Hints
+            label="Підказки зв’язку"
+            items={RELATION_HINTS}
+            value={relation}
+            onPick={setRelation}
           />
           <select
             aria-label="Для кого"

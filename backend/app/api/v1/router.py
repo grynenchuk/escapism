@@ -9,6 +9,7 @@ from app.modules.audit.router import router as audit
 from app.modules.auth.router import router as auth
 from app.modules.awards.router import router as awards
 from app.modules.certificates.router import router as certificates
+from app.modules.communities.chat_router import me_router as my_group_chats
 from app.modules.communities.chat_router import router as community_chat
 from app.modules.communities.router import router as communities
 from app.modules.contests.router import router as contests
@@ -31,6 +32,7 @@ router = APIRouter(
 )
 router.include_router(auth)
 router.include_router(community_chat)
+router.include_router(my_group_chats)
 router.include_router(users)
 router.include_router(audit)
 router.include_router(publications)

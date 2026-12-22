@@ -1179,3 +1179,113 @@
     line-height: 1.5;
   }
 }
+
+/*
+ * Frames, emblems and effects are shown on a dark stage with a soft spotlight, so glows and sparks
+ * can be seen at all. The avatar is enlarged, and the stage is tinted by the item's rarity.
+ */
+.eco-stage {
+  --stage-glow: #5b4fa3;
+  --stage-scale: 1.55;
+  background:
+    radial-gradient(ellipse 34% 8% at 50% 77%, rgb(0 0 0 / 0.5), transparent 72%),
+    radial-gradient(
+      ellipse 85% 75% at 50% 38%,
+      color-mix(in srgb, var(--stage-glow) 55%, #1a1730),
+      #0f0d1b 78%
+    );
+}
+.eco-card.is-rare .eco-stage {
+  --stage-glow: var(--rarity);
+}
+.eco-card.is-epic .eco-stage {
+  --stage-glow: var(--rarity);
+}
+.eco-card.is-legendary .eco-stage {
+  --stage-glow: var(--rarity);
+}
+.eco-card.is-mythic .eco-stage {
+  --stage-glow: #b5389a;
+}
+.eco-stage .feed-avatar {
+  scale: var(--stage-scale);
+  /* Grows from the foot, so the shadow beneath keeps meeting it. */
+  transform-origin: 50% 70%;
+  box-shadow: 0 8px 18px -6px rgb(0 0 0 / 0.55);
+}
+.eco-stage .feed-avatar.cos-frame {
+  box-shadow: none;
+}
+.eco-slot .eco-stage {
+  --stage-scale: 1.05;
+}
+.eco-buy .eco-preview {
+  height: 11rem;
+}
+.eco-buy .eco-stage {
+  --stage-scale: 1.9;
+}
+
+/* The shop's cards: the rarer, the brighter the top edge; a card being tried on is marked. */
+.eco-shop .eco-card:is(.is-rare, .is-epic, .is-legendary, .is-mythic) {
+  border-top: 2px solid color-mix(in srgb, var(--rarity) 75%, var(--rule));
+}
+.eco-shop .eco-card.is-trying {
+  border-top: 2px solid var(--margin);
+}
+.eco-shop .eco-card.is-trying .eco-preview {
+  box-shadow: 0 0 0 2px var(--margin);
+}
+.eco-shop .eco-preview {
+  transition:
+    translate var(--motion-base),
+    box-shadow var(--motion-base),
+    filter var(--motion-base);
+}
+.eco-shop .eco-card-foot button,
+.eco-shop .eco-card-foot a {
+  transition:
+    background-color var(--motion-fast),
+    color var(--motion-fast),
+    border-color var(--motion-fast),
+    translate var(--motion-fast);
+}
+.eco-shop .eco-card-foot button:active,
+.eco-shop .eco-card-foot a:active {
+  translate: 0 1px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .eco-shop .eco-card:hover .eco-preview {
+    translate: 0 -3px;
+    box-shadow: 0 14px 24px -14px rgb(0 0 0 / 0.45);
+  }
+  .eco-shop .eco-card {
+    animation: eco-step-in 0.5s var(--ease-out) both;
+    animation-delay: calc(var(--i, 0) * 45ms);
+  }
+  /* The tab and chip rows change colour smoothly instead of snapping. */
+  .eco-shop .eco-chips button {
+    transition:
+      color var(--motion-fast),
+      background-color var(--motion-fast);
+  }
+  .eco-shop > .eco-chips:first-of-type button[aria-pressed='true']::after {
+    animation: eco-underline 0.3s var(--ease-out) both;
+    transform-origin: left;
+  }
+  .eco-buy {
+    animation: eco-step-in 0.35s var(--ease-out) both;
+  }
+}
+@keyframes eco-step-in {
+  from {
+    opacity: 0;
+    translate: 0 12px;
+  }
+}
+@keyframes eco-underline {
+  from {
+    scale: 0 1;
+  }
+}

@@ -92,6 +92,7 @@
   color: #f0b429;
   font-size: 0.7rem;
   line-height: 1;
+  filter: drop-shadow(0 0 3px rgb(240 180 41 / 0.8));
   pointer-events: none;
 }
 .cos-effect.is-sparkle::before {
@@ -109,17 +110,17 @@
     animation: cos-shine 3.6s ease-in-out infinite;
   }
   .cos-effect.is-pulse {
-    animation: cos-pulse 2.4s ease-in-out infinite;
+    --cos-a-effect: cos-pulse 2.8s ease-in-out infinite;
   }
   .cos-effect.is-float {
-    animation: cos-float 3.2s ease-in-out infinite;
+    --cos-a-effect: cos-float 4.2s ease-in-out infinite;
   }
   .cos-effect.is-sparkle::before,
   .cos-effect.is-sparkle::after {
-    animation: cos-twinkle 1.8s ease-in-out infinite;
+    animation: cos-twinkle 2.4s ease-in-out infinite;
   }
   .cos-effect.is-sparkle::after {
-    animation-delay: 0.9s;
+    animation-delay: 1.2s;
   }
 }
 @keyframes cos-shine {
@@ -134,18 +135,25 @@
 }
 @keyframes cos-pulse {
   50% {
-    filter: brightness(1.2) drop-shadow(0 0 6px var(--margin));
+    filter: brightness(1.15) drop-shadow(0 0 7px color-mix(in srgb, var(--margin) 70%, transparent));
   }
 }
 @keyframes cos-float {
   50% {
-    translate: 0 -3px;
+    translate: 0 -4px;
   }
 }
 @keyframes cos-twinkle {
+  0%,
+  100% {
+    opacity: 0.25;
+    scale: 0.55;
+    rotate: -20deg;
+  }
   50% {
-    opacity: 0.2;
-    scale: 0.6;
+    opacity: 1;
+    scale: 1.05;
+    rotate: 20deg;
   }
 }
 
@@ -357,41 +365,53 @@
     radial-gradient(circle, #ffb347 0 1.5px, transparent 2.5px) 20% 80% / 40% 40% no-repeat,
     radial-gradient(circle, #ff6b35 0 1.5px, transparent 2.5px) 75% 60% / 40% 40% no-repeat,
     radial-gradient(circle, #ffd166 0 1px, transparent 2px) 50% 95% / 40% 40% no-repeat;
+  filter: drop-shadow(0 0 3px #ff8c42);
   pointer-events: none;
 }
 .cos-effect.is-embers::after {
   scale: -1 1;
 }
 
+/*
+ * Frames and effects share one element, so each puts its animation in its own slot and one rule
+ * plays both. Otherwise the later rule would silence the earlier one.
+ */
 @media (prefers-reduced-motion: no-preference) {
-  .cos-badge.is-holo,
-  .cos-frame:is(.is-holo, .is-orbit),
-  .cos-effect.is-aurora::before {
-    animation: cos-turn 4s linear infinite;
+  .cos-badge.is-holo {
+    animation: cos-turn 5s linear infinite;
+  }
+  .cos-frame.is-holo {
+    --cos-a-frame: cos-turn 6s linear infinite;
   }
   .cos-frame.is-orbit {
-    animation-duration: 2.6s;
+    --cos-a-frame: cos-turn 3.2s linear infinite;
   }
   .cos-frame.is-neon {
-    animation: cos-neon 3s ease-in-out infinite;
+    --cos-a-frame: cos-neon 3.6s ease-in-out infinite;
   }
   .cos-frame.is-aura {
-    animation: cos-breathe 3.4s ease-in-out infinite;
+    --cos-a-frame: cos-aura 4s ease-in-out infinite;
+  }
+  :is(.cos-frame, .cos-effect) {
+    animation: var(--cos-a-frame, none), var(--cos-a-effect, none);
+  }
+  .cos-effect.is-aurora::before {
+    animation: cos-turn 7s linear infinite;
   }
   .cos-effect.is-halo::before {
-    animation: cos-breathe 3s ease-in-out infinite;
+    animation: cos-breathe 3.6s ease-in-out infinite;
   }
   .cos-effect.is-orbit::after {
     animation: cos-spin 3.6s linear infinite;
   }
   .cos-effect.is-glint::after {
-    animation: cos-glint 3.8s ease-in-out infinite;
+    animation: cos-glint 4.2s ease-in-out infinite;
   }
   .cos-effect.is-embers::before {
-    animation: cos-rise 2.6s ease-out infinite;
+    animation: cos-rise 3.2s ease-out infinite;
   }
   .cos-effect.is-embers::after {
-    animation: cos-rise 2.6s ease-out 1.3s infinite;
+    animation: cos-rise 3.8s ease-out 1.6s infinite;
   }
 }
 @keyframes cos-turn {
@@ -404,25 +424,26 @@
     rotate: 360deg;
   }
 }
+/* The glow swells and settles; no flicker. */
 @keyframes cos-neon {
-  0%,
-  100% {
-    filter: none;
+  50% {
+    box-shadow:
+      0 0 9px 2px var(--frame-1),
+      0 0 26px 6px color-mix(in srgb, var(--frame-2) 75%, transparent);
   }
-  45% {
-    filter: brightness(1.25) saturate(1.3);
-  }
-  48% {
-    filter: brightness(0.9);
-  }
-  51% {
-    filter: brightness(1.25) saturate(1.3);
+}
+@keyframes cos-aura {
+  50% {
+    box-shadow:
+      0 0 0 2px color-mix(in srgb, var(--frame-1) 95%, transparent),
+      0 0 20px 7px color-mix(in srgb, var(--frame-1) 65%, transparent),
+      0 0 38px 12px color-mix(in srgb, var(--frame-2) 45%, transparent);
   }
 }
 @keyframes cos-breathe {
   50% {
     opacity: 0.6;
-    scale: 0.94;
+    scale: 0.95;
   }
 }
 @keyframes cos-glint {
@@ -435,13 +456,19 @@
     background-position: -20% 0;
   }
 }
+/* Sparks fade in as they leave, fade out as they go, and never pop. */
 @keyframes cos-rise {
-  from {
-    opacity: 1;
-    translate: 0 30%;
-  }
-  to {
+  0% {
     opacity: 0;
-    translate: 0 -40%;
+    translate: 0 40%;
+    scale: 0.8;
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    translate: 0 -45%;
+    scale: 1.1;
   }
 }

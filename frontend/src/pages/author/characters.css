@@ -327,14 +327,16 @@
   display: grid;
   gap: 0.75rem;
 }
-.people-form label {
+.people-form label,
+.people-form .people-field {
   display: grid;
   gap: 0.32rem;
   color: var(--f-quiet);
   font-size: 0.76rem;
   font-weight: 600;
 }
-.people-form label > span {
+.people-form label > span,
+.people-form .people-field > span {
   display: flex;
   justify-content: space-between;
   gap: 0.4rem;
@@ -383,13 +385,17 @@
   background: var(--swatch);
   box-shadow: 0 0 0 1px var(--f-line);
   cursor: pointer;
-  transition: transform var(--motion-fast), box-shadow var(--motion-fast);
+  transition:
+    transform var(--motion-fast),
+    box-shadow var(--motion-fast);
 }
 .people-color-option:hover {
   transform: translateY(-2px);
 }
 .people-color-option[aria-pressed='true'] {
-  box-shadow: 0 0 0 2px var(--margin), 0 3px 8px -4px var(--ink);
+  box-shadow:
+    0 0 0 2px var(--margin),
+    0 3px 8px -4px var(--ink);
 }
 .people-color-hex {
   display: grid;
@@ -561,5 +567,237 @@
   to {
     opacity: 1;
     translate: 0;
+  }
+}
+
+/* Poetry layer: epigraph, constellation, live portrait, hint chips. */
+.people-epigraph {
+  position: relative;
+  z-index: 1;
+  max-width: 36rem;
+  margin: 0.9rem 0 0;
+  padding-left: 0.9rem;
+  border-left: 2px solid color-mix(in srgb, var(--margin) 45%, transparent);
+  color: var(--f-quiet);
+  font-family: var(--font-reading);
+  font-size: 0.92rem;
+  font-style: italic;
+  line-height: 1.55;
+}
+.people-epigraph span {
+  color: var(--margin);
+  font-style: normal;
+}
+.people-sky {
+  position: relative;
+  margin: 0 0 0.9rem;
+  padding: 0.5rem 0.75rem 0.75rem;
+  overflow: hidden;
+  border: 1px solid var(--f-line);
+  border-radius: var(--radius-lg);
+  background:
+    radial-gradient(
+      circle at 20% 25%,
+      color-mix(in srgb, var(--margin) 9%, transparent),
+      transparent 45%
+    ),
+    radial-gradient(
+      circle at 85% 80%,
+      color-mix(in srgb, var(--margin) 7%, transparent),
+      transparent 40%
+    ),
+    var(--f-card);
+}
+.people-sky svg {
+  display: block;
+  width: 100%;
+  max-height: 16rem;
+}
+.people-sky figcaption {
+  color: var(--f-quiet);
+  font-family: var(--font-reading);
+  font-size: 0.82rem;
+  font-style: italic;
+  text-align: center;
+}
+.people-thread path {
+  fill: none;
+  stroke: var(--f-quiet);
+  stroke-dasharray: 2 5;
+  stroke-linecap: round;
+  stroke-opacity: 0.4;
+  stroke-width: 1.2;
+}
+.people-thread.is-lit path {
+  stroke: var(--margin);
+  stroke-dasharray: none;
+  stroke-opacity: 0.85;
+  stroke-width: 1.8;
+}
+.people-thread text {
+  fill: var(--margin);
+  font-family: var(--font-reading);
+  font-size: 11px;
+  font-style: italic;
+  paint-order: stroke;
+  stroke: var(--f-card);
+  stroke-width: 4px;
+}
+.people-star {
+  cursor: pointer;
+  outline: none;
+}
+.people-star-halo {
+  fill: color-mix(in srgb, var(--c) 18%, transparent);
+  opacity: 0.55;
+  transition:
+    opacity var(--motion-base),
+    r var(--motion-base);
+  animation: people-twinkle 4.5s ease-in-out infinite;
+}
+.people-star-core {
+  fill: color-mix(in srgb, var(--c) 78%, var(--f-card));
+  stroke: color-mix(in srgb, var(--c) 40%, var(--f-card));
+  stroke-width: 2;
+}
+.people-star-letter {
+  fill: #fff;
+  font-family: var(--font-display);
+  font-size: 14px;
+  pointer-events: none;
+}
+.people-star-name {
+  fill: var(--f-ink);
+  font-size: 11px;
+  pointer-events: none;
+}
+.people-star:hover .people-star-halo,
+.people-star:focus-visible .people-star-halo,
+.people-star.is-chosen .people-star-halo {
+  opacity: 1;
+  r: 26;
+}
+.people-star:focus-visible .people-star-core {
+  stroke: var(--margin);
+  stroke-width: 3;
+}
+.people-card-new {
+  align-content: center;
+  justify-items: center;
+  border-style: dashed;
+  border-top-style: dashed;
+  border-top-width: 1px;
+  background: transparent;
+  color: var(--f-quiet);
+  text-align: center;
+}
+.people-card-new::after {
+  display: none;
+}
+.people-card-new strong {
+  color: var(--f-ink);
+}
+.people-card-new[aria-pressed='true'] {
+  border-color: color-mix(in srgb, var(--margin) 55%, var(--f-line));
+  color: var(--margin);
+}
+.people-portrait {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  padding: 0.85rem;
+  border: 1px solid color-mix(in srgb, var(--c) 35%, var(--f-line));
+  border-radius: var(--radius-md);
+  background:
+    radial-gradient(circle at 0 0, color-mix(in srgb, var(--c) 20%, transparent), transparent 60%),
+    var(--f-card-2);
+  transition:
+    border-color var(--motion-base),
+    background var(--motion-base);
+}
+.people-portrait-initial {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 3.4rem;
+  height: 3.4rem;
+  border-radius: 50%;
+  background: var(--c);
+  box-shadow:
+    0 0 0 4px color-mix(in srgb, var(--c) 22%, transparent),
+    0 8px 20px -10px var(--c);
+  color: #fff;
+  font-family: var(--font-display);
+  font-size: 1.7rem;
+  transition: background var(--motion-base);
+}
+.people-portrait > div {
+  display: grid;
+  gap: 0.1rem;
+  min-width: 0;
+}
+.people-portrait strong {
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.people-portrait small {
+  color: var(--f-quiet);
+  font-size: 0.74rem;
+  letter-spacing: 0.04em;
+}
+.people-portrait p {
+  margin: 0.3rem 0 0;
+  color: var(--f-quiet);
+  font-family: var(--font-reading);
+  font-size: 0.82rem;
+  font-style: italic;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.people-hints {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+.people-hints button {
+  padding: 0.18rem 0.6rem;
+  border: 1px solid var(--f-line);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--f-quiet);
+  font-size: 0.7rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    border-color var(--motion-fast),
+    color var(--motion-fast),
+    background var(--motion-fast);
+}
+.people-hints button:hover,
+.people-hints button[aria-pressed='true'] {
+  border-color: color-mix(in srgb, var(--margin) 55%, var(--f-line));
+  background: color-mix(in srgb, var(--margin) 9%, transparent);
+  color: var(--margin);
+}
+.people-saved {
+  margin: 0;
+  color: var(--margin);
+  font-family: var(--font-reading);
+  font-size: 0.9rem;
+  font-style: italic;
+}
+.people-link-form .people-hints {
+  margin-bottom: 0.1rem;
+}
+@keyframes people-twinkle {
+  50% {
+    opacity: 0.8;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .people-star-halo {
+    animation: none;
   }
 }

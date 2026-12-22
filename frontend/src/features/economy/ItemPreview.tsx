@@ -80,9 +80,9 @@ export function ItemPreview({ item, name = 'Ти' }: { item: Design; name?: stri
     case 'cover':
       return <span className="eco-preview" style={coverStyle(item)} />;
     default:
-      // Frames, emblems and effects are shown on an avatar.
+      // Frames, emblems and effects are shown on an avatar, lit like an exhibit on a stage.
       return (
-        <span className="eco-preview">
+        <span className="eco-preview eco-stage" data-category={item.category}>
           <Avatar name={name} size="lg" appearance={{ [item.category]: item.slug }} />
         </span>
       );

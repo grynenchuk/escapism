@@ -7,15 +7,30 @@ from fastapi import APIRouter, Query, Response, status
 
 from app.api.dependencies import SessionDep, UserDep
 from app.modules.communities import chat
-from app.modules.communities.chat_schemas import ChatMessageOut, TopicCreate, TopicOut
+from app.modules.communities.chat_schemas import ChatMessageOut, GroupChatOut, TopicCreate, TopicOut
+from app.modules.publications.schemas import AuthorOut
 from app.modules.social.schemas import MessageCreate, MessageReactionIn
 
 router = APIRouter(prefix="/communities/{slug}/topics", tags=["communities"])
+me_router = APIRouter(tags=["communities"])
+
+
+@me_router.get("/me/group-chats")
+async def group_chats(user: UserDep, session: SessionDep) -> list[GroupChatOut]:
+    """The chats of the communities one belongs to, with what is unread in each."""
+    return await chat.group_chats(session, user)
 
 
 @router.get("")
 async def topics(slug: str, user: UserDep, session: SessionDep) -> list[TopicOut]:
     return await chat.topics(session, user, slug)
+
+
+@router.get("/mentionable")
+async def mentionable(
+    slug: str, user: UserDep, session: SessionDep, q: Annotated[str, Query(max_length=60)] = ""
+) -> list[AuthorOut]:
+    return await chat.mentionable(session, user, slug, q)
 
 
 @router.post("", status_code=status.HTTP_201_CREATED)
@@ -38,6 +53,12 @@ async def topic_messages(
     limit: Annotated[int, Query(ge=1, le=100)] = 100,
 ) -> list[ChatMessageOut]:
     return await chat.messages(session, user, slug, topic_id, limit)
+
+
+@router.post("/{topic_id}/read", status_code=status.HTTP_204_NO_CONTENT)
+async def read_topic(slug: str, topic_id: uuid.UUID, user: UserDep, session: SessionDep) -> Response:
+    await chat.read_topic(session, user, slug, topic_id)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.post("/{topic_id}/messages", status_code=status.HTTP_201_CREATED)

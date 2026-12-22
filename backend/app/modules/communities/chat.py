@@ -3,25 +3,32 @@
 import uuid
 from datetime import UTC, datetime
 
-from sqlalchemy import delete, func, select
+from sqlalchemy import Select, and_, delete, func, select
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import Conflict, Forbidden, Invalid, NotFound
+from app.core.text import mentioned_slugs
 from app.modules.communities import service
-from app.modules.communities.chat_schemas import ChatMessageOut, TopicOut
+from app.modules.communities.chat_schemas import ChatMessageOut, GroupChatOut, TopicOut
 from app.modules.communities.models import (
     Community,
     CommunityMember,
     CommunityMessage,
     CommunityMessageReaction,
     CommunityTopic,
+    CommunityTopicRead,
+    MemberStatus,
 )
+from app.modules.communities.schemas import image_url
 from app.modules.publications.schemas import AuthorOut
-from app.modules.social.models import MessageReactionKind
+from app.modules.social.models import MessageReactionKind, NotificationKind
+from app.modules.social.notify import notify
 from app.modules.social.schemas import MessageReactionOut, QuoteOut
-from app.modules.users.models import Profile, User
+from app.modules.users.models import Profile, User, UserStatus
 
 MAX_TOPICS = 50
+MOST_SUGGESTED = 8
 
 
 async def _inside(session: AsyncSession, user: User, slug: str) -> tuple[Community, CommunityMember]:
@@ -99,6 +106,43 @@ async def _outs(
     return out
 
 
+def _unread_messages(user: User) -> Select[tuple[uuid.UUID]]:
+    """Messages of others that an active member has not read: newer than what they read of the thread, or
+    than their joining if they never opened it."""
+    return (
+        select(CommunityMessage.topic_id)
+        .join(CommunityTopic, CommunityTopic.id == CommunityMessage.topic_id)
+        .join(
+            CommunityMember,
+            and_(
+                CommunityMember.community_id == CommunityTopic.community_id,
+                CommunityMember.user_id == user.id,
+                CommunityMember.status == MemberStatus.ACTIVE,
+            ),
+        )
+        .outerjoin(
+            CommunityTopicRead,
+            and_(CommunityTopicRead.topic_id == CommunityTopic.id, CommunityTopicRead.user_id == user.id),
+        )
+        .where(
+            CommunityMessage.sender_id != user.id,
+            CommunityMessage.created_at > func.coalesce(CommunityTopicRead.read_at, CommunityMember.joined_at),
+        )
+    )
+
+
+async def _unread_by_topic(session: AsyncSession, user: User, topic_ids: list[uuid.UUID]) -> dict[uuid.UUID, int]:
+    if not topic_ids:
+        return {}
+    rows = await session.execute(
+        _unread_messages(user)
+        .where(CommunityMessage.topic_id.in_(topic_ids))
+        .with_only_columns(CommunityMessage.topic_id, func.count())
+        .group_by(CommunityMessage.topic_id)
+    )
+    return {topic_id: count for topic_id, count in rows}
+
+
 async def topics(session: AsyncSession, user: User, slug: str) -> list[TopicOut]:
     community, _ = await _inside(session, user, slug)
     latest = func.max(CommunityMessage.created_at)
@@ -111,6 +155,7 @@ async def topics(session: AsyncSession, user: User, slug: str) -> list[TopicOut]
             .order_by(latest.desc().nulls_last(), CommunityTopic.created_at)
         )
     ).all()
+    unread = await _unread_by_topic(session, user, [topic.id for topic, _ in rows])
     out: list[TopicOut] = []
     for topic, at in rows:
         last = (
@@ -129,6 +174,7 @@ async def topics(session: AsyncSession, user: User, slug: str) -> list[TopicOut]
                 last_message=last.body[:160] if last else None,
                 last_author=author,
                 last_message_at=at,
+                unread=unread.get(topic.id, 0),
             )
         )
     return out
@@ -195,6 +241,10 @@ async def send(
         topic_id=topic.id, sender_id=user.id, body=text, created_at=datetime.now(UTC), reply_to_id=reply_to
     )
     session.add(message)
+    await session.flush()
+    await _tell_mentioned(session, community, user, message, "")
+    # What one has just written is read by oneself.
+    await _read(session, user, topic.id)
     await session.commit()
     return (await _outs(session, user, mine, [message]))[0]
 
@@ -210,8 +260,9 @@ async def edit(
     if not text:
         raise Invalid("Повідомлення не може бути порожнім.", "empty")
     if text != message.body:
-        message.body = text
+        before, message.body = message.body, text
         message.edited_at = datetime.now(UTC)
+        await _tell_mentioned(session, community, user, message, before)
     await session.commit()
     return (await _outs(session, user, mine, [message]))[0]
 
@@ -247,3 +298,134 @@ async def react(
         current.kind = kind
     await session.commit()
     return (await _outs(session, user, mine, [message]))[0]
+
+
+async def _tell_mentioned(
+    session: AsyncSession, community: Community, sender: User, message: CommunityMessage, before: str
+) -> None:
+    """Members named with an @ are told once; a name already in the earlier text is not told again."""
+    names = mentioned_slugs(message.body) - mentioned_slugs(before)
+    if not names:
+        return
+    found = await session.scalars(
+        select(Profile.user_id)
+        .join(User, User.id == Profile.user_id)
+        .join(
+            CommunityMember,
+            and_(
+                CommunityMember.user_id == Profile.user_id,
+                CommunityMember.community_id == community.id,
+                CommunityMember.status == MemberStatus.ACTIVE,
+            ),
+        )
+        .where(Profile.slug.in_(names), User.status == UserStatus.ACTIVE)
+    )
+    await notify(
+        session,
+        set(found),
+        sender.id,
+        NotificationKind.MENTION,
+        group=f"chat-mention:{message.id}",
+        community_id=community.id,
+    )
+
+
+async def _read(session: AsyncSession, user: User, topic_id: uuid.UUID) -> None:
+    now = datetime.now(UTC)
+    await session.execute(
+        insert(CommunityTopicRead)
+        .values(topic_id=topic_id, user_id=user.id, read_at=now)
+        .on_conflict_do_update(index_elements=["topic_id", "user_id"], set_={"read_at": now})
+    )
+
+
+async def read_topic(session: AsyncSession, user: User, slug: str, topic_id: uuid.UUID) -> None:
+    community, _ = await _inside(session, user, slug)
+    topic = await _topic(session, community, topic_id)
+    await _read(session, user, topic.id)
+    await session.commit()
+
+
+async def mentionable(session: AsyncSession, user: User, slug: str, q: str) -> list[AuthorOut]:
+    """Members to suggest while someone types @ in the chat."""
+    community, _ = await _inside(session, user, slug)
+    query = (
+        select(Profile)
+        .join(User, User.id == Profile.user_id)
+        .join(
+            CommunityMember,
+            and_(
+                CommunityMember.user_id == Profile.user_id,
+                CommunityMember.community_id == community.id,
+                CommunityMember.status == MemberStatus.ACTIVE,
+            ),
+        )
+        .where(Profile.user_id != user.id, User.status == UserStatus.ACTIVE)
+        .order_by(Profile.alias)
+        .limit(MOST_SUGGESTED)
+    )
+    if text := q.strip().removeprefix("@"):
+        escaped = text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+        pattern = f"%{escaped}%"
+        query = query.where(Profile.alias.ilike(pattern, escape="\\") | Profile.slug.ilike(pattern, escape="\\"))
+    return [AuthorOut.of(profile) for profile in await session.scalars(query)]
+
+
+async def group_chats(session: AsyncSession, user: User) -> list[GroupChatOut]:
+    """The chats of every community the person belongs to, the liveliest first."""
+    rows = (
+        await session.execute(
+            select(Community, CommunityMember)
+            .join(CommunityMember, CommunityMember.community_id == Community.id)
+            .where(CommunityMember.user_id == user.id, CommunityMember.status == MemberStatus.ACTIVE)
+        )
+    ).all()
+    if not rows:
+        return []
+    ids = [community.id for community, _ in rows]
+    threads: dict[uuid.UUID, list[uuid.UUID]] = {}
+    for community_id, topic_id in await session.execute(
+        select(CommunityTopic.community_id, CommunityTopic.id)
+        .where(CommunityTopic.community_id.in_(ids))
+        .order_by(CommunityTopic.created_at)
+    ):
+        threads.setdefault(community_id, []).append(topic_id)
+
+    last: dict[uuid.UUID, CommunityMessage] = {}
+    for community_id, message in await session.execute(
+        select(CommunityTopic.community_id, CommunityMessage)
+        .join(CommunityMessage, CommunityMessage.topic_id == CommunityTopic.id)
+        .where(CommunityTopic.community_id.in_(ids))
+        .distinct(CommunityTopic.community_id)
+        .order_by(CommunityTopic.community_id, CommunityMessage.created_at.desc())
+    ):
+        last[community_id] = message
+    people = await _people(session, {message.sender_id for message in last.values()})
+
+    out: list[GroupChatOut] = []
+    unread_all = await _unread_by_topic(session, user, [t for ids_ in threads.values() for t in ids_])
+    for community, _ in rows:
+        topic_ids = threads.get(community.id, [])
+        unread = {t: unread_all[t] for t in topic_ids if t in unread_all}
+        message = last.get(community.id)
+        urls = {image.kind: image_url(community.slug, image.kind, image.id) for image in community.images}
+        out.append(
+            GroupChatOut(
+                slug=community.slug,
+                name=community.name,
+                avatar_url=urls.get("avatar"),
+                topics=len(topic_ids),
+                last_message=message.body[:160] if message else None,
+                last_author=people[message.sender_id].alias if message else None,
+                last_message_at=message.created_at if message else None,
+                unread=sum(unread.values()),
+                unread_topic_id=max(unread, key=lambda topic_id: unread[topic_id]) if unread else None,
+            )
+        )
+    out.sort(key=lambda chat: chat.last_message_at or datetime.min.replace(tzinfo=UTC), reverse=True)
+    return out
+
+
+async def unread_total(session: AsyncSession, user: User) -> int:
+    """For the badge: unread messages in all the chats of one's communities."""
+    return await session.scalar(select(func.count()).select_from(_unread_messages(user).subquery())) or 0

@@ -10,7 +10,7 @@ import {
   Wallet,
   SlidersHorizontal,
 } from 'lucide-react';
-import { useState } from 'react';
+import { type CSSProperties, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 
 import { useMe } from '@/features/auth/session';
@@ -359,8 +359,8 @@ export function ShopPage() {
       ) : null}
 
       <ul className="eco-grid">
-        {items.map((item) => (
-          <ItemCard key={item.id} item={item} name={me?.alias} onBuy={setBuying} />
+        {items.map((item, index) => (
+          <ItemCard key={item.id} item={item} index={index} name={me?.alias} onBuy={setBuying} />
         ))}
       </ul>
 
@@ -378,10 +378,12 @@ export function ShopPage() {
 
 function ItemCard({
   item,
+  index,
   name,
   onBuy,
 }: {
   item: Item;
+  index: number;
   name: string | undefined;
   onBuy: (item: Item) => void;
 }) {
@@ -389,7 +391,11 @@ function ItemCard({
   const tried = usePreview()[item.category];
   const trying = tried?.slug === item.slug;
   return (
-    <li className={`eco-card is-${item.rarity} ${item.equipped ? 'is-worn' : ''}`}>
+    <li
+      className={`eco-card is-${item.rarity} ${item.equipped ? 'is-worn' : ''} ${trying ? 'is-trying' : ''}`}
+      // Only the first screenful steps in one after another; later cards just appear.
+      style={{ '--i': Math.min(index, 11) } as CSSProperties}
+    >
       <ItemPreview item={item} name={name} />
       <div className="eco-tags">
         <span className={`eco-tag is-${item.access}`}>{TAGS[item.access]}</span>
