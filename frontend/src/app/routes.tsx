@@ -364,6 +364,12 @@ const authRoutes: RouteObject[] = [
             }),
           },
           {
+            path: 'premium',
+            lazy: async () => ({
+              Component: (await import('@/pages/admin/PremiumAdminPage')).PremiumAdminPage,
+            }),
+          },
+          {
             path: 'audit',
             lazy: async () => ({
               Component: (await import('@/pages/admin/AuditPage')).AuditPage,

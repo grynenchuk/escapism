@@ -35,6 +35,10 @@ class UserRepository:
         )
         return (await self.session.scalars(query)).one()
 
+    async def profiles(self, user_ids: Sequence[uuid.UUID]) -> dict[uuid.UUID, Profile]:
+        query = select(Profile).where(Profile.user_id.in_(user_ids))
+        return {row.user_id: row for row in await self.session.scalars(query)}
+
     async def get(self, user_id: uuid.UUID, lock: bool = False) -> User | None:
         query = _with_everything(select(User).where(User.id == user_id))
         if lock:

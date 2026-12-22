@@ -4,7 +4,7 @@ import uuid
 from datetime import datetime
 from enum import StrEnum
 
-from pydantic import Field, model_validator
+from pydantic import BaseModel, Field, model_validator
 
 from app.api.schemas import In
 from app.modules.publications.schemas import WorkCard
@@ -35,6 +35,61 @@ class BuyPremium(In):
     # The price the person saw. It is only compared: the server charges its own.
     expected_price: int = Field(ge=0)
     request_id: uuid.UUID
+
+
+class PremiumLevel(StrEnum):
+    NEWCOMER = "newcomer"
+    REGULAR = "regular"  # three months in a row
+    LEGEND = "legend"  # six months in a row
+
+
+class PremiumView(StrEnum):
+    CLUB = "club"
+    FADING = "fading"
+
+
+class PremiumMember(BaseModel):
+    user_id: uuid.UUID
+    alias: str
+    purchases: int
+    spent: int
+    # Days of Premium without a break, up to the end of what is paid for. Zero once it has ended.
+    streak_days: int
+    level: PremiumLevel | None
+    last_plan_days: int
+    until: datetime | None
+    active: bool
+    balance: int
+    # Sparks missing to buy the last plan again at today's price.
+    short: int
+
+
+class PremiumClub(BaseModel):
+    """Who buys Premium. The counts are of everyone, whatever view is shown."""
+
+    buyers: int
+    active: int
+    returning: int
+    fading: int
+    spent: int
+    items: list[PremiumMember]
+    total: int
+
+
+class PremiumPeriod(BaseModel):
+    bought_at: datetime
+    days: int
+    price: int
+    starts_at: datetime
+    ends_at: datetime
+    # Whole days without Premium before this one began. Zero for a first purchase or an extension.
+    gap_days: int
+
+
+class PremiumChronicle(BaseModel):
+    until: datetime | None
+    active: bool
+    periods: list[PremiumPeriod]
 
 
 class PromotionPlanOut(In):

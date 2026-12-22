@@ -1,7 +1,5 @@
 import './mini-page.css';
 
-import type { CSSProperties } from 'react';
-
 import type { Design } from './api';
 import { backdrop } from './backgrounds';
 import { type Look, marksFor, variablesFor } from './look';
@@ -24,7 +22,7 @@ export function MiniPage({ look, title, line }: { look: Look; title: string; lin
       data-shape={marks['style']}
       data-set={marks['title']}
       data-faced={look.font ? '' : undefined}
-      style={variables as CSSProperties}
+      style={variables}
       aria-hidden="true"
     >
       {drawn ? (

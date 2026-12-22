@@ -262,3 +262,9 @@ export const DETAIL_LABELS: Record<string, string> = {
   to: 'стало',
   status: 'стан був',
 };
+
+export const PREMIUM_LEVEL_LABELS = {
+  newcomer: 'Новачок',
+  regular: 'Постійний',
+  legend: 'Легенда',
+} as const;

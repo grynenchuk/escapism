@@ -313,7 +313,7 @@ const COLOURED: Record<string, (colours: string[]) => Omit<Backdrop, 'veil'>> = 
         'r......r',
       ]
         .flatMap((row, y) =>
-          [...row].map((mark, x) => {
+          Array.from(row, (mark, x) => {
             if (mark === '.') return '';
             const colour = mark === 'r' ? one : two;
             return [

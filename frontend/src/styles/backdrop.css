@@ -102,10 +102,10 @@ html[data-backdrop] .feed.shell .feed-top::before {
 }
 
 /*
- * The sheet covers most of the picture, so every page also opens with a strip of it, sharp and with
+ * The sheet covers most of the picture, so a page also opens with a strip of it, sharp and with
  * nothing written over it. Its place is kept from the first paint (public/theme.js), so nothing moves.
  */
-html[data-backdrop] .shell .masthead::before {
+html[data-backdrop='strip'] .shell .masthead::before {
   content: '';
   grid-column: 1 / -1;
   width: 100%;
@@ -116,9 +116,7 @@ html[data-backdrop] .shell .masthead::before {
   background-position:
     0 0,
     center 65%;
-  background-size:
-    var(--backdrop-overlay-size, auto),
-    var(--backdrop-size, auto);
+  background-size: var(--backdrop-overlay-size, auto), var(--backdrop-size, auto);
 }
 
 @media (prefers-reduced-motion: no-preference) {

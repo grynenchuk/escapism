@@ -276,3 +276,46 @@ describe('what people use most', () => {
     expect(screen.getByText('Ніхто не користувався: Виклики на дуель.')).toBeInTheDocument();
   });
 });
+
+describe('administration of Premium', () => {
+  it('lists the loyal ones and switches to those whose Premium is fading', async () => {
+    const member = {
+      user_id: 'u1',
+      alias: 'Богдана',
+      purchases: 3,
+      spent: 4200,
+      streak_days: 90,
+      level: 'regular',
+      last_plan_days: 30,
+      until: '2026-12-25T10:00:00Z',
+      active: true,
+      balance: 100,
+      short: 1300,
+    };
+    const asked = server(['economy.manage'], {
+      'GET /api/v1/admin/premium': () =>
+        json(200, {
+          buyers: 4,
+          active: 2,
+          returning: 1,
+          fading: 1,
+          spent: 6300,
+          items: [member],
+          total: 1,
+        }),
+    });
+    const router = open('/admin/premium');
+    const club = await screen.findByRole('table');
+    expect(within(club).getByRole('link', { name: 'Богдана' })).toHaveAttribute(
+      'href',
+      '/admin/users/u1',
+    );
+    expect(club).toHaveTextContent('Постійний');
+    expect(club).toHaveTextContent(/бракує 1.300/);
+    await userEvent.click(screen.getByRole('button', { name: 'Згасаючі свічки' }));
+    expect(router.state.location.search).toBe('?view=fading');
+    await waitFor(() => {
+      expect(asked.some((request) => request.url.includes('view=fading'))).toBe(true);
+    });
+  });
+});

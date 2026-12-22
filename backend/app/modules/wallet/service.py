@@ -1,6 +1,7 @@
 """Balances. `apply` is the only place a balance changes, whoever asks."""
 
 import uuid
+from collections.abc import Sequence
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -64,6 +65,16 @@ async def apply(
 
 async def balance(session: AsyncSession, user_id: uuid.UUID) -> int:
     return await WalletRepository(session).balance(user_id)
+
+
+async def purchases(
+    session: AsyncSession, reason: str, user_id: uuid.UUID | None = None
+) -> Sequence[WalletTransaction]:
+    return await WalletRepository(session).purchases(reason, user_id)
+
+
+async def balances(session: AsyncSession, user_ids: Sequence[uuid.UUID]) -> dict[uuid.UUID, int]:
+    return await WalletRepository(session).balances(user_ids)
 
 
 async def history(

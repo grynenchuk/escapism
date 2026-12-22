@@ -57,6 +57,10 @@ async def get(session: AsyncSession, user_id: uuid.UUID) -> User | None:
     return await UserRepository(session).get(user_id)
 
 
+async def profiles(session: AsyncSession, user_ids: Sequence[uuid.UUID]) -> dict[uuid.UUID, Profile]:
+    return await UserRepository(session).profiles(user_ids)
+
+
 async def lock_profile(session: AsyncSession, user_id: uuid.UUID) -> Profile:
     return await UserRepository(session).lock_profile(user_id)
 

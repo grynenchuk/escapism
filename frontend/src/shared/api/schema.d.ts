@@ -2214,6 +2214,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/premium": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Club */
+        get: operations["club_api_v1_admin_premium_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/premium/users/{user_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Chronicle */
+        get: operations["chronicle_api_v1_admin_premium_users__user_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auction/winner": {
         parameters: {
             query?: never;
@@ -7412,6 +7446,67 @@ export interface components {
             /** Publish At */
             publish_at?: string | null;
         };
+        /** PremiumChronicle */
+        PremiumChronicle: {
+            /** Until */
+            until: string | null;
+            /** Active */
+            active: boolean;
+            /** Periods */
+            periods: components["schemas"]["PremiumPeriod"][];
+        };
+        /**
+         * PremiumClub
+         * @description Who buys Premium. The counts are of everyone, whatever view is shown.
+         */
+        PremiumClub: {
+            /** Buyers */
+            buyers: number;
+            /** Active */
+            active: number;
+            /** Returning */
+            returning: number;
+            /** Fading */
+            fading: number;
+            /** Spent */
+            spent: number;
+            /** Items */
+            items: components["schemas"]["PremiumMember"][];
+            /** Total */
+            total: number;
+        };
+        /**
+         * PremiumLevel
+         * @enum {string}
+         */
+        PremiumLevel: "newcomer" | "regular" | "legend";
+        /** PremiumMember */
+        PremiumMember: {
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+            /** Alias */
+            alias: string;
+            /** Purchases */
+            purchases: number;
+            /** Spent */
+            spent: number;
+            /** Streak Days */
+            streak_days: number;
+            level: components["schemas"]["PremiumLevel"] | null;
+            /** Last Plan Days */
+            last_plan_days: number;
+            /** Until */
+            until: string | null;
+            /** Active */
+            active: boolean;
+            /** Balance */
+            balance: number;
+            /** Short */
+            short: number;
+        };
         /** PremiumOut */
         PremiumOut: {
             /** Active */
@@ -7423,6 +7518,35 @@ export interface components {
             /** Plans */
             plans: components["schemas"]["PlanOut"][];
         };
+        /** PremiumPeriod */
+        PremiumPeriod: {
+            /**
+             * Bought At
+             * Format: date-time
+             */
+            bought_at: string;
+            /** Days */
+            days: number;
+            /** Price */
+            price: number;
+            /**
+             * Starts At
+             * Format: date-time
+             */
+            starts_at: string;
+            /**
+             * Ends At
+             * Format: date-time
+             */
+            ends_at: string;
+            /** Gap Days */
+            gap_days: number;
+        };
+        /**
+         * PremiumView
+         * @enum {string}
+         */
+        PremiumView: "club" | "fading";
         /** ProfileChange */
         ProfileChange: {
             /** Alias */
@@ -14310,6 +14434,70 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PromotedOut"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    club_api_v1_admin_premium_get: {
+        parameters: {
+            query?: {
+                view?: components["schemas"]["PremiumView"];
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PremiumClub"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    chronicle_api_v1_admin_premium_users__user_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PremiumChronicle"];
                 };
             };
             /** @description Default Response */

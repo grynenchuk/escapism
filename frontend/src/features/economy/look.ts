@@ -103,7 +103,10 @@ export function marksFor(look: Look, variables: Record<string, string>): Record<
   if (title && title !== 'plain') marks['title'] = title;
   if (look.font) marks['font'] = '';
   if (variables['--margin-2']) marks['second'] = '';
-  if (look.background) marks['backdrop'] = '';
+  const background = look.background?.value as { kind?: string; colours?: string[] } | undefined;
+  // Bare lines and dots make no picture worth a strip of its own at the top of a page.
+  if (background)
+    marks['backdrop'] = background.kind === 'texture' && !background.colours?.length ? '' : 'strip';
   return marks;
 }
 
@@ -191,7 +194,7 @@ function paintLook(look: Look, drawn: ReturnType<typeof backdrop>): void {
   const marks = marksFor(look, variables);
   for (const name of MARKS) {
     const value = marks[name];
-    if (value === undefined) delete root.dataset[name];
+    if (value === undefined) root.removeAttribute(`data-${name}`);
     else root.dataset[name] = value;
   }
 

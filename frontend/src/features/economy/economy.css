@@ -1408,8 +1408,23 @@
   font-size: 1.05rem;
   line-height: 1.6;
 }
-.mirror-write .paper-sample {
+.mirror .mirror-write .paper-stand {
   width: 100%;
+  height: auto;
+  rotate: none;
+  margin-top: 0.25rem;
+}
+.mirror .mirror-write .paper-sample {
+  width: 100%;
+  height: auto;
+  min-height: 9rem;
+  padding-block: 1.6rem 1.25rem;
+}
+.mirror .mirror-write .paper-sample p {
+  padding-inline: var(--pad-start) 0.75rem;
+  font-family: var(--font-reading);
+  font-size: 0.95rem;
+  line-height: calc(var(--line) * 1.5);
 }
 .mirror-blank {
   display: block;
@@ -1579,4 +1594,28 @@
 }
 .eco-tastes .is-playful {
   --dab: repeating-linear-gradient(45deg, #ffe14d 0 4px, #14110a 4px 6px);
+}
+@media (max-width: 47.99rem) {
+  /* On a phone the three mirrors stand side by side, so the outfits stay close. */
+  .mirror {
+    grid-auto-columns: 82%;
+    grid-auto-flow: column;
+    grid-template-columns: none;
+    overflow-x: auto;
+    padding: 0.25rem 0.5rem 0.75rem 0.25rem;
+    scroll-snap-type: x proximity;
+  }
+  .mirror-card {
+    scroll-snap-align: center;
+  }
+  .eco-shop .eco-grid .mini-card {
+    width: 90%;
+    padding: 0.6rem 0.7rem;
+  }
+  .eco-shop .eco-grid .mini-card strong {
+    font-size: 1rem;
+  }
+  .eco-shop .eco-type strong {
+    font-size: 1.3rem;
+  }
 }

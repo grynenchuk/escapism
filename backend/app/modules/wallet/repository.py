@@ -41,6 +41,21 @@ class WalletRepository:
         )
         return (await self.session.scalars(query)).first()
 
+    async def purchases(self, reason: str, user_id: uuid.UUID | None) -> Sequence[WalletTransaction]:
+        """What was bought for one reason, oldest first."""
+        query = (
+            select(WalletTransaction)
+            .where(WalletTransaction.reason == reason, WalletTransaction.amount < 0)
+            .order_by(WalletTransaction.created_at, WalletTransaction.id)
+        )
+        if user_id is not None:
+            query = query.where(WalletTransaction.user_id == user_id)
+        return (await self.session.scalars(query)).all()
+
+    async def balances(self, user_ids: Sequence[uuid.UUID]) -> dict[uuid.UUID, int]:
+        query = select(Wallet.user_id, Wallet.balance).where(Wallet.user_id.in_(user_ids))
+        return {user_id: balance for user_id, balance in (await self.session.execute(query)).all()}
+
     async def add(self, row: WalletTransaction) -> None:
         self.session.add(row)
         await self.session.flush()

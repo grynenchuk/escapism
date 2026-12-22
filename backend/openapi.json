@@ -7753,6 +7753,114 @@
         }
       }
     },
+    "/api/v1/admin/premium": {
+      "get": {
+        "tags": [
+          "administration"
+        ],
+        "summary": "Club",
+        "operationId": "club_api_v1_admin_premium_get",
+        "parameters": [
+          {
+            "name": "view",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/PremiumView",
+              "default": "club"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 25,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PremiumClub"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/premium/users/{user_id}": {
+      "get": {
+        "tags": [
+          "administration"
+        ],
+        "summary": "Chronicle",
+        "operationId": "chronicle_api_v1_admin_premium_users__user_id__get",
+        "parameters": [
+          {
+            "name": "user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "User Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PremiumChronicle"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        }
+      }
+    },
     "/api/v1/auction/winner": {
       "get": {
         "tags": [
@@ -24902,6 +25010,174 @@
         "title": "PostUpdate",
         "description": "A field that is left out stays as it is. Null clears `title` and `link_url`."
       },
+      "PremiumChronicle": {
+        "properties": {
+          "until": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Until"
+          },
+          "active": {
+            "type": "boolean",
+            "title": "Active"
+          },
+          "periods": {
+            "items": {
+              "$ref": "#/components/schemas/PremiumPeriod"
+            },
+            "type": "array",
+            "title": "Periods"
+          }
+        },
+        "type": "object",
+        "required": [
+          "until",
+          "active",
+          "periods"
+        ],
+        "title": "PremiumChronicle"
+      },
+      "PremiumClub": {
+        "properties": {
+          "buyers": {
+            "type": "integer",
+            "title": "Buyers"
+          },
+          "active": {
+            "type": "integer",
+            "title": "Active"
+          },
+          "returning": {
+            "type": "integer",
+            "title": "Returning"
+          },
+          "fading": {
+            "type": "integer",
+            "title": "Fading"
+          },
+          "spent": {
+            "type": "integer",
+            "title": "Spent"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PremiumMember"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          }
+        },
+        "type": "object",
+        "required": [
+          "buyers",
+          "active",
+          "returning",
+          "fading",
+          "spent",
+          "items",
+          "total"
+        ],
+        "title": "PremiumClub",
+        "description": "Who buys Premium. The counts are of everyone, whatever view is shown."
+      },
+      "PremiumLevel": {
+        "type": "string",
+        "enum": [
+          "newcomer",
+          "regular",
+          "legend"
+        ],
+        "title": "PremiumLevel"
+      },
+      "PremiumMember": {
+        "properties": {
+          "user_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "User Id"
+          },
+          "alias": {
+            "type": "string",
+            "title": "Alias"
+          },
+          "purchases": {
+            "type": "integer",
+            "title": "Purchases"
+          },
+          "spent": {
+            "type": "integer",
+            "title": "Spent"
+          },
+          "streak_days": {
+            "type": "integer",
+            "title": "Streak Days"
+          },
+          "level": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PremiumLevel"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "last_plan_days": {
+            "type": "integer",
+            "title": "Last Plan Days"
+          },
+          "until": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Until"
+          },
+          "active": {
+            "type": "boolean",
+            "title": "Active"
+          },
+          "balance": {
+            "type": "integer",
+            "title": "Balance"
+          },
+          "short": {
+            "type": "integer",
+            "title": "Short"
+          }
+        },
+        "type": "object",
+        "required": [
+          "user_id",
+          "alias",
+          "purchases",
+          "spent",
+          "streak_days",
+          "level",
+          "last_plan_days",
+          "until",
+          "active",
+          "balance",
+          "short"
+        ],
+        "title": "PremiumMember"
+      },
       "PremiumOut": {
         "properties": {
           "active": {
@@ -24941,6 +25217,55 @@
           "plans"
         ],
         "title": "PremiumOut"
+      },
+      "PremiumPeriod": {
+        "properties": {
+          "bought_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Bought At"
+          },
+          "days": {
+            "type": "integer",
+            "title": "Days"
+          },
+          "price": {
+            "type": "integer",
+            "title": "Price"
+          },
+          "starts_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Starts At"
+          },
+          "ends_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Ends At"
+          },
+          "gap_days": {
+            "type": "integer",
+            "title": "Gap Days"
+          }
+        },
+        "type": "object",
+        "required": [
+          "bought_at",
+          "days",
+          "price",
+          "starts_at",
+          "ends_at",
+          "gap_days"
+        ],
+        "title": "PremiumPeriod"
+      },
+      "PremiumView": {
+        "type": "string",
+        "enum": [
+          "club",
+          "fading"
+        ],
+        "title": "PremiumView"
       },
       "ProfileChange": {
         "properties": {

@@ -1,5 +1,6 @@
 import {
   ChartColumn,
+  Crown,
   FolderTree,
   Gavel,
   History,
@@ -104,6 +105,13 @@ export const ADMIN_GROUPS: { title: string; sections: AdminSection[] }[] = [
         icon: Medal,
         permission: 'honours.manage',
         own: true,
+      },
+      {
+        to: '/admin/premium',
+        label: 'Преміум',
+        lead: 'Хто купує преміум знову й знову, і в кого він скоро згасне.',
+        icon: Crown,
+        permission: 'economy.manage',
       },
       {
         to: '/economy',

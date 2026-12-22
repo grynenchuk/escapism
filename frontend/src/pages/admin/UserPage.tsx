@@ -71,9 +71,60 @@ export function UserPage() {
           </CardHead>
           <Account user={found} life={activity.data} />
           <Data query={activity}>{(data) => <Life user={found} data={data} />}</Data>
+          <PremiumChronicle userId={found.id} />
         </>
       )}
     </Data>
+  );
+}
+
+/** Every purchase of Premium this person made, with the breaks between. */
+function PremiumChronicle({ userId }: { userId: string }) {
+  const me = useMe();
+  const allowed = Boolean(me.data?.permissions.includes('economy.manage'));
+  const chronicle = useAdminData(
+    ['premium-user', userId],
+    () =>
+      unwrap(
+        api.GET('/api/v1/admin/premium/users/{user_id}', {
+          params: { path: { user_id: userId } },
+        }),
+      ),
+    allowed,
+  );
+  if (!allowed) return null;
+  return (
+    <Panel title="Літопис преміуму">
+      <Data query={chronicle}>
+        {(found) => (
+          <>
+            {found.periods.length ? (
+              <p className="adm-note">
+                {found.active ? `Діє до ${moment(found.until)}.` : 'Зараз преміуму немає.'}
+              </p>
+            ) : null}
+            <Table
+              label="Літопис преміуму"
+              rows={found.periods}
+              rowKey={(period) => period.bought_at}
+              empty="Преміум ще не купували."
+              columns={[
+                { head: 'Куплено', cell: (period) => moment(period.bought_at) },
+                { head: 'Тариф', numeric: true, cell: (period) => `${count(period.days)} днів` },
+                { head: 'Іскорок', numeric: true, cell: (period) => count(period.price) },
+                { head: 'З', numeric: true, cell: (period) => moment(period.starts_at) },
+                { head: 'До', numeric: true, cell: (period) => moment(period.ends_at) },
+                {
+                  head: 'Перерва перед цим',
+                  numeric: true,
+                  cell: (period) => (period.gap_days ? `${count(period.gap_days)} днів` : '—'),
+                },
+              ]}
+            />
+          </>
+        )}
+      </Data>
+    </Panel>
   );
 }
 
