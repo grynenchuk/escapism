@@ -50,6 +50,15 @@ export function PromoteButton({
 }
 
 function PromotePanel({ target, onClose }: { target: Target; onClose: () => void }) {
+  return (
+    <SystemPanel open onClose={onClose} title="Просування">
+      <PromotePlans target={target} onClose={onClose} />
+    </SystemPanel>
+  );
+}
+
+/** How long and for how much: the choice and the payment, inside whatever panel is open. */
+export function PromotePlans({ target, onClose }: { target: Target; onClose: () => void }) {
   const mine = usePromotions();
   const promote = usePromote();
   const [hours, setHours] = useState(6);
@@ -62,70 +71,68 @@ function PromotePanel({ target, onClose }: { target: Target; onClose: () => void
   const short = data ? price - data.balance : 0;
 
   return (
-    <SystemPanel open onClose={onClose} title="Просування">
-      <div className="pr-panel">
-        {mine.isPending ? <Loader label="Дивимось тарифи…" /> : null}
-        {mine.isError ? (
-          <ErrorState compact title="Не завантажилось" onRetry={() => void mine.refetch()} />
-        ) : null}
-        {promote.isSuccess ? (
-          <>
-            <p role="status">
-              Готово! Уже показуємо читачам. Скільки разів побачили — дивись на сторінці{' '}
-              <Link to="/premium">Преміуму</Link>.
-            </p>
-            <Button onClick={onClose}>Чудово</Button>
-          </>
-        ) : data ? (
-          <>
-            <p>Покажемо в блоці «Просуваються» на головній, у каталозі та в обговореннях.</p>
-            <div className="pr-plans" role="group" aria-label="Скільки показувати">
-              {data.plans.map((one) => {
-                const gift = data.free_available && one.hours === data.free_hours;
-                return (
-                  <button
-                    key={one.hours}
-                    type="button"
-                    aria-pressed={hours === one.hours}
-                    onClick={() => {
-                      setHours(one.hours);
-                      promote.reset();
-                    }}
-                  >
-                    <strong>{one.hours} год</strong>
-                    {gift ? <span>Безкоштовно</span> : <Amount value={one.price} />}
-                    {!gift && one.price < one.full_price ? <s>{one.full_price}</s> : null}
-                  </button>
-                );
-              })}
-            </div>
-            {data.plans.some((one) => one.price < one.full_price) ? null : (
-              <p className="pr-hint">
-                З <Link to="/premium">Преміумом</Link> — на 30% дешевше і одне просування щомісяця
-                безкоштовно.
-              </p>
-            )}
+    <div className="pr-panel">
+      {mine.isPending ? <Loader label="Дивимось тарифи…" /> : null}
+      {mine.isError ? (
+        <ErrorState compact title="Не завантажилось" onRetry={() => void mine.refetch()} />
+      ) : null}
+      {promote.isSuccess ? (
+        <>
+          <p role="status">
+            Готово! Уже показуємо читачам. Скільки разів побачили — дивись на сторінці{' '}
+            <Link to="/premium">Преміуму</Link>.
+          </p>
+          <Button onClick={onClose}>Чудово</Button>
+        </>
+      ) : data ? (
+        <>
+          <p>Покажемо в блоці «Просуваються» на головній, у каталозі та в обговореннях.</p>
+          <div className="pr-plans" role="group" aria-label="Скільки показувати">
+            {data.plans.map((one) => {
+              const gift = data.free_available && one.hours === data.free_hours;
+              return (
+                <button
+                  key={one.hours}
+                  type="button"
+                  aria-pressed={hours === one.hours}
+                  onClick={() => {
+                    setHours(one.hours);
+                    promote.reset();
+                  }}
+                >
+                  <strong>{one.hours} год</strong>
+                  {gift ? <span>Безкоштовно</span> : <Amount value={one.price} />}
+                  {!gift && one.price < one.full_price ? <s>{one.full_price}</s> : null}
+                </button>
+              );
+            })}
+          </div>
+          {data.plans.some((one) => one.price < one.full_price) ? null : (
             <p className="pr-hint">
-              Твій баланс: <Amount value={data.balance} />
+              З <Link to="/premium">Преміумом</Link> — на 30% дешевше і одне просування щомісяця
+              безкоштовно.
             </p>
-            {promote.isError ? <Notice tone="error" title={promote.error.message} /> : null}
-            {short > 0 ? (
-              <p>
-                <Link to="/rewards">Бракує {sparks(short)} — як заробити →</Link>
-              </p>
-            ) : (
-              <Button
-                busy={promote.isPending}
-                onClick={() => {
-                  promote.mutate({ ...target, hours, price, requestId });
-                }}
-              >
-                {price ? `Просунути за ${sparks(price)}` : 'Просунути безкоштовно'}
-              </Button>
-            )}
-          </>
-        ) : null}
-      </div>
-    </SystemPanel>
+          )}
+          <p className="pr-hint">
+            Твій баланс: <Amount value={data.balance} />
+          </p>
+          {promote.isError ? <Notice tone="error" title={promote.error.message} /> : null}
+          {short > 0 ? (
+            <p>
+              <Link to="/rewards">Бракує {sparks(short)} — як заробити →</Link>
+            </p>
+          ) : (
+            <Button
+              busy={promote.isPending}
+              onClick={() => {
+                promote.mutate({ ...target, hours, price, requestId });
+              }}
+            >
+              {price ? `Просунути за ${sparks(price)}` : 'Просунути безкоштовно'}
+            </Button>
+          )}
+        </>
+      ) : null}
+    </div>
   );
 }

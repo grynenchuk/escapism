@@ -28,8 +28,11 @@ const KINDS: { kind: ReactionKind; icon: ReactNode; label: string; premium?: boo
   })),
 ];
 
-/** The reactions a post has, and a small row to choose one's own. */
-export function Reactions({ post }: { post: Post }) {
+/**
+ * The reactions a post has, and a small row to choose one's own. With `pickerOnly` the counts are left
+ * out: a heart beside it already shows the likes.
+ */
+export function Reactions({ post, pickerOnly = false }: { post: Post; pickerOnly?: boolean }) {
   const react = useReact();
   const signedIn = Boolean(useMe().data);
   const navigate = useNavigate();
@@ -55,24 +58,26 @@ export function Reactions({ post }: { post: Post }) {
 
   return (
     <span className="sp-reactions">
-      {KINDS.filter(({ kind }) => post.reactions[kind]).map(({ kind, icon, label }) => (
-        <button
-          key={kind}
-          type="button"
-          className="sp-reaction"
-          data-kind={kind}
-          aria-pressed={post.my_reaction === kind}
-          aria-label={`${label}: ${String(post.reactions[kind])}`}
-          onClick={() => {
-            choose(kind);
-          }}
-        >
-          <span className="sp-face" aria-hidden="true">
-            {icon}
-          </span>{' '}
-          {post.reactions[kind]}
-        </button>
-      ))}
+      {KINDS.filter(({ kind }) => !pickerOnly && post.reactions[kind]).map(
+        ({ kind, icon, label }) => (
+          <button
+            key={kind}
+            type="button"
+            className="sp-reaction"
+            data-kind={kind}
+            aria-pressed={post.my_reaction === kind}
+            aria-label={`${label}: ${String(post.reactions[kind])}`}
+            onClick={() => {
+              choose(kind);
+            }}
+          >
+            <span className="sp-face" aria-hidden="true">
+              {icon}
+            </span>{' '}
+            {post.reactions[kind]}
+          </button>
+        ),
+      )}
       <button
         type="button"
         className="sp-action"

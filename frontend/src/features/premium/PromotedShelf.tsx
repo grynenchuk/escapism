@@ -9,7 +9,7 @@ import { UserBadge } from '@/features/economy/Cosmetics';
 import { Avatar } from '@/features/shell/AppShell';
 import { plain } from '@/shared/lib/rich';
 
-import { usePromoted } from './api';
+import { canPromote, promotePath, usePromoted } from './api';
 
 /** The week's author and what others paid to show. Nothing at all when there is neither. */
 export function PromotedShelf() {
@@ -25,7 +25,12 @@ export function PromotedShelf() {
         <h2>
           <Megaphone aria-hidden="true" size={16} /> Просуваються
         </h2>
-        {me ? <Link to="/auction">Стати автором тижня</Link> : null}
+        {me ? (
+          <nav aria-label="Як сюди потрапити">
+            {canPromote(me) ? <Link to={promotePath(me.slug)}>Просунути своє</Link> : null}
+            <Link to="/auction">Стати автором тижня</Link>
+          </nav>
+        ) : null}
       </header>
       <ul>
         {winner ? (

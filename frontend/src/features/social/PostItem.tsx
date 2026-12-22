@@ -221,18 +221,21 @@ export function PostItem({
           {spaced || premium || Object.keys(post.reactions).some((kind) => kind !== 'like') ? (
             <Reactions post={post} />
           ) : (
-            <button
-              type="button"
-              className={`sp-action sp-like ${post.liked ? 'is-on' : ''}`}
-              aria-pressed={post.liked}
-              aria-label={post.liked ? 'Прибрати вподобання' : 'Вподобати'}
-              onClick={() => {
-                like.mutate({ id: post.id, like: !post.liked });
-              }}
-            >
-              <Heart aria-hidden="true" size={19} fill={post.liked ? 'currentColor' : 'none'} />
-              {post.like_count ? <span>{post.like_count}</span> : null}
-            </button>
+            <>
+              <button
+                type="button"
+                className={`sp-action sp-like ${post.liked ? 'is-on' : ''}`}
+                aria-pressed={post.liked}
+                aria-label={post.liked ? 'Прибрати вподобання' : 'Вподобати'}
+                onClick={() => {
+                  like.mutate({ id: post.id, like: !post.liked });
+                }}
+              >
+                <Heart aria-hidden="true" size={19} fill={post.liked ? 'currentColor' : 'none'} />
+                {post.like_count ? <span>{post.like_count}</span> : null}
+              </button>
+              <Reactions post={post} pickerOnly />
+            </>
           )}
           {onReply ? (
             <button type="button" className="sp-action" aria-label="Відповісти" onClick={onReply}>

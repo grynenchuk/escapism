@@ -2,6 +2,7 @@ import { Link } from 'react-router';
 
 import { useContests } from './api';
 import { CONTEST_GRID, ContestCard } from './ContestCard';
+import { stateOf, timeLeft } from './labels';
 
 /**
  * The running contests on a home page. A home page does not advertise emptiness: with nothing
@@ -9,9 +10,12 @@ import { CONTEST_GRID, ContestCard } from './ContestCard';
  */
 export function ContestBlock({
   signedIn = false,
+  compact = false,
   className = '',
 }: {
   signedIn?: boolean;
+  /** Titles and terms only, for a narrow column. */
+  compact?: boolean;
   className?: string;
 }) {
   const query = useContests({}, 100);
@@ -29,7 +33,18 @@ export function ContestBlock({
           Усі конкурси
         </Link>
       </div>
-      {running.length ? (
+      {running.length && compact ? (
+        <ul className="contest-lines">
+          {running.map((contest) => (
+            <li key={contest.id}>
+              <Link to={`/contests/${contest.slug}`}>
+                <strong>{contest.title}</strong>
+                <small>{[stateOf(contest), timeLeft(contest)].filter(Boolean).join(' · ')}</small>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      ) : running.length ? (
         <ul className={CONTEST_GRID}>
           {running.map((contest) => (
             <ContestCard key={contest.id} contest={contest} />

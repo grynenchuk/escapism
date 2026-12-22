@@ -18,9 +18,6 @@
   .rh {
     grid-template-columns: minmax(0, 1fr) 21rem;
   }
-  .rh-side .contest-tile {
-    height: auto;
-  }
 }
 
 /* ---- Greeting ---- */
@@ -32,9 +29,40 @@
   line-height: 1.08;
   overflow-wrap: anywhere;
 }
-.rh-hello > p {
+/* The lines of the day stand to the right of the greeting, where a book keeps its epigraph. */
+.rh-greeting {
+  display: grid;
+  gap: 1rem 2rem;
+}
+.rh-greeting p {
   margin: 0.5rem 0 0;
   color: var(--ink-quiet);
+  font-family: var(--font-reading);
+  font-style: italic;
+}
+.rh-epigraph {
+  margin: 0;
+  border-inline-start: 2px solid var(--margin);
+  padding-inline-start: 0.9rem;
+}
+.rh-epigraph blockquote {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.02rem;
+  font-style: italic;
+  line-height: 1.4;
+  white-space: pre-line;
+}
+.rh-epigraph figcaption {
+  margin-top: 0.35rem;
+  color: var(--ink-quiet);
+  font-size: 0.8rem;
+}
+@media (min-width: 48rem) {
+  .rh-greeting {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 17rem);
+    align-items: end;
+  }
 }
 .rh-doors {
   display: grid;
@@ -173,6 +201,7 @@
 /* ---- Feed ---- */
 .rh-stream {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1rem;
 }
 .rh-head {
@@ -185,6 +214,62 @@
   margin: 0;
   font-size: var(--text-heading);
   font-weight: 500;
+}
+.rh-head em {
+  color: var(--ink-quiet);
+  font-size: 0.7em;
+}
+.rh-rubrics {
+  display: flex;
+  gap: 0.5rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.rh-rubrics button {
+  flex: none;
+  min-height: 2.75rem;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-pill);
+  padding-inline: 1.1rem;
+  color: var(--ink-quiet);
+  font-size: 0.92rem;
+}
+.rh-rubrics button:hover {
+  border-color: var(--margin);
+  color: var(--ink);
+}
+.rh-rubrics button[aria-pressed='true'] {
+  border-color: var(--margin);
+  background: var(--margin);
+  color: var(--on-margin);
+}
+@media (min-width: 48rem) {
+  .rh-rubrics {
+    flex-wrap: wrap;
+  }
+}
+.rh-posts {
+  display: grid;
+  min-width: 0;
+  gap: 1rem;
+  transition: opacity var(--motion-base);
+}
+.rh-posts[aria-busy='true'] {
+  opacity: 0.55;
+}
+.rh-more {
+  justify-self: center;
+  min-height: 2.75rem;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-pill);
+  background: var(--paper);
+  padding-inline: 1.5rem;
+  color: var(--ink);
+  font-weight: 500;
+}
+.rh-more:hover:not(:disabled) {
+  border-color: var(--margin);
+  color: var(--margin);
 }
 .rh-quiet {
   color: var(--ink-quiet);
@@ -216,16 +301,26 @@
   color: var(--ink-quiet);
   font-size: 0.82rem;
 }
+/* The picture stands beside the words, so several works fit on one screen. */
 .rh-post-body {
-  display: block;
+  display: grid;
+  align-items: start;
+  gap: 1rem 1.25rem;
   padding-block: 0.9rem 0.6rem;
+}
+.rh-post-body.has-picture {
+  grid-template-columns: minmax(0, 1fr) clamp(6rem, 26%, 11rem);
+}
+/* Without a picture the opening itself is the picture: set like a quotation. */
+.rh-post-body:not(.has-picture) p {
+  border-inline-start: 2px solid color-mix(in srgb, var(--margin) 45%, transparent);
+  padding-inline-start: 0.9rem;
+  font-style: italic;
 }
 .rh-post-picture {
   display: block;
   width: 100%;
-  max-height: 22rem;
-  aspect-ratio: 16 / 9;
-  margin-bottom: 0.9rem;
+  aspect-ratio: 4 / 3;
   border-radius: 0.8rem;
   object-fit: cover;
 }
@@ -246,7 +341,7 @@
   font-size: 1.02rem;
   line-height: 1.65;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 4;
+  -webkit-line-clamp: 3;
 }
 .rh-post-actions {
   display: flex;
@@ -285,6 +380,36 @@
   .rh-post {
     padding: 1.35rem 1.5rem 0.5rem;
   }
+}
+
+/* ---- Contests beside the feed ---- */
+.contest-lines {
+  display: grid;
+  margin: 0;
+  border-top: 1px solid var(--rule);
+  padding: 0;
+  list-style: none;
+}
+.contest-lines li {
+  border-bottom: 1px solid var(--rule);
+}
+.contest-lines a {
+  display: grid;
+  gap: 0.1rem;
+  padding-block: 0.75rem;
+}
+.contest-lines strong {
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+  font-style: italic;
+  font-weight: 500;
+  line-height: 1.2;
+}
+.contest-lines a:hover strong {
+  color: var(--margin);
+}
+.contest-lines small {
+  color: var(--ink-quiet);
 }
 
 .rh-echo .echo-section {

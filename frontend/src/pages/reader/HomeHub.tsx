@@ -8,13 +8,11 @@ import { Link } from 'react-router';
 import { UserBadge } from '@/features/economy/Cosmetics';
 import { clock, ONLINE, send, useChat } from '@/features/chat/chat';
 import type { components } from '@/shared/api/schema';
-import { EXCERPTS } from '@/shared/content/excerpts';
 
 type Work = components['schemas']['WorkCard'];
 
 /*
- * Beside the feed on the home page: a door to the literary Tinder, a corner of the common chat and
- * the line of the day.
+ * Beside the feed on the home page: a door to the literary Tinder, and a corner of the common chat.
  */
 
 export function HomeHub({ works, me }: { works: Work[]; me: string }) {
@@ -22,7 +20,6 @@ export function HomeHub({ works, me }: { works: Work[]; me: string }) {
     <section className="hub" aria-label="Чим зайнятись зараз">
       <TinderDoor works={works} />
       <ChatCorner me={me} />
-      <LineOfDay />
     </section>
   );
 }
@@ -109,20 +106,5 @@ function ChatCorner({ me }: { me: string }) {
         Увесь чат <ArrowDownRight aria-hidden="true" size={16} />
       </Link>
     </section>
-  );
-}
-
-function LineOfDay() {
-  const [day] = useState(() => Math.floor(Date.now() / 86_400_000));
-  const line = EXCERPTS[day % EXCERPTS.length];
-  if (!line) return null;
-  return (
-    <figure className="hub-card hub-line">
-      <Kicker>Рядки дня</Kicker>
-      <blockquote>{line.text}</blockquote>
-      <figcaption>
-        — {line.author}, «{line.title}»{line.year ? `, ${String(line.year)}` : ''}
-      </figcaption>
-    </figure>
   );
 }

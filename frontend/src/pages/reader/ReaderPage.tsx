@@ -1,12 +1,13 @@
 import './reader.css';
 import './home.css';
 
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import {
   ArrowRight,
   BookOpen,
   Bookmark,
   Heart,
+  Megaphone,
   type LucideIcon,
   MessageCircle,
   PenLine,
@@ -23,6 +24,7 @@ import { UserBadge } from '@/features/economy/Cosmetics';
 import { useMe } from '@/features/auth/session';
 import { ContestBlock } from '@/features/contests/ContestBlock';
 import { useWorkMarks } from '@/features/works/marks';
+import { canPromote, promotePath } from '@/features/premium/api';
 import { PromotedShelf } from '@/features/premium/PromotedShelf';
 import { Avatar } from '@/features/shell/AppShell';
 import { StoryStrip } from '@/features/stories/StoryStrip';
@@ -30,11 +32,24 @@ import { EchoExplorer } from '@/features/workspaces/EchoExplorer';
 import { api, unwrap } from '@/shared/api/client';
 import type { components } from '@/shared/api/schema';
 import { Picture } from '@/shared/components/Picture';
+import { EXCERPTS } from '@/shared/content/excerpts';
 
 import { HomeHub } from './HomeHub';
 import { Leaf } from './Leaf';
 
 type Work = components['schemas']['WorkCard'];
+
+const PAGE = 8;
+
+/** The greeting and the line under it follow the hour. */
+function greeting(hour: number): [string, string] {
+  if (hour >= 5 && hour < 11) return ['Доброго ранку', 'Сторінка ще чиста, а чай гарячий.'];
+  if (hour >= 11 && hour < 17)
+    return ['Доброго дня', 'Знайди хвилину тиші між справами й рядками.'];
+  if (hour >= 17 && hour < 23)
+    return ['Доброго вечора', 'Засвіти лампу: увечері слова звучать ближче.'];
+  return ['Доброї ночі', 'Місто спить, і тільки рядки не сплять.'];
+}
 
 function ago(date: string): string {
   const hours = Math.max(1, Math.round((Date.now() - new Date(date).getTime()) / 3_600_000));
@@ -57,8 +72,10 @@ export function ReaderPage() {
   });
   const works = catalogue.data?.items ?? [];
   const featured = works[0];
-  // The work of the day is not repeated in the feed or in the deck.
+  // The work of the day is not repeated in the deck.
   const rest = works.filter((work) => work.id !== featured?.id);
+
+  const [[hello, line]] = useState(() => greeting(new Date().getHours()));
 
   if (catalogue.isPending) {
     return (
@@ -96,8 +113,15 @@ export function ReaderPage() {
       <div className="rh">
         <div className="rh-main">
           <header className="rh-hello">
-            <h1>Привіт, {alias}!</h1>
-            <p>Почитай щось нове, запиши думку або поговори про прочитане.</p>
+            <div className="rh-greeting">
+              <div>
+                <h1>
+                  {hello}, {alias}!
+                </h1>
+                <p>{line}</p>
+              </div>
+              <LineOfDay />
+            </div>
             <nav className="rh-doors" aria-label="З чого почати">
               <Door to="/read" icon={BookOpen} title="Читати" hint="Усі твори за рубриками" />
               {canWrite ? (
@@ -109,6 +133,14 @@ export function ReaderPage() {
                 title="Говорити"
                 hint="Обговорення з читачами"
               />
+              {person && canPromote(person) ? (
+                <Door
+                  to={promotePath(person.slug)}
+                  icon={Megaphone}
+                  title="Просунути"
+                  hint="Свій твір за Іскорки"
+                />
+              ) : null}
             </nav>
           </header>
 
@@ -116,24 +148,11 @@ export function ReaderPage() {
 
           <PromotedShelf />
 
-          <section id="feed" className="rh-stream" aria-labelledby="stream-title">
-            <header className="rh-head">
-              <h2 id="stream-title">Нове у стрічці</h2>
-              <Link to="/read" className="feed-more-link">
-                Усі твори <ArrowRight aria-hidden="true" size={14} />
-              </Link>
-            </header>
-            {rest.length === 0 ? (
-              <p className="rh-quiet">Стрічка оживе, щойно автори опублікують нові твори.</p>
-            ) : null}
-            {rest.slice(0, 8).map((work) => (
-              <Post key={work.id} work={work} />
-            ))}
-          </section>
+          <Stream featured={featured} />
         </div>
 
         <div className="rh-side">
-          <ContestBlock signedIn />
+          <ContestBlock signedIn compact />
           <HomeHub works={rest.length ? rest : works} me={alias === 'читачу' ? 'Ти' : alias} />
         </div>
       </div>
@@ -144,6 +163,100 @@ export function ReaderPage() {
         </div>
       ) : null}
     </div>
+  );
+}
+
+/** Classic lines, new every day: an epigraph to the page. */
+function LineOfDay() {
+  const [day] = useState(() => Math.floor(Date.now() / 86_400_000));
+  const line = EXCERPTS[day % EXCERPTS.length];
+  if (!line) return null;
+  return (
+    <figure className="rh-epigraph" aria-label="Рядки дня">
+      <blockquote>{line.text}</blockquote>
+      <figcaption>
+        {line.author}, «{line.title}»
+      </figcaption>
+    </figure>
+  );
+}
+
+/** New works, all of them or of one rubric, a page at a time. */
+function Stream({ featured }: { featured: Work | undefined }) {
+  const [rubric, setRubric] = useState('');
+  const [limit, setLimit] = useState(PAGE);
+  const categories = useQuery({
+    queryKey: ['categories'],
+    queryFn: () => unwrap(api.GET('/api/v1/categories')),
+  });
+  const works = useQuery({
+    queryKey: ['catalogue', 'home', rubric, limit],
+    queryFn: () =>
+      unwrap(
+        api.GET('/api/v1/works', {
+          params: { query: { limit, ...(rubric ? { category_id: rubric } : {}) } },
+        }),
+      ),
+    placeholderData: keepPreviousData,
+  });
+  const page = works.data;
+  // Shown above as the work of the day; within its own rubric it takes its place again.
+  const items = page?.items.filter((work) => rubric || work.id !== featured?.id) ?? [];
+  const rubrics = (categories.data ?? []).filter((category) => category.work_count > 0);
+  return (
+    <section id="feed" className="rh-stream" aria-labelledby="stream-title">
+      <header className="rh-head">
+        <h2 id="stream-title">
+          Нові твори <em>щойно з-під пера</em>
+        </h2>
+        <Link to="/read" className="feed-more-link">
+          Усі твори <ArrowRight aria-hidden="true" size={14} />
+        </Link>
+      </header>
+      {rubrics.length > 1 ? (
+        <div className="rh-rubrics" role="group" aria-label="Рубрики">
+          {[{ id: '', label: 'Усе' }, ...rubrics].map(({ id, label }) => (
+            <button
+              key={id}
+              type="button"
+              aria-pressed={rubric === id}
+              onClick={() => {
+                setRubric(id);
+                setLimit(PAGE);
+              }}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      ) : null}
+      {works.isPending ? <Loader label="Гортаємо нові сторінки…" /> : null}
+      {works.isError ? (
+        <ErrorState compact title="Твори не завантажились" onRetry={() => void works.refetch()} />
+      ) : null}
+      {page && !items.length ? (
+        <p className="rh-quiet">
+          Тут поки чистий аркуш. Нові твори з’являться, щойно їх опублікують.
+        </p>
+      ) : null}
+      <div className="rh-posts" aria-busy={works.isPlaceholderData}>
+        {items.map((work) => (
+          <Post key={work.id} work={work} />
+        ))}
+      </div>
+      {page && page.items.length < page.total && limit < 100 ? (
+        <button
+          type="button"
+          className="rh-more"
+          disabled={works.isFetching}
+          onClick={() => {
+            setLimit((current) => Math.min(current + PAGE, 100));
+          }}
+        >
+          {works.isFetching ? 'Гортаємо далі…' : 'Перегорнути далі'}
+        </button>
+      ) : null}
+    </section>
   );
 }
 
@@ -215,10 +328,15 @@ function Post({ work }: { work: Work }) {
           </span>
         </div>
       </header>
-      <Link to={`/works/${work.slug}`} className="rh-post-body">
+      <Link
+        to={`/works/${work.slug}`}
+        className={`rh-post-body ${work.cover_url ? 'has-picture' : ''}`}
+      >
+        <div>
+          <h3>{work.title}</h3>
+          {text ? <p>{text}</p> : null}
+        </div>
         <Picture src={work.cover_url} className="rh-post-picture" />
-        <h3>{work.title}</h3>
-        {text ? <p>{text}</p> : null}
       </Link>
       <footer className="rh-post-actions">
         <button

@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import { ME, useMe } from '@/features/auth/session';
+import { ME, type Me, useMe } from '@/features/auth/session';
 import { useRefresh } from '@/features/economy/api';
 import { api, unwrap } from '@/shared/api/client';
 import type { components } from '@/shared/api/schema';
@@ -16,6 +16,16 @@ export type Target = { post_id: string } | { work_id: string };
 const PREMIUM = ['premium'] as const;
 const PROMOTIONS = ['promotions', 'mine'] as const;
 const PROMOTED = ['promotions', 'shown'] as const;
+
+/** Only published works of an open profile can be shown to others; the server checks it again. */
+export function canPromote(me: Me): boolean {
+  return me.is_public && me.permissions.includes('work.create');
+}
+
+/** One's own page with the choice of what to promote already open. */
+export function promotePath(slug: string): string {
+  return `/authors/${slug}?promote=1`;
+}
 
 /** Whether the signed-in person has Premium now. */
 export function useIsPremium(): boolean {

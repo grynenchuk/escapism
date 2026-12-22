@@ -9,6 +9,7 @@ import {
   Check,
   Link2,
   type LucideIcon,
+  Megaphone,
   MessageCircle,
   PenLine,
   Reply,
@@ -24,6 +25,7 @@ import { QualificationLine } from '@/features/contests/QualificationLine';
 import { useMe } from '@/features/auth/session';
 import { FollowButton } from '@/features/follows/FollowButton';
 import { HonoursSections } from '@/features/honours/HonoursSections';
+import { PromoteWorks } from '@/features/premium/PromoteWorks';
 import { ProfileSummary } from '@/features/honours/ProfileSummary';
 import { useDesigns } from '@/features/economy/api';
 import { coverStyle, dress, UserBadge } from '@/features/economy/Cosmetics';
@@ -135,6 +137,13 @@ export function AuthorPage() {
     // A tab is a place: Back returns to the previous one.
     setParams(copy, { preventScrollReset: true });
   };
+  // In the address, so other pages can lead straight to the choice.
+  const setPromoting = (open: boolean) => {
+    const copy = new URLSearchParams(params);
+    if (open) copy.set('promote', '1');
+    else copy.delete('promote');
+    setParams(copy, { replace: true, preventScrollReset: true });
+  };
   const share = async () => {
     const url = `${window.location.origin}/authors/${slug}`;
     try {
@@ -211,6 +220,17 @@ export function AuthorPage() {
                 <Link to="/account" className="sp-button is-quiet">
                   <Settings aria-hidden="true" size={16} /> <span>Редагувати профіль</span>
                 </Link>
+                {author.works.total ? (
+                  <button
+                    type="button"
+                    className="sp-button is-quiet"
+                    onClick={() => {
+                      setPromoting(true);
+                    }}
+                  >
+                    <Megaphone aria-hidden="true" size={16} /> <span>Просунути твір</span>
+                  </button>
+                ) : null}
                 <Link to="/contests/new" className="sp-button is-quiet">
                   <Trophy aria-hidden="true" size={16} /> <span>Створити конкурс</span>
                 </Link>
@@ -273,6 +293,14 @@ export function AuthorPage() {
           <AwardsBadges slug={slug} />
         </div>
       </header>
+      {isOwnPage && params.has('promote') ? (
+        <PromoteWorks
+          slug={slug}
+          onClose={() => {
+            setPromoting(false);
+          }}
+        />
+      ) : null}
       {viewing ? (
         <StoryViewer
           stories={own}
