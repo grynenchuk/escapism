@@ -219,7 +219,7 @@ export function Bars({
   empty = 'Даних ще немає.',
 }: {
   label: string;
-  items: { label: string; value: number; to?: string }[];
+  items: { label: string; value: number; to?: string; note?: string }[];
   empty?: string;
 }) {
   if (!items.some((item) => item.value > 0)) return <Empty text={empty} />;
@@ -230,6 +230,7 @@ export function Bars({
         <li key={item.label}>
           <span className="adm-bars-name">
             {item.to ? <Link to={item.to}>{item.label}</Link> : item.label}
+            {item.note ? <small> · {item.note}</small> : null}
           </span>
           <span className="adm-bars-value">{count(item.value)}</span>
           <span className="adm-bars-track" aria-hidden="true">

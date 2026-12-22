@@ -759,6 +759,10 @@
 .adm-bars-name {
   overflow-wrap: anywhere;
 }
+.adm-bars-name small {
+  color: var(--ink-quiet);
+  font-size: 0.8125rem;
+}
 .adm-bars-value {
   font-variant-numeric: tabular-nums;
 }

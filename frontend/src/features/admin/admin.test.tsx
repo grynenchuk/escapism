@@ -224,3 +224,55 @@ describe('administration filters', () => {
     );
   });
 });
+
+describe('what people use most', () => {
+  it('orders pages and functions and names the unused ones', async () => {
+    server(['analytics.view'], {
+      'GET /api/v1/admin/dashboard': () =>
+        json(200, {
+          period: {
+            start: '2026-12-01',
+            end: '2026-12-30',
+            previous_start: '2026-11-01',
+            previous_end: '2026-11-30',
+            bucket: 'day',
+          },
+          metrics: [],
+          totals: {},
+          failed_jobs: 0,
+          genres: [],
+          formats: [],
+          weekdays: null,
+          top_works: [],
+          top_authors: [],
+          latest_users: [],
+          latest_works: [],
+        }),
+      'GET /api/v1/admin/analytics/traffic': () =>
+        json(200, {
+          sections: [
+            { label: 'shop', value: 2 },
+            { label: 'read', value: 9 },
+          ],
+        }),
+      'GET /api/v1/admin/analytics/engagement': () =>
+        json(200, {
+          features: [
+            { key: 'duels', actions: 0, people: 0 },
+            { key: 'posts', actions: 3, people: 2 },
+            { key: 'reactions', actions: 8, people: 4 },
+          ],
+        }),
+    });
+    open('/admin');
+    const pages = await screen.findByRole('list', { name: 'Найпопулярніші сторінки' });
+    expect(
+      within(pages)
+        .getAllByRole('listitem')
+        .map((one) => one.textContent),
+    ).toEqual(['Каталог9', 'Магазин2']);
+    const functions = await screen.findByRole('list', { name: 'Найпопулярніші функції' });
+    expect(within(functions).getAllByRole('listitem')[0]).toHaveTextContent('Реакції · людей: 48');
+    expect(screen.getByText('Ніхто не користувався: Виклики на дуель.')).toBeInTheDocument();
+  });
+});

@@ -56,6 +56,8 @@ export const SECTION_LABELS: Record<string, string> = {
   discover: 'Відкриття',
   notifications: 'Сповіщення',
   shop: 'Магазин',
+  premium: 'Преміум',
+  auction: 'Аукціон',
   wallet: 'Гаманець',
   rewards: 'Нагороди',
   wheel: 'Колесо фортуни',

@@ -15,6 +15,8 @@ import { api, unwrap } from '@/shared/api/client';
 import type { components } from '@/shared/api/schema';
 import { ButtonLink } from '@/shared/components/Button';
 
+import { Popular } from './Popular';
+
 type Dashboard = components['schemas']['Dashboard'];
 type Metric = components['schemas']['Metric'];
 
@@ -98,6 +100,7 @@ export function DashboardPage() {
                 })}
               </div>
             </section>
+            <Popular range={range} keep={keep} />
             <div className="adm-grid">
               {CHARTS.map((key) => {
                 const metric = data.metrics.find((entry) => entry.key === key);
