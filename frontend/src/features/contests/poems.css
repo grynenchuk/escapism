@@ -196,9 +196,14 @@
   overflow: hidden;
 }
 
+/*
+ * The heading takes its line and the reader the rest (the grip is hidden, so it takes none). Columns
+ * are pinned to the window: a word or a title without spaces must not widen it.
+ */
 .system-panel:has(.poem-reader) .system-panel-body {
   height: 100%;
-  grid-template-rows: auto auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
 }
 
 .system-panel:has(.poem-reader) .system-panel-grip {
@@ -222,7 +227,9 @@
 
 .poem-reader {
   display: grid;
+  min-width: 0;
   min-height: 0;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto minmax(0, 1fr) auto;
   gap: 0.5rem;
 }
@@ -248,6 +255,8 @@
 }
 
 .poem-reader-text {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--ink) 18%, transparent) transparent;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -259,11 +268,13 @@
 }
 
 .poem-reader-text > * {
+  max-width: 100%;
   flex-shrink: 0;
 }
 
 .poem-reader-foot {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   justify-items: center;
   gap: 0.5rem;
   padding-top: 0.5rem;
@@ -300,6 +311,126 @@
   border-radius: var(--radius-sm);
   background: var(--paper);
   text-overflow: ellipsis;
+}
+
+/*
+ * The window reads like a leaf of a book: warm paper with a ruled frame, the title in the display hand,
+ * a flourish where the poem ends and a quiet desk of controls under it. Colours come from the theme.
+ */
+.system-panel:has(.poem-reader) {
+  background: radial-gradient(
+    130% 90% at 50% 0%,
+    var(--paper) 45%,
+    color-mix(in srgb, var(--raised) 95%, var(--margin) 5%)
+  );
+}
+
+@media (min-width: 48rem) {
+  .system-panel:has(.poem-reader) {
+    width: min(48rem, calc(100vw - 4rem));
+    border-radius: var(--radius-lg);
+    outline: 1px solid color-mix(in srgb, var(--margin) 28%, transparent);
+    outline-offset: -0.6rem;
+  }
+
+  .system-panel:has(.poem-reader) .system-panel-body {
+    padding: 1.35rem 1.5rem;
+  }
+}
+
+.system-panel:has(.poem-reader) .system-panel-head h2 {
+  flex: 1;
+  padding-inline-start: 2.75rem;
+  color: var(--ink-quiet);
+  font-size: 0.95rem;
+  font-style: italic;
+  letter-spacing: 0.08em;
+  text-align: center;
+}
+
+/* The ribbon that marks how far one has read. */
+.poem-reader > progress {
+  width: min(100%, 16rem);
+  height: 3px;
+  justify-self: center;
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+}
+
+.poem-reader-text {
+  padding-block: 1.75rem 2.5rem;
+  /* Lines come out of the paper and sink back into it, instead of being cut off. */
+  mask-image: linear-gradient(transparent, #000 1.5rem, #000 calc(100% - 2rem), transparent);
+}
+
+.poem-reader .poem-title {
+  font-size: clamp(1.55rem, 3.5vw, 2.1rem);
+  font-style: italic;
+  line-height: 1.2;
+}
+
+.poem-reader .poem-title::after {
+  width: auto;
+  height: auto;
+  margin-top: 0.5rem;
+  background: none;
+  content: '— ❦ —';
+  color: var(--margin);
+  font-size: 1rem;
+  font-style: normal;
+  letter-spacing: 0.3em;
+}
+
+.poem-reader .poem-body {
+  font-size: 1.18rem;
+  line-height: 1.95;
+}
+
+.poem-reader .poem-author {
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-style: italic;
+}
+
+.poem-reader-text::after {
+  flex: none;
+  margin-top: 0.75rem;
+  color: color-mix(in srgb, var(--margin) 70%, transparent);
+  content: '✦';
+}
+
+.poem-reader-foot {
+  gap: 0.75rem;
+  padding-top: 0.85rem;
+  border-top-color: color-mix(in srgb, var(--margin) 22%, transparent);
+}
+
+.poem-reader-nav button {
+  border-color: color-mix(in srgb, var(--margin) 35%, transparent);
+  color: var(--margin);
+  transition:
+    background-color var(--motion-base),
+    transform var(--motion-base);
+}
+
+.poem-reader-nav button:not(:disabled):hover {
+  background: color-mix(in srgb, var(--margin) 10%, transparent);
+  transform: translateY(-1px);
+}
+
+.poem-reader-nav select {
+  border-color: color-mix(in srgb, var(--margin) 25%, transparent);
+  border-radius: var(--radius-pill);
+  padding-inline: 1rem;
+  font-family: var(--font-display);
+  font-style: italic;
+  text-align: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .poem-reader-nav button {
+    transition: none;
+  }
 }
 
 /* ---- Before the poems are opened ---- */
