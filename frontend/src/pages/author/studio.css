@@ -864,7 +864,7 @@
     grid-template-areas:
       'head head head'
       'start main aside';
-    grid-template-columns: minmax(16rem, 20rem) minmax(0, 1fr) minmax(13rem, 17rem);
+    grid-template-columns: minmax(16rem, 20rem) minmax(0, 1fr) minmax(14rem, 18rem);
     grid-template-rows: auto minmax(0, 1fr);
     align-content: stretch;
     gap: 1rem 1.5rem;
@@ -931,6 +931,84 @@
   .feed.shell .studio-start .studio-submit {
     width: 100%;
     min-height: 2.9rem;
+  }
+  /* Tools and progress are packed tight, so that on a tall screen the column does not scroll at all. */
+  .studio-aside {
+    gap: 1rem;
+  }
+  .studio-aside .studio-panel {
+    padding-top: 0.75rem;
+  }
+  .studio .studio-aside h2 {
+    font-size: 1.1rem;
+  }
+  .studio .studio-tools {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin-top: 0.5rem;
+  }
+  .studio .studio-tools a {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    gap: 0.3rem;
+    padding: 0.55rem 0.25rem;
+    font-size: 0.8rem;
+    line-height: 1.25;
+    text-align: center;
+  }
+  .studio .studio-tools svg {
+    grid-row: auto;
+  }
+  .studio-tools small {
+    display: none;
+  }
+  .studio-more {
+    margin-top: 0.25rem;
+  }
+  .studio .studio-goal {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 0.6rem 0.9rem;
+  }
+  .studio-goal > * {
+    grid-column: 1 / -1;
+  }
+  .studio-goal .studio-ring {
+    grid-column: 1;
+    width: 6rem;
+  }
+  .studio-goal .studio-ring strong {
+    font-size: 1.3rem;
+  }
+  .studio-goal .studio-ring small {
+    font-size: 0.65rem;
+  }
+  .studio-goal .studio-goal-pick {
+    grid-column: 2;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.3rem;
+  }
+  .studio-heat {
+    width: 100%;
+    max-width: 14rem;
+  }
+  .studio-stats {
+    margin-top: 0.4rem;
+    gap: 0.4rem 0.75rem;
+  }
+  .studio-stat strong {
+    font-size: 1.3rem;
+  }
+  .studio .studio-search {
+    flex-basis: 9rem;
+  }
+  .studio-goal-presets {
+    flex-wrap: nowrap;
+    gap: 0.25rem;
+  }
+  .studio-goal-presets button {
+    flex: 1;
+    padding: 0;
   }
   @container (min-width: 44rem) {
     .studio .studio-works {

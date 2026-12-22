@@ -356,7 +356,7 @@ export function AuthorStudio() {
               {AUTHOR_TOOLS.filter(({ to }) => to.startsWith('/author/')).map(
                 ({ icon: Icon, title: name, text, to }) => (
                   <li key={to}>
-                    <Link to={to}>
+                    <Link to={to} title={text}>
                       <Icon aria-hidden="true" size={18} />
                       <strong>{name}</strong>
                       <small>{text}</small>
