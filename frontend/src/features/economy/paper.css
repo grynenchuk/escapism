@@ -251,6 +251,11 @@
   --margin: inherit;
   --on-margin: inherit;
   --success: inherit;
+  --f-card: inherit;
+  --f-line: inherit;
+  --f-quiet: inherit;
+  --f-gold: inherit;
+  --f-gold-soft: inherit;
   --surface: none;
   background-color: color-mix(in srgb, var(--sheet-paper, var(--raised)) 6%, var(--raised));
   background-image: none;
@@ -274,6 +279,11 @@
     --margin: inherit;
     --on-margin: inherit;
     --success: inherit;
+    --f-card: inherit;
+    --f-line: inherit;
+    --f-quiet: inherit;
+    --f-gold: inherit;
+    --f-gold-soft: inherit;
     --surface: none;
     background-color: color-mix(in srgb, var(--sheet-paper, var(--raised)) 6%, var(--raised));
     background-image: none;

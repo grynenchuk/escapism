@@ -75,3 +75,15 @@ a.rt-mention:focus-visible {
   background: color-mix(in srgb, var(--margin) 28%, transparent);
   text-decoration: underline;
 }
+
+/* A web address typed into a post or a message. */
+.rt-link {
+  color: var(--margin);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  overflow-wrap: anywhere;
+}
+.rt-link:hover,
+.rt-link:focus-visible {
+  text-decoration-thickness: 2px;
+}

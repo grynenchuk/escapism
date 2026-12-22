@@ -332,3 +332,17 @@
     color: var(--ink-quiet);
   }
 }
+
+/*
+ * A quick answer shows no loader at all: it appears only when the wait is long enough to notice.
+ * Its place is held from the start, so nothing moves when it does.
+ */
+.loader,
+.skeleton {
+  animation: loader-late 0.2s 0.3s both;
+}
+@keyframes loader-late {
+  from {
+    opacity: 0;
+  }
+}

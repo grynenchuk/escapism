@@ -270,10 +270,10 @@
   transform: translateX(0);
   opacity: 1;
   transition:
-    transform var(--motion-base),
-    opacity var(--motion-base),
-    display var(--motion-base) allow-discrete,
-    overlay var(--motion-base) allow-discrete;
+    transform var(--motion-window),
+    opacity var(--motion-window),
+    display var(--motion-window) allow-discrete,
+    overlay var(--motion-window) allow-discrete;
 }
 .system-panel:not([open]),
 .system-panel[data-closing] {
@@ -291,11 +291,10 @@
 }
 .system-panel::backdrop {
   background: color-mix(in srgb, var(--ink) 35%, transparent);
-  backdrop-filter: blur(2px);
   transition:
-    background-color var(--motion-base),
-    display var(--motion-base) allow-discrete,
-    overlay var(--motion-base) allow-discrete;
+    background-color var(--motion-window),
+    display var(--motion-window) allow-discrete,
+    overlay var(--motion-window) allow-discrete;
 }
 .system-panel:not([open])::backdrop,
 .system-panel[data-closing]::backdrop {
@@ -436,7 +435,6 @@
   }
   .system-panel::backdrop {
     background: transparent;
-    backdrop-filter: none;
   }
   .system-panel-grip {
     display: none;

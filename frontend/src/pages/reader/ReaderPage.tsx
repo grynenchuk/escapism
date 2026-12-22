@@ -18,6 +18,7 @@ import {
 import { useState } from 'react';
 import { Link } from 'react-router';
 
+import { MoreOnScroll } from '@/shared/components/MoreOnScroll';
 import { Loader } from '@/shared/components/Loader';
 import { ErrorState } from '@/shared/components/ErrorState';
 import { UserBadge } from '@/features/economy/Cosmetics';
@@ -245,16 +246,13 @@ function Stream({ featured }: { featured: Work | undefined }) {
         ))}
       </div>
       {page && page.items.length < page.total && limit < 100 ? (
-        <button
-          type="button"
-          className="rh-more"
-          disabled={works.isFetching}
-          onClick={() => {
+        <MoreOnScroll
+          busy={works.isFetching}
+          failed={works.isError}
+          onMore={() => {
             setLimit((current) => Math.min(current + PAGE, 100));
           }}
-        >
-          {works.isFetching ? 'Гортаємо далі…' : 'Перегорнути далі'}
-        </button>
+        />
       ) : null}
     </section>
   );
