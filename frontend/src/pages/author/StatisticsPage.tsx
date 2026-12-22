@@ -108,7 +108,7 @@ function Report({
       <div className="stat-tiles" role="group" aria-label="Що показати на графіку">
         {KEYS.map((key) => {
           const now = data.totals[key];
-          const change = now - (data.previous[key]);
+          const change = now - data.previous[key];
           const Arrow = change < 0 ? ArrowDownRight : ArrowUpRight;
           return (
             <button
@@ -142,7 +142,7 @@ function Report({
         <div className="stat-columns" aria-hidden="true">
           {data.series.map((point) => (
             <span key={point.date} title={`${day(point.date)}: ${String(point[shown])}`}>
-              <i style={{ height: `${String(((point[shown]) / top) * 100)}%` }} />
+              <i style={{ height: `${String((point[shown] / top) * 100)}%` }} />
             </span>
           ))}
         </div>
