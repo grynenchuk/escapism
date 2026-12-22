@@ -57,7 +57,12 @@ export function Avatar({
 }) {
   const className = `feed-avatar feed-avatar-${size}`;
   const style = { '--h': hue(name) } as CSSProperties;
-  if (appearance?.['frame'] || appearance?.['icon'] || appearance?.['effect'])
+  if (
+    appearance?.['avatar'] ||
+    appearance?.['frame'] ||
+    appearance?.['icon'] ||
+    appearance?.['effect']
+  )
     return <DressedAvatar className={className} style={style} name={name} worn={appearance} />;
   return (
     <span aria-hidden="true" className={className} style={style}>
@@ -85,7 +90,13 @@ function DressedAvatar({
       className={`${className} ${look.className}`}
       style={{ ...style, ...look.style }}
     >
-      {look.Icon ? <look.Icon size="55%" /> : initials(name)}
+      {look.glyph ? (
+        <span className="cos-glyph">{look.glyph}</span>
+      ) : look.Icon ? (
+        <look.Icon size="55%" />
+      ) : (
+        initials(name)
+      )}
     </span>
   );
 }

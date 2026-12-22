@@ -3,15 +3,22 @@ import { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 
 import { useMe } from '@/features/auth/session';
+import { useIsPremium } from '@/features/premium/api';
 
 import { type Post, type ReactionKind, useReact } from './social';
 
-const KINDS: { kind: ReactionKind; icon: string; label: string }[] = [
+const KINDS: { kind: ReactionKind; icon: string; label: string; premium?: boolean }[] = [
   { kind: 'like', icon: '👍', label: 'Подобається' },
   { kind: 'love', icon: '❤️', label: 'Чудово' },
   { kind: 'laugh', icon: '😄', label: 'Смішно' },
   { kind: 'wow', icon: '😮', label: 'Вражає' },
   { kind: 'support', icon: '🤝', label: 'Підтримую' },
+  { kind: 'fire', icon: '🔥', label: 'Вогонь', premium: true },
+  { kind: 'crown', icon: '👑', label: 'Корона', premium: true },
+  { kind: 'sparkle', icon: '✨', label: 'Сяйво', premium: true },
+  { kind: 'rofl', icon: '🤣', label: 'Регочу', premium: true },
+  { kind: 'melt', icon: '🫠', label: 'Тану', premium: true },
+  { kind: 'quill', icon: '🪶', label: 'Перо', premium: true },
 ];
 
 /** The reactions a post has, and a small row to choose one's own. */
@@ -21,6 +28,7 @@ export function Reactions({ post }: { post: Post }) {
   const navigate = useNavigate();
   const location = useLocation();
   const [open, setOpen] = useState(false);
+  const premium = useIsPremium();
 
   const choose = (kind: ReactionKind) => {
     setOpen(false);
@@ -29,7 +37,13 @@ export function Reactions({ post }: { post: Post }) {
       void navigate(`/sign-in?${new URLSearchParams({ next }).toString()}`);
       return;
     }
-    react.mutate({ id: post.id, kind: post.my_reaction === kind ? null : kind });
+    const mine = post.my_reaction === kind;
+    // Taking one's own back is always allowed, also after Premium has ended.
+    if (!mine && !premium && KINDS.some((one) => one.kind === kind && one.premium)) {
+      void navigate('/premium');
+      return;
+    }
+    react.mutate({ id: post.id, kind: mine ? null : kind });
   };
 
   return (
@@ -61,11 +75,13 @@ export function Reactions({ post }: { post: Post }) {
       </button>
       {open ? (
         <span className="sp-reaction-picker" role="group" aria-label="Реакції">
-          {KINDS.map(({ kind, icon, label }) => (
+          {KINDS.map(({ kind, icon, label, premium: paid }) => (
             <button
               key={kind}
               type="button"
-              aria-label={label}
+              className={paid && !premium ? 'is-locked' : undefined}
+              aria-label={paid && !premium ? `${label} — з Преміумом` : label}
+              title={paid && !premium ? `${label} — з Преміумом` : label}
               aria-pressed={post.my_reaction === kind}
               onClick={() => {
                 choose(kind);

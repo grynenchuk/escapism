@@ -3,6 +3,8 @@ import { type CSSProperties, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 
 import { UserBadge } from '@/features/economy/Cosmetics';
+import { useIsPremium } from '@/features/premium/api';
+import { PromoteButton } from '@/features/premium/PromoteButton';
 import { Avatar, hue } from '@/features/shell/AppShell';
 import { RichText } from '@/shared/components/RichText';
 import { plain } from '@/shared/lib/rich';
@@ -38,6 +40,7 @@ export function PostItem({
   inSpace?: boolean;
 }) {
   const like = useLike();
+  const premium = useIsPremium();
   const pin = usePinPost();
   // Posts of communities and events take any reaction; comments elsewhere stay a like.
   const spaced = Boolean(post.community ?? post.event);
@@ -215,7 +218,7 @@ export function PostItem({
         ) : null}
 
         <footer className="sp-post-actions">
-          {spaced ? (
+          {spaced || premium || Object.keys(post.reactions).some((kind) => kind !== 'like') ? (
             <Reactions post={post} />
           ) : (
             <button
@@ -255,6 +258,9 @@ export function PostItem({
             <Link2 aria-hidden="true" size={19} />
             {copied ? <span>Скопійовано</span> : null}
           </button>
+          {post.mine && !post.parent_id && post.status === 'published' ? (
+            <PromoteButton target={{ post_id: post.id }} className="sp-action" label="Просунути" />
+          ) : null}
           {post.can_pin ? (
             <button
               type="button"

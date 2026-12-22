@@ -23,6 +23,7 @@ import { UserBadge } from '@/features/economy/Cosmetics';
 import { useMe } from '@/features/auth/session';
 import { ContestBlock } from '@/features/contests/ContestBlock';
 import { useWorkMarks } from '@/features/works/marks';
+import { PromotedShelf } from '@/features/premium/PromotedShelf';
 import { Avatar } from '@/features/shell/AppShell';
 import { StoryStrip } from '@/features/stories/StoryStrip';
 import { EchoExplorer } from '@/features/workspaces/EchoExplorer';
@@ -112,6 +113,8 @@ export function ReaderPage() {
           </header>
 
           {featured ? <DayCard work={featured} /> : null}
+
+          <PromotedShelf />
 
           <section id="feed" className="rh-stream" aria-labelledby="stream-title">
             <header className="rh-head">

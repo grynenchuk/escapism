@@ -32,6 +32,7 @@ import { useWorkDiscussion } from '@/features/social/social';
 import { ShareToStory } from '@/features/stories/ShareToStory';
 import { WorkDiscussion } from '@/features/social/WorkDiscussion';
 import { useWorkMarks } from '@/features/works/marks';
+import { PromoteButton } from '@/features/premium/PromoteButton';
 import { useReadingReport } from '@/features/tracking/useReadingReport';
 import { api, unwrap } from '@/shared/api/client';
 import { ErrorState } from '@/shared/components/ErrorState';
@@ -384,6 +385,7 @@ export function WorkReading({
           </Link>
         </div>
         <Follow slug={work.author.slug} gate={gate} />
+        <OwnPromotion slug={work.author.slug} workId={work.id} />
       </aside>
 
       <WorkDiscussion
@@ -464,6 +466,15 @@ function AuthorLine({
       </span>
       <Follow slug={slug} gate={gate} compact />
     </p>
+  );
+}
+
+/** Under one's own work: have it shown to more readers. */
+function OwnPromotion({ slug, workId }: { slug: string; workId: string }) {
+  const me = useMe().data;
+  if (me?.slug !== slug) return null;
+  return (
+    <PromoteButton target={{ work_id: workId }} className="sp-button is-quiet" label="Просунути" />
   );
 }
 

@@ -188,7 +188,9 @@ export function Composer({
       <div className="sp-composer-main writing-paper">
         <span className="sp-composer-name">
           {me.alias}
-          <UserBadge appearance={me.appearance} />
+          <UserBadge
+            appearance={me.premium_until ? { ...me.appearance, premium: '1' } : me.appearance}
+          />
         </span>
         {withTopic ? (
           <>

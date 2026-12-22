@@ -1,5 +1,6 @@
 import './cosmetics.css';
 
+import { Crown } from 'lucide-react';
 import type { CSSProperties } from 'react';
 
 import { type Appearance, type Design, useDesigns } from './api';
@@ -46,6 +47,15 @@ function WornBadge({ slug, size }: { slug: string; size: number }) {
   return design ? <BadgeMark design={design} size={size} /> : null;
 }
 
+/** The crown next to the name of someone with Premium. */
+function PremiumMark({ size }: { size: number }) {
+  return (
+    <span className="cos-premium" role="img" aria-label="Преміум" title="Преміум">
+      <Crown aria-hidden="true" size={size} strokeWidth={2.4} />
+    </span>
+  );
+}
+
 /** The badge a person wears, to put right after their name. Nothing if they wear none. */
 export function UserBadge({
   appearance,
@@ -55,7 +65,12 @@ export function UserBadge({
   size?: number;
 }) {
   const slug = appearance?.['badge'];
-  return slug ? <WornBadge slug={slug} size={size} /> : null;
+  return (
+    <>
+      {slug ? <WornBadge slug={slug} size={size} /> : null}
+      {appearance?.['premium'] ? <PremiumMark size={size} /> : null}
+    </>
+  );
 }
 
 /** Frame, emblem and effect around an avatar, as class names, variables and an icon. */
@@ -69,6 +84,7 @@ export function dress(
   };
   const frame = find('frame')?.value as { style: string; colours: string[] } | undefined;
   const icon = find('icon')?.value as { icon: string } | undefined;
+  const avatar = find('avatar')?.value as { glyph: string; colours: string[] } | undefined;
   const effect = find('effect')?.value as { effect: string } | undefined;
   const [one = 'transparent', two = one, three = one] = frame?.colours ?? [];
   const classes = [
@@ -77,10 +93,15 @@ export function dress(
   ];
   return {
     className: classes.filter(Boolean).join(' '),
-    style: (frame
-      ? { '--frame-1': one, '--frame-2': two, '--frame-3': three }
-      : {}) as CSSProperties,
+    style: {
+      ...(frame ? { '--frame-1': one, '--frame-2': two, '--frame-3': three } : {}),
+      // Over the padding box only, so that a frame stays visible around the picture.
+      ...(avatar
+        ? { backgroundImage: `linear-gradient(135deg, ${avatar.colours.join(', ')})` }
+        : {}),
+    } as CSSProperties,
     Icon: icon ? ICONS[icon.icon] : undefined,
+    glyph: avatar?.glyph,
   };
 }
 

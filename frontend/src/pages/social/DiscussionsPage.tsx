@@ -7,6 +7,7 @@ import { Link, useSearchParams } from 'react-router';
 
 import { useMe } from '@/features/auth/session';
 import { Composer } from '@/features/social/Composer';
+import { PromotedShelf } from '@/features/premium/PromotedShelf';
 import { FeedList } from '@/features/social/FeedList';
 import { type Post, useDiscussions } from '@/features/social/social';
 import { Masthead } from '@/shared/components/Masthead';
@@ -157,6 +158,8 @@ export function DiscussionsPage() {
                 </button>
               ))}
             </div>
+
+            <PromotedShelf />
 
             <div className="dp-feed">
               <FeedList

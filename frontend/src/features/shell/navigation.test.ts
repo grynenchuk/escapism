@@ -43,6 +43,7 @@ describe('navigation', () => {
       'messages',
       'notifications',
       'shop',
+      'premium',
       'rewards',
       'wheel',
       'administration',

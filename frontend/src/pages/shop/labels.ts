@@ -5,6 +5,7 @@ export const CATEGORIES: [Category, string][] = [
   ['accent', 'Кольори'],
   ['font', 'Шрифти'],
   ['background', 'Фони'],
+  ['avatar', 'Аватарки'],
   ['frame', 'Рамки'],
   ['cover', 'Обкладинки'],
   ['effect', 'Ефекти'],
@@ -13,8 +14,9 @@ export const CATEGORIES: [Category, string][] = [
 
 export const TAGS: Record<Item['access'], string> = {
   free: 'Безкоштовно',
-  paid: 'Преміум',
+  paid: 'За Іскорки',
   exclusive: 'Ексклюзив',
+  premium: 'Преміум',
 };
 
 export const RARITY: Record<Item['rarity'], string> = {

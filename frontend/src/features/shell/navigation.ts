@@ -3,6 +3,7 @@ import {
   Bell,
   BookOpen,
   CalendarDays,
+  Crown,
   Feather,
   FerrisWheel,
   Gift,
@@ -177,6 +178,13 @@ export const NAVIGATION: NavItem[] = [
     to: '/shop',
     label: 'Магазин',
     icon: Store,
+    group: 'primary',
+  },
+  {
+    id: 'premium',
+    to: '/premium',
+    label: 'Преміум',
+    icon: Crown,
     group: 'primary',
   },
   {

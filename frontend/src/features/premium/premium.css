@@ -1,0 +1,150 @@
+/* Promotion: the shelf, the panel that buys it, and the Premium page. */
+
+.pr-shelf {
+  display: grid;
+  gap: 0.6rem;
+  min-width: 0;
+  padding: 0.9rem 1rem;
+  border: 1px solid color-mix(in srgb, var(--margin) 35%, var(--rule));
+  border-radius: var(--radius-sm, 0.75rem);
+  background: color-mix(in srgb, var(--margin) 5%, var(--paper));
+}
+.pr-shelf header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+.pr-shelf h2 {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+.pr-shelf header a {
+  font-size: 0.85rem;
+  text-decoration: underline;
+}
+.pr-shelf ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
+  gap: 0.5rem 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pr-shelf li {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-width: 0;
+}
+.pr-shelf li > a {
+  display: grid;
+  min-width: 0;
+}
+.pr-shelf li strong,
+.pr-shelf li small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pr-shelf li small {
+  color: var(--ink-quiet);
+}
+
+.pr-panel {
+  display: grid;
+  gap: 0.8rem;
+}
+.pr-panel p {
+  margin: 0;
+}
+.pr-panel a {
+  text-decoration: underline;
+}
+.pr-hint {
+  color: var(--ink-quiet);
+  font-size: 0.9rem;
+}
+.pr-plans {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+.pr-plans button {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 0.25rem;
+  min-height: 4.5rem;
+  padding: 0.6rem 0.3rem;
+  border: 1px solid var(--rule);
+  border-radius: 0.75rem;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+.pr-plans button[aria-pressed='true'] {
+  border-color: var(--margin);
+  box-shadow: inset 0 0 0 1px var(--margin);
+}
+.pr-plans s {
+  color: var(--ink-quiet);
+  font-size: 0.8rem;
+}
+
+.pr-hero {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+  padding: 1.25rem;
+  border-radius: 1rem;
+  background: linear-gradient(120deg, #1d1240, #4b2168 55%, #8a3b5c);
+  color: #fff8e7;
+}
+.pr-hero p {
+  margin: 0;
+}
+.pr-hero strong {
+  display: block;
+  font-size: 1.35rem;
+}
+.pr-faces {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0.4rem 0;
+  list-style: none;
+}
+.pr-perks {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pr-perks li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.15rem 0.7rem;
+  align-content: start;
+}
+.pr-perks svg {
+  grid-row: span 2;
+  color: var(--margin);
+}
+.pr-perks small {
+  color: var(--ink-quiet);
+}
+.pr-offers {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 12rem), 1fr));
+  gap: 0.75rem;
+}

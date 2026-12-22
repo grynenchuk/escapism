@@ -472,3 +472,18 @@
     scale: 1.1;
   }
 }
+
+/* Premium: the crown next to a name, and the picture worn instead of initials. */
+.cos-premium {
+  display: inline-flex;
+  margin-left: 0.25rem;
+  color: light-dark(#a8740a, #f2c14e);
+  vertical-align: -0.1em;
+}
+.cos-glyph {
+  font-size: 1.25em;
+  line-height: 1;
+}
+.feed-avatar-lg .cos-glyph {
+  font-size: 1.6em;
+}

@@ -302,7 +302,8 @@ export function ShopPage() {
               >
                 <option value="all">Будь-який</option>
                 <option value="free">Безкоштовно</option>
-                <option value="paid">Преміум</option>
+                <option value="paid">За Іскорки</option>
+                <option value="premium">Преміум</option>
                 <option value="exclusive">Ексклюзив</option>
               </select>
             </label>
@@ -432,6 +433,10 @@ function ItemCard({
           >
             {item.equipped ? 'Зняти' : 'Вдягнути'}
           </Button>
+        ) : item.access === 'premium' ? (
+          <ButtonLink to="/premium" look="secondary">
+            Відкрити з Преміумом
+          </ButtonLink>
         ) : item.access === 'exclusive' ? (
           <ButtonLink to="/rewards" look="secondary">
             Як здобути
