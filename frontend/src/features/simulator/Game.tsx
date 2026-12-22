@@ -2,6 +2,7 @@ import { type SyntheticEvent, useState } from 'react';
 
 import { Button } from '@/shared/components/Button';
 import { Notice } from '@/shared/components/Notice';
+import { askConfirm } from '@/shared/popups/popups';
 
 import {
   type Dossier,
@@ -246,12 +247,14 @@ export function Game({ game }: { game: Simulator }) {
           look="quiet"
           busy={restart.isPending}
           onClick={() => {
-            if (
-              window.confirm(
-                'Створити персонажа заново? Ігровий прогрес буде скинуто. Твори з гри залишаться.',
-              )
-            )
-              restart.mutate();
+            void askConfirm({
+              title: 'Створити персонажа заново?',
+              message: 'Ігровий прогрес буде скинуто. Твори з гри залишаться.',
+              confirmLabel: 'Почати заново',
+              danger: true,
+            }).then((yes) => {
+              if (yes) restart.mutate();
+            });
           }}
         >
           Почати заново

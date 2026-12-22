@@ -10,6 +10,8 @@ from app.core.errors import Conflict, Forbidden, Invalid, NotFound
 from app.modules.achievements import rules
 from app.modules.audit import service as audit
 from app.modules.publications import service as publications
+from app.modules.social.models import NotificationKind
+from app.modules.social.notify import notify
 from app.modules.titles.models import Title, TitleKind, UserTitle
 from app.modules.titles.repository import TitleRepository
 from app.modules.titles.schemas import (
@@ -25,6 +27,26 @@ from app.modules.users.models import User
 from app.modules.users.permissions import Permission, permissions_of, require
 
 
+async def _tell(
+    session: AsyncSession,
+    user_id: uuid.UUID,
+    kind: NotificationKind,
+    row_id: uuid.UUID,
+    name: str,
+    note: str = "",
+) -> None:
+    await notify(
+        session,
+        [user_id],
+        None,
+        kind,
+        group=f"{kind}:title:{row_id}",
+        subject=f"титул «{name}»",
+        note=note,
+        link="/achievements",
+    )
+
+
 def _active(grant: UserTitle, now: datetime) -> bool:
     return grant.revoked_at is None and (grant.expires_at is None or grant.expires_at > now)
 
@@ -36,7 +58,9 @@ async def evaluate(session: AsyncSession, user_id: uuid.UUID, metrics: dict[str,
     for title in await repository.titles():
         if title.is_active and title.id not in held and rules.satisfied(title.conditions, metrics):
             expires = datetime.now(UTC) + timedelta(days=title.duration_days) if title.duration_days else None
-            await repository.add(UserTitle(user_id=user_id, title_id=title.id, expires_at=expires))
+            row = UserTitle(user_id=user_id, title_id=title.id, expires_at=expires)
+            await repository.add(row)
+            await _tell(session, user_id, NotificationKind.HONOUR_GRANTED, row.id, title.name)
 
 
 async def next_rank(session: AsyncSession, user_id: uuid.UUID, metrics: dict[str, int]) -> Title | None:
@@ -157,6 +181,9 @@ async def grant(session: AsyncSession, user: User, title_id: uuid.UUID, body: Ti
     await repository.add(row)
     await session.refresh(row)
     audit.record(session, user, "title.grant", "user", profile.user_id, profile.alias, title=title.name)
+    await _tell(
+        session, profile.user_id, NotificationKind.HONOUR_GRANTED, row.id, title.name, body.reason or ""
+    )
     await session.commit()
     return UserTitleOut.of(row, active=True)
 
@@ -168,6 +195,7 @@ async def revoke(session: AsyncSession, user: User, grant_id: uuid.UUID, reason:
         raise NotFound("Титул не знайдено.")
     row.revoked_at, row.revoke_reason, row.is_primary = datetime.now(UTC), reason, False
     audit.record(session, user, "title.revoke", "user", row.user_id, row.title.name, reason=reason)
+    await _tell(session, row.user_id, NotificationKind.HONOUR_REVOKED, row.id, row.title.name, reason)
     await session.commit()
 
 

@@ -19,6 +19,19 @@ describe('marked text', () => {
     }
   });
 
+  it('finds web addresses and leaves the punctuation around them out', () => {
+    expect(parse('дивись https://a.com/x__y__z. Або (www.b.ua)')).toEqual([
+      'дивись ',
+      { mark: 'link', children: ['https://a.com/x__y__z'] },
+      '. Або (',
+      { mark: 'link', children: ['www.b.ua'] },
+      ')',
+    ]);
+    expect(parse('**https://a.com**')).toEqual([
+      { mark: 'bold', children: [{ mark: 'link', children: ['https://a.com'] }] },
+    ]);
+  });
+
   it('gathers quoted lines', () => {
     expect(parse('> раз\n> два\nтри')).toEqual([{ mark: 'quote', children: ['раз\nдва'] }, 'три']);
   });

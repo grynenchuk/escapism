@@ -141,12 +141,15 @@ class AchievementRepository:
     async def earned_one(self, user_id: uuid.UUID, achievement_id: uuid.UUID) -> UserAchievement | None:
         return await self.session.get(UserAchievement, (user_id, achievement_id))
 
-    async def grant_once(self, user_id: uuid.UUID, achievement_id: uuid.UUID) -> None:
-        await self.session.execute(
+    async def grant_once(self, user_id: uuid.UUID, achievement_id: uuid.UUID) -> bool:
+        """False where it is held, or was revoked."""
+        added = await self.session.scalar(
             insert(UserAchievement)
             .values(user_id=user_id, achievement_id=achievement_id)
             .on_conflict_do_nothing()
+            .returning(UserAchievement.user_id)
         )
+        return added is not None
 
     async def holders(self) -> dict[uuid.UUID, int]:
         rows = await self.session.execute(

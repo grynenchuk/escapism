@@ -16,6 +16,8 @@ from app.core.text import slugify
 from app.modules.analytics.tracking import KYIV
 from app.modules.audit import service as audit
 from app.modules.contests import participation as contests
+from app.modules.social.models import NotificationKind
+from app.modules.social.notify import notify
 from app.modules.users.models import LegalDocument, Profile, Role, User, UserStatus
 from app.modules.users.permissions import (
     ADMIN_ROLES,
@@ -25,9 +27,18 @@ from app.modules.users.permissions import (
     rank_of,
     require,
     roles_of,
+    roles_with,
 )
 from app.modules.users.repository import UserRepository
 
+_ROLE_NAMES = {
+    Role.READER: "читач",
+    Role.AUTHOR: "автор",
+    Role.MODERATOR: "модератор",
+    Role.EDITOR: "редактор",
+    Role.ADMINISTRATOR: "адміністратор",
+    Role.SUPER_ADMINISTRATOR: "головний адміністратор",
+}
 # The version of the terms and privacy policy a new account accepts.
 LEGAL_VERSION = "2026-11-03"
 # Same shape as legacy share links.
@@ -221,6 +232,11 @@ async def find(
     )
 
 
+async def ids_with(session: AsyncSession, permission: Permission) -> list[uuid.UUID]:
+    """Everyone active whom a role gives this permission."""
+    return await UserRepository(session).ids_with_roles(roles_with(permission))
+
+
 async def published_counts(session: AsyncSession, found: Sequence[User]) -> dict[uuid.UUID, int]:
     return await UserRepository(session).published_counts([user.id for user in found])
 
@@ -239,6 +255,16 @@ async def restrict_publishing(
     action = "user.publishing_restrict" if restrict else "user.publishing_allow"
     details = {"reason": reason} if reason else {}
     audit.record(session, actor, action, "user", user.id, profile.alias, **details)
+    await notify(
+        session,
+        [user.id],
+        None,
+        NotificationKind.MODERATION if restrict else NotificationKind.MODERATION_LIFTED,
+        group=f"publishing:{user.id}",
+        subject="Публікування тимчасово обмежено" if restrict else "Обмеження на публікування знято",
+        note=reason or "",
+        link="/account",
+    )
     await session.commit()
     return user
 
@@ -290,6 +316,16 @@ async def set_roles(session: AsyncSession, actor: User, user_id: uuid.UUID, role
         repository.set_roles(user, wanted, actor.id)
         details = {"from": sorted(current), "to": sorted(wanted)}
         audit.record(session, actor, "user.roles", "user", user.id, user.profile.alias, **details)
+        names = [_ROLE_NAMES[role] for role in sorted(wanted - {Role.READER})] or [_ROLE_NAMES[Role.READER]]
+        await notify(
+            session,
+            [user.id],
+            None,
+            NotificationKind.ROLE_CHANGED,
+            group=f"roles:{user.id}",
+            subject=f"тепер твої ролі — {', '.join(names)}",
+            link="/account",
+        )
         await session.commit()
     return user
 

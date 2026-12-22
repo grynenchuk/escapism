@@ -1,5 +1,6 @@
 import './draft.css';
 import './tools.css';
+import './fit.css';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, Pin, Plus, Trash2 } from 'lucide-react';
@@ -10,12 +11,18 @@ import { api, unwrap } from '@/shared/api/client';
 import type { components } from '@/shared/api/schema';
 import { Loader } from '@/shared/components/Loader';
 import { Notice } from '@/shared/components/Notice';
+import { askConfirm } from '@/shared/popups/popups';
 
 import { ToolsNav } from './ToolsNav';
 
 type Note = components['schemas']['NoteOut'];
 
-const UNSAVED = 'Незбережені зміни зникнуть. Продовжити?';
+const UNSAVED = {
+  title: 'Продовжити без збереження?',
+  message: 'Незбережені зміни зникнуть.',
+  confirmLabel: 'Продовжити',
+  danger: true,
+};
 
 export function NotesPage() {
   const [chosen, setChosen] = useState<string | null>(null);
@@ -30,8 +37,15 @@ export function NotesPage() {
 
   useEffect(() => {
     if (blocker.state !== 'blocked') return;
-    if (window.confirm(UNSAVED)) blocker.proceed();
-    else blocker.reset();
+    const asking = new AbortController();
+    void askConfirm({ ...UNSAVED, signal: asking.signal }).then((yes) => {
+      if (asking.signal.aborted) return;
+      if (yes) blocker.proceed();
+      else blocker.reset();
+    });
+    return () => {
+      asking.abort();
+    };
   }, [blocker]);
   useEffect(() => {
     if (!dirty) return;
@@ -63,8 +77,8 @@ export function NotesPage() {
     .filter((note) => inFolder === null || note.folder === inFolder)
     .filter((note) => `${note.title} ${note.body}`.toLocaleLowerCase('uk-UA').includes(needle));
   const current = all.find((note) => note.id === chosen);
-  const open = (id: string | null) => {
-    if (dirty && !window.confirm(UNSAVED)) return;
+  const open = async (id: string | null) => {
+    if (dirty && !(await askConfirm(UNSAVED))) return;
     setDirty(false);
     setChosen(id);
   };
@@ -87,7 +101,7 @@ export function NotesPage() {
             type="button"
             className="feed-pill"
             onClick={() => {
-              open(null);
+              void open(null);
             }}
           >
             <Plus aria-hidden="true" size={16} /> Нова нотатка
@@ -134,7 +148,7 @@ export function NotesPage() {
                   className="notes-item"
                   aria-current={note.id === chosen}
                   onClick={() => {
-                    if (note.id !== chosen) open(note.id);
+                    if (note.id !== chosen) void open(note.id);
                   }}
                 >
                   <strong>
@@ -296,7 +310,13 @@ function NoteForm({
             className="draft-delete"
             disabled={remove.isPending}
             onClick={() => {
-              if (window.confirm(`Видалити «${note.title}»?`)) remove.mutate(note.id);
+              void askConfirm({
+                title: `Видалити «${note.title}»?`,
+                confirmLabel: 'Видалити',
+                danger: true,
+              }).then((yes) => {
+                if (yes) remove.mutate(note.id);
+              });
             }}
           >
             <Trash2 aria-hidden="true" size={15} /> Видалити

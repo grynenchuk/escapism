@@ -111,7 +111,7 @@ async def test_mentions_replies_and_preferences(world: World) -> None:
 
         url = f"{API}/me/notification-preferences"
         chosen = (await boyan.get(url)).json()["preferences"]
-        assert {item["frequency"] for item in chosen} == {"instant"} and len(chosen) == 11
+        assert {item["frequency"] for item in chosen} == {"instant"} and len(chosen) == 14
         off = {"preferences": [{"category": "mentions", "frequency": "off"}]}
         saved = (await boyan.put(url, json=off)).json()["preferences"]
         assert [i["category"] for i in saved if i["frequency"] == "off"] == ["mentions"]
@@ -172,7 +172,8 @@ async def test_events_tell_of_invitations_changes_and_cancellation(world: World)
             assert (await world.client.patch(base, json={"location": place})).status_code == 200
         assert await kinds(boyan) == ["event_changed", "event_invite"]
         assert await kinds(vira) == ["event_changed", "team_invite"]
-        assert await inbox(world.client) == []
+        # The organiser is told of the answer to their invitation, not of their own changes.
+        assert await kinds(world.client) == ["invite_accepted"]
 
         assert (await world.client.post(f"{base}/cancel")).status_code == 200
         [cancelled, *_] = await inbox(boyan)
@@ -191,7 +192,8 @@ async def test_contest_results_reach_the_entrants_once(world: World) -> None:
         for _ in range(2):
             assert (await boyan.get(f"{API}/contests/{slug}/results")).status_code == 200
         # Once each: that the entry was taken, and the results.
-        notes = await inbox(boyan)
+        # An achievement may arrive too: it is not news of the contest.
+        notes = [note for note in await inbox(boyan) if note["kind"] != "honour_granted"]
         assert sorted(note["kind"] for note in notes) == ["contest_joined", "contest_results"]
         assert {note["target"]["title"] for note in notes} == {"Осінь"}
 

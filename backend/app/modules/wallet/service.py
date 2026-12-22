@@ -6,6 +6,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import Conflict, Forbidden, NotFound
 from app.modules.audit import service as audit
+from app.modules.social.models import NotificationKind
+from app.modules.social.notify import notify
 from app.modules.users import service as users
 from app.modules.users.models import User
 from app.modules.users.permissions import Permission, permissions_of, require
@@ -118,6 +120,16 @@ async def adjust(
         action = "wallet.grant" if amount > 0 else "wallet.deduct"
         audit.record(
             session, actor, action, "user", target.id, target.profile.alias, amount=amount, note=note
+        )
+        await notify(
+            session,
+            [target.id],
+            None,
+            NotificationKind.SPARKS_ADJUSTED,
+            group=f"sparks:{request_id}",
+            subject=f"нараховано іскор: {amount}" if amount > 0 else f"списано іскор: {-amount}",
+            note=note,
+            link="/wallet",
         )
     elif row.amount != amount:
         raise Conflict("Цей запит уже виконано з іншою сумою.", "request_reused")

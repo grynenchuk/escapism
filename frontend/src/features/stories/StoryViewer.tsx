@@ -11,6 +11,7 @@ import { api, unwrap } from '@/shared/api/client';
 import { coverImage } from '@/shared/lib/coverImage';
 import { usePrefersReducedMotion } from '@/shared/motion';
 import { RichText } from '@/shared/components/RichText';
+import { askConfirm } from '@/shared/popups/popups';
 
 import type { Story } from './api';
 import { byOwner, ownerKey, ownerName } from './group';
@@ -39,6 +40,7 @@ export function StoryViewer({
   const [typing, setTyping] = useState(false);
   const [talking, setTalking] = useState(false);
   const [editing, setEditing] = useState(false);
+  const [asking, setAsking] = useState(false);
   // The order is fixed when the viewer opens: marking a story seen must not shuffle it.
   const [ids] = useState(() => byOwner(stories).flatMap((group) => group.map((item) => item.id)));
   const order = ids.flatMap((id) => stories.filter((item) => item.id === id));
@@ -84,7 +86,7 @@ export function StoryViewer({
     },
   });
 
-  const paused = held || typing || talking || editing;
+  const paused = held || typing || talking || editing || asking;
   const unseen = story && !story.seen ? story.id : null;
   useEffect(() => {
     if (!unseen) return;
@@ -192,7 +194,16 @@ export function StoryViewer({
               aria-label="Видалити історію"
               disabled={remove.isPending}
               onClick={() => {
-                if (window.confirm('Видалити цю історію?')) remove.mutate(story.id);
+                // The story waits under the question instead of moving on to the next one.
+                setAsking(true);
+                void askConfirm({
+                  title: 'Видалити цю історію?',
+                  confirmLabel: 'Видалити',
+                  danger: true,
+                }).then((yes) => {
+                  setAsking(false);
+                  if (yes) remove.mutate(story.id);
+                });
               }}
             >
               <Trash2 aria-hidden="true" size={18} />

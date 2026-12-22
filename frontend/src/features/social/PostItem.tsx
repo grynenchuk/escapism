@@ -1,4 +1,15 @@
-import { BookOpen, Hash, Heart, Link2, MessageCircle, Pin, PinOff, Trash2 } from 'lucide-react';
+import {
+  BookOpen,
+  ExternalLink,
+  Hash,
+  Heart,
+  Link2,
+  MessageCircle,
+  Pin,
+  PinOff,
+  Share2,
+  Trash2,
+} from 'lucide-react';
 import { type CSSProperties, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 
@@ -8,9 +19,42 @@ import { PromoteButton } from '@/features/premium/PromoteButton';
 import { Avatar, hue } from '@/features/shell/AppShell';
 import { RichText } from '@/shared/components/RichText';
 import { plain } from '@/shared/lib/rich';
+import { askConfirm } from '@/shared/popups/popups';
 
 import { Reactions } from './Reactions';
+import { SharePost } from './SharePost';
 import { type Post, since, useDeletePost, useLike, usePinPost } from './social';
+
+/**
+ * The attached address as a card. The site's own pages open in place; others in a new tab. Only web
+ * addresses become links.
+ */
+function AttachedLink({ url }: { url: string }) {
+  if (!/^https?:\/\//i.test(url) || !URL.canParse(url)) return null;
+  const to = new URL(url);
+  const site = to.hostname.replace(/^www\./, '');
+  if (to.origin === window.location.origin)
+    return (
+      <Link className="sp-post-link" to={`${to.pathname}${to.search}${to.hash}`}>
+        <Link2 aria-hidden="true" size={18} />
+        <span>
+          <strong>
+            {to.pathname.startsWith('/posts/') ? 'Допис на Escapism' : 'Сторінка Escapism'}
+          </strong>
+          <small>Відкрити</small>
+        </span>
+      </Link>
+    );
+  return (
+    <a className="sp-post-link" href={url} target="_blank" rel="noopener noreferrer nofollow ugc">
+      <ExternalLink aria-hidden="true" size={18} />
+      <span>
+        <strong>{site}</strong>
+        <small>{url}</small>
+      </span>
+    </a>
+  );
+}
 
 /**
  * One post, in the feed, on a profile or in a thread. Not a card: a row with the avatar on the left and
@@ -51,29 +95,12 @@ export function PostItem({
       : null;
   const remove = useDeletePost();
   const navigate = useNavigate();
-  const [copied, setCopied] = useState(false);
+  const [sharing, setSharing] = useState(false);
   const href = `/posts/${post.id}`;
   const author = `/authors/${post.author.slug}`;
   // A topic opened with its own wording as the text: the headline already says it all.
   const topicOnly =
     showSubject && !post.work && Boolean(post.topic) && post.topic?.trim() === post.body.trim();
-
-  const copy = async () => {
-    const url = new URL(href, window.location.origin).toString();
-    try {
-      if (matchMedia('(pointer: coarse)').matches) {
-        await navigator.share({ url });
-        return;
-      }
-      await navigator.clipboard.writeText(url);
-      setCopied(true);
-      window.setTimeout(() => {
-        setCopied(false);
-      }, 1600);
-    } catch {
-      /* Closing the share sheet is not an error. */
-    }
-  };
 
   return (
     // Pointer shortcut only: the keyboard opens the thread with the time or reply link inside.
@@ -190,8 +217,9 @@ export function PostItem({
               // With `openOnTap` the whole post already does this.
               openOnTap
                 ? undefined
-                : () => {
-                    if (!window.getSelection()?.toString()) void navigate(href);
+                : (event) => {
+                    const link = (event.target as Element).closest('a, button');
+                    if (!link && !window.getSelection()?.toString()) void navigate(href);
                   }
             }
           >
@@ -210,12 +238,7 @@ export function PostItem({
             ))}
           </ul>
         ) : null}
-        {/* Only web addresses become links. */}
-        {post.link_url && /^https?:\/\//i.test(post.link_url) ? (
-          <a className="sp-post-link" href={post.link_url} target="_blank" rel="noreferrer">
-            {post.link_url}
-          </a>
-        ) : null}
+        {post.link_url ? <AttachedLink url={post.link_url} /> : null}
 
         <footer className="sp-post-actions">
           {spaced || premium || Object.keys(post.reactions).some((kind) => kind !== 'like') ? (
@@ -255,11 +278,12 @@ export function PostItem({
           <button
             type="button"
             className="sp-action"
-            aria-label="Скопіювати посилання"
-            onClick={() => void copy()}
+            aria-label="Поділитися"
+            onClick={() => {
+              setSharing(true);
+            }}
           >
-            <Link2 aria-hidden="true" size={19} />
-            {copied ? <span>Скопійовано</span> : null}
+            <Share2 aria-hidden="true" size={19} />
           </button>
           {post.mine && !post.parent_id && post.status === 'published' ? (
             <PromoteButton target={{ post_id: post.id }} className="sp-action" label="Просунути" />
@@ -289,7 +313,13 @@ export function PostItem({
               disabled={remove.isPending}
               onClick={() => {
                 const what = spaced ? 'допис' : 'коментар';
-                if (window.confirm(`Видалити ${what} разом із відповідями на нього?`)) {
+                void askConfirm({
+                  title: `Видалити ${what}?`,
+                  message: 'Відповіді на нього теж зникнуть.',
+                  confirmLabel: 'Видалити',
+                  danger: true,
+                }).then((yes) => {
+                  if (!yes) return;
                   remove.mutate(post.id, {
                     onSuccess: () => {
                       if (focus)
@@ -299,13 +329,21 @@ export function PostItem({
                         );
                     },
                   });
-                }
+                });
               }}
             >
               <Trash2 aria-hidden="true" size={17} />
             </button>
           ) : null}
         </footer>
+        {sharing ? (
+          <SharePost
+            post={post}
+            onClose={() => {
+              setSharing(false);
+            }}
+          />
+        ) : null}
       </div>
     </article>
   );

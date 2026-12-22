@@ -27,6 +27,9 @@ from app.modules.contests.schemas import (
     QualificationRequest,
 )
 from app.modules.publications import service as publications
+from app.modules.social.models import NotificationKind
+from app.modules.social.notify import notify, settle_request
+from app.modules.users import service as users
 from app.modules.users.models import User
 from app.modules.users.permissions import Permission, permissions_of, require
 
@@ -86,6 +89,37 @@ async def _view(session: AsyncSession, row_id: uuid.UUID) -> QualificationOut:
     return QualificationOut.of(row)
 
 
+def _rights(row: ContestQualification) -> str:
+    return "організатор конкурсів" if row.kind == QualificationKind.ORGANIZER else "суддя конкурсів"
+
+
+def _request_group(row: ContestQualification) -> str:
+    return f"request:qualification:{row.id}"
+
+
+async def _tell_holder(
+    session: AsyncSession, row: ContestQualification, kind: NotificationKind, subject: str
+) -> None:
+    """From the platform: which administrator decided is not said."""
+    await notify(
+        session,
+        [row.user_id],
+        None,
+        kind,
+        group=f"{kind}:qualification:{row.id}",
+        subject=subject,
+        note=row.note,
+        link="/account?tab=contests",
+    )
+
+
+async def waiting(session: AsyncSession, actor: User) -> int:
+    """Requests this person may decide."""
+    if Permission.ORGANIZERS_MANAGE not in permissions_of(actor):
+        return 0
+    return await ContestRepository(session).pending_qualifications(actor.id)
+
+
 async def request(session: AsyncSession, user: User, body: QualificationRequest) -> QualificationOut:
     communities.require_public_profile(user)
     await _category(session, body.kind, body.category_id)
@@ -98,6 +132,16 @@ async def request(session: AsyncSession, user: User, body: QualificationRequest)
         message=body.message,
     )
     await _add(session, row)
+    await notify(
+        session,
+        await users.ids_with(session, Permission.ORGANIZERS_MANAGE),
+        user.id,
+        NotificationKind.REQUEST_NEW,
+        group=_request_group(row),
+        subject=f"заявка: {_rights(row)}",
+        note=row.message,
+        link="/admin/organizers",
+    )
     await session.commit()
     return await _view(session, row.id)
 
@@ -147,6 +191,9 @@ async def decide(
     row.level = _level(row.kind, body.level) if body.approve else None
     row.note, row.decided_by, row.decided_at = body.note, actor.id, datetime.now(UTC)
     _record(session, actor, "approve" if body.approve else "reject", row)
+    await settle_request(session, _request_group(row))
+    decided = NotificationKind.REQUEST_APPROVED if body.approve else NotificationKind.REQUEST_REJECTED
+    await _tell_holder(session, row, decided, f"заявка: {_rights(row)}")
     await session.commit()
     return await _view(session, qualification_id)
 
@@ -161,6 +208,7 @@ async def grant(session: AsyncSession, actor: User, body: QualificationGrant) ->
     now = datetime.now(UTC)
     for old in await repository.qualifications_of(profile.user_id):
         if old.kind == body.kind and old.category_id == body.category_id and old.status in OPEN:
+            await settle_request(session, _request_group(old))
             old.status, old.decided_by, old.decided_at = QualificationStatus.REVOKED, actor.id, now
     await session.flush()
     row = ContestQualification(
@@ -176,6 +224,7 @@ async def grant(session: AsyncSession, actor: User, body: QualificationGrant) ->
     )
     await _add(session, row)
     _record(session, actor, "grant", row)
+    await _tell_holder(session, row, NotificationKind.HONOUR_GRANTED, f"повноваження: {_rights(row)}")
     await session.commit()
     return await _view(session, row.id)
 
@@ -191,4 +240,5 @@ async def revoke(session: AsyncSession, actor: User, qualification_id: uuid.UUID
     row.status, row.note = QualificationStatus.REVOKED, note
     row.decided_by, row.decided_at = actor.id, datetime.now(UTC)
     _record(session, actor, "revoke", row)
+    await _tell_holder(session, row, NotificationKind.HONOUR_REVOKED, f"повноваження: {_rights(row)}")
     await session.commit()

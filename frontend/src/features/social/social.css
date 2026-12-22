@@ -1187,11 +1187,38 @@
   font-family: var(--font-display);
   font-size: 1.15rem;
 }
+/* An attached address: a card that is plainly something to press. */
 .sp-post-link {
-  display: block;
-  overflow-wrap: anywhere;
+  display: flex;
+  min-width: 0;
+  min-height: 2.75rem;
+  align-items: center;
+  gap: 0.75rem;
+  margin-block: 0.5rem;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-md);
+  padding: 0.6rem 0.85rem;
+  color: var(--ink);
+  text-decoration: none;
+  transition: border-color var(--motion-fast);
+}
+.sp-post-link:hover,
+.sp-post-link:focus-visible {
+  border-color: var(--margin);
+}
+.sp-post-link svg {
+  flex: none;
   color: var(--margin);
-  text-decoration: underline;
+}
+.sp-post-link span {
+  display: grid;
+  min-width: 0;
+}
+.sp-post-link small {
+  overflow: hidden;
+  color: var(--ink-quiet);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .sp-reactions {
   display: inline-flex;
@@ -1259,4 +1286,83 @@
 .sp-reaction-picker .is-locked {
   border-style: dashed;
   opacity: 0.55;
+}
+
+/*
+ * The field of a community or an event: the words come first and have room, the marks and the tools
+ * stand under them, one line each. Sized by its column, which is narrow beside «Про спільноту».
+ */
+.sp-composer.is-space {
+  container-type: inline-size;
+}
+.sp-composer.is-space .sp-composer-main {
+  border-color: var(--field);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.05);
+  transition:
+    border-color var(--motion-fast),
+    box-shadow var(--motion-fast);
+}
+.sp-composer.is-space .sp-composer-main:focus-within {
+  border-color: var(--margin);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--margin) 18%, transparent);
+}
+.sp-composer.is-space textarea {
+  min-height: 5rem;
+  font-size: 1.05rem;
+  line-height: 1.6;
+}
+/* The frame around the whole sheet already shows where the focus is. */
+.shell .sp-composer.is-space textarea:focus-visible {
+  outline: 0;
+}
+.sp-composer.is-space .rt-bar {
+  order: 1;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.sp-composer.is-space .rt-bar button {
+  width: 2.25rem;
+  height: 2.25rem;
+}
+/* What belongs to the words stays with them, above the marks; the send row is always last. */
+.sp-composer.is-space .sp-composer-bar,
+.sp-composer.is-space .sp-composer-error {
+  order: 2;
+}
+.sp-composer.is-space .sp-composer-bar {
+  align-items: center;
+  gap: 0.5rem;
+}
+.sp-composer.is-space .sp-composer-tools {
+  flex-basis: 12rem;
+}
+.sp-composer.is-space .sp-composer-check {
+  padding-inline: 0.75rem;
+}
+.sp-composer.is-space .sp-composer-check:has(:checked) {
+  background: color-mix(in srgb, var(--margin) 14%, transparent);
+  color: var(--ink);
+}
+.sp-composer.is-space .sp-composer-bar > .sp-button {
+  margin-inline-start: auto;
+}
+/* In a narrow column the avatar gives its place to the words. */
+@container (max-width: 30rem) {
+  .sp-composer.is-space > .feed-avatar {
+    display: none;
+  }
+  .sp-composer.is-space > .sp-composer-main {
+    grid-column: 1 / -1;
+  }
+}
+@container (max-width: 30rem) {
+  .sp-composer.is-space .rt-bar button {
+    width: 2rem;
+  }
+}
+/* Named actions such as «Просунути» keep to one line. */
+.sp-post-actions .sp-action {
+  white-space: nowrap;
 }

@@ -8,6 +8,7 @@ from urllib.parse import urlsplit
 from pydantic import Field, field_validator
 
 from app.api.schemas import In
+from app.core.config import get_settings
 from app.modules.media.schemas import media_url
 from app.modules.publications.schemas import AuthorOut, WorkCard
 from app.modules.stories.models import Story, StoryComment
@@ -44,7 +45,14 @@ class StoryLink(In):
         parts = urlsplit(value)
         host = parts.hostname or ""
         plain = not any(char.isspace() or char == "\\" or not char.isprintable() for char in value)
-        if parts.scheme not in ("http", "https") or "." not in host or "@" in parts.netloc or not plain:
+        # The site's own pages are welcome whatever its address is, `localhost` included.
+        own = parts.netloc == urlsplit(get_settings().site_url).netloc
+        if (
+            parts.scheme not in ("http", "https")
+            or ("." not in host and not own)
+            or "@" in parts.netloc
+            or not plain
+        ):
             raise ValueError("Потрібне посилання на вебсторінку: https://…")
         return value
 

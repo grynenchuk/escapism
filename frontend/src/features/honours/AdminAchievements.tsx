@@ -6,9 +6,10 @@ import type { components } from '@/shared/api/schema';
 import { Button } from '@/shared/components/Button';
 import { SelectField, TextArea } from '@/shared/components/Field';
 import { TextField } from '@/shared/components/TextField';
+import { Helped } from '@/shared/components/Help';
 
 import { slugOf, useAdminAction, useMetrics } from './admin';
-import { AdminForm, Conditions, Loaded, WithReason } from './AdminParts';
+import { AdminForm, Block, Conditions, Loaded, Rows, WithReason } from './AdminParts';
 import { CATEGORIES, ICONS, RARITY } from './labels';
 
 type Definition = components['schemas']['AchievementAdminOut'];
@@ -53,55 +54,60 @@ export function Achievements() {
       />
       {patch.error ? <p role="alert">{patch.error.message}</p> : null}
       {remove.error ? <p role="alert">{remove.error.message}</p> : null}
-      <Loaded query={definitions}>
-        {(rows) => (
-          <ul className="hn-rows">
-            {rows.map((row) => (
-              <li key={row.id} className="hn-row">
-                <span>
-                  <strong>{row.title}</strong>
-                  {row.archived ? ' · в архіві' : row.is_active ? '' : ' · вимкнене'}
-                  <span className="hn-quiet block">
-                    {CATEGORIES[row.category] ?? row.category} · {RARITY[row.rarity]} ·{' '}
-                    {row.conditions
-                      .map((c) => `${label(c.metric)} ≥ ${String(c.threshold)}`)
-                      .join(', ')}{' '}
-                    · отримали: {row.holders}
+      <Block
+        title="Наявні досягнення"
+        hint="Умови видачі та скільки людей уже отримали кожне. Отримане кимось не видаляється, а йде в архів."
+      >
+        <Loaded query={definitions}>
+          {(rows) => (
+            <Rows empty="Досягнень ще немає. Створіть перше у формі вище.">
+              {rows.map((row) => (
+                <li key={row.id} className="hn-row">
+                  <span>
+                    <strong>{row.title}</strong>
+                    {row.archived ? ' · в архіві' : row.is_active ? '' : ' · вимкнене'}
+                    <span className="hn-quiet block">
+                      {CATEGORIES[row.category] ?? row.category} · {RARITY[row.rarity]} ·{' '}
+                      {row.conditions
+                        .map((c) => `${label(c.metric)} ≥ ${String(c.threshold)}`)
+                        .join(', ')}{' '}
+                      · отримали: {row.holders}
+                    </span>
                   </span>
-                </span>
-                <Button
-                  look="quiet"
-                  aria-label={`Редагувати: ${row.title}`}
-                  onClick={() => {
-                    setEditing(row);
-                  }}
-                >
-                  Редагувати
-                </Button>
-                <Button
-                  look="quiet"
-                  aria-label={`${row.is_active ? 'Вимкнути' : 'Увімкнути'}: ${row.title}`}
-                  onClick={() => {
-                    patch.mutate({ id: row.id, body: { is_active: !row.is_active } });
-                  }}
-                >
-                  {row.is_active ? 'Вимкнути' : 'Увімкнути'}
-                </Button>
-                <Button
-                  look="quiet"
-                  aria-label={`${row.archived ? 'Повернути' : 'В архів'}: ${row.title}`}
-                  onClick={() => {
-                    if (row.archived) patch.mutate({ id: row.id, body: { archived: false } });
-                    else remove.mutate(row.id);
-                  }}
-                >
-                  {row.archived ? 'Повернути' : row.holders ? 'В архів' : 'Видалити'}
-                </Button>
-              </li>
-            ))}
-          </ul>
-        )}
-      </Loaded>
+                  <Button
+                    look="quiet"
+                    aria-label={`Редагувати: ${row.title}`}
+                    onClick={() => {
+                      setEditing(row);
+                    }}
+                  >
+                    Редагувати
+                  </Button>
+                  <Button
+                    look="quiet"
+                    aria-label={`${row.is_active ? 'Вимкнути' : 'Увімкнути'}: ${row.title}`}
+                    onClick={() => {
+                      patch.mutate({ id: row.id, body: { is_active: !row.is_active } });
+                    }}
+                  >
+                    {row.is_active ? 'Вимкнути' : 'Увімкнути'}
+                  </Button>
+                  <Button
+                    look="quiet"
+                    aria-label={`${row.archived ? 'Повернути' : 'В архів'}: ${row.title}`}
+                    onClick={() => {
+                      if (row.archived) patch.mutate({ id: row.id, body: { archived: false } });
+                      else remove.mutate(row.id);
+                    }}
+                  >
+                    {row.archived ? 'Повернути' : row.holders ? 'В архів' : 'Видалити'}
+                  </Button>
+                </li>
+              ))}
+            </Rows>
+          )}
+        </Loaded>
+      </Block>
       <AuthorTools definitions={definitions.data ?? []} />
     </section>
   );
@@ -137,6 +143,7 @@ function Editor({ row, onDone }: { row: Definition | null; onDone: () => void })
   return (
     <AdminForm
       title={row ? `Редагування: ${row.title}` : 'Нове досягнення'}
+      hint="Назвіть досягнення, опишіть його та задайте умови, за яких воно видається."
       submit={row ? 'Зберегти' : 'Створити'}
       action={save}
       onSubmit={() => {
@@ -152,17 +159,22 @@ function Editor({ row, onDone }: { row: Definition | null; onDone: () => void })
           set({ title: e.target.value });
         }}
       />
-      <TextField
-        label="Код"
-        hint="Латиницею, не змінюється"
-        required
-        disabled={row !== null}
-        pattern="[a-z0-9_\-]{3,60}"
-        value={form.code}
-        onChange={(e) => {
-          set({ code: e.target.value });
-        }}
-      />
+      <Helped
+        about="код досягнення"
+        text="Коротка службова назва латиницею, наприклад first_story. Після створення не міняється."
+      >
+        <TextField
+          label="Код"
+          hint="Латиницею, не змінюється"
+          required
+          disabled={row !== null}
+          pattern="[a-z0-9_\-]{3,60}"
+          value={form.code}
+          onChange={(e) => {
+            set({ code: e.target.value });
+          }}
+        />
+      </Helped>
       <TextArea
         label="Опис"
         className="sm:col-span-2"
@@ -183,16 +195,21 @@ function Editor({ row, onDone }: { row: Definition | null; onDone: () => void })
           set({ meaning: e.target.value });
         }}
       />
-      <TextField
-        label="Категорія"
-        list="hn-categories"
-        required
-        maxLength={40}
-        value={form.category}
-        onChange={(e) => {
-          set({ category: e.target.value });
-        }}
-      />
+      <Helped
+        about="категорія"
+        text="Розділ, у якому досягнення стоїть на сторінці автора. Можна обрати зі списку або вписати свою."
+      >
+        <TextField
+          label="Категорія"
+          list="hn-categories"
+          required
+          maxLength={40}
+          value={form.category}
+          onChange={(e) => {
+            set({ category: e.target.value });
+          }}
+        />
+      </Helped>
       <datalist id="hn-categories">
         {Object.entries(CATEGORIES).map(([code, name]) => (
           <option key={code} value={code}>
@@ -224,15 +241,17 @@ function Editor({ row, onDone }: { row: Definition | null; onDone: () => void })
           </option>
         ))}
       </SelectField>
-      <TextField
-        label="Порядок"
-        type="number"
-        min={0}
-        value={form.position}
-        onChange={(e) => {
-          set({ position: Number(e.target.value) });
-        }}
-      />
+      <Helped about="порядок" text="Менше число стоїть вище в списку.">
+        <TextField
+          label="Порядок"
+          type="number"
+          min={0}
+          value={form.position}
+          onChange={(e) => {
+            set({ position: Number(e.target.value) });
+          }}
+        />
+      </Helped>
       <Conditions
         value={form.conditions}
         onChange={(conditions) => {
@@ -271,13 +290,21 @@ function AuthorTools({ definitions }: { definitions: Definition[] }) {
   return (
     <div className="grid min-w-0 gap-3 rounded-md border border-rule p-4 sm:grid-cols-2">
       <h3 className="sm:col-span-2">Виправлення для автора</h3>
-      <TextField
-        label="Імʼя автора в адресі"
-        value={author}
-        onChange={(e) => {
-          setAuthor(e.target.value);
-        }}
-      />
+      <p className="hn-quiet m-0 sm:col-span-2">
+        Впишіть автора — зʼявляться кнопки «Перерахувати» та «Відкликати досягнення».
+      </p>
+      <Helped
+        about="автор"
+        text="Останнє слово з адреси профілю: у /authors/lesia це lesia. Можна з @ на початку."
+      >
+        <TextField
+          label="Імʼя автора в адресі"
+          value={author}
+          onChange={(e) => {
+            setAuthor(e.target.value);
+          }}
+        />
+      </Helped>
       <SelectField
         label="Досягнення"
         value={id}

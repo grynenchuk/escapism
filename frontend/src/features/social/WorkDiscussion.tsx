@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Composer } from './Composer';
 import { PostItem } from './PostItem';
 import { type Post, useThread, useWorkDiscussion } from './social';
+import { MoreOnScroll } from '@/shared/components/MoreOnScroll';
 
 /**
  * One comment with its thread folded under it, as in Threads: open the replies in place, answer in
@@ -174,15 +175,11 @@ export function WorkDiscussion({
         <ThreadItem key={post.id} post={post} guest={guest} gate={gate} />
       ))}
       {query.hasNextPage ? (
-        <div className="sp-more">
-          <button
-            type="button"
-            className="sp-button is-quiet"
-            onClick={() => void query.fetchNextPage()}
-          >
-            Показати ще
-          </button>
-        </div>
+        <MoreOnScroll
+          busy={query.isFetchingNextPage}
+          failed={query.isFetchNextPageError}
+          onMore={query.fetchNextPage}
+        />
       ) : null}
     </section>
   );

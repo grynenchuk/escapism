@@ -146,3 +146,30 @@ async def test_criteria_cannot_be_emptied_and_entries_cannot_be_closed_before_pu
         response = await world.client.post(f"{CONTESTS}/{late}/publish")
         assert code(response) == (422, "past")
         assert set(response.json()["error"]["fields"]) == {"submissions_close_at"}
+
+
+async def told(client: httpx.AsyncClient) -> list[str]:
+    response = await client.get(f"{API}/notifications")
+    assert response.status_code == 200, response.text
+    return [row["kind"] for row in response.json()]
+
+
+async def test_the_organiser_hears_of_an_offer_and_the_offering_one_of_a_refusal(world: World) -> None:
+    await person(world, world.client, "curator@example.com", "Марта")
+    async with (
+        someone(world, "judge@example.com", "Суддя") as judge,
+        someone(world, "crown@example.com", "Корона") as crown,
+    ):
+        slug = await jury_contest(world, judge)
+        base, mine = f"{CONTESTS}/{slug}", f"{CONTESTS}/{slug}/judges/me"
+        crown_slug = await premium(world, crown)
+
+        assert (await crown.post(mine)).status_code == 204
+        assert "request_new" in await told(world.client)
+        assert (await crown.put(mine, json={"accept": False})).status_code == 204
+        assert "request_new" not in await told(world.client)
+
+        assert (await crown.post(mine)).status_code == 204
+        assert (await world.client.delete(f"{base}/judges/{crown_slug}")).status_code == 204
+        assert "request_new" not in await told(world.client)
+        assert "request_rejected" in await told(crown)

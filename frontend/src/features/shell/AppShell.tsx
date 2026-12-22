@@ -104,10 +104,15 @@ function DressedAvatar({
 /** The one counter style for every menu. Hidden at zero. */
 function Badge({ item }: { item: NavItem }) {
   const counts = useCounts();
-  const count = { messages: counts.messages, notifications: counts.notifications }[item.id];
+  const count = {
+    messages: counts.messages,
+    notifications: counts.notifications,
+    administration: counts.requests,
+  }[item.id];
   if (!count) return null;
+  const meaning = item.id === 'administration' ? 'заявок чекає' : 'нових';
   return (
-    <span className="shell-badge" aria-label={`${String(count)} нових`}>
+    <span className="shell-badge" aria-label={`${String(count)} ${meaning}`}>
       {count > 99 ? '99+' : count}
     </span>
   );

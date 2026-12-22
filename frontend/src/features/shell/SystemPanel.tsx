@@ -2,8 +2,8 @@ import { X } from 'lucide-react';
 import { type ReactNode, useEffect, useRef } from 'react';
 import { useLocation } from 'react-router';
 
-// As long as --motion-base: the panel leaves the screen before the dialog is really closed.
-const CLOSE_MS = 240;
+// As long as --motion-window: the panel leaves the screen before the dialog is really closed.
+const CLOSE_MS = 160;
 
 interface SystemPanelProps {
   open: boolean;

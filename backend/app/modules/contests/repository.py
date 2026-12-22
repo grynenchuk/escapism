@@ -423,6 +423,13 @@ class ContestRepository:
         )
         return list(rows), total or 0
 
+    async def pending_qualifications(self, except_user: uuid.UUID) -> int:
+        query = select(func.count()).where(
+            ContestQualification.status == QualificationStatus.PENDING,
+            ContestQualification.user_id != except_user,
+        )
+        return await self.session.scalar(query) or 0
+
     async def organizer_level(self, user_id: uuid.UUID) -> str | None:
         return await self.session.scalar(
             select(ContestQualification.level).where(

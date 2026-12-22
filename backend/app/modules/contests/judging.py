@@ -44,7 +44,7 @@ from app.modules.contests.schemas import (
 )
 from app.modules.publications import service as publications
 from app.modules.social.models import NotificationKind
-from app.modules.social.notify import retract
+from app.modules.social.notify import notify, retract, settle_request
 from app.modules.users.appearance import is_premium
 from app.modules.users.models import User
 
@@ -132,6 +132,10 @@ def _log(session: AsyncSession, actor: User, action: str, contest: Contest, **de
     audit.record(session, actor, action, "contest", contest.id, contest.title, **details)
 
 
+def _offer_group(contest: Contest, user_id: uuid.UUID) -> str:
+    return f"offer:{contest.id.hex}:{user_id.hex}"  # group_key holds 80
+
+
 async def invite(session: AsyncSession, actor: User, contest: Contest, user_slug: str) -> None:
     """The caller has checked that the actor runs the contest."""
     _jury_only(contest)
@@ -158,6 +162,7 @@ async def invite(session: AsyncSession, actor: User, contest: Contest, user_slug
     elif row.status in SITTING:
         raise Conflict("Цю людину вже запрошено.", "duplicate")
     row.status, row.invited_by, row.responded_at = JudgeStatus.INVITED, actor.id, None
+    await settle_request(session, _offer_group(contest, profile.user_id))
     await audience.tell(session, contest, [profile.user_id], NotificationKind.CONTEST_JUDGE_INVITE, actor.id)
     _log(session, actor, "contest.judge_invite", contest, judge=profile.alias)
 
@@ -206,6 +211,15 @@ async def offer(session: AsyncSession, user: User, contest: Contest, *, manages:
         row = ContestJudge(contest_id=contest.id, user_id=user.id, status=JudgeStatus.REQUESTED)
         await repository.add(row)
     row.status, row.invited_by, row.responded_at = JudgeStatus.REQUESTED, None, None
+    await notify(
+        session,
+        [contest.curator_id] if contest.curator_id else [],
+        user.id,
+        NotificationKind.REQUEST_NEW,
+        group=_offer_group(contest, user.id),
+        subject=f"заявка в судді конкурсу «{contest.title}»",
+        link=f"/contests/{contest.slug}",
+    )
     _log(session, user, "contest.judge_offer", contest)
 
 
@@ -213,6 +227,7 @@ async def withdraw_offer(session: AsyncSession, contest: Contest, user_id: uuid.
     row = await ContestRepository(session).judge(contest.id, user_id)
     if row is not None and row.status == JudgeStatus.REQUESTED:
         row.status, row.responded_at = JudgeStatus.DECLINED, datetime.now(UTC)
+        await settle_request(session, _offer_group(contest, user_id))
 
 
 async def dissolve(session: AsyncSession, contest: Contest) -> None:
@@ -222,6 +237,7 @@ async def dissolve(session: AsyncSession, contest: Contest) -> None:
     for row in await repository.judges(contest.id):
         if row.status == JudgeStatus.REQUESTED:
             row.status = JudgeStatus.DECLINED
+            await settle_request(session, _offer_group(contest, row.user_id))
         elif row.status in SITTING:
             row.status = JudgeStatus.REMOVED
             await repository.unassign(contest.id, row.user_id)
@@ -246,6 +262,16 @@ async def answer(session: AsyncSession, user: User, contest: Contest, accept: bo
     if not accept:
         await repository.unassign(contest.id, user.id)
     await retract(session, user.id, f"{NotificationKind.CONTEST_JUDGE_INVITE}:{contest.id}")
+    answered = NotificationKind.INVITE_ACCEPTED if accept else NotificationKind.INVITE_DECLINED
+    await notify(
+        session,
+        {who for who in (row.invited_by, contest.curator_id) if who is not None},
+        user.id,
+        answered,
+        group=f"{answered}:judge:{contest.id}",
+        subject=f"судити конкурс «{contest.title}»",
+        link=f"/contests/{contest.slug}",
+    )
     await session.flush()
     await assign(session, contest)
     _log(session, user, "contest.judge_accept" if accept else "contest.judge_decline", contest)
@@ -258,6 +284,27 @@ async def remove(session: AsyncSession, actor: User, contest: Contest, user_slug
     for row in await repository.judges(contest.id):
         if row.profile.slug != user_slug or row.status == JudgeStatus.REMOVED:
             continue
+        if row.status == JudgeStatus.ACCEPTED:
+            await notify(
+                session,
+                [row.user_id],
+                actor.id,
+                NotificationKind.MEMBER_REMOVED,
+                group=f"judge_removed:{contest.id}",
+                subject=f"журі конкурсу «{contest.title}»",
+                link=f"/contests/{contest.slug}",
+            )
+        if row.status == JudgeStatus.REQUESTED:
+            await settle_request(session, _offer_group(contest, row.user_id))
+            await notify(
+                session,
+                [row.user_id],
+                actor.id,
+                NotificationKind.REQUEST_REJECTED,
+                group=_offer_group(contest, row.user_id),
+                subject=f"заявка в судді конкурсу «{contest.title}»",
+                link=f"/contests/{contest.slug}",
+            )
         row.status = JudgeStatus.REMOVED
         await repository.unassign(contest.id, row.user_id)
         await retract(session, row.user_id, f"{NotificationKind.CONTEST_JUDGE_INVITE}:{contest.id}")

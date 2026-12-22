@@ -5,6 +5,7 @@ import { createBrowserRouter, RouterProvider } from 'react-router';
 import { AppearanceSync } from '@/features/economy/AppearanceSync';
 import { VisitTracker } from '@/features/tracking/VisitTracker';
 
+import { prefetchData } from './prefetch';
 import { preloadLinks } from './preload';
 import { createQueryClient } from './queryClient';
 import { routes } from './routes';
@@ -12,7 +13,13 @@ import { routes } from './routes';
 export function App() {
   const [queryClient] = useState(createQueryClient);
   const [router] = useState(() => createBrowserRouter(routes));
-  useEffect(() => preloadLinks(routes), []);
+  useEffect(
+    () =>
+      preloadLinks(routes, (pathname) => {
+        prefetchData(queryClient, pathname);
+      }),
+    [queryClient],
+  );
   return (
     <QueryClientProvider client={queryClient}>
       <AppearanceSync />

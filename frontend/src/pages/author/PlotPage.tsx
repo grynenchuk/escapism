@@ -1,5 +1,6 @@
 import './draft.css';
 import './tools.css';
+import './fit.css';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowDown, ArrowLeft, ArrowUp, Pencil, Plus, Trash2 } from 'lucide-react';
@@ -10,6 +11,7 @@ import { api, unwrap } from '@/shared/api/client';
 import type { components } from '@/shared/api/schema';
 import { Loader } from '@/shared/components/Loader';
 import { Notice } from '@/shared/components/Notice';
+import { askConfirm } from '@/shared/popups/popups';
 
 import { ToolsNav } from './ToolsNav';
 
@@ -195,9 +197,14 @@ function Plot({ workId }: { workId: string }) {
                     aria-label={`Видалити: ${node.title}`}
                     disabled={busy}
                     onClick={() => {
-                      const tail = nested ? ' разом із вкладеними пунктами' : '';
-                      if (window.confirm(`Видалити «${node.title}»${tail}?`))
-                        remove.mutate(node.id);
+                      void askConfirm({
+                        title: `Видалити «${node.title}»?`,
+                        ...(nested ? { message: 'Разом із вкладеними пунктами.' } : {}),
+                        confirmLabel: 'Видалити',
+                        danger: true,
+                      }).then((yes) => {
+                        if (yes) remove.mutate(node.id);
+                      });
                     }}
                   >
                     <Trash2 aria-hidden="true" size={15} />

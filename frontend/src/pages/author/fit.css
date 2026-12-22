@@ -1,0 +1,66 @@
+/*
+ * The writer's pages on a computer are exactly as tall as the window: the page itself never scrolls,
+ * long content scrolls inside its own area, so nothing jumps when moving between them.
+ * Phones and very low windows keep the ordinary page scroll.
+ */
+@media (min-width: 64rem) and (min-height: 38rem) {
+  .feed.shell:has(.shell-content > :is(.studio, .draft, .people, .tool, .sim)) {
+    grid-template-rows: minmax(0, 1fr);
+    height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .feed.shell:has(.shell-content > :is(.studio, .draft, .people, .tool, .sim)) .feed-main {
+    height: 100dvh;
+    min-height: 0;
+    padding-bottom: 1rem;
+  }
+  .feed.shell .shell-content:has(> :is(.studio, .draft, .people, .tool, .sim)) {
+    flex: 1;
+    min-height: 0;
+  }
+  .shell .shell-content > :is(.studio, .draft, .people, .tool, .sim) {
+    flex: 1;
+    align-content: start;
+    min-height: 0;
+    padding: 0.25rem;
+    overflow-y: auto;
+    scrollbar-gutter: stable;
+  }
+
+  /* The editor: the bar stays, the sheet and the settings scroll each on their own. */
+  .shell .shell-content > .draft {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .shell .draft > * {
+    flex: none;
+  }
+  .shell .draft > .draft-bar {
+    position: static;
+  }
+  .shell .draft > .draft-layout {
+    flex: 1;
+    grid-template-rows: minmax(0, 1fr);
+    align-items: stretch;
+    min-height: 0;
+  }
+  .shell .draft-layout > * {
+    align-content: start;
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-gutter: stable;
+  }
+  .shell .draft .draft-sheet {
+    padding-block: 1.5rem;
+  }
+  .shell .draft .draft-body {
+    min-height: 35svh;
+  }
+}
+
+/* A page appears in place, without sliding or fading in. */
+.shell .shell-content > :is(.studio, .draft, .people, .tool, .sim) {
+  animation: none;
+}

@@ -4,6 +4,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { ImagePlus, Link2, Sparkles, Trash2, Type, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
+import { useIsPremium } from '@/features/premium/api';
 import { api, unwrap } from '@/shared/api/client';
 import { SearchField } from '@/shared/components/SearchField';
 
@@ -40,6 +41,7 @@ export function StoryEditor({
   onClose: () => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const premium = useIsPremium();
   const save = useSaveStory(story?.id);
   const upload = useUploadStoryFile();
   const [media, setMedia] = useState<StoryMedia | null>(story?.media ?? null);
@@ -318,7 +320,9 @@ export function StoryEditor({
             />
           </label>
           <p className="st-note">
-            {story ? 'Строк історії не подовжується.' : 'Історію буде видно 24 години.'}
+            {story
+              ? 'Строк історії не подовжується.'
+              : `Історію буде видно ${premium && !behalf ? '48 годин' : '24 години'}.`}
           </p>
         </div>
 

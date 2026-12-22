@@ -10,6 +10,8 @@ import { api, unwrap } from '@/shared/api/client';
 import type { components } from '@/shared/api/schema';
 import { Button } from '@/shared/components/Button';
 import { ErrorState } from '@/shared/components/ErrorState';
+import { Guide, type GuideItem } from '@/shared/components/Guide';
+import { Helped } from '@/shared/components/Help';
 import { Loader } from '@/shared/components/Loader';
 import { Notice } from '@/shared/components/Notice';
 import { SearchField } from '@/shared/components/SearchField';
@@ -24,6 +26,47 @@ type Person = components['schemas']['UserSummary'];
 const ITEMS = ['admin', 'shop'] as const;
 const LEDGER = ['admin', 'ledger'] as const;
 const AUDIT = ['admin', 'audit', 'economy'] as const;
+
+const GUIDES: Record<'items' | 'people' | 'journal', GuideItem[]> = {
+  items: [
+    {
+      title: 'Додати товар',
+      text: 'Кнопка «Новий товар». Категорія задає, що це: значок, рамка тощо, а приклад вигляду підставиться сам.',
+    },
+    {
+      title: 'Змінити',
+      text: '«Редагувати» відкриває назву, ціну, доступ і вигляд товару.',
+    },
+    {
+      title: 'Прибрати з продажу',
+      text: '«Вимкнути» ховає товар із магазину. Увімкнути назад можна будь-коли.',
+    },
+  ],
+  people: [
+    {
+      title: '1. Знайдіть людину',
+      text: 'Пошук за імʼям або поштою, далі «Обрати».',
+    },
+    {
+      title: '2. Іскорки',
+      text: 'Впишіть кількість і причину, потім «Нарахувати» або «Списати». Людина побачить причину в сповіщенні.',
+    },
+    {
+      title: '3. Подарунок',
+      text: 'Будь-який предмет магазину можна додати людині в колекцію без оплати.',
+    },
+  ],
+  journal: [
+    {
+      title: 'Операції',
+      text: 'Кожен рух Іскорок: кому, скільки та за що.',
+    },
+    {
+      title: 'Дії адміністраторів',
+      text: 'Хто з команди створив чи змінив товар, нарахував або списав Іскорки.',
+    },
+  ],
+};
 
 /** For administrators: what the shop sells, who has how many Sparks, and every change made. */
 export function EconomyPage() {
@@ -52,6 +95,7 @@ export function EconomyPage() {
           </button>
         ))}
       </div>
+      <Guide key={tab} items={GUIDES[tab]} />
       {tab === 'items' ? <Items /> : tab === 'people' ? <People /> : <Journal />}
     </div>
   );
@@ -112,7 +156,13 @@ function Items() {
           Новий товар
         </Button>
       </div>
+      <p className="eco-quiet">
+        Те, що продається в магазині. Біля кожного видно ціну та скільки людей його мають.
+      </p>
       {toggle.isError ? <Notice tone="error" title={toggle.error.message} /> : null}
+      {items.data.length === 0 ? (
+        <p className="eco-empty">Товарів ще немає. Натисніть «Новий товар».</p>
+      ) : null}
       <ul className="eco-list">
         {items.data.map((item) => (
           <li key={item.id}>
@@ -261,20 +311,26 @@ function ItemForm({
   return (
     <section className="eco-panel">
       <h2>{item ? `Редагувати «${item.name}»` : 'Новий товар'}</h2>
+      <p className="eco-quiet">Зміни побачать у магазині одразу після «Зберегти».</p>
       <form className="eco-form" onSubmit={submit}>
         {item ? null : (
           <>
-            <label>
-              Код (латиницею)
-              <input
-                required
-                pattern="[a-z0-9][a-z0-9\-]{2,59}"
-                value={draft.slug}
-                onChange={(event) => {
-                  set({ slug: event.target.value });
-                }}
-              />
-            </label>
+            <Helped
+              about="код товару"
+              text="Службова назва латиницею з дефісами, наприклад gold-frame. Після створення не міняється."
+            >
+              <label>
+                Код (латиницею)
+                <input
+                  required
+                  pattern="[a-z0-9][a-z0-9\-]{2,59}"
+                  value={draft.slug}
+                  onChange={(event) => {
+                    set({ slug: event.target.value });
+                  }}
+                />
+              </label>
+            </Helped>
             <label>
               Категорія
               <select
@@ -315,21 +371,23 @@ function ItemForm({
             }}
           />
         </label>
-        <label>
-          Доступ
-          <select
-            value={draft.access}
-            onChange={(event) => {
-              set({ access: event.target.value as AdminItem['access'] });
-            }}
-          >
-            {Object.entries(TAGS).map(([id, label]) => (
-              <option key={id} value={id}>
-                {label}
-              </option>
-            ))}
-          </select>
-        </label>
+        <Helped about="доступ" text="Визначає, як товар отримують. Ціна потрібна лише платному.">
+          <label>
+            Доступ
+            <select
+              value={draft.access}
+              onChange={(event) => {
+                set({ access: event.target.value as AdminItem['access'] });
+              }}
+            >
+              {Object.entries(TAGS).map(([id, label]) => (
+                <option key={id} value={id}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </label>
+        </Helped>
         {draft.access === 'paid' ? (
           <label>
             Ціна в Іскорках
@@ -360,19 +418,24 @@ function ItemForm({
             ))}
           </select>
         </label>
-        <label>
-          Вигляд (JSON)
-          <textarea
-            rows={9}
-            spellCheck={false}
-            required
-            aria-invalid={!value}
-            value={draft.value}
-            onChange={(event) => {
-              set({ value: event.target.value });
-            }}
-          />
-        </label>
+        <Helped
+          about="вигляд"
+          text="Налаштування оформлення у форматі JSON. Приклад підставляється з наявного товару тієї ж категорії, а нижче видно результат."
+        >
+          <label>
+            Вигляд (JSON)
+            <textarea
+              rows={9}
+              spellCheck={false}
+              required
+              aria-invalid={!value}
+              value={draft.value}
+              onChange={(event) => {
+                set({ value: event.target.value });
+              }}
+            />
+          </label>
+        </Helped>
         {value ? (
           <div style={{ maxWidth: '18rem' }}>
             <ItemPreview
@@ -398,22 +461,27 @@ function ItemForm({
             }}
           />
         </label>
-        <label>
-          Умова здобуття (для ексклюзивів)
-          <input
-            list="unlock-rules"
-            maxLength={40}
-            value={draft.unlock_rule}
-            onChange={(event) => {
-              set({ unlock_rule: event.target.value });
-            }}
-          />
-          <datalist id="unlock-rules">
-            {[...new Set(all.flatMap((row) => row.unlock_rule ?? []))].map((rule) => (
-              <option key={rule} value={rule} />
-            ))}
-          </datalist>
-        </label>
+        <Helped
+          about="умова здобуття"
+          text="Код правила, за яким ексклюзив видається. Для звичайних товарів лишіть порожнім."
+        >
+          <label>
+            Умова здобуття (для ексклюзивів)
+            <input
+              list="unlock-rules"
+              maxLength={40}
+              value={draft.unlock_rule}
+              onChange={(event) => {
+                set({ unlock_rule: event.target.value });
+              }}
+            />
+            <datalist id="unlock-rules">
+              {[...new Set(all.flatMap((row) => row.unlock_rule ?? []))].map((rule) => (
+                <option key={rule} value={rule} />
+              ))}
+            </datalist>
+          </label>
+        </Helped>
         <label>
           Продається з
           <input
@@ -434,18 +502,20 @@ function ItemForm({
             }}
           />
         </label>
-        <label>
-          Порядок у вітрині
-          <input
-            type="number"
-            min={0}
-            max={10_000}
-            value={draft.position}
-            onChange={(event) => {
-              set({ position: event.target.value });
-            }}
-          />
-        </label>
+        <Helped about="порядок у вітрині" text="Менше число стоїть раніше.">
+          <label>
+            Порядок у вітрині
+            <input
+              type="number"
+              min={0}
+              max={10_000}
+              value={draft.position}
+              onChange={(event) => {
+                set({ position: event.target.value });
+              }}
+            />
+          </label>
+        </Helped>
         <label className="eco-row">
           <input
             type="checkbox"
@@ -494,6 +564,7 @@ function People() {
     <div className="eco-columns">
       <section className="eco-panel">
         <h2>Кому</h2>
+        <p className="eco-quiet">Знайдіть людину й натисніть «Обрати».</p>
         <form
           role="search"
           onSubmit={(event) => {
@@ -523,8 +594,15 @@ function People() {
             </li>
           ))}
         </ul>
+        {found.data?.items.length === 0 ? (
+          <p className="eco-empty">Нікого не знайшли. Спробуйте інше імʼя або пошту.</p>
+        ) : null}
       </section>
-      {chosen ? <Account key={chosen.id} person={chosen} /> : null}
+      {chosen ? (
+        <Account key={chosen.id} person={chosen} />
+      ) : (
+        <p className="eco-empty">Тут зʼявляться баланс і дії, щойно ви оберете людину.</p>
+      )}
     </div>
   );
 }
@@ -580,6 +658,10 @@ function Account({ person }: { person: Person }) {
       <h2>{person.alias}</h2>
       {balance.data ? <Amount value={balance.data.balance} size={28} /> : null}
       <div className="eco-form">
+        <h3 className="is-wide">Іскорки</h3>
+        <p className="eco-quiet is-wide">
+          Обидва поля обовʼязкові, причина — щонайменше 3 символи.
+        </p>
         <label>
           Скільки Іскорок
           <input
@@ -604,7 +686,7 @@ function Account({ person }: { person: Person }) {
             }}
           />
         </label>
-        <div className="eco-row">
+        <div className="eco-row is-wide">
           <Button
             disabled={!ready}
             busy={adjust.isPending}
@@ -627,6 +709,10 @@ function Account({ person }: { person: Person }) {
         </div>
         {adjust.isError ? <Notice tone="error" title={adjust.error.message} /> : null}
         {adjust.isSuccess ? <Notice tone="success" title="Баланс змінено." /> : null}
+        <h3 className="is-wide">Подарунок</h3>
+        <p className="eco-quiet is-wide">
+          Предмет одразу зʼявиться в колекції, Іскорки не списуються.
+        </p>
         <label>
           Подарувати предмет
           <select
@@ -688,6 +774,8 @@ function Journal() {
         <h2>Останні операції з Іскорками</h2>
         {ledger.isPending ? <Loader label="Завантажуємо…" /> : null}
         {ledger.isError ? <Notice tone="error" title={ledger.error.message} /> : null}
+        <p className="eco-quiet">Останні 50 записів, найновіші зверху.</p>
+        {ledger.data?.items.length === 0 ? <p className="eco-empty">Операцій ще не було.</p> : null}
         <ul className="eco-list">
           {ledger.data?.items.map((row) => (
             <li key={row.id}>
@@ -707,7 +795,8 @@ function Journal() {
       <section className="eco-panel">
         <h2>Дії адміністраторів</h2>
         {audit.isError ? <Notice tone="error" title={audit.error.message} /> : null}
-        {actions?.length === 0 ? <p className="eco-quiet">Поки без змін.</p> : null}
+        <p className="eco-quiet">Що змінювали в магазині та гаманцях.</p>
+        {actions?.length === 0 ? <p className="eco-empty">Поки без змін.</p> : null}
         <ul className="eco-list">
           {actions?.map((entry) => (
             <li key={entry.id}>

@@ -120,7 +120,7 @@ class ThreadOut(In):
 class NotificationTarget(In):
     """What a gathered notification is about, and where it leads."""
 
-    type: Literal["post", "profile", "community", "event", "contest", "duel"]
+    type: Literal["post", "profile", "community", "event", "contest", "duel", "page"]
     id: uuid.UUID | None
     slug: str | None
     title: str | None
@@ -139,7 +139,12 @@ class NotificationPreferences(In):
 class NotificationOut(In):
     id: uuid.UUID
     kind: NotificationKind
-    actor: AuthorOut
+    # None when the platform itself says it.
+    actor: AuthorOut | None
+    # For decisions: what it was about, why, and the address in the application.
+    subject: str
+    note: str
+    link: str | None
     created_at: datetime
     read: bool
     post_id: uuid.UUID | None
@@ -158,6 +163,8 @@ class NotificationOut(In):
 class CountsOut(In):
     notifications: int
     messages: int
+    # Applications that wait for this person in the administration.
+    requests: int
 
 
 class ConversationOut(In):

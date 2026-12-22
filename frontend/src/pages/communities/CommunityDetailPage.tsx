@@ -33,6 +33,7 @@ import { Empty, Listing } from '@/shared/components/Listing';
 import { Loader, Skeleton } from '@/shared/components/Loader';
 import { Notice } from '@/shared/components/Notice';
 import { type Tab, Tabs } from '@/shared/components/Tabs';
+import { Refusal } from '@/shared/components/Refusal';
 
 export function CommunityDetailPage() {
   const { slug = '' } = useParams();
@@ -355,13 +356,11 @@ function Members({ community, status }: { community: Community; status: MemberSt
         {members.data?.items.map((member) => {
           const { slug, alias, appearance } = member.user;
           const removeLabel =
-            status === 'pending'
-              ? 'Відхилити'
-              : status === 'blocked'
-                ? 'Розблокувати'
-                : status === 'invited'
-                  ? 'Відкликати'
-                  : 'Прибрати';
+            status === 'blocked'
+              ? 'Розблокувати'
+              : status === 'invited'
+                ? 'Відкликати'
+                : 'Прибрати';
           return (
             <li key={slug} className="flex flex-wrap items-center gap-2 py-2">
               <Avatar name={alias} size="sm" appearance={appearance} />
@@ -375,13 +374,13 @@ function Members({ community, status }: { community: Community; status: MemberSt
               </span>
               {status === 'pending' ? (
                 <Button
-                  aria-label={`Прийняти: ${alias}`}
+                  aria-label={`Погодити: ${alias}`}
                   disabled={change.isPending}
                   onClick={() => {
                     change.mutate({ user: slug, status: 'active' });
                   }}
                 >
-                  Прийняти
+                  Погодити
                 </Button>
               ) : null}
               {status === 'active' && owner && member.role !== 'owner' ? (
@@ -399,7 +398,16 @@ function Members({ community, status }: { community: Community; status: MemberSt
                   <option value="admin">{ROLE_LABELS.admin}</option>
                 </select>
               ) : null}
-              {removable(member) ? (
+              {removable(member) && status === 'pending' ? (
+                <Refusal
+                  name={alias}
+                  busy={change.isPending}
+                  onConfirm={(reason) => {
+                    change.mutate({ user: slug, remove: true, reason });
+                  }}
+                />
+              ) : null}
+              {removable(member) && status !== 'pending' ? (
                 <>
                   <Button
                     look="secondary"

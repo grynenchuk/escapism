@@ -17,7 +17,6 @@
   border-radius: 999px;
   background: color-mix(in srgb, var(--f-card) 85%, transparent);
   backdrop-filter: blur(12px);
-  animation: draft-in 0.5s var(--motion-base) both;
 }
 .draft-back {
   display: inline-flex;
@@ -125,7 +124,6 @@
   box-shadow:
     0 1px 0 var(--f-line),
     0 30px 60px -45px color-mix(in srgb, var(--ink) 60%, transparent);
-  animation: draft-in 0.6s 0.08s var(--motion-base) both;
 }
 .draft-kicker {
   display: flex;
@@ -206,7 +204,6 @@
 .draft-side {
   display: grid;
   gap: 1rem;
-  animation: draft-in 0.6s 0.16s var(--motion-base) both;
 }
 @media (min-width: 64rem) {
   .draft-to-settings {
@@ -326,12 +323,6 @@
   }
 }
 
-@keyframes draft-in {
-  from {
-    opacity: 0;
-    transform: translateY(12px);
-  }
-}
 @keyframes draft-blink {
   50% {
     opacity: 0.3;

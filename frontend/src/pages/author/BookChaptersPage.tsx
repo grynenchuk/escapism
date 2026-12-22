@@ -1,4 +1,5 @@
 import './draft.css';
+import './fit.css';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, Plus, Send, Trash2, Undo2 } from 'lucide-react';
@@ -10,6 +11,7 @@ import type { components } from '@/shared/api/schema';
 import { Loader } from '@/shared/components/Loader';
 import { Notice } from '@/shared/components/Notice';
 import { FormatBar } from '@/shared/components/FormatBar';
+import { askConfirm } from '@/shared/popups/popups';
 
 type Chapter = components['schemas']['ChapterDraft'];
 
@@ -268,7 +270,14 @@ function ChapterEditor({
           className="draft-delete"
           disabled={remove.isPending || saving}
           onClick={() => {
-            if (window.confirm('Видалити цей розділ? Цю дію не можна скасувати.')) remove.mutate();
+            void askConfirm({
+              title: 'Видалити цей розділ?',
+              message: 'Цю дію не можна скасувати.',
+              confirmLabel: 'Видалити',
+              danger: true,
+            }).then((yes) => {
+              if (yes) remove.mutate();
+            });
           }}
         >
           <Trash2 aria-hidden="true" size={15} /> Видалити розділ

@@ -1,4 +1,5 @@
 import './draft.css';
+import './fit.css';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -29,6 +30,7 @@ import { Notice } from '@/shared/components/Notice';
 import { coverImage } from '@/shared/lib/coverImage';
 import { plural } from '@/shared/lib/plural';
 import { FormatBar } from '@/shared/components/FormatBar';
+import { askConfirm } from '@/shared/popups/popups';
 
 type WorkDraft = components['schemas']['WorkDraft'];
 type Category = components['schemas']['CategoryOut'];
@@ -273,8 +275,18 @@ function DraftEditor({ work, categories }: { work: WorkDraft; categories: Catego
           to="/author"
           onClick={(event) => {
             const lost = work.status === 'published' && dirty;
-            if (lost && !window.confirm('Зміни не збережені. Вийти без них?'))
-              event.preventDefault();
+            // A click that opens a new tab leaves this page, and its changes, where they are.
+            const elsewhere = event.ctrlKey || event.metaKey || event.shiftKey || event.altKey;
+            if (!lost || elsewhere || event.button !== 0) return;
+            event.preventDefault();
+            void askConfirm({
+              title: 'Вийти без збереження?',
+              message: 'Зміни не збережені.',
+              confirmLabel: 'Вийти',
+              danger: true,
+            }).then((yes) => {
+              if (yes) void navigate('/author');
+            });
           }}
           className="draft-back"
           aria-label="До майстерні"
@@ -619,7 +631,14 @@ function DraftEditor({ work, categories }: { work: WorkDraft; categories: Catego
             className="draft-delete"
             disabled={remove.isPending}
             onClick={() => {
-              if (window.confirm('Видалити цей твір? Цю дію не можна скасувати.')) remove.mutate();
+              void askConfirm({
+                title: 'Видалити цей твір?',
+                message: 'Цю дію не можна скасувати.',
+                confirmLabel: 'Видалити',
+                danger: true,
+              }).then((yes) => {
+                if (yes) remove.mutate();
+              });
             }}
           >
             <Trash2 aria-hidden="true" size={15} /> Видалити твір

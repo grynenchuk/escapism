@@ -70,6 +70,19 @@ class CommunityRepository:
         )
         return list(rows), total or 0
 
+    async def staff_ids(
+        self,
+        community_id: uuid.UUID,
+        roles: Sequence[MemberRole] = (MemberRole.OWNER, MemberRole.ADMIN, MemberRole.MODERATOR),
+    ) -> list[uuid.UUID]:
+        """By default those who answer requests to join."""
+        query = select(CommunityMember.user_id).where(
+            CommunityMember.community_id == community_id,
+            CommunityMember.status == MemberStatus.ACTIVE,
+            CommunityMember.role.in_(roles),
+        )
+        return list(await self.session.scalars(query))
+
     async def member_counts(self, ids: Sequence[uuid.UUID]) -> dict[uuid.UUID, int]:
         if not ids:
             return {}

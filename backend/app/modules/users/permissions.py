@@ -91,6 +91,11 @@ def permissions_for(roles: Iterable[str]) -> frozenset[Permission]:
     return frozenset(found)
 
 
+def roles_with(permission: Permission) -> list[Role]:
+    """Who is to be told that something waits for this permission."""
+    return [role for role, granted in ROLE_PERMISSIONS.items() if permission in granted]
+
+
 def rank(roles: Iterable[str]) -> int:
     return max((RANK[Role(r)] for r in roles if r in Role.__members__.values()), default=0)
 

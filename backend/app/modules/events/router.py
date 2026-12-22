@@ -21,6 +21,7 @@ from app.modules.events.schemas import (
     ParticipantOut,
     ParticipantUpdate,
     Phase,
+    Removal,
     TeamAnswer,
     TeamChange,
     TeamInvitation,
@@ -135,8 +136,10 @@ async def approve_participant(
 
 
 @router.delete("/events/{slug}/participants/{user_slug}", status_code=status.HTTP_204_NO_CONTENT)
-async def remove_participant(slug: str, user_slug: str, user: UserDep, session: SessionDep) -> Response:
-    await service.remove_participant(session, user, slug, user_slug)
+async def remove_participant(
+    slug: str, user_slug: str, user: UserDep, session: SessionDep, body: Removal | None = None
+) -> Response:
+    await service.remove_participant(session, user, slug, user_slug, body.reason if body else "")
     return _no_content()
 
 

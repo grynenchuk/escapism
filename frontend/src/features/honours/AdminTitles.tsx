@@ -6,9 +6,10 @@ import type { components } from '@/shared/api/schema';
 import { Button } from '@/shared/components/Button';
 import { SelectField, TextArea } from '@/shared/components/Field';
 import { TextField } from '@/shared/components/TextField';
+import { Helped } from '@/shared/components/Help';
 
 import { slugOf, useAdminAction } from './admin';
-import { AdminForm, Conditions, Loaded, WithReason } from './AdminParts';
+import { AdminForm, Block, Conditions, Loaded, Rows, WithReason } from './AdminParts';
 import { day } from './labels';
 
 type Title = components['schemas']['TitleOut'];
@@ -51,64 +52,70 @@ export function Titles() {
       <Loaded query={titles}>
         {(rows) => (
           <>
-            <ul className="hn-rows">
-              {rows.map((row) => (
-                <li key={row.id} className="hn-row">
-                  <span>
-                    <strong>{row.name}</strong>
-                    {row.is_active ? '' : ' · вимкнений'}
-                    <span className="hn-quiet block">
-                      {KINDS[row.kind]} · пріоритет {row.priority}
-                      {row.duration_days ? ` · на ${String(row.duration_days)} дн.` : ''}
+            <Block
+              title="Наявні титули"
+              hint="Усе, що можна отримати. Вимкнений титул не видається."
+            >
+              <Rows empty="Титулів ще немає. Створіть перший у формі вище.">
+                {rows.map((row) => (
+                  <li key={row.id} className="hn-row">
+                    <span>
+                      <strong>{row.name}</strong>
+                      {row.is_active ? '' : ' · вимкнений'}
+                      <span className="hn-quiet block">
+                        {KINDS[row.kind]} · пріоритет {row.priority}
+                        {row.duration_days ? ` · на ${String(row.duration_days)} дн.` : ''}
+                      </span>
                     </span>
-                  </span>
-                  <Button
-                    look="quiet"
-                    aria-label={`Редагувати: ${row.name}`}
-                    onClick={() => {
-                      setEditing(row);
-                    }}
-                  >
-                    Редагувати
-                  </Button>
-                </li>
-              ))}
-            </ul>
+                    <Button
+                      look="quiet"
+                      aria-label={`Редагувати: ${row.name}`}
+                      onClick={() => {
+                        setEditing(row);
+                      }}
+                    >
+                      Редагувати
+                    </Button>
+                  </li>
+                ))}
+              </Rows>
+            </Block>
             <Grant titles={rows.filter((row) => row.is_active)} />
           </>
         )}
       </Loaded>
-      <h3>Кому видано</h3>
-      <Loaded query={holders}>
-        {(page) => (
-          <ul className="hn-rows">
-            {page.items.map((row) => (
-              <li key={row.id} className="hn-row">
-                <span>
-                  <strong>{row.title.name}</strong> · {row.author_alias}
-                  <span className="hn-quiet block">
-                    з {day(row.title.granted_at)}
-                    {row.title.expires_at ? ` до ${day(row.title.expires_at)}` : ''}
-                    {row.reason ? ` · ${row.reason}` : ''}
-                    {row.revoked_at ? ` · відкликаний: ${row.revoke_reason ?? ''}` : ''}
+      <Block title="Кому видано" hint="Хто має титул, з якого часу та за що.">
+        <Loaded query={holders}>
+          {(page) => (
+            <Rows empty="Титулів ще нікому не видавали.">
+              {page.items.map((row) => (
+                <li key={row.id} className="hn-row">
+                  <span>
+                    <strong>{row.title.name}</strong> · {row.author_alias}
+                    <span className="hn-quiet block">
+                      з {day(row.title.granted_at)}
+                      {row.title.expires_at ? ` до ${day(row.title.expires_at)}` : ''}
+                      {row.reason ? ` · ${row.reason}` : ''}
+                      {row.revoked_at ? ` · відкликаний: ${row.revoke_reason ?? ''}` : ''}
+                    </span>
                   </span>
-                </span>
-                {row.revoked_at ? null : (
-                  <WithReason
-                    label="Відкликати"
-                    name={`${row.title.name}, ${row.author_alias}`}
-                    busy={revoke.isPending}
-                    error={revoke.variables?.id === row.id ? revoke.error : null}
-                    onConfirm={(reason) => {
-                      revoke.mutate({ id: row.id, reason });
-                    }}
-                  />
-                )}
-              </li>
-            ))}
-          </ul>
-        )}
-      </Loaded>
+                  {row.revoked_at ? null : (
+                    <WithReason
+                      label="Відкликати"
+                      name={`${row.title.name}, ${row.author_alias}`}
+                      busy={revoke.isPending}
+                      error={revoke.variables?.id === row.id ? revoke.error : null}
+                      onConfirm={(reason) => {
+                        revoke.mutate({ id: row.id, reason });
+                      }}
+                    />
+                  )}
+                </li>
+              ))}
+            </Rows>
+          )}
+        </Loaded>
+      </Block>
     </section>
   );
 }
@@ -141,6 +148,7 @@ function Editor({ row, onDone }: { row: Title | null; onDone: () => void }) {
   return (
     <AdminForm
       title={row ? `Редагування: ${row.name}` : 'Новий титул'}
+      hint="Сам титул ще нікому не видається (крім рангу, який приходить за умовами)."
       submit={row ? 'Зберегти' : 'Створити'}
       action={save}
       onSubmit={() => {
@@ -156,30 +164,40 @@ function Editor({ row, onDone }: { row: Title | null; onDone: () => void }) {
           set({ name: e.target.value });
         }}
       />
-      <TextField
-        label="Код"
-        required
-        disabled={row !== null}
-        pattern="[a-z0-9_\-]{3,60}"
-        value={form.code}
-        onChange={(e) => {
-          set({ code: e.target.value });
-        }}
-      />
-      <SelectField
-        label="Вид"
-        disabled={row !== null}
-        value={form.kind}
-        onChange={(e) => {
-          set({ kind: e.target.value as Title['kind'] });
-        }}
+      <Helped
+        about="код титулу"
+        text="Коротка службова назва латиницею. Після створення не міняється."
       >
-        {Object.entries(KINDS).map(([code, name]) => (
-          <option key={code} value={code}>
-            {name}
-          </option>
-        ))}
-      </SelectField>
+        <TextField
+          label="Код"
+          required
+          disabled={row !== null}
+          pattern="[a-z0-9_\-]{3,60}"
+          value={form.code}
+          onChange={(e) => {
+            set({ code: e.target.value });
+          }}
+        />
+      </Helped>
+      <Helped
+        about="вид титулу"
+        text="Ранг видається сам за умовами. Почесний і статус — лише вручну. Після створення не міняється."
+      >
+        <SelectField
+          label="Вид"
+          disabled={row !== null}
+          value={form.kind}
+          onChange={(e) => {
+            set({ kind: e.target.value as Title['kind'] });
+          }}
+        >
+          {Object.entries(KINDS).map(([code, name]) => (
+            <option key={code} value={code}>
+              {name}
+            </option>
+          ))}
+        </SelectField>
+      </Helped>
       <TextField
         label="Пріоритет"
         hint="Більший показується першим"
@@ -259,6 +277,7 @@ function Grant({ titles }: { titles: Title[] }) {
   return (
     <AdminForm
       title="Видати титул"
+      hint="Людина отримає сповіщення з тим, що ви напишете в полі «За що»."
       submit="Видати"
       action={grant}
       onSubmit={() => {
@@ -278,14 +297,19 @@ function Grant({ titles }: { titles: Title[] }) {
           </option>
         ))}
       </SelectField>
-      <TextField
-        label="Імʼя автора в адресі"
-        required
-        value={author}
-        onChange={(e) => {
-          setAuthor(e.target.value);
-        }}
-      />
+      <Helped
+        about="автор"
+        text="Останнє слово з адреси профілю: у /authors/lesia це lesia. Можна з @ на початку."
+      >
+        <TextField
+          label="Імʼя автора в адресі"
+          required
+          value={author}
+          onChange={(e) => {
+            setAuthor(e.target.value);
+          }}
+        />
+      </Helped>
       <TextField
         label="За що"
         required
@@ -304,16 +328,18 @@ function Grant({ titles }: { titles: Title[] }) {
           setUntil(e.target.value);
         }}
       />
-      <label className="hn-check sm:col-span-2">
-        <input
-          type="checkbox"
-          checked={primary}
-          onChange={(e) => {
-            setPrimary(e.target.checked);
-          }}
-        />
-        Зробити основним
-      </label>
+      <Helped about="основний титул" text="Основний показується біля імені автора першим.">
+        <label className="hn-check sm:col-span-2">
+          <input
+            type="checkbox"
+            checked={primary}
+            onChange={(e) => {
+              setPrimary(e.target.checked);
+            }}
+          />
+          Зробити основним
+        </label>
+      </Helped>
     </AdminForm>
   );
 }
