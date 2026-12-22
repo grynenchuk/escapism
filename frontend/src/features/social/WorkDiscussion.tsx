@@ -2,6 +2,8 @@ import { MessageCircle } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router';
 
+import { useMe } from '@/features/auth/session';
+
 import { Composer } from './Composer';
 import { PostItem } from './PostItem';
 import { type Post, useThread, useWorkDiscussion } from './social';
@@ -28,6 +30,7 @@ export function ThreadItem({
   readOnly?: boolean;
 }) {
   const long = Boolean(post.community ?? post.event);
+  const me = useMe().data;
   const [open, setOpen] = useState(false);
   // Whom the field under the thread answers; null while there is no field.
   const [answering, setAnswering] = useState<Post['author'] | null>(null);
@@ -91,7 +94,9 @@ export function ThreadItem({
               parentId={post.id}
               replyTo={answering.alias}
               // The answer joins this thread, so another person in it is named in the text.
-              initialText={answering.slug === post.author.slug ? '' : `@${answering.slug} `}
+              initialText={
+                [post.author.slug, me?.slug].includes(answering.slug) ? '' : `@${answering.slug} `
+              }
               // Opened by a tap on «Відповісти»: the field is where the person is heading.
               // eslint-disable-next-line jsx-a11y/no-autofocus
               autoFocus
