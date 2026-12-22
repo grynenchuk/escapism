@@ -1,0 +1,166 @@
+/*
+ * The window of popups.ts: a card in the middle of wide screens, a sheet from the bottom on phones.
+ * Colours come from the theme's tokens only. The veil darkens the page in both themes: with the ink
+ * by day, with the paper by night.
+ */
+
+.popup {
+  width: min(27rem, calc(100vw - 2rem));
+  max-width: none;
+  max-height: min(40rem, 100dvh - 2rem);
+  margin: auto;
+  padding: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-lg);
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 0 24px 60px -20px color-mix(in srgb, var(--ink) 25%, transparent);
+  text-align: center;
+}
+
+.popup::backdrop {
+  background: light-dark(
+    color-mix(in srgb, var(--ink) 40%, transparent),
+    color-mix(in srgb, var(--paper) 74%, transparent)
+  );
+  backdrop-filter: blur(3px);
+}
+
+.popup-body {
+  display: grid;
+  justify-items: center;
+  gap: 0.75rem;
+  padding: 1.5rem 1.5rem 1.25rem;
+}
+
+.popup-mark {
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--margin) 14%, transparent);
+  color: var(--margin);
+}
+
+.popup.is-danger .popup-mark {
+  background: color-mix(in srgb, var(--warning) 14%, transparent);
+  color: var(--warning);
+}
+
+.popup-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.375rem;
+  font-weight: 500;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.popup-message {
+  margin: 0;
+  color: var(--ink-quiet);
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.popup-field {
+  justify-self: stretch;
+  text-align: start;
+}
+
+.popup-actions {
+  display: flex;
+  justify-self: stretch;
+  gap: 0.75rem;
+  margin-block-start: 0.5rem;
+}
+
+.popup-actions > button {
+  flex: 1 1 0;
+}
+
+@media (max-width: 39.99rem) {
+  .popup {
+    width: 100%;
+    max-height: 88dvh;
+    margin: auto 0 0;
+    border-width: 1px 0 0;
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+    box-shadow: var(--shadow-panel);
+  }
+
+  .popup-body {
+    padding-block-end: calc(1rem + env(safe-area-inset-bottom));
+  }
+
+  /* The answer sits on top, under the thumb's reach, and the way out below it. */
+  .popup-actions {
+    flex-direction: column-reverse;
+  }
+
+  .popup-actions > button {
+    flex: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .popup,
+  .popup::backdrop {
+    transition:
+      opacity var(--motion-base),
+      translate var(--motion-base),
+      scale var(--motion-base),
+      display var(--motion-base) allow-discrete,
+      overlay var(--motion-base) allow-discrete;
+  }
+
+  .popup:not([open]),
+  .popup:not([open])::backdrop {
+    opacity: 0;
+  }
+
+  .popup:not([open]) {
+    scale: 0.95;
+  }
+
+  @starting-style {
+    .popup[open],
+    .popup[open]::backdrop {
+      opacity: 0;
+    }
+
+    .popup[open] {
+      scale: 0.95;
+    }
+  }
+
+  /* The next window of a queue arrives inside the same frame. */
+  .popup-body {
+    animation: popup-next var(--dur-base) var(--ease-out);
+  }
+
+  @media (max-width: 39.99rem) {
+    .popup:not([open]) {
+      scale: 1;
+      translate: 0 100%;
+    }
+
+    @starting-style {
+      .popup[open] {
+        scale: 1;
+        translate: 0 100%;
+      }
+    }
+  }
+}
+
+@keyframes popup-next {
+  from {
+    opacity: 0;
+    /* From above: a shift downwards would flash a scrollbar while it lasts. */
+    translate: 0 -0.4rem;
+  }
+}

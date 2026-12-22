@@ -14,5 +14,7 @@ export default tseslint.config(
   },
   reactHooks.configs.flat['recommended-latest'],
   jsxA11y.flatConfigs.strict,
+  // The browser's own windows are replaced by shared/popups.
+  { rules: { 'no-alert': 'error' } },
   { files: ['eslint.config.js'], extends: [tseslint.configs.disableTypeChecked] },
 );

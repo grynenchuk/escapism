@@ -16,6 +16,7 @@ import { Loader } from '@/shared/components/Loader';
 import { Masthead } from '@/shared/components/Masthead';
 import { Notice } from '@/shared/components/Notice';
 import { TextField } from '@/shared/components/TextField';
+import { askConfirm } from '@/shared/popups/popups';
 
 export function DuelPage() {
   const { id = '' } = useParams();
@@ -195,8 +196,15 @@ function View({ duel }: { duel: Duel }) {
           className="justify-self-center"
           disabled={move.isPending}
           onClick={() => {
-            if (window.confirm('Скасувати дуель? Повернути її буде не можна.'))
-              move.mutate({ do: 'cancel' });
+            void askConfirm({
+              title: 'Скасувати дуель?',
+              message: 'Повернути її буде не можна.',
+              confirmLabel: 'Скасувати дуель',
+              cancelLabel: 'Залишити',
+              danger: true,
+            }).then((yes) => {
+              if (yes) move.mutate({ do: 'cancel' });
+            });
           }}
         >
           Скасувати як модератор

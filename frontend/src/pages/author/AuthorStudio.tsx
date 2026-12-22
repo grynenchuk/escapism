@@ -31,6 +31,7 @@ import { Skeleton } from '@/shared/components/Loader';
 import { SearchField } from '@/shared/components/SearchField';
 import { Notice } from '@/shared/components/Notice';
 import { Guide, type GuideItem } from '@/shared/components/Guide';
+import { askConfirm } from '@/shared/popups/popups';
 
 import { AUTHOR_TOOLS } from './authorTools';
 
@@ -686,7 +687,14 @@ function WorkTile({
           className="studio-act is-danger"
           disabled={busy}
           onClick={() => {
-            if (window.confirm(`Видалити «${title}»? Цю дію не можна скасувати.`)) remove.mutate();
+            void askConfirm({
+              title: `Видалити «${title}»?`,
+              message: 'Цю дію не можна скасувати.',
+              confirmLabel: 'Видалити',
+              danger: true,
+            }).then((yes) => {
+              if (yes) remove.mutate();
+            });
           }}
         >
           <Trash2 aria-hidden="true" size={15} />

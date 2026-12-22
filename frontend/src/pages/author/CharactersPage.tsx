@@ -11,6 +11,7 @@ import { plural } from '@/shared/lib/plural';
 import type { components } from '@/shared/api/schema';
 import { Loader } from '@/shared/components/Loader';
 import { Notice } from '@/shared/components/Notice';
+import { askConfirm } from '@/shared/popups/popups';
 
 import { ToolsNav } from './ToolsNav';
 
@@ -647,8 +648,14 @@ function CharacterForm({
             className="draft-delete"
             disabled={remove.isPending}
             onClick={() => {
-              if (window.confirm(`Видалити «${character.name}» і всі зв’язки з ним?`))
-                remove.mutate(character.id);
+              void askConfirm({
+                title: `Видалити «${character.name}»?`,
+                message: 'Разом із персонажем зникнуть усі зв’язки з ним.',
+                confirmLabel: 'Видалити',
+                danger: true,
+              }).then((yes) => {
+                if (yes) remove.mutate(character.id);
+              });
             }}
           >
             <Trash2 aria-hidden="true" size={15} /> Видалити
