@@ -22,7 +22,7 @@ async def me(client: httpx.AsyncClient) -> dict[str, Any]:
 
 
 async def subscribe(
-    client: httpx.AsyncClient, plan: str = "week", price: int = 500, request: str | None = None
+    client: httpx.AsyncClient, plan: str = "week", price: int = 700, request: str | None = None
 ) -> httpx.Response:
     body = {"plan": plan, "expected_price": price, "request_id": request or str(uuid.uuid4())}
     return await client.post(f"{API}/me/premium", json=body)
@@ -59,19 +59,19 @@ async def test_premium_is_bought_once_per_request_and_later_ones_add_to_it(world
     poor = await subscribe(world.client)
     assert code(poor) == (409, "insufficient_funds")
 
-    await give(world, account["id"], 1400)  # 1500 with the welcome gift
+    await give(world, account["id"], 2000)  # 2100 with the welcome gift
     assert code(await subscribe(world.client, price=1)) == (409, "price_changed")
     request = str(uuid.uuid4())
     first, again = await asyncio.gather(
         subscribe(world.client, request=request), subscribe(world.client, request=request)
     )
     assert first.status_code == again.status_code == 200, first.text + again.text
-    assert await balance(world.client) == 1000
+    assert await balance(world.client) == 1400
     one_week = datetime.fromisoformat((await me(world.client))["premium_until"])
     assert timedelta(days=6) < one_week - datetime.now(UTC) <= timedelta(days=7)
-    assert code(await subscribe(world.client, "month", 1000, request)) == (409, "request_reused")
+    assert code(await subscribe(world.client, "month", 1400, request)) == (409, "request_reused")
 
-    longer = (await subscribe(world.client, "month", 1000)).json()
+    longer = (await subscribe(world.client, "month", 1400)).json()
     assert longer["active"] is True and longer["balance"] == 0
     assert datetime.fromisoformat(longer["until"]) == one_week + timedelta(days=30)
 
@@ -90,7 +90,7 @@ async def test_premium_opens_reactions_items_and_the_double_daily_bonus(world: W
     assert code(await buy(world.client, dragon)) == (403, "premium_required")
     assert code(await wear(world.client, avatar=dragon["slug"])) == (403, "premium_required")
 
-    await give(world, account["id"], 500)
+    await give(world, account["id"], 700)
     assert (await subscribe(world.client)).status_code == 200
     assert (await world.client.put(reaction, json={"kind": "crown"})).status_code == 204
     assert (await wear(world.client, avatar=dragon["slug"])).status_code == 200
@@ -106,7 +106,7 @@ async def test_premium_opens_reactions_items_and_the_double_daily_bonus(world: W
     assert (await world.client.get(f"{API}/authors/{slug}")).json()["appearance"] == {}
     assert (await shop(world.client))[dragon["slug"]]["owned"] is False
     assert code(await world.client.put(reaction, json={"kind": "fire"})) == (403, "premium_required")
-    await give(world, account["id"], 500)
+    await give(world, account["id"], 700)
     assert (await subscribe(world.client)).status_code == 200
     assert (await me(world.client))["appearance"] == {"avatar": dragon["slug"]}
 
@@ -172,23 +172,25 @@ async def test_only_ones_own_public_things_can_be_promoted(world: World) -> None
 
 async def test_premium_promotes_cheaper_and_once_a_month_for_free(world: World) -> None:
     author = await person(world, world.client, "a@example.com", "Ада")
-    await give(world, author["id"], 900)
+    await give(world, author["id"], 1100)
     assert (await subscribe(world.client)).status_code == 200  # 500 left
-    posts = [await write(world.client, topic=f"Тема {number}") for number in range(4)]
+    posts = [await write(world.client, topic=f"Тема {number}") for number in range(6)]
 
     offer = await promotions(world.client)
     assert offer["free_available"] is True
-    assert [plan["price"] for plan in offer["plans"]] == [140, 350, 700]
+    assert [plan["price"] for plan in offer["plans"]] == [120, 300, 600]
 
     assert (await promote(world.client, 0, post_id=posts[0]["id"])).status_code == 200
     assert await balance(world.client) == 500
     assert (await promotions(world.client))["free_available"] is False
     assert code(await promote(world.client, 0, post_id=posts[1]["id"])) == (409, "price_changed")
-    assert (await promote(world.client, 140, post_id=posts[1]["id"])).status_code == 200
-    assert (await promote(world.client, 140, post_id=posts[2]["id"])).status_code == 200
-    full = await promote(world.client, 140, post_id=posts[3]["id"])
+    # Premium keeps five running at once.
+    for post in posts[1:5]:
+        assert (await promote(world.client, 120, post_id=post["id"])).status_code == 200
+    assert (await promotions(world.client))["max_active"] == 5
+    full = await promote(world.client, 120, post_id=posts[5]["id"])
     assert code(full) == (409, "too_many_promotions")
-    assert await balance(world.client) == 220
+    assert await balance(world.client) == 20
 
 
 async def test_parallel_promotions_cannot_pass_the_limit(world: World) -> None:

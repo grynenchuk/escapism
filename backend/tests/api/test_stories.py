@@ -2,6 +2,11 @@
 
 from typing import Any
 
+import pytest
+from pydantic import ValidationError
+
+from app.core.config import get_settings
+from app.modules.stories.schemas import StoryLink
 from tests.api.conftest import World
 
 API = "/api/v1"
@@ -74,3 +79,9 @@ async def test_a_story_carries_a_web_link_and_a_styled_text(world: World) -> Non
     # Left out, the link stays; null takes it away.
     assert (await world.client.patch(url, json={"caption": "Так"})).json()["link"] == link
     assert (await world.client.patch(url, json={"link": None})).json()["link"] is None
+
+
+def test_a_story_may_lead_to_the_sites_own_address_even_without_a_dot() -> None:
+    assert StoryLink(url=f"{get_settings().site_url}/posts/1").url
+    with pytest.raises(ValidationError):
+        StoryLink(url="http://elsewhere/posts/1")

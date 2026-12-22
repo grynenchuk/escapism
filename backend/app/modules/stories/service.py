@@ -20,10 +20,13 @@ from app.modules.publications import service as publications
 from app.modules.stories.models import Story, StoryComment
 from app.modules.stories.repository import StoryRepository
 from app.modules.stories.schemas import StoryCreate, StoryUpdate
+from app.modules.users.appearance import is_premium
 from app.modules.users.models import User
 from app.modules.users.permissions import Permission, permissions_of
 
 LIFETIME = timedelta(hours=24)
+# One's own story with Premium; a community's lasts the usual time.
+PREMIUM_LIFETIME = timedelta(hours=48)
 # How long after expiry a story with a file is kept before both are removed.
 KEEP_EXPIRED = timedelta(days=7)
 
@@ -139,7 +142,8 @@ async def create(session: AsyncSession, user: User, body: StoryCreate) -> Story:
         background=body.background,
         link=body.link.model_dump() if body.link else None,
         created_at=now,
-        expires_at=now + LIFETIME,
+        expires_at=now
+        + (PREMIUM_LIFETIME if community_id is None and is_premium(user.profile.premium_until) else LIFETIME),
     )
     _check_content(story)
     repository.add(story)

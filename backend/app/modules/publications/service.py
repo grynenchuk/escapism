@@ -27,6 +27,7 @@ from app.modules.publications.models import (
 from app.modules.publications.publishing import require_may_publish
 from app.modules.publications.repository import PublicationRepository
 from app.modules.publications.schemas import WorkCard
+from app.modules.users.appearance import is_premium
 from app.modules.users.models import Profile, User
 from app.modules.users.permissions import Permission, permissions_of, require, standing_of
 
@@ -149,6 +150,7 @@ async def facts_of_author(session: AsyncSession, author_id: uuid.UUID) -> list[W
 
 MAX_TAGS = 8
 MAX_PINNED = 3
+PREMIUM_MAX_PINNED = 6
 _TAG = re.compile(r"[\w'’ʼ -]{1,32}")
 
 
@@ -247,8 +249,9 @@ async def set_pinned(session: AsyncSession, user: User, work_id: uuid.UUID, pinn
     if work is None or work.status != WorkStatus.PUBLISHED:
         raise NotFound("Опублікований твір не знайдено.")
     if pinned and work.pinned_at is None:
-        if await repository.pinned_count(user.id) >= MAX_PINNED:
-            raise Conflict(f"Закріпити можна не більше {MAX_PINNED} творів.", "too_many_pinned")
+        most = PREMIUM_MAX_PINNED if is_premium(user.profile.premium_until) else MAX_PINNED
+        if await repository.pinned_count(user.id) >= most:
+            raise Conflict(f"Закріпити можна не більше {most} творів.", "too_many_pinned")
         work.pinned_at = datetime.now(UTC)
     elif not pinned:
         work.pinned_at = None
