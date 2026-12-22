@@ -1,4 +1,4 @@
-import { ArrowLeft, MessagesSquare } from 'lucide-react';
+import { ArrowLeft, MessagesSquare, ScrollText } from 'lucide-react';
 import './community-detail.css';
 
 import { useState } from 'react';
@@ -167,6 +167,11 @@ function About({ community, tags }: { community: Community; tags: string[] }) {
     ? description.slice(summary.length).trim()
     : description;
   const more = Boolean(rest || community.rules || tags.length);
+  // One rule to a line; numbers the writer typed give way to the drawn ones.
+  const rules = community.rules
+    .split('\n')
+    .map((line) => line.replace(/^\s*(\d+[.)]|[-•*])\s+/, '').trim())
+    .filter(Boolean);
   return (
     <aside aria-label="Про спільноту" className="cd-about" data-open={open || undefined}>
       <p className="cd-summary">{summary || 'Опису поки немає.'}</p>
@@ -185,18 +190,22 @@ function About({ community, tags }: { community: Community; tags: string[] }) {
       {more ? (
         <div className="cd-about-more">
           {rest ? <p className="whitespace-pre-line">{rest}</p> : null}
-          {community.rules ? (
-            <section>
-              <h2>Правила</h2>
-              <p className="whitespace-pre-line">{community.rules}</p>
+          {rules.length ? (
+            <section className="cd-rules">
+              <h2>
+                <ScrollText aria-hidden="true" size={16} /> Правила
+              </h2>
+              <ol>
+                {rules.map((rule, at) => (
+                  <li key={at}>{rule}</li>
+                ))}
+              </ol>
             </section>
           ) : null}
           {tags.length ? (
-            <ul aria-label="Мітки" className="flex flex-wrap gap-2 text-sm text-quiet">
+            <ul aria-label="Мітки" className="cd-tags">
               {tags.map((tag) => (
-                <li key={tag} className="rounded-full bg-raised px-3 py-1">
-                  {tag}
-                </li>
+                <li key={tag}>{tag}</li>
               ))}
             </ul>
           ) : null}
