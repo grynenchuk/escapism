@@ -1741,6 +1741,92 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/simulator": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Simulator State */
+        get: operations["simulator_state_api_v1_me_simulator_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/manage/simulator": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create Character */
+        post: operations["create_character_api_v1_manage_simulator_post"];
+        /** Restart */
+        delete: operations["restart_api_v1_manage_simulator_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/manage/simulator/dossier": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update Dossier */
+        put: operations["update_dossier_api_v1_manage_simulator_dossier_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/manage/simulator/moves": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Make Move */
+        post: operations["make_move_api_v1_manage_simulator_moves_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/simulator/works": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Works */
+        get: operations["works_api_v1_me_simulator_works_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/wallet": {
         parameters: {
             query?: never;
@@ -4203,6 +4289,37 @@ export interface components {
             /** Archived */
             archived?: boolean | null;
         };
+        /**
+         * ActionId
+         * @enum {string}
+         */
+        ActionId: "work" | "write" | "read" | "rest";
+        /** ActionMove */
+        ActionMove: {
+            /**
+             * Request Id
+             * Format: uuid
+             */
+            request_id: string;
+            /** Version */
+            version: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "action";
+            action: components["schemas"]["ActionId"];
+            /**
+             * Title
+             * @default
+             */
+            title: string;
+            /**
+             * Body
+             * @default
+             */
+            body: string;
+        };
         /** Adjustment */
         Adjustment: {
             /** Amount */
@@ -5600,6 +5717,11 @@ export interface components {
             /** Preview Url */
             preview_url: string | null;
         };
+        /**
+         * Direction
+         * @enum {string}
+         */
+        Direction: "poetry" | "prose";
         /** DuelOut */
         DuelOut: {
             /** Id */
@@ -5698,6 +5820,21 @@ export interface components {
              * Format: email
              */
             email: string;
+        };
+        /** EndWeekMove */
+        EndWeekMove: {
+            /**
+             * Request Id
+             * Format: uuid
+             */
+            request_id: string;
+            /** Version */
+            version: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "end_week";
         };
         /** Engagement */
         Engagement: {
@@ -5932,6 +6069,23 @@ export interface components {
             /** User Slug */
             user_slug: string;
         };
+        /** EventMove */
+        EventMove: {
+            /**
+             * Request Id
+             * Format: uuid
+             */
+            request_id: string;
+            /** Version */
+            version: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "event";
+            /** Choice */
+            choice: number;
+        };
         /** EventOut */
         EventOut: {
             /**
@@ -6131,6 +6285,16 @@ export interface components {
             /** Registered Acted */
             registered_acted: number;
         };
+        /**
+         * Gender
+         * @enum {string}
+         */
+        Gender: "male" | "female";
+        /**
+         * Goal
+         * @enum {string}
+         */
+        Goal: "collection" | "voice" | "wealth" | "stage" | "reputation";
         /** Grant */
         Grant: {
             /**
@@ -6884,6 +7048,13 @@ export interface components {
         Page_QualificationOut_: {
             /** Items */
             items: components["schemas"]["QualificationOut"][];
+            /** Total */
+            total: number;
+        };
+        /** Page[SimWorkOut] */
+        Page_SimWorkOut_: {
+            /** Items */
+            items: components["schemas"]["SimWorkOut"][];
             /** Total */
             total: number;
         };
@@ -7794,6 +7965,185 @@ export interface components {
             balance: number;
             /** Items */
             items: components["schemas"]["ItemOut"][];
+        };
+        /** SimActionOut */
+        SimActionOut: {
+            id: components["schemas"]["ActionId"];
+            /** Name */
+            name: string;
+            /** Description */
+            description: string;
+            /** Time */
+            time: number;
+            /** Inspiration */
+            inspiration: number;
+            /** Money */
+            money: number;
+            /** Skill */
+            skill: number;
+            /** Done */
+            done: number;
+            /** Limit */
+            limit: number;
+            /** Blocked */
+            blocked: string | null;
+        };
+        /** SimCharacterIn */
+        SimCharacterIn: {
+            /**
+             * City
+             * @default
+             */
+            city: ("Львів" | "Вінниця" | "Київ" | "Одеса" | "Харків" | "Дніпро" | "Луцьк" | "Чернівці" | "Тернопіль" | "Івано-Франківськ") | "";
+            /**
+             * Style
+             * @default
+             */
+            style: ("Лірична поезія" | "Філософська поезія" | "Урбаністична поезія" | "Верлібр" | "Громадянська поезія" | "Іронічна поезія" | "Експериментальна проза" | "Сучасна проза") | "";
+            /**
+             * Goal
+             * @default
+             */
+            goal: components["schemas"]["Goal"] | "";
+            /**
+             * Avatar Index
+             * @default 0
+             */
+            avatar_index: number;
+            /** Name */
+            name: string;
+            /** Nickname */
+            nickname: string;
+            /**
+             * Job
+             * @default
+             */
+            job: string;
+            /**
+             * Story
+             * @default
+             */
+            story: string;
+            gender: components["schemas"]["Gender"];
+            direction: components["schemas"]["Direction"];
+        };
+        /** SimCharacterOut */
+        SimCharacterOut: {
+            /** Name */
+            name: string;
+            /** Nickname */
+            nickname: string;
+            /** Job */
+            job: string;
+            /** Story */
+            story: string;
+            gender: components["schemas"]["Gender"];
+            direction: components["schemas"]["Direction"];
+            /** City */
+            city: string;
+            /** Style */
+            style: string;
+            /** Goal */
+            goal: string;
+            /** Avatar Index */
+            avatar_index: number;
+        };
+        /** SimChoiceOut */
+        SimChoiceOut: {
+            /** Label */
+            label: string;
+            /** Cost */
+            cost: string;
+            /** Blocked */
+            blocked: string | null;
+        };
+        /**
+         * SimDossierIn
+         * @description What the player may change at any time.
+         */
+        SimDossierIn: {
+            /**
+             * City
+             * @default
+             */
+            city: ("Львів" | "Вінниця" | "Київ" | "Одеса" | "Харків" | "Дніпро" | "Луцьк" | "Чернівці" | "Тернопіль" | "Івано-Франківськ") | "";
+            /**
+             * Style
+             * @default
+             */
+            style: ("Лірична поезія" | "Філософська поезія" | "Урбаністична поезія" | "Верлібр" | "Громадянська поезія" | "Іронічна поезія" | "Експериментальна проза" | "Сучасна проза") | "";
+            /**
+             * Goal
+             * @default
+             */
+            goal: components["schemas"]["Goal"] | "";
+            /**
+             * Avatar Index
+             * @default 0
+             */
+            avatar_index: number;
+        };
+        /** SimEventOut */
+        SimEventOut: {
+            /** Title */
+            title: string;
+            /** Text */
+            text: string;
+            /** Done */
+            done: boolean;
+            /** Choices */
+            choices: components["schemas"]["SimChoiceOut"][];
+        };
+        /** SimStatsOut */
+        SimStatsOut: {
+            /** Week */
+            week: number;
+            /** Hours */
+            hours: number;
+            /** Inspiration */
+            inspiration: number;
+            /** Money */
+            money: number;
+            /** Reputation */
+            reputation: number;
+            /** Followers */
+            followers: number;
+            /** Skill */
+            skill: number;
+            /** Charisma */
+            charisma: number;
+        };
+        /** SimWorkOut */
+        SimWorkOut: {
+            /** Id */
+            id: number;
+            /** Title */
+            title: string;
+            /** Body */
+            body: string;
+            /** Quality */
+            quality: number | null;
+            /** Week */
+            week: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** SimulatorOut */
+        SimulatorOut: {
+            /** Version */
+            version: number;
+            /** Message */
+            message: string;
+            character: components["schemas"]["SimCharacterOut"];
+            stats: components["schemas"]["SimStatsOut"];
+            /** Actions */
+            actions: components["schemas"]["SimActionOut"][];
+            event: components["schemas"]["SimEventOut"];
+            /** Topic */
+            topic: string;
         };
         /** Slice */
         Slice: {
@@ -12914,6 +13264,193 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    simulator_state_api_v1_me_simulator_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SimulatorOut"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    create_character_api_v1_manage_simulator_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SimCharacterIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SimulatorOut"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    restart_api_v1_manage_simulator_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    update_dossier_api_v1_manage_simulator_dossier_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SimDossierIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SimulatorOut"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    make_move_api_v1_manage_simulator_moves_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ActionMove"] | components["schemas"]["EventMove"] | components["schemas"]["EndWeekMove"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SimulatorOut"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    works_api_v1_me_simulator_works_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_SimWorkOut_"];
+                };
             };
             /** @description Default Response */
             default: {

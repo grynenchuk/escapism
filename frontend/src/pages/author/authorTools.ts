@@ -1,6 +1,7 @@
 import {
   Award,
   Drama,
+  Gamepad2,
   type LucideIcon,
   Map as MapIcon,
   NotebookPen,
@@ -27,6 +28,12 @@ export const AUTHOR_TOOLS: { icon: LucideIcon; title: string; text: string; to: 
     title: 'Нотатник',
     text: 'Ідеї, цитати й уривки під рукою',
     to: '/author/notes',
+  },
+  {
+    icon: Gamepad2,
+    title: 'Симулятор письменника',
+    text: 'Гра про творче життя',
+    to: '/author/simulator',
   },
   { icon: Award, title: 'Досягнення', text: 'Нагороди за серії й перші кроки', to: '/rewards' },
   { icon: Trophy, title: 'Конкурси', text: 'Змагайся текстами з іншими авторами', to: '/contests' },

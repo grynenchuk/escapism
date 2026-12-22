@@ -1,0 +1,161 @@
+/* The writer simulator: the same paper and rules as the rest of the author's room. */
+.sim {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+}
+.sim h2 {
+  margin: 0 0 0.35rem;
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+}
+.sim-panel {
+  min-width: 0;
+  padding: clamp(1rem, 3vw, 1.5rem);
+  border: 1px solid var(--f-line);
+  border-radius: var(--radius-lg);
+  background: var(--f-card);
+}
+.sim-quiet {
+  color: var(--f-quiet);
+  font-size: 0.9rem;
+}
+.sim-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.sim-form {
+  display: grid;
+  gap: 1rem;
+  justify-items: stretch;
+}
+.sim-form > button {
+  justify-self: start;
+}
+.sim-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: 1rem;
+}
+.sim-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+.sim-portrait {
+  display: block;
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  border-radius: var(--radius-md);
+  background-repeat: no-repeat;
+  background-size: 400% 200%;
+}
+.sim-avatars {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(4.75rem, 1fr));
+  gap: 0.5rem;
+  max-width: 34rem;
+}
+.sim-avatar-choice {
+  display: block;
+  padding: 3px;
+  border: 2px solid transparent;
+  border-radius: calc(var(--radius-md) + 4px);
+  cursor: pointer;
+}
+.sim-avatar-choice:has(:checked) {
+  border-color: var(--margin);
+}
+.sim-avatar-choice:has(:focus-visible) {
+  outline: 2px solid var(--margin);
+  outline-offset: 2px;
+}
+.sim-choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: 0.75rem;
+}
+.sim-choice,
+.sim-event-choice {
+  display: flex;
+  gap: 0.6rem;
+  align-items: flex-start;
+  padding: 0.75rem 0.9rem;
+  border: 1px solid var(--f-line);
+  border-radius: var(--radius-md);
+  background: var(--f-card-2);
+  cursor: pointer;
+  text-align: left;
+}
+.sim-choice small,
+.sim-event-choice small {
+  display: block;
+  color: var(--f-quiet);
+}
+.sim-event-choice {
+  flex-direction: column;
+  gap: 0.2rem;
+}
+.sim-event-choice:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+.sim-profile {
+  display: grid;
+  grid-template-columns: minmax(5rem, 9rem) minmax(0, 1fr);
+  gap: 1rem;
+  align-items: start;
+}
+.sim-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr));
+  gap: 0.5rem;
+  margin: 0;
+}
+.sim-stats div {
+  padding: 0.65rem 0.8rem;
+  border: 1px solid var(--f-line);
+  border-radius: var(--radius-md);
+  background: var(--f-card);
+}
+.sim-stats dt {
+  color: var(--f-quiet);
+  font-size: 0.75rem;
+}
+.sim-stats dd {
+  margin: 0.15rem 0 0;
+  font-family: var(--font-display);
+  font-size: 1.3rem;
+  font-variant-numeric: tabular-nums;
+}
+.sim-message {
+  padding-left: 0.9rem;
+  border-left: 2px solid var(--margin);
+}
+.sim-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sim-card {
+  display: grid;
+  grid-template-rows: auto 1fr auto auto auto;
+  gap: 0.35rem;
+}
+.sim-works {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0 0 0.75rem;
+  padding: 0;
+  list-style: none;
+}
+.sim-works summary {
+  cursor: pointer;
+}
+.sim-works small {
+  margin-left: 0.5rem;
+  color: var(--f-quiet);
+}

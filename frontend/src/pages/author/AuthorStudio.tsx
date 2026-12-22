@@ -77,10 +77,6 @@ const PROMPTS = [
   'Слово, яке ти боїшся сказати',
 ];
 
-const LATER: { icon: LucideIcon; title: string; text: string }[] = [
-  { icon: Gamepad2, title: 'Симулятор письменника', text: 'Гра про творче життя' },
-];
-
 const GOAL_KEY = 'escapism.daily-goal';
 const DAY = 86_400_000;
 
@@ -412,7 +408,6 @@ export function AuthorStudio() {
         </ul>
       </section>
 
-      {/* Not ready yet, so one quiet line rather than a wall of cards that look clickable. */}
       <section className="studio-later is-ready" aria-labelledby="ready-title">
         <h2 id="ready-title">Інструменти</h2>
         <ul>
@@ -422,18 +417,6 @@ export function AuthorStudio() {
                 <Icon aria-hidden="true" size={15} />
                 {name}
               </Link>
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      <section className="studio-later" aria-labelledby="tools-title">
-        <h2 id="tools-title">Незабаром у майстерні</h2>
-        <ul>
-          {LATER.map(({ icon: Icon, title: name, text }) => (
-            <li key={name} title={text}>
-              <Icon aria-hidden="true" size={15} />
-              {name}
             </li>
           ))}
         </ul>

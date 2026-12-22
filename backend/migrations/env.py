@@ -21,6 +21,7 @@ import app.modules.media.models
 import app.modules.premium.models
 import app.modules.publications.models
 import app.modules.shop.models
+import app.modules.simulator.models
 import app.modules.social.models
 import app.modules.stories.models
 import app.modules.titles.models

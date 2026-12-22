@@ -25,6 +25,7 @@ from app.modules.publications.note_router import router as notes
 from app.modules.publications.outline_router import router as outline
 from app.modules.publications.router import router as publications
 from app.modules.shop.router import router as shop
+from app.modules.simulator.router import router as simulator
 from app.modules.social.router import router as social
 from app.modules.stories.router import router as stories
 from app.modules.titles.router import router as titles
@@ -47,6 +48,7 @@ router.include_router(notes)
 router.include_router(stories)
 router.include_router(follows)
 router.include_router(social)
+router.include_router(simulator)
 router.include_router(wallet)
 router.include_router(shop)
 router.include_router(premium)

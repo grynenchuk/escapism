@@ -6403,6 +6403,257 @@
         }
       }
     },
+    "/api/v1/me/simulator": {
+      "get": {
+        "tags": [
+          "simulator"
+        ],
+        "summary": "Simulator State",
+        "operationId": "simulator_state_api_v1_me_simulator_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimulatorOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/manage/simulator": {
+      "post": {
+        "tags": [
+          "simulator"
+        ],
+        "summary": "Create Character",
+        "operationId": "create_character_api_v1_manage_simulator_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SimCharacterIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimulatorOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "simulator"
+        ],
+        "summary": "Restart",
+        "operationId": "restart_api_v1_manage_simulator_delete",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "default": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/manage/simulator/dossier": {
+      "put": {
+        "tags": [
+          "simulator"
+        ],
+        "summary": "Update Dossier",
+        "operationId": "update_dossier_api_v1_manage_simulator_dossier_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SimDossierIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimulatorOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/manage/simulator/moves": {
+      "post": {
+        "tags": [
+          "simulator"
+        ],
+        "summary": "Make Move",
+        "operationId": "make_move_api_v1_manage_simulator_moves_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/ActionMove"
+                  },
+                  {
+                    "$ref": "#/components/schemas/EventMove"
+                  },
+                  {
+                    "$ref": "#/components/schemas/EndWeekMove"
+                  }
+                ],
+                "title": "Body",
+                "discriminator": {
+                  "propertyName": "type",
+                  "mapping": {
+                    "action": "#/components/schemas/ActionMove",
+                    "event": "#/components/schemas/EventMove",
+                    "end_week": "#/components/schemas/EndWeekMove"
+                  }
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimulatorOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/simulator/works": {
+      "get": {
+        "tags": [
+          "simulator"
+        ],
+        "summary": "Works",
+        "operationId": "works_api_v1_me_simulator_works_get",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 50,
+              "minimum": 1,
+              "default": 10,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_SimWorkOut_"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        }
+      }
+    },
     "/api/v1/me/wallet": {
       "get": {
         "tags": [
@@ -15336,6 +15587,59 @@
         "type": "object",
         "title": "AchievementUpdate"
       },
+      "ActionId": {
+        "type": "string",
+        "enum": [
+          "work",
+          "write",
+          "read",
+          "rest"
+        ],
+        "title": "ActionId"
+      },
+      "ActionMove": {
+        "properties": {
+          "request_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Request Id"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Version"
+          },
+          "type": {
+            "type": "string",
+            "const": "action",
+            "title": "Type"
+          },
+          "action": {
+            "$ref": "#/components/schemas/ActionId"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 100,
+            "title": "Title",
+            "default": ""
+          },
+          "body": {
+            "type": "string",
+            "maxLength": 12000,
+            "title": "Body",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "request_id",
+          "version",
+          "type",
+          "action"
+        ],
+        "title": "ActionMove"
+      },
       "Adjustment": {
         "properties": {
           "amount": {
@@ -19377,6 +19681,14 @@
         ],
         "title": "DesignOut"
       },
+      "Direction": {
+        "type": "string",
+        "enum": [
+          "poetry",
+          "prose"
+        ],
+        "title": "Direction"
+      },
       "DuelOut": {
         "properties": {
           "id": {
@@ -19681,6 +19993,33 @@
           "email"
         ],
         "title": "EmailOnly"
+      },
+      "EndWeekMove": {
+        "properties": {
+          "request_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Request Id"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Version"
+          },
+          "type": {
+            "type": "string",
+            "const": "end_week",
+            "title": "Type"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "request_id",
+          "version",
+          "type"
+        ],
+        "title": "EndWeekMove"
       },
       "Engagement": {
         "properties": {
@@ -20299,6 +20638,40 @@
           "user_slug"
         ],
         "title": "EventInvitation"
+      },
+      "EventMove": {
+        "properties": {
+          "request_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Request Id"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Version"
+          },
+          "type": {
+            "type": "string",
+            "const": "event",
+            "title": "Type"
+          },
+          "choice": {
+            "type": "integer",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Choice"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "request_id",
+          "version",
+          "type",
+          "choice"
+        ],
+        "title": "EventMove"
       },
       "EventOut": {
         "properties": {
@@ -21054,6 +21427,25 @@
           "registered_acted"
         ],
         "title": "Funnel"
+      },
+      "Gender": {
+        "type": "string",
+        "enum": [
+          "male",
+          "female"
+        ],
+        "title": "Gender"
+      },
+      "Goal": {
+        "type": "string",
+        "enum": [
+          "collection",
+          "voice",
+          "wealth",
+          "stage",
+          "reputation"
+        ],
+        "title": "Goal"
       },
       "Grant": {
         "properties": {
@@ -23336,6 +23728,27 @@
           "total"
         ],
         "title": "Page[QualificationOut]"
+      },
+      "Page_SimWorkOut_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SimWorkOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total"
+        ],
+        "title": "Page[SimWorkOut]"
       },
       "Page_TeamLogOut_": {
         "properties": {
@@ -25869,6 +26282,518 @@
           "items"
         ],
         "title": "ShopOut"
+      },
+      "SimActionOut": {
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/ActionId"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "time": {
+            "type": "integer",
+            "title": "Time"
+          },
+          "inspiration": {
+            "type": "integer",
+            "title": "Inspiration"
+          },
+          "money": {
+            "type": "integer",
+            "title": "Money"
+          },
+          "skill": {
+            "type": "integer",
+            "title": "Skill"
+          },
+          "done": {
+            "type": "integer",
+            "title": "Done"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "blocked": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Blocked"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "description",
+          "time",
+          "inspiration",
+          "money",
+          "skill",
+          "done",
+          "limit",
+          "blocked"
+        ],
+        "title": "SimActionOut"
+      },
+      "SimCharacterIn": {
+        "properties": {
+          "city": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "\u041b\u044c\u0432\u0456\u0432",
+                  "\u0412\u0456\u043d\u043d\u0438\u0446\u044f",
+                  "\u041a\u0438\u0457\u0432",
+                  "\u041e\u0434\u0435\u0441\u0430",
+                  "\u0425\u0430\u0440\u043a\u0456\u0432",
+                  "\u0414\u043d\u0456\u043f\u0440\u043e",
+                  "\u041b\u0443\u0446\u044c\u043a",
+                  "\u0427\u0435\u0440\u043d\u0456\u0432\u0446\u0456",
+                  "\u0422\u0435\u0440\u043d\u043e\u043f\u0456\u043b\u044c",
+                  "\u0406\u0432\u0430\u043d\u043e-\u0424\u0440\u0430\u043d\u043a\u0456\u0432\u0441\u044c\u043a"
+                ]
+              },
+              {
+                "type": "string",
+                "const": ""
+              }
+            ],
+            "title": "City",
+            "default": ""
+          },
+          "style": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "\u041b\u0456\u0440\u0438\u0447\u043d\u0430 \u043f\u043e\u0435\u0437\u0456\u044f",
+                  "\u0424\u0456\u043b\u043e\u0441\u043e\u0444\u0441\u044c\u043a\u0430 \u043f\u043e\u0435\u0437\u0456\u044f",
+                  "\u0423\u0440\u0431\u0430\u043d\u0456\u0441\u0442\u0438\u0447\u043d\u0430 \u043f\u043e\u0435\u0437\u0456\u044f",
+                  "\u0412\u0435\u0440\u043b\u0456\u0431\u0440",
+                  "\u0413\u0440\u043e\u043c\u0430\u0434\u044f\u043d\u0441\u044c\u043a\u0430 \u043f\u043e\u0435\u0437\u0456\u044f",
+                  "\u0406\u0440\u043e\u043d\u0456\u0447\u043d\u0430 \u043f\u043e\u0435\u0437\u0456\u044f",
+                  "\u0415\u043a\u0441\u043f\u0435\u0440\u0438\u043c\u0435\u043d\u0442\u0430\u043b\u044c\u043d\u0430 \u043f\u0440\u043e\u0437\u0430",
+                  "\u0421\u0443\u0447\u0430\u0441\u043d\u0430 \u043f\u0440\u043e\u0437\u0430"
+                ]
+              },
+              {
+                "type": "string",
+                "const": ""
+              }
+            ],
+            "title": "Style",
+            "default": ""
+          },
+          "goal": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Goal"
+              },
+              {
+                "type": "string",
+                "const": ""
+              }
+            ],
+            "title": "Goal",
+            "default": ""
+          },
+          "avatar_index": {
+            "type": "integer",
+            "exclusiveMaximum": 8.0,
+            "minimum": 0.0,
+            "title": "Avatar Index",
+            "default": 0
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 70,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "nickname": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Nickname"
+          },
+          "job": {
+            "type": "string",
+            "maxLength": 80,
+            "title": "Job",
+            "default": ""
+          },
+          "story": {
+            "type": "string",
+            "maxLength": 500,
+            "title": "Story",
+            "default": ""
+          },
+          "gender": {
+            "$ref": "#/components/schemas/Gender"
+          },
+          "direction": {
+            "$ref": "#/components/schemas/Direction"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "nickname",
+          "gender",
+          "direction"
+        ],
+        "title": "SimCharacterIn"
+      },
+      "SimCharacterOut": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "nickname": {
+            "type": "string",
+            "title": "Nickname"
+          },
+          "job": {
+            "type": "string",
+            "title": "Job"
+          },
+          "story": {
+            "type": "string",
+            "title": "Story"
+          },
+          "gender": {
+            "$ref": "#/components/schemas/Gender"
+          },
+          "direction": {
+            "$ref": "#/components/schemas/Direction"
+          },
+          "city": {
+            "type": "string",
+            "title": "City"
+          },
+          "style": {
+            "type": "string",
+            "title": "Style"
+          },
+          "goal": {
+            "type": "string",
+            "title": "Goal"
+          },
+          "avatar_index": {
+            "type": "integer",
+            "title": "Avatar Index"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "nickname",
+          "job",
+          "story",
+          "gender",
+          "direction",
+          "city",
+          "style",
+          "goal",
+          "avatar_index"
+        ],
+        "title": "SimCharacterOut"
+      },
+      "SimChoiceOut": {
+        "properties": {
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "cost": {
+            "type": "string",
+            "title": "Cost"
+          },
+          "blocked": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Blocked"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "label",
+          "cost",
+          "blocked"
+        ],
+        "title": "SimChoiceOut"
+      },
+      "SimDossierIn": {
+        "properties": {
+          "city": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "\u041b\u044c\u0432\u0456\u0432",
+                  "\u0412\u0456\u043d\u043d\u0438\u0446\u044f",
+                  "\u041a\u0438\u0457\u0432",
+                  "\u041e\u0434\u0435\u0441\u0430",
+                  "\u0425\u0430\u0440\u043a\u0456\u0432",
+                  "\u0414\u043d\u0456\u043f\u0440\u043e",
+                  "\u041b\u0443\u0446\u044c\u043a",
+                  "\u0427\u0435\u0440\u043d\u0456\u0432\u0446\u0456",
+                  "\u0422\u0435\u0440\u043d\u043e\u043f\u0456\u043b\u044c",
+                  "\u0406\u0432\u0430\u043d\u043e-\u0424\u0440\u0430\u043d\u043a\u0456\u0432\u0441\u044c\u043a"
+                ]
+              },
+              {
+                "type": "string",
+                "const": ""
+              }
+            ],
+            "title": "City",
+            "default": ""
+          },
+          "style": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "\u041b\u0456\u0440\u0438\u0447\u043d\u0430 \u043f\u043e\u0435\u0437\u0456\u044f",
+                  "\u0424\u0456\u043b\u043e\u0441\u043e\u0444\u0441\u044c\u043a\u0430 \u043f\u043e\u0435\u0437\u0456\u044f",
+                  "\u0423\u0440\u0431\u0430\u043d\u0456\u0441\u0442\u0438\u0447\u043d\u0430 \u043f\u043e\u0435\u0437\u0456\u044f",
+                  "\u0412\u0435\u0440\u043b\u0456\u0431\u0440",
+                  "\u0413\u0440\u043e\u043c\u0430\u0434\u044f\u043d\u0441\u044c\u043a\u0430 \u043f\u043e\u0435\u0437\u0456\u044f",
+                  "\u0406\u0440\u043e\u043d\u0456\u0447\u043d\u0430 \u043f\u043e\u0435\u0437\u0456\u044f",
+                  "\u0415\u043a\u0441\u043f\u0435\u0440\u0438\u043c\u0435\u043d\u0442\u0430\u043b\u044c\u043d\u0430 \u043f\u0440\u043e\u0437\u0430",
+                  "\u0421\u0443\u0447\u0430\u0441\u043d\u0430 \u043f\u0440\u043e\u0437\u0430"
+                ]
+              },
+              {
+                "type": "string",
+                "const": ""
+              }
+            ],
+            "title": "Style",
+            "default": ""
+          },
+          "goal": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Goal"
+              },
+              {
+                "type": "string",
+                "const": ""
+              }
+            ],
+            "title": "Goal",
+            "default": ""
+          },
+          "avatar_index": {
+            "type": "integer",
+            "exclusiveMaximum": 8.0,
+            "minimum": 0.0,
+            "title": "Avatar Index",
+            "default": 0
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "SimDossierIn",
+        "description": "What the player may change at any time."
+      },
+      "SimEventOut": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "done": {
+            "type": "boolean",
+            "title": "Done"
+          },
+          "choices": {
+            "items": {
+              "$ref": "#/components/schemas/SimChoiceOut"
+            },
+            "type": "array",
+            "title": "Choices"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "title",
+          "text",
+          "done",
+          "choices"
+        ],
+        "title": "SimEventOut"
+      },
+      "SimStatsOut": {
+        "properties": {
+          "week": {
+            "type": "integer",
+            "title": "Week"
+          },
+          "hours": {
+            "type": "integer",
+            "title": "Hours"
+          },
+          "inspiration": {
+            "type": "integer",
+            "title": "Inspiration"
+          },
+          "money": {
+            "type": "integer",
+            "title": "Money"
+          },
+          "reputation": {
+            "type": "integer",
+            "title": "Reputation"
+          },
+          "followers": {
+            "type": "integer",
+            "title": "Followers"
+          },
+          "skill": {
+            "type": "integer",
+            "title": "Skill"
+          },
+          "charisma": {
+            "type": "integer",
+            "title": "Charisma"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "week",
+          "hours",
+          "inspiration",
+          "money",
+          "reputation",
+          "followers",
+          "skill",
+          "charisma"
+        ],
+        "title": "SimStatsOut"
+      },
+      "SimWorkOut": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "body": {
+            "type": "string",
+            "title": "Body"
+          },
+          "quality": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quality"
+          },
+          "week": {
+            "type": "integer",
+            "title": "Week"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "body",
+          "quality",
+          "week",
+          "created_at"
+        ],
+        "title": "SimWorkOut"
+      },
+      "SimulatorOut": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "character": {
+            "$ref": "#/components/schemas/SimCharacterOut"
+          },
+          "stats": {
+            "$ref": "#/components/schemas/SimStatsOut"
+          },
+          "actions": {
+            "items": {
+              "$ref": "#/components/schemas/SimActionOut"
+            },
+            "type": "array",
+            "title": "Actions"
+          },
+          "event": {
+            "$ref": "#/components/schemas/SimEventOut"
+          },
+          "topic": {
+            "type": "string",
+            "title": "Topic"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "version",
+          "message",
+          "character",
+          "stats",
+          "actions",
+          "event",
+          "topic"
+        ],
+        "title": "SimulatorOut"
       },
       "Slice": {
         "properties": {
