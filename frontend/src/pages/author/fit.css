@@ -134,11 +134,16 @@
   }
 }
 
-/* One width for every writer's page, so bars and columns line up on a large screen. */
+/*
+ * The writer's pages use the whole window, past the width the other pages keep to: bars and columns
+ * share it, so they still line up.
+ */
+.feed.shell .shell-content:has(> :is(.studio, .draft, .people, .tool, .sim)) {
+  max-width: none;
+}
 .shell .shell-content > :is(.studio, .draft, .people, .tool, .sim) {
   width: 100%;
-  max-width: 88rem;
-  margin-inline: auto;
+  max-width: none;
 }
 
 /* A page appears in place, without sliding or fading in. */
