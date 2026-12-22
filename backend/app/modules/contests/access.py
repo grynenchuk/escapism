@@ -2,7 +2,7 @@
 
 from datetime import UTC, datetime
 
-from app.modules.contests.models import Contest, ContestScope, ContestStatus, Judging
+from app.modules.contests.models import WITH_JURY, Contest, ContestScope, ContestStatus
 from app.modules.contests.schemas import ContestPhase, EnterBlock
 from app.modules.users.models import User
 from app.modules.users.permissions import Permission, permissions_of
@@ -62,7 +62,7 @@ def entry_block(
         return "sign_in"
     if judge:
         return "judge"
-    if contest.judging == Judging.JURY and contest.curator_id == user.id:
+    if contest.judging in WITH_JURY and contest.curator_id == user.id:
         return "organizer"
     if contest.scope == ContestScope.COMMUNITY and not member:
         return "not_member"

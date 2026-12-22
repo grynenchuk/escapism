@@ -1,10 +1,12 @@
 import './stories.css';
 
+import { ExternalLink } from 'lucide-react';
 import type { PointerEvent, ReactNode, Ref } from 'react';
 
 import type { components } from '@/shared/api/schema';
 
-import type { StoryMedia, StoryText } from './api';
+import type { Story, StoryMedia, StoryText } from './api';
+import { domainOf } from './link';
 
 export type StoryWork = Pick<
   components['schemas']['WorkCard'],
@@ -15,12 +17,14 @@ export type StoryWork = Pick<
 export function StoryCanvas({
   media,
   texts,
+  link,
   video,
   onMove,
   children,
 }: {
   media: StoryMedia | null;
   texts: StoryText[];
+  link?: Story['link'];
   /** Given in the viewer: the video plays once, with sound, and reports how far it is. */
   video?: { ref: Ref<HTMLVideoElement>; onTime: (share: number) => void; onEnd: () => void };
   /** Given in the editor: a text can be dragged to its place. */
@@ -61,12 +65,13 @@ export function StoryCanvas({
         <img className="st-media" src={media.url} alt="" draggable={false} />
       ) : null}
       {children}
+      {link ? <LinkSticker link={link} live={!onMove} /> : null}
       {texts.map((item, index) => (
         // Dragging is a shortcut: the editor also has sliders for the place.
         <p
           // Texts have no identity of their own; their order does not change while shown.
           key={index}
-          className={`st-text is-${item.size} ${item.plate ? 'has-plate' : ''} ${onMove ? 'is-movable' : ''}`}
+          className={`st-text is-${item.size} is-font-${item.font} is-${item.align} ${item.plate ? 'has-plate' : ''} ${onMove ? 'is-movable' : ''}`}
           style={{
             left: `${String(item.x)}%`,
             top: `${String(item.y)}%`,
@@ -81,5 +86,26 @@ export function StoryCanvas({
         </p>
       ))}
     </div>
+  );
+}
+
+/** The link of a story: its words and always the domain. In the editor it does not open. */
+function LinkSticker({ link, live }: { link: NonNullable<Story['link']>; live: boolean }) {
+  const domain = domainOf(link.url);
+  const inside = (
+    <>
+      <ExternalLink aria-hidden="true" size={18} />
+      <span>
+        <strong>{link.label || domain}</strong>
+        {link.label ? <small>{domain}</small> : null}
+      </span>
+    </>
+  );
+  return live ? (
+    <a className="st-link" href={link.url} target="_blank" rel="noopener noreferrer nofollow ugc">
+      {inside}
+    </a>
+  ) : (
+    <p className="st-link">{inside}</p>
   );
 }

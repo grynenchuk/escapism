@@ -7,7 +7,7 @@ import { entriesLabel, SCOPE_LABELS, stateOf, timeLeft } from './labels';
 import type { Contest } from './types';
 
 export const CONTEST_GRID =
-  'contest-list grid gap-3 grid-cols-[repeat(auto-fill,minmax(min(100%,16rem),1fr))]';
+  'contest-list grid gap-3 grid-cols-[repeat(auto-fill,minmax(min(100%,19rem),1fr))]';
 
 /** What there is to do in a contest now, and where. */
 function actionOf(contest: Contest, path: string): { to: string; label: string; urgent: boolean } {

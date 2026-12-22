@@ -212,6 +212,53 @@ class CharacterLink(Base):
     )
 
 
+class OutlineKind(StrEnum):
+    PART = "part"
+    CHAPTER = "chapter"
+    SUBCHAPTER = "subchapter"
+
+
+class OutlineNode(Base):
+    """One point of a book's plot map, kept apart from the chapters' text. Only the author sees it."""
+
+    __tablename__ = "outline_nodes"
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    work_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("works.id", ondelete="CASCADE"), index=True)
+    parent_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("outline_nodes.id", ondelete="CASCADE"), index=True
+    )
+    kind: Mapped[str] = mapped_column(String(20))
+    title: Mapped[str] = mapped_column(String(180))
+    summary: Mapped[str] = mapped_column(String(3000), default="", server_default="")
+    position: Mapped[int] = mapped_column(Integer)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+    __table_args__ = (
+        CheckConstraint("char_length(title) >= 1", name="title_length"),
+        CheckConstraint(one_of("kind", OutlineKind), name="known_kind"),
+    )
+
+
+class Note(Base):
+    """A page of an author's notebook: an idea, a quote, a fragment. Nobody else ever sees it."""
+
+    __tablename__ = "notes"
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    author_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    title: Mapped[str] = mapped_column(String(180))
+    body: Mapped[str] = mapped_column(Text, default="", server_default="")
+    folder: Mapped[str] = mapped_column(String(60), default="", server_default="")
+    pinned: Mapped[bool] = mapped_column(default=False, server_default=text("false"))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+    __table_args__ = (CheckConstraint("char_length(title) >= 1", name="title_length"),)
+
+
 class WorkLike(Base):
     __tablename__ = "work_likes"
 

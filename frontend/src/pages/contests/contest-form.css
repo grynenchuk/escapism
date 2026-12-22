@@ -96,3 +96,228 @@
 .contest-preview p {
   white-space: pre-line;
 }
+
+/*
+ * A monitor shows a whole step without scrolling: the name of the page on one line, fields several
+ * abreast, and the two chapters of the second step side by side.
+ */
+@media (min-width: 64rem) {
+  :root .contest-form-page {
+    max-width: 90rem;
+    gap: 0.75rem;
+  }
+
+  :root .contest-form-page .masthead {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: end;
+    gap: 0.5rem 2rem;
+    padding-block: 0 0.75rem;
+    text-align: start;
+  }
+
+  :root .contest-form-page .masthead-title {
+    justify-items: start;
+  }
+
+  :root .contest-form-page .masthead h1 {
+    font-size: 2.2rem;
+  }
+
+  :root .contest-form-page .masthead-kicker {
+    margin-bottom: 0.25rem;
+  }
+
+  :root .contest-form-page .masthead::after {
+    content: none;
+  }
+
+  :root .contest-form-page .masthead-lead {
+    max-width: 30rem;
+    font-size: 0.95rem;
+    line-height: 1.5;
+  }
+
+  .contest-form-page form {
+    grid-template-columns: minmax(0, 1fr);
+    align-items: stretch;
+    gap: 0.75rem;
+  }
+
+  .contest-form-page .form-section {
+    grid-template-columns: minmax(0, 11rem) minmax(0, 1fr);
+    align-content: start;
+    gap: 1.5rem;
+    padding: 1.25rem 1.5rem;
+  }
+
+  .contest-form-page .form-section > :first-child {
+    align-content: start;
+    padding-right: 1.25rem;
+  }
+
+  .contest-form-page .form-section > :first-child::before {
+    font-size: 1.8rem;
+  }
+
+  .contest-form-page .form-section h2 {
+    font-size: 1.3rem;
+  }
+
+  :root .contest-form-page .form-section > div:last-child {
+    max-width: none;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+    gap: 1rem 1.5rem;
+  }
+
+  :root
+    .manuscript.contest-form-page
+    .form-section:first-of-type
+    > :last-child
+    > div:first-child:not(:has(textarea)) {
+    grid-column: auto;
+  }
+
+  :root
+    .manuscript.contest-form-page
+    .form-section:first-of-type
+    > :last-child
+    > div:first-child
+    :is(input, select) {
+    font-family: var(--font-reading);
+    font-size: 1.1rem;
+    font-style: normal;
+    text-align: start;
+  }
+
+  /* The name of the contest keeps a line of its own. */
+  :root
+    .manuscript.contest-form-page
+    .form-section:first-of-type
+    > :last-child
+    > div:has(input[maxlength='180']) {
+    grid-column: 1 / -1;
+  }
+
+  :root .manuscript.contest-form-page textarea {
+    --line: 1.75rem;
+    min-height: calc(var(--line) * 3);
+    height: calc(var(--line) * 4);
+  }
+
+  .contest-form-page .form-foot {
+    padding-block: 0.75rem 0;
+  }
+
+  .contest-preview dl {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+    column-gap: 1.5rem;
+  }
+
+  .contest-preview dl > div {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (min-width: 80rem) {
+  .contest-form-page form:has(> .form-section ~ .form-section) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .contest-form-page form > :not(.form-section) {
+    grid-column: 1 / -1;
+  }
+
+  /* Side by side, each chapter carries its note on top. */
+  .contest-form-page form:has(> .form-section ~ .form-section) > .form-section {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+  }
+
+  .contest-form-page form:has(> .form-section ~ .form-section) > .form-section > :first-child {
+    border-right: 0;
+    padding-right: 0;
+  }
+}
+
+@media (min-width: 64rem) {
+  /* Dates stand two abreast even in a chapter half the page wide. */
+  :root .contest-form-page .form-section > div:last-child {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  }
+}
+
+@media (min-width: 80rem) {
+  .contest-form-page
+    form:has(> .form-section ~ .form-section)
+    > .form-section
+    > :first-child::before {
+    content: none;
+  }
+}
+
+@media (min-width: 64rem) {
+  /* Outweighs the manuscript's airy padding, which loads later. */
+  :root .manuscript.contest-form-page .form-section {
+    padding: 1rem 1.5rem;
+  }
+}
+
+/* The search for judges has a line of its own: names do not fit a narrow column. */
+:root .contest-form-page .form-section > div:last-child > div:has(input[type='search']) {
+  grid-column: 1 / -1;
+}
+
+/* The third step: what belongs together stands in a block of its own. */
+.contest-form-page .contest-group {
+  display: grid;
+  min-width: 0;
+  grid-column: 1 / -1;
+  align-content: start;
+  gap: 1.25rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--rule);
+}
+
+.contest-group h3 {
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+  font-style: italic;
+}
+
+.contest-form-page .contest-narrow {
+  width: 100%;
+  max-width: 32rem;
+  min-width: 0;
+  grid-column: 1 / -1;
+}
+
+.contest-points {
+  display: grid;
+  max-width: 44rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  gap: 1rem 2rem;
+}
+
+.contest-pair {
+  display: grid;
+  max-width: 44rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  align-items: start;
+  gap: 1rem 2rem;
+}
+
+.contest-group .contest-criterion {
+  max-width: 44rem;
+}
+
+.contest-criterion-head {
+  color: var(--ink-quiet);
+  font-size: 0.8rem;
+}
+
+.contest-group > .grid > button {
+  justify-self: start;
+}

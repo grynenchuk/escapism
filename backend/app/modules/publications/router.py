@@ -9,9 +9,8 @@ from fastapi.responses import FileResponse
 from app.api import rate_limit
 from app.api.dependencies import OptionalUserDep, RedisDep, SessionDep, SettingsDep, UserDep
 from app.api.schemas import Page
-from app.core.config import Settings
 from app.core.errors import Invalid, NotFound
-from app.modules.analytics import tracking
+from app.modules.analytics.collect import visitor_of
 from app.modules.follows import service as follows
 from app.modules.publications import chapters, covers, marks, service
 from app.modules.publications.models import WorkFormat, WorkLike, WorkSave
@@ -31,20 +30,8 @@ from app.modules.publications.schemas import (
     WorkUpdate,
 )
 from app.modules.users.appearance import public_appearance
-from app.modules.users.models import Role, User
-from app.modules.users.permissions import RANK, rank_of
 
 router = APIRouter()
-
-
-def _visitor(request: Request, settings: Settings, viewer: User | None) -> tracking.Visitor:
-    return tracking.Visitor(
-        secret=settings.secret_key,
-        address=rate_limit.client_address(request),
-        agent=request.headers.get("user-agent", ""),
-        user_id=viewer.id if viewer else None,
-        staff=viewer is not None and rank_of(viewer) >= RANK[Role.MODERATOR],
-    )
 
 
 @router.get("/home", tags=["publishing"])
@@ -90,7 +77,7 @@ async def chapter(
     settings: SettingsDep,
     viewer: OptionalUserDep,
 ) -> ChapterPage:
-    visitor = _visitor(request, settings, viewer)
+    visitor = visitor_of(request, settings, viewer)
     return ChapterPage.of(await service.get_chapter(session, slug, position, visitor))
 
 
@@ -98,7 +85,7 @@ async def chapter(
 async def work(
     slug: str, request: Request, session: SessionDep, settings: SettingsDep, viewer: OptionalUserDep
 ) -> WorkPage:
-    visitor = _visitor(request, settings, viewer)
+    visitor = visitor_of(request, settings, viewer)
     return WorkPage.from_work(await service.get_public(session, slug, visitor))
 
 

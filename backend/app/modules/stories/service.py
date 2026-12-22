@@ -137,6 +137,7 @@ async def create(session: AsyncSession, user: User, body: StoryCreate) -> Story:
         caption=body.caption.strip(),
         texts=[item.model_dump() for item in body.texts],
         background=body.background,
+        link=body.link.model_dump() if body.link else None,
         created_at=now,
         expires_at=now + LIFETIME,
     )
@@ -183,6 +184,8 @@ async def update(session: AsyncSession, user: User, story_id: uuid.UUID, body: S
         story.texts = changes["texts"]
     if changes.get("background") is not None:
         story.background = changes["background"]
+    if "link" in changes:
+        story.link = changes["link"]
     _check_content(story)
     story.edited_at = datetime.now(UTC)
     await session.flush()

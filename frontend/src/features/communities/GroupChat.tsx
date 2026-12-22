@@ -258,7 +258,6 @@ function Thread({ slug, topic }: { slug: string; topic: Topic }) {
       <ChatComposer
         field={field}
         community={slug}
-        placeholder={`Повідомлення в «${topic.title}»…`}
         editing={editing}
         onStopEditing={() => {
           setEditing(null);

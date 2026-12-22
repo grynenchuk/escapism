@@ -117,3 +117,24 @@
 }
 
 /* Notification row */
+
+/* Conversation and community rows: the name is one line, with its mark beside it rather than above. */
+.sp-row-text > strong {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.35rem;
+}
+.sp-row-text > strong > svg {
+  flex: none;
+  color: var(--ink-quiet);
+}
+.sp-row-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sp-row-face .gc-face {
+  width: 2.75rem;
+  height: 2.75rem;
+}

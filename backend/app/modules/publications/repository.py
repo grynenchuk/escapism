@@ -16,6 +16,8 @@ from app.modules.publications.models import (
     Category,
     Chapter,
     CharacterLink,
+    Note,
+    OutlineNode,
     Tag,
     Work,
     WorkTag,
@@ -307,6 +309,44 @@ class PublicationRepository:
 
     async def delete_link(self, link: CharacterLink) -> None:
         await self.session.delete(link)
+
+    async def outline_of(self, work_id: uuid.UUID) -> list[OutlineNode]:
+        result = await self.session.scalars(
+            select(OutlineNode)
+            .where(OutlineNode.work_id == work_id)
+            .order_by(OutlineNode.position, OutlineNode.created_at, OutlineNode.id)
+        )
+        return list(result.all())
+
+    def add_outline_node(self, node: OutlineNode) -> None:
+        self.session.add(node)
+
+    async def delete_outline_node(self, node: OutlineNode) -> None:
+        await self.session.delete(node)
+
+    async def notes_of(self, author_id: uuid.UUID) -> list[Note]:
+        result = await self.session.scalars(
+            select(Note)
+            .where(Note.author_id == author_id)
+            .order_by(Note.pinned.desc(), Note.updated_at.desc(), Note.id)
+        )
+        return list(result.all())
+
+    async def note_count(self, author_id: uuid.UUID) -> int:
+        statement = select(func.count()).select_from(Note).where(Note.author_id == author_id)
+        return await self.session.scalar(statement) or 0
+
+    async def note_of(self, note_id: uuid.UUID, author_id: uuid.UUID) -> Note | None:
+        result = await self.session.scalars(
+            select(Note).where(Note.id == note_id, Note.author_id == author_id)
+        )
+        return result.one_or_none()
+
+    def add_note(self, note: Note) -> None:
+        self.session.add(note)
+
+    async def delete_note(self, note: Note) -> None:
+        await self.session.delete(note)
 
     def add_chapter(self, chapter: Chapter) -> None:
         self.session.add(chapter)

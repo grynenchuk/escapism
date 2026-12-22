@@ -208,7 +208,8 @@ export function GroupRow({
       </span>
       <span className="sp-row-text">
         <strong>
-          <Users aria-hidden="true" size={14} /> {chat.name}
+          <span className="sp-row-name">{chat.name}</span>
+          <Users aria-hidden="true" size={14} />
         </strong>
         <small>
           {chat.last_message
@@ -249,7 +250,7 @@ export function ConversationRow({
       </span>
       <span className="sp-row-text">
         <strong>
-          {chat.with.alias}
+          <span className="sp-row-name">{chat.with.alias}</span>
           <UserBadge appearance={chat.with.appearance} size={14} />
         </strong>
         <small>

@@ -1,0 +1,254 @@
+/* Author tools: the same doors as in the studio, one step away. */
+.people-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.people-tools a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.4rem 0.85rem;
+  border: 1px solid var(--f-line);
+  border-radius: 999px;
+  color: var(--f-quiet);
+  font-size: 0.82rem;
+  transition:
+    border-color var(--motion-fast),
+    color var(--motion-fast),
+    background var(--motion-fast);
+}
+.people-tools a:hover {
+  border-color: color-mix(in srgb, var(--margin) 45%, var(--f-line));
+  color: var(--f-ink);
+}
+.people-tools a[aria-current='page'] {
+  border-color: color-mix(in srgb, var(--margin) 55%, var(--f-line));
+  background: color-mix(in srgb, var(--margin) 10%, transparent);
+  color: var(--margin);
+}
+
+/* Shared by the plot map and the notebook. */
+.tool {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+}
+.tool-card {
+  display: grid;
+  gap: 0.7rem;
+  min-width: 0;
+  padding: clamp(0.9rem, 2vw, 1.3rem);
+  border: 1px solid var(--f-line);
+  border-radius: var(--radius-lg);
+  background: var(--f-card);
+}
+.tool-card > p {
+  margin: 0;
+  color: var(--f-quiet);
+}
+.tool-book {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  color: var(--f-quiet);
+  font-size: 0.82rem;
+}
+.tool-book select,
+.tool-form :is(input, textarea),
+.tool-search {
+  min-width: 0;
+  width: 100%;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--f-line);
+  border-radius: 0.55rem;
+  background: var(--f-card-2);
+  color: var(--f-ink);
+  font: inherit;
+}
+.tool-form {
+  display: grid;
+  gap: 0.7rem;
+}
+.tool-form label {
+  display: grid;
+  gap: 0.3rem;
+  color: var(--f-quiet);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+.tool-form textarea {
+  min-height: 5rem;
+  resize: vertical;
+  line-height: 1.55;
+}
+.tool-form label.tool-check {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.tool-form label.tool-check input {
+  width: auto;
+}
+.tool-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+.tool-actions .draft-delete {
+  margin-left: auto;
+}
+
+/* The two ways to start a branch: halves of the row on a phone, their own size on a wide screen. */
+.plot-add {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.6rem;
+}
+.feed.shell .plot-add .feed-pill {
+  justify-content: center;
+  min-height: 2.9rem;
+  border-radius: 999px;
+}
+@media (min-width: 40rem) {
+  .plot-add {
+    grid-template-columns: repeat(2, 11rem);
+  }
+}
+
+.feed.shell .plot-node .feed-ghost {
+  border-radius: 999px;
+}
+/* On a phone the book picker drops under the title, so neither is squeezed. */
+@media (max-width: 40rem) {
+  .feed.shell .tool .draft-bar {
+    flex-wrap: wrap;
+    border-radius: var(--radius-lg);
+  }
+  .tool .draft-bar .tool-book {
+    flex-basis: 100%;
+  }
+  .tool .draft-bar .tool-book select {
+    flex: 1;
+  }
+}
+
+/* Plot map: a tree read top to bottom, one thread per level. */
+.plot-tree,
+.plot-tree ul {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.plot-tree ul {
+  margin: 0.6rem 0 0 0.6rem;
+  padding-left: 0.9rem;
+  border-left: 2px solid color-mix(in srgb, var(--margin) 28%, var(--f-line));
+}
+.plot-node {
+  display: grid;
+  gap: 0.35rem;
+  padding: 0.75rem 0.9rem;
+  border: 1px solid var(--f-line);
+  border-radius: var(--radius-md);
+  background: var(--f-card);
+}
+.plot-node.is-part {
+  border-top: 2px solid var(--margin);
+}
+.plot-node > small {
+  color: var(--f-quiet);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.plot-node h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.plot-node > p {
+  margin: 0;
+  color: var(--f-quiet);
+  font-family: var(--font-reading);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.plot-icon {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  color: var(--f-quiet);
+  cursor: pointer;
+}
+.plot-icon:hover:not(:disabled) {
+  background: var(--f-card-2);
+  color: var(--f-ink);
+}
+.plot-icon:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+/* Notebook: the pages on the left, the open one on the right. */
+.notes-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  align-items: start;
+}
+.notes-list {
+  display: grid;
+  gap: 0.45rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.notes-item {
+  display: grid;
+  gap: 0.2rem;
+  width: 100%;
+  padding: 0.65rem 0.8rem;
+  border: 1px solid var(--f-line);
+  border-radius: var(--radius-md);
+  background: var(--f-card);
+  color: var(--f-ink);
+  text-align: left;
+  cursor: pointer;
+}
+.notes-item[aria-current='true'] {
+  border-color: color-mix(in srgb, var(--margin) 60%, var(--f-line));
+  background: color-mix(in srgb, var(--margin) 8%, var(--f-card));
+}
+.notes-item strong {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  overflow-wrap: anywhere;
+}
+.notes-item span,
+.notes-item small {
+  overflow: hidden;
+  color: var(--f-quiet);
+  font-size: 0.8rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.notes-page textarea {
+  min-height: 18rem;
+  font-family: var(--font-reading);
+  font-size: 1rem;
+}
+@media (min-width: 60rem) {
+  .notes-layout {
+    grid-template-columns: minmax(16rem, 20rem) minmax(0, 1fr);
+  }
+}

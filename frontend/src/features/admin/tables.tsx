@@ -34,6 +34,8 @@ export function WorkRows({ rows, short = false }: { rows: WorkRow[]; short?: boo
           { head: 'Коментарі', numeric: true, cell: (row) => count(row.comments) },
           { head: 'Реакції', numeric: true, cell: (row) => count(row.reactions) },
           { head: 'Поширення', numeric: true, cell: (row) => count(row.shares) },
+          { head: 'Вподобання', numeric: true, cell: (row) => count(row.likes) },
+          { head: 'Збереження', numeric: true, cell: (row) => count(row.saves) },
           {
             head: 'Опубліковано',
             numeric: true,

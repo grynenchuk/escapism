@@ -19,12 +19,16 @@ import {
   type Problems,
   problems,
 } from '@/features/contests/form';
+import { hasBallots, hasJury, MIXED_SHARES } from '@/features/contests/judging';
+import { JudgePicker } from '@/features/contests/Jury';
 import { formatDate, SCOPE_LABELS } from '@/features/contests/labels';
 import type { Contest, ContestAccess, ContestScope } from '@/features/contests/types';
 import { ApiError } from '@/shared/api/errors';
 import { Button, ButtonLink } from '@/shared/components/Button';
+import { DateTimeField } from '@/shared/components/DateTimeField';
 import { ErrorState } from '@/shared/components/ErrorState';
 import { FormFoot, FormSection, SelectField, TextArea } from '@/shared/components/Field';
+import { Helped } from '@/shared/components/Help';
 import '@/shared/components/manuscript.css';
 import { Empty } from '@/shared/components/Listing';
 import { Loader } from '@/shared/components/Loader';
@@ -106,6 +110,7 @@ const STEP_FIELDS: (keyof Draft)[][] = [
     'judging',
     'criteria',
     'judges_per_entry',
+    'judges',
     'nominations',
     'results_visibility',
     'points_first',
@@ -134,7 +139,15 @@ function Form({ contest, access }: { contest?: Contest; access?: ContestAccess |
   const set = <K extends keyof Draft>(name: K, value: Draft[K]) => {
     setDraft((current) => ({ ...current, [name]: value }));
   };
-  const errorOf = (name: keyof Draft) => local[name] ?? server[name];
+  const check = (of: Draft): Problems => ({
+    ...problems(of),
+    ...(!contest && hasJury(of.judging) && !of.judges.length
+      ? { judges: 'Обери щонайменше одного суддю.' }
+      : {}),
+  });
+  const current = check(draft);
+  // A complaint from the last check goes as soon as its field is put right.
+  const errorOf = (name: keyof Draft) => (local[name] ? current[name] : undefined) ?? server[name];
   const field = (name: keyof Draft) => ({
     value: draft[name] as string,
     error: errorOf(name),
@@ -150,7 +163,7 @@ function Form({ contest, access }: { contest?: Contest; access?: ContestAccess |
     contest?.community?.name;
 
   const goTo = (next: number) => {
-    const found = problems(draft);
+    const found = check(draft);
     const here = STEP_FIELDS.slice(0, next).flat();
     const blocking = here.filter((name) => found[name]);
     setLocal(found);
@@ -205,102 +218,152 @@ function Form({ contest, access }: { contest?: Contest; access?: ContestAccess |
       <form noValidate onSubmit={submit} className="grid min-w-0 gap-8">
         {step === 0 ? (
           <FormSection title="Про конкурс" text="Хто може брати участь і про що конкурс.">
-            <SelectField
-              label="Тип конкурсу"
-              disabled={published}
-              {...field('scope')}
-              hint={
-                draft.scope === 'followers'
-                  ? 'У загальному каталозі; участь — для твоїх підписників.'
-                  : draft.scope === 'community'
-                    ? 'Участь — лише для учасників спільноти.'
-                    : 'Участь відкрита для всіх зареєстрованих.'
-              }
+            <Helped
+              about="Тип конкурсу"
+              text="Визначає, хто зможе подати роботу: твої підписники, учасники спільноти чи всі зареєстровані. Після публікації не змінюється."
             >
-              {scopes.map((scope) => (
-                <option key={scope} value={scope}>
-                  {SCOPE_LABELS[scope]}
-                </option>
-              ))}
-            </SelectField>
-            {draft.scope === 'community' ? (
-              <SelectField label="Спільнота" disabled={published} {...field('community_slug')}>
-                <option value="">Обери спільноту</option>
-                {contest?.community &&
-                !access?.communities.some((item) => item.slug === contest.community?.slug) ? (
-                  <option value={contest.community.slug}>{contest.community.name}</option>
-                ) : null}
-                {access?.communities.map((item) => (
-                  <option key={item.slug} value={item.slug}>
-                    {item.name}
+              <SelectField
+                label="Тип конкурсу"
+                disabled={published}
+                {...field('scope')}
+                hint={
+                  draft.scope === 'followers'
+                    ? 'У загальному каталозі; участь — для твоїх підписників.'
+                    : draft.scope === 'community'
+                      ? 'Участь — лише для учасників спільноти.'
+                      : 'Участь відкрита для всіх зареєстрованих.'
+                }
+              >
+                {scopes.map((scope) => (
+                  <option key={scope} value={scope}>
+                    {SCOPE_LABELS[scope]}
                   </option>
                 ))}
               </SelectField>
+            </Helped>
+            {draft.scope === 'community' ? (
+              <Helped
+                about="Спільнота"
+                text="Подати роботу зможуть лише учасники цієї спільноти. Після публікації не змінюється."
+              >
+                <SelectField label="Спільнота" disabled={published} {...field('community_slug')}>
+                  <option value="">Обери спільноту</option>
+                  {contest?.community &&
+                  !access?.communities.some((item) => item.slug === contest.community?.slug) ? (
+                    <option value={contest.community.slug}>{contest.community.name}</option>
+                  ) : null}
+                  {access?.communities.map((item) => (
+                    <option key={item.slug} value={item.slug}>
+                      {item.name}
+                    </option>
+                  ))}
+                </SelectField>
+              </Helped>
             ) : null}
-            <SelectField label="Категорія" {...field('category_id')}>
-              <option value="">Без категорії</option>
-              {categories.data?.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.label}
-                </option>
-              ))}
-            </SelectField>
-            <TextField label="Назва" maxLength={180} {...field('title')} />
-            <TextArea label="Опис" rows={6} maxLength={10_000} {...field('description')} />
+            <Helped
+              about="Категорія"
+              text="Тема конкурсу в каталозі. В офіційному конкурсі судити можуть лише підтверджені судді цієї категорії."
+            >
+              <SelectField label="Категорія" {...field('category_id')}>
+                <option value="">Без категорії</option>
+                {categories.data?.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.label}
+                  </option>
+                ))}
+              </SelectField>
+            </Helped>
+            <Helped
+              about="Назва"
+              text="Її видно в каталозі й на сторінці конкурсу. З неї утворюється адреса сторінки."
+            >
+              <TextField label="Назва" maxLength={180} {...field('title')} />
+            </Helped>
+            <Helped
+              about="Опис"
+              text="Головний текст на сторінці конкурсу. Без нього конкурс не опублікувати."
+            >
+              <TextArea label="Опис" rows={6} maxLength={10_000} {...field('description')} />
+            </Helped>
           </FormSection>
         ) : null}
         {step === 1 ? (
           <>
             <FormSection title="Умови участі" text="Правила, вимоги та кількість місць.">
-              <TextArea label="Правила" rows={4} maxLength={10_000} {...field('rules')} />
-              <TextArea
-                label="Вимоги до робіт"
-                rows={3}
-                maxLength={5000}
-                {...field('requirements')}
-              />
-              <fieldset className="contents" disabled={locked}>
-                <SelectField label="Віршів від автора" {...field('max_entries_per_author')}>
-                  <option value="1">1</option>
-                  <option value="2">2</option>
-                  <option value="3">3</option>
-                </SelectField>
-                <TextField
-                  label="Кількість місць"
-                  hint="Порожньо — без обмежень."
-                  type="number"
-                  min={1}
-                  {...field('max_participants')}
+              <Helped
+                about="Правила"
+                text="Учасники читають їх на сторінці конкурсу. Сайт їх сам не перевіряє."
+              >
+                <TextArea label="Правила" rows={4} maxLength={10_000} {...field('rules')} />
+              </Helped>
+              <Helped
+                about="Вимоги до робіт"
+                text="Якими мають бути вірші. Сайт це сам не перевіряє."
+              >
+                <TextArea
+                  label="Вимоги до робіт"
+                  rows={3}
+                  maxLength={5000}
+                  {...field('requirements')}
                 />
+              </Helped>
+              <fieldset className="contents" disabled={locked}>
+                <Helped
+                  about="Віршів від автора"
+                  text="Скільки робіт може подати одна людина. Після першої роботи не змінюється."
+                >
+                  <SelectField label="Віршів від автора" {...field('max_entries_per_author')}>
+                    <option value="1">1</option>
+                    <option value="2">2</option>
+                    <option value="3">3</option>
+                  </SelectField>
+                </Helped>
+                <Helped
+                  about="Кількість місць"
+                  text="Коли місця зайняті, нові автори не зможуть податися. Після першої роботи не змінюється."
+                >
+                  <TextField
+                    label="Кількість місць"
+                    hint="Порожньо — без обмежень."
+                    type="number"
+                    min={1}
+                    {...field('max_participants')}
+                  />
+                </Helped>
               </fieldset>
             </FormSection>
             <FormSection title="Строки" text="Коли приймати роботи й оцінювати їх.">
-              <TextField
-                label="Початок прийому"
-                type="datetime-local"
-                {...field('submissions_open_at')}
-              />
-              <TextField
-                label="Кінець прийому"
-                type="datetime-local"
-                {...field('submissions_close_at')}
-              />
-              <TextField
-                label="Кінець оцінювання"
-                type="datetime-local"
-                {...field('voting_close_at')}
-              />
-              <TextField
-                label="Дата проведення (необовʼязково)"
-                type="datetime-local"
-                {...field('held_at')}
-              />
-              <TextField
-                label="Оголошення результатів"
-                hint="Порожньо — одразу після оцінювання."
-                type="datetime-local"
-                {...field('results_announce_at')}
-              />
+              <Helped about="Початок прийому" text="З цього моменту можна подавати роботи.">
+                <DateTimeField label="Початок прийому" {...field('submissions_open_at')} />
+              </Helped>
+              <Helped
+                about="Кінець прийому"
+                text="Після цього роботи не приймають і починається оцінювання."
+              >
+                <DateTimeField label="Кінець прийому" {...field('submissions_close_at')} />
+              </Helped>
+              <Helped
+                about="Кінець оцінювання"
+                text="До цього часу голосують читачі або оцінюють судді. Потім підсумки фіксуються."
+              >
+                <DateTimeField label="Кінець оцінювання" {...field('voting_close_at')} />
+              </Helped>
+              <Helped
+                about="Дата проведення (необовʼязково)"
+                text="Лише інформація для читачів: на прийом і оцінювання не впливає."
+              >
+                <DateTimeField label="Дата проведення (необовʼязково)" {...field('held_at')} />
+              </Helped>
+              <Helped
+                about="Оголошення результатів"
+                text="До цього часу результати приховані. Порожньо — оголошуються одразу після оцінювання."
+              >
+                <DateTimeField
+                  label="Оголошення результатів"
+                  hint="Порожньо — одразу після оцінювання."
+                  {...field('results_announce_at')}
+                />
+              </Helped>
             </FormSection>
           </>
         ) : null}
@@ -310,35 +373,93 @@ function Form({ contest, access }: { contest?: Contest; access?: ContestAccess |
               <p className="text-quiet">Після першої роботи порядок оцінювання не змінюється.</p>
             ) : null}
             <fieldset className="contents" disabled={locked}>
-              <SelectField label="Переможців визначають" {...field('judging')}>
-                <option value="readers">Читачі голосуванням</option>
-                <option value="jury">Журі за критеріями</option>
-              </SelectField>
-              {draft.judging === 'readers' ? (
-                <>
-                  <TextField
-                    label="Балів за 1 місце"
-                    type="number"
-                    min={1}
-                    {...field('points_first')}
-                  />
-                  <TextField
-                    label="Балів за 2 місце"
-                    type="number"
-                    min={1}
-                    {...field('points_second')}
-                  />
-                  <TextField
-                    label="Балів за 3 місце"
-                    type="number"
-                    min={1}
-                    {...field('points_third')}
-                  />
-                </>
-              ) : (
-                <>
+              <div className="contest-narrow">
+                <Helped
+                  about="Переможців визначають"
+                  text="Читачі — переможців обирають голосуванням за бали. Журі — обрані тобою судді оцінюють за критеріями, читацького голосування немає. Журі та читачі — підсумок на 70% з оцінки журі й на 30% з голосів читачів."
+                >
+                  <SelectField label="Переможців визначають" {...field('judging')}>
+                    <option value="readers">Читачі голосуванням</option>
+                    <option value="jury">Журі за критеріями</option>
+                    <option value="mixed">Журі та читачі (70% / 30%)</option>
+                  </SelectField>
+                </Helped>
+              </div>
+              {hasBallots(draft.judging) ? (
+                <section className="contest-group" aria-labelledby="group-readers">
+                  <h3 id="group-readers">Голоси читачів</h3>
+                  <div className="contest-points">
+                    <Helped
+                      about="Балів за 1 місце"
+                      text="Скільки балів отримує вірш, коли читач ставить його першим. Від суми балів залежить місце."
+                    >
+                      <TextField
+                        label="Балів за 1 місце"
+                        type="number"
+                        min={1}
+                        {...field('points_first')}
+                      />
+                    </Helped>
+                    <Helped
+                      about="Балів за 2 місце"
+                      text="Скільки балів дає друге місце в голосі читача. Менше, ніж за перше."
+                    >
+                      <TextField
+                        label="Балів за 2 місце"
+                        type="number"
+                        min={1}
+                        {...field('points_second')}
+                      />
+                    </Helped>
+                    <Helped
+                      about="Балів за 3 місце"
+                      text="Скільки балів дає третє місце в голосі читача. Менше, ніж за друге."
+                    >
+                      <TextField
+                        label="Балів за 3 місце"
+                        type="number"
+                        min={1}
+                        {...field('points_third')}
+                      />
+                    </Helped>
+                  </div>
+                </section>
+              ) : null}
+              {hasJury(draft.judging) ? (
+                <section className="contest-group" aria-labelledby="group-jury">
+                  <h3 id="group-jury">Журі</h3>
+                  <div className="contest-narrow">
+                    {contest ? (
+                      <p className="text-sm text-quiet">Суддів змінюють на сторінці конкурсу.</p>
+                    ) : (
+                      <Helped
+                        about="Судді"
+                        text="Обрати можна людей із відкритим профілем; вони отримають запрошення. Опублікувати конкурс можна, коли всі дадуть відповідь і хоча б один погодиться."
+                      >
+                        <JudgePicker
+                          chosen={draft.judges}
+                          error={errorOf('judges')}
+                          onChange={(judges) => {
+                            set('judges', judges);
+                          }}
+                        />
+                      </Helped>
+                    )}
+                  </div>
                   <div className="grid gap-2">
-                    <p className="font-medium">Критерії</p>
+                    <Helped
+                      about="Критерії"
+                      text="Судді ставлять бал за кожен критерій. Вага показує, наскільки критерій важить у підсумковій оцінці, від якої залежить місце."
+                    >
+                      <p className="pr-9 font-medium">Критерії</p>
+                    </Helped>
+                    {draft.criteria.length ? (
+                      <div className="contest-criterion contest-criterion-head" aria-hidden="true">
+                        <span>Назва</span>
+                        <span>Макс. бал</span>
+                        <span>Вага</span>
+                      </div>
+                    ) : null}
                     {draft.criteria.map((item, at) => (
                       <div key={at} className="contest-criterion">
                         <input
@@ -384,9 +505,7 @@ function Form({ contest, access }: { contest?: Contest; access?: ContestAccess |
                         </Button>
                       </div>
                     ))}
-                    <p className="text-sm text-quiet">
-                      Назва, найбільший бал і вага. Без критеріїв буде стандартний набір.
-                    </p>
+                    <p className="text-sm text-quiet">Без критеріїв буде стандартний набір.</p>
                     {errorOf('criteria') ? (
                       <p className="text-sm text-margin">{errorOf('criteria')}</p>
                     ) : null}
@@ -404,40 +523,64 @@ function Form({ contest, access }: { contest?: Contest; access?: ContestAccess |
                       </Button>
                     ) : null}
                   </div>
-                  <TextField
-                    label="Суддів на одну роботу"
-                    hint="Порожньо — кожен суддя оцінює всі роботи."
-                    type="number"
-                    min={1}
-                    max={20}
-                    {...field('judges_per_entry')}
-                  />
-                  <label className="flex min-h-11 items-center gap-2">
-                    <input
-                      type="checkbox"
-                      checked={draft.anonymous}
-                      onChange={(event) => {
-                        set('anonymous', event.target.checked);
-                      }}
-                    />
-                    Анонімне суддівство: судді не бачать авторів
-                  </label>
-                  <p className="text-sm text-quiet">
-                    Суддів запрошують на сторінці конкурсу після створення чернетки.
-                  </p>
-                </>
-              )}
+                  <div className="contest-pair">
+                    <Helped
+                      about="Суддів на одну роботу"
+                      text="Скільки суддів оцінить кожен вірш. Менше число — менше читання для кожного судді. Порожньо — всі судді читають усе."
+                    >
+                      <TextField
+                        label="Суддів на одну роботу"
+                        hint="Порожньо — кожен суддя оцінює всі роботи."
+                        type="number"
+                        min={1}
+                        max={20}
+                        {...field('judges_per_entry')}
+                      />
+                    </Helped>
+                    <Helped
+                      about="Анонімне суддівство"
+                      text="Судді не бачать, хто автор вірша. Роботи приховані й від інших читачів, доки не оголошено результати."
+                    >
+                      <label className="flex min-h-11 items-center gap-2">
+                        <input
+                          type="checkbox"
+                          checked={draft.anonymous}
+                          onChange={(event) => {
+                            set('anonymous', event.target.checked);
+                          }}
+                        />
+                        Анонімне суддівство: судді не бачать авторів
+                      </label>
+                    </Helped>
+                  </div>
+                </section>
+              ) : null}
             </fieldset>
-            <TextArea
-              label="Номінації (необовʼязково)"
-              hint="Кожна з нового рядка."
-              rows={3}
-              {...field('nominations')}
-            />
-            <SelectField label="Результати бачать" {...field('results_visibility')}>
-              <option value="public">Усі</option>
-              <option value="participants">Лише учасники, судді та організатор</option>
-            </SelectField>
+            <section className="contest-group" aria-labelledby="group-results">
+              <h3 id="group-results">Результати</h3>
+              <Helped
+                about="Номінації (необовʼязково)"
+                text="Додаткові відзнаки, які ти присуджуєш, коли підтверджуєш результати. На місця не впливають."
+              >
+                <TextArea
+                  label="Номінації (необовʼязково)"
+                  hint="Кожна з нового рядка."
+                  rows={3}
+                  {...field('nominations')}
+                />
+              </Helped>
+              <div className="contest-narrow">
+                <Helped
+                  about="Результати бачать"
+                  text="Хто зможе відкрити таблицю результатів після оголошення."
+                >
+                  <SelectField label="Результати бачать" {...field('results_visibility')}>
+                    <option value="public">Усі</option>
+                    <option value="participants">Лише учасники, судді та організатор</option>
+                  </SelectField>
+                </Helped>
+              </div>
+            </section>
           </FormSection>
         ) : null}
         {step === 3 ? <Preview draft={draft} community={community} /> : null}
@@ -494,11 +637,20 @@ function Preview({ draft, community }: { draft: Draft; community: string | undef
     ['Робіт від автора', draft.max_entries_per_author],
     [
       'Переможців визначають',
-      draft.judging === 'jury'
-        ? `журі${draft.anonymous ? ', анонімно' : ''}`
-        : `читачі: ${draft.points_first} / ${draft.points_second} / ${draft.points_third}`,
+      [
+        hasJury(draft.judging)
+          ? `${draft.judging === 'mixed' ? MIXED_SHARES : 'журі'}${draft.anonymous ? ', анонімно' : ''}`
+          : null,
+        hasBallots(draft.judging)
+          ? `читачі: ${draft.points_first} / ${draft.points_second} / ${draft.points_third}`
+          : null,
+      ]
+        .filter(Boolean)
+        .join('; '),
     ],
   ];
+  if (hasJury(draft.judging) && draft.judges.length)
+    facts.push(['Судді', draft.judges.map((item) => item.alias).join(', ')]);
   const texts: [string, string][] = [
     ['Опис', draft.description],
     ['Правила', draft.rules],
@@ -506,7 +658,7 @@ function Preview({ draft, community }: { draft: Draft; community: string | undef
     ['Номінації', draft.nominations],
     [
       'Критерії',
-      draft.judging === 'jury'
+      hasJury(draft.judging)
         ? draft.criteria
             .map((item) => `${item.name} — до ${item.max}, вага ${item.weight}`)
             .join('\n')

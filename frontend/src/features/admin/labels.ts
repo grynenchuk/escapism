@@ -13,6 +13,9 @@ export const METRIC_LABELS: Record<Schemas['Metric']['key'], string> = {
   comments: 'Коментарі',
   reactions: 'Реакції',
   follows: 'Підписки',
+  work_likes: 'Вподобання творів',
+  work_saves: 'Збереження творів',
+  visits: 'Візити',
 };
 
 /** What exactly each number counts, shown next to it. */
@@ -27,6 +30,47 @@ export const METRIC_HINTS: Record<Schemas['Metric']['key'], string> = {
   comments: 'Відповіді в обговореннях і під творами.',
   reactions: 'Реакції на дописи й коментарі.',
   follows: 'Нові підписки на авторів.',
+  work_likes: 'Вподобання, поставлені творам і не зняті.',
+  work_saves: 'Твори, додані до збережених і не прибрані.',
+  visits: 'Одна людина за один день, скільки б сторінок вона не відкрила.',
+};
+
+export const SECTION_LABELS: Record<string, string> = {
+  home: 'Головна',
+  read: 'Каталог',
+  works: 'Твори',
+  authors: 'Сторінки авторів',
+  certificates: 'Сертифікати',
+  contests: 'Конкурси',
+  duels: 'Дуелі',
+  events: 'Події',
+  communities: 'Сторінки спільнот',
+  community: 'Спільнота',
+  discussions: 'Обговорення',
+  posts: 'Дописи',
+  messages: 'Повідомлення',
+  chat: 'Загальний чат',
+  people: 'Люди',
+  discover: 'Відкриття',
+  notifications: 'Сповіщення',
+  shop: 'Магазин',
+  wallet: 'Гаманець',
+  rewards: 'Нагороди',
+  wheel: 'Колесо фортуни',
+  reader: 'Кабінет читача',
+  account: 'Обліковий запис',
+  achievements: 'Досягнення',
+  appearance: 'Оформлення',
+  author: 'Кабінет автора',
+  'sign-in': 'Вхід',
+  register: 'Реєстрація',
+  other: 'Інше',
+};
+
+export const DEVICE_LABELS: Record<string, string> = {
+  desktop: 'Комп’ютер',
+  phone: 'Телефон',
+  tablet: 'Планшет',
 };
 
 export const FORMAT_LABELS: Record<string, string> = {
@@ -60,6 +104,20 @@ export const FEATURE_LABELS: Record<string, string> = {
   contest_entries: 'Заявки на конкурси',
   contest_votes: 'Голосування в конкурсах',
   event_signups: 'Записи на події',
+  event_favourites: 'Обрані події',
+  work_likes: 'Вподобання творів',
+  work_saves: 'Збереження творів',
+  duels: 'Виклики на дуель',
+  duel_votes: 'Голосування в дуелях',
+  community_joins: 'Вступ у спільноти',
+  shop_purchases: 'Покупки в магазині',
+  achievements: 'Отримані досягнення',
+  titles: 'Отримані титули',
+  certificates: 'Видані сертифікати',
+  story_views: 'Перегляди історій',
+  story_likes: 'Вподобання історій',
+  chat_reactions: 'Реакції в чатах спільнот',
+  message_reactions: 'Реакції в особистих повідомленнях',
 };
 
 export const AWARD_LABELS: Record<string, string> = {

@@ -6,7 +6,7 @@
 
 .msg {
   display: grid;
-  grid-template-columns: clamp(17rem, 26%, 27rem) minmax(0, 1fr);
+  grid-template-columns: clamp(20rem, 30%, 27rem) minmax(0, 1fr);
   height: calc(100dvh - var(--sp-sticky-top, 4.5rem) - 3rem);
   min-height: 24rem;
   overflow: hidden;
@@ -33,8 +33,19 @@
   overscroll-behavior: contain;
 }
 .msg-list .sp-row {
+  flex-shrink: 0;
   border-bottom: 0;
-  padding-inline: 1rem;
+  border-radius: var(--radius-md);
+  padding: 0.65rem 0.6rem;
+}
+.msg-list-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  padding: 0.5rem;
+}
+.msg-list .sp-row.is-active {
+  box-shadow: inset 0 0 0 1px var(--rule);
 }
 .msg-person {
   width: 100%;
@@ -47,6 +58,8 @@
 
 .msg-placeholder {
   display: grid;
+  padding: 1.5rem;
+  text-align: center;
   place-content: center;
   justify-items: center;
   gap: 0.75rem;
@@ -191,7 +204,14 @@
     padding-inline: 0;
   }
   .msg-list .sp-row {
-    padding-inline: 0.25rem;
+    padding-inline: 0.5rem;
+  }
+  .msg-list-body {
+    padding-inline: 0;
+  }
+  .msg-list .sp-tabs.msg-tabs {
+    margin-inline: 0;
+    padding-inline: 0;
   }
   .msg-placeholder {
     display: none;
@@ -543,15 +563,100 @@
 }
 
 /* Which chats the list shows: all, people, or communities. */
-.msg-tabs {
+/* Three classes, to outrank the shared tab rules: the line runs edge to edge, the words stay in line. */
+.msg-list .sp-tabs.msg-tabs {
   position: static;
   margin-inline: -1rem;
-  padding-inline: 0.5rem;
+  padding-inline: 1rem;
 }
-.msg-tabs button {
+.msg-list .msg-tabs button {
+  display: inline-flex;
+  align-items: center;
   min-height: 2.5rem;
   font-size: 0.88rem;
 }
 .msg-tabs .nt-tab-count {
   margin-inline-start: 0.35rem;
+}
+
+/* Folders: many tabs wrap onto the next line, so every name stays in sight. */
+.msg-list .sp-tabs.msg-tabs {
+  flex-wrap: wrap;
+  gap: 0 0.25rem;
+}
+.msg-list .msg-tabs button {
+  flex: 1 0 auto;
+  justify-content: center;
+  padding-inline: 0.6rem;
+  white-space: nowrap;
+}
+.msg-list .msg-tabs .msg-folder-add {
+  flex: none;
+}
+.msg-folder-edit {
+  display: inline-flex;
+  min-height: 2.25rem;
+  flex: none;
+  align-items: center;
+  gap: 0.35rem;
+  align-self: flex-end;
+  border: 0;
+  background: none;
+  padding: 0 0.6rem;
+  color: var(--ink-quiet);
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.82rem;
+}
+.msg-folder {
+  display: grid;
+  gap: 0.75rem;
+  padding: 0.5rem;
+}
+.msg-folder-name {
+  min-height: 2.75rem;
+  border: 1px solid var(--field);
+  border-radius: 999px;
+  background: transparent;
+  padding-inline: 1rem;
+  color: var(--ink);
+  font: inherit;
+}
+.msg-folder fieldset {
+  display: grid;
+  min-width: 0;
+  margin: 0;
+  border: 0;
+  padding: 0;
+}
+.msg-folder legend {
+  margin-bottom: 0.35rem;
+  color: var(--ink-quiet);
+  font-size: 0.85rem;
+}
+.msg-folder label {
+  display: flex;
+  min-height: 2.75rem;
+  align-items: center;
+  gap: 0.6rem;
+  cursor: pointer;
+}
+.msg-folder label span {
+  overflow: hidden;
+  flex: 1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.msg-folder label small {
+  color: var(--ink-quiet);
+}
+/* Save stays in sight however long the list of chats is. */
+.msg-folder-actions {
+  position: sticky;
+  bottom: -0.5rem;
+  background: var(--paper);
+  padding-block: 0.5rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
 }

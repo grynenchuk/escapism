@@ -9,6 +9,8 @@ import {
   Bell,
   CheckCheck,
   MessageCircle,
+  Pencil,
+  Plus,
   Settings2,
   Users,
 } from 'lucide-react';
@@ -18,7 +20,10 @@ import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-r
 import { type GroupChat, useGroupChats } from '@/features/communities/chat';
 import { GroupChatPane } from '@/features/communities/GroupChat';
 import { ConversationRow, GroupRow, KIND, NoteRow } from '@/features/inbox/InboxParts';
+import { useMe } from '@/features/auth/session';
 import { ChatComposer } from '@/features/inbox/ChatComposer';
+import { FolderEditor } from '@/features/inbox/FolderEditor';
+import { type Folder, MOST_FOLDERS, useFolders } from '@/features/inbox/folders';
 import { MessageItem } from '@/features/inbox/MessageItem';
 import { useChatScroll } from '@/features/inbox/useChatScroll';
 import { Avatar } from '@/features/shell/AppShell';
@@ -255,7 +260,8 @@ export function NotificationsPage() {
 
 /* ---------------------------------------------------------------- messages */
 
-type Filter = 'all' | 'people' | 'groups';
+/** `all`, `people`, `groups`, or the id of a folder. */
+type Filter = string;
 const FILTERS: [Filter, string][] = [
   ['all', 'Усі'],
   ['people', 'Особисті'],
@@ -267,7 +273,7 @@ const FILTER_KEY = 'escapism:messages-filter';
 function useFilter(): [Filter, (next: Filter) => void] {
   const [filter, set] = useState<Filter>(() => {
     const saved = sessionStorage.getItem(FILTER_KEY);
-    return FILTERS.some(([id]) => id === saved) ? (saved as Filter) : 'all';
+    return saved ?? 'all';
   });
   return [
     filter,
@@ -291,7 +297,13 @@ function ConversationList({ activeId, activeGroup }: { activeId: string; activeG
   const open = useOpenConversation();
   const navigate = useNavigate();
   const [term, setTerm] = useState('');
-  const [filter, setFilter] = useFilter();
+  const [chosen, setFilter] = useFilter();
+  const [folders, saveFolders] = useFolders(useMe().data?.slug ?? '');
+  // The folder being made (`new`) or changed (its id).
+  const [editing, setEditing] = useState<string | null>(null);
+  // A folder that has been removed leaves the list on «Усі».
+  const folder = folders.find((item) => item.id === chosen);
+  const filter = folder || FILTERS.some(([id]) => id === chosen) ? chosen : 'all';
   const text = term.trim().replace(/^@/, '').toLowerCase();
   const people = useQuery({
     queryKey: ['people', text],
@@ -302,7 +314,7 @@ function ConversationList({ activeId, activeGroup }: { activeId: string; activeG
   const entries: Entry[] = [
     ...(filter === 'groups' ? [] : (chats.data ?? [])).map((chat): Entry => ({
       kind: 'person',
-      key: chat.id,
+      key: `p:${chat.id}`,
       at: when(chat.last_message_at),
       chat,
     })),
@@ -313,6 +325,7 @@ function ConversationList({ activeId, activeGroup }: { activeId: string; activeG
       chat,
     })),
   ]
+    .filter((entry) => !folder || folder.chats.includes(entry.key))
     .filter((entry) =>
       (entry.kind === 'person'
         ? `${entry.chat.with.alias} ${entry.chat.with.slug}`
@@ -325,13 +338,43 @@ function ConversationList({ activeId, activeGroup }: { activeId: string; activeG
 
   const known = new Set(chats.data?.map((chat) => chat.with.slug));
   const strangers =
-    filter === 'groups'
+    filter === 'groups' || folder
       ? []
       : (people.data ?? []).filter((person) => !known.has(person.slug)).slice(0, 6);
   const unreadPeople = (chats.data ?? []).reduce((sum, chat) => sum + chat.unread, 0);
   const unreadGroups = (groups.data ?? []).reduce((sum, chat) => sum + chat.unread, 0);
   const loading = chats.isPending || groups.isPending;
   const nothing = !chats.data?.length && !groups.data?.length;
+  const unreadIn = (item: Folder) =>
+    (chats.data ?? []).reduce(
+      (sum, chat) => sum + (item.chats.includes(`p:${chat.id}`) ? chat.unread : 0),
+      0,
+    ) +
+    (groups.data ?? []).reduce(
+      (sum, chat) => sum + (item.chats.includes(`c:${chat.slug}`) ? chat.unread : 0),
+      0,
+    );
+  const tabs = [
+    ...FILTERS.map(([id, label]) => ({
+      id,
+      label,
+      count: id === 'people' ? unreadPeople : id === 'groups' ? unreadGroups : 0,
+    })),
+    ...folders.map((item) => ({ id: item.id, label: item.name, count: unreadIn(item) })),
+  ];
+  const choices = [
+    ...(groups.data ?? []).map((chat) => ({
+      key: `c:${chat.slug}`,
+      name: chat.name,
+      group: true,
+    })),
+    ...(chats.data ?? []).map((chat) => ({
+      key: `p:${chat.id}`,
+      name: chat.with.alias,
+      group: false,
+    })),
+  ];
+  const changed = folders.find((item) => item.id === editing) ?? null;
 
   return (
     <aside className="msg-list" aria-label="Розмови">
@@ -344,26 +387,80 @@ function ConversationList({ activeId, activeGroup }: { activeId: string; activeG
           onChange={setTerm}
         />
         <div className="sp-tabs msg-tabs" role="tablist" aria-label="Які розмови показувати">
-          {FILTERS.map(([id, label]) => {
-            const count = id === 'people' ? unreadPeople : id === 'groups' ? unreadGroups : 0;
-            return (
-              <button
-                key={id}
-                type="button"
-                role="tab"
-                aria-selected={filter === id}
-                onClick={() => {
-                  setFilter(id);
-                }}
-              >
-                {label}
-                {count ? <span className="nt-tab-count">{count > 99 ? '99+' : count}</span> : null}
-              </button>
-            );
-          })}
+          {tabs.map(({ id, label, count }) => (
+            <button
+              key={id}
+              type="button"
+              role="tab"
+              aria-selected={filter === id}
+              onClick={() => {
+                setEditing(null);
+                setFilter(id);
+              }}
+            >
+              {label}
+              {count ? <span className="nt-tab-count">{count > 99 ? '99+' : count}</span> : null}
+            </button>
+          ))}
+          {folders.length < MOST_FOLDERS ? (
+            <button
+              type="button"
+              className="msg-folder-add"
+              aria-label="Нова тека"
+              title="Нова тека"
+              onClick={() => {
+                setEditing('new');
+              }}
+            >
+              <Plus aria-hidden="true" size={18} />
+            </button>
+          ) : null}
         </div>
       </div>
       <div className="msg-list-body">
+        {editing ? (
+          <FolderEditor
+            key={editing}
+            folder={changed}
+            choices={choices}
+            onCancel={() => {
+              setEditing(null);
+            }}
+            onSave={(name, picked) => {
+              const id = changed?.id ?? `folder-${String(Date.now())}`;
+              const next = { id, name, chats: picked };
+              saveFolders(
+                changed
+                  ? folders.map((item) => (item.id === id ? next : item))
+                  : [...folders, next],
+              );
+              setFilter(id);
+              setEditing(null);
+            }}
+            onRemove={
+              changed
+                ? () => {
+                    if (!window.confirm(`Видалити теку «${changed.name}»? Чати залишаться.`))
+                      return;
+                    saveFolders(folders.filter((item) => item.id !== changed.id));
+                    setFilter('all');
+                    setEditing(null);
+                  }
+                : undefined
+            }
+          />
+        ) : null}
+        {folder && !editing ? (
+          <button
+            type="button"
+            className="msg-folder-edit"
+            onClick={() => {
+              setEditing(folder.id);
+            }}
+          >
+            <Pencil aria-hidden="true" size={14} /> Змінити теку
+          </button>
+        ) : null}
         {loading ? <Skeleton variant="line" count={5} label="Завантажуємо розмови…" /> : null}
         {chats.isError && filter !== 'groups' ? (
           <ErrorState
@@ -372,7 +469,7 @@ function ConversationList({ activeId, activeGroup }: { activeId: string; activeG
             onRetry={() => void chats.refetch()}
           />
         ) : null}
-        {entries.map((entry) =>
+        {(editing ? [] : entries).map((entry) =>
           entry.kind === 'person' ? (
             <ConversationRow
               key={entry.key}
@@ -427,7 +524,7 @@ function ConversationList({ activeId, activeGroup }: { activeId: string; activeG
             </p>
           </div>
         ) : null}
-        {!loading && !nothing && !text && !entries.length ? (
+        {!editing && !loading && !nothing && !text && !entries.length ? (
           <div className="sp-empty">
             <Users aria-hidden="true" size={36} />
             <strong>{filter === 'groups' ? 'Ти ще не в спільнотах' : 'Тут порожньо'}</strong>

@@ -1,7 +1,7 @@
 import './stories.css';
 
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { ImagePlus, Trash2, Type, X } from 'lucide-react';
+import { ImagePlus, Link2, Sparkles, Trash2, Type, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
 import { api, unwrap } from '@/shared/api/client';
@@ -14,7 +14,9 @@ import {
   useSaveStory,
   useUploadStoryFile,
 } from './api';
+import { webAddress } from './link';
 import { StoryCanvas, type StoryWork } from './StoryStage';
+import { TextLayer } from './TextLayer';
 
 const BACKGROUNDS = [
   ['plum', 'Слива'],
@@ -22,11 +24,6 @@ const BACKGROUNDS = [
   ['sea', 'Море'],
   ['sun', 'Захід'],
   ['rose', 'Троянда'],
-] as const;
-const SIZES = [
-  ['small', 'Малий'],
-  ['medium', 'Середній'],
-  ['large', 'Великий'],
 ] as const;
 
 /**
@@ -52,9 +49,15 @@ export function StoryEditor({
   const [caption, setCaption] = useState(story?.caption ?? '');
   const [background, setBackground] = useState(story?.background ?? 'plum');
   const [work, setWork] = useState<StoryWork | null>(story?.work ?? null);
+  const [link, setLink] = useState(story?.link ?? null);
+  const address = link ? webAddress(link.url) : null;
   const behalf = story?.community ?? community;
+  const content = Boolean(media ?? work ?? texts.length > 0);
   const ready =
-    texts.every((item) => item.text.trim()) && Boolean(media ?? work ?? texts.length > 0);
+    content &&
+    texts.every((item) => item.text.trim()) &&
+    // An empty field is no link; a wrong one has to be mended first.
+    (!link?.url.trim() || address !== null);
 
   useEffect(() => {
     if (!ref.current?.open) ref.current?.showModal();
@@ -102,6 +105,7 @@ export function StoryEditor({
               caption,
               texts,
               background,
+              link: link && address ? { url: address, label: link.label.trim() } : null,
             },
             {
               onSuccess: () => {
@@ -121,6 +125,7 @@ export function StoryEditor({
           <StoryCanvas
             media={media}
             texts={texts}
+            link={link && address ? { url: address, label: link.label } : null}
             onMove={(index, x, y) => {
               change(index, { x, y });
             }}
@@ -133,12 +138,18 @@ export function StoryEditor({
             ) : null}
             {caption ? <p className="st-caption">{caption}</p> : null}
           </StoryCanvas>
+          {!content && !caption && !address ? (
+            <p className="st-empty">
+              <Sparkles aria-hidden="true" size={28} />
+              Тут з’явиться твоя історія
+            </p>
+          ) : null}
         </div>
 
         <div className="st-tools">
-          <div className="st-row">
+          <div className="st-add">
             <label className="st-secondary">
-              <ImagePlus aria-hidden="true" size={16} />
+              <ImagePlus aria-hidden="true" size={20} />
               {upload.isPending ? 'Завантажуємо…' : media ? 'Замінити файл' : 'Фото або відео'}
               <input
                 type="file"
@@ -172,7 +183,7 @@ export function StoryEditor({
                   discard();
                 }}
               >
-                Прибрати файл
+                <Trash2 aria-hidden="true" size={20} /> Прибрати файл
               </button>
             ) : null}
             {texts.length < 8 ? (
@@ -189,13 +200,26 @@ export function StoryEditor({
                       size: 'medium',
                       color: '#ffffff',
                       plate: false,
+                      font: 'classic',
+                      align: 'center',
                     },
                   ]);
                 }}
               >
-                <Type aria-hidden="true" size={16} /> Додати текст
+                <Type aria-hidden="true" size={20} /> Додати текст
               </button>
             ) : null}
+            {link ? null : (
+              <button
+                type="button"
+                className="st-secondary"
+                onClick={() => {
+                  setLink({ url: '', label: '' });
+                }}
+              >
+                <Link2 aria-hidden="true" size={20} /> Посилання
+              </button>
+            )}
           </div>
           <p className="st-note">Фото стискаються самі; відео MP4 або WebM до 15 МБ.</p>
           {upload.isError ? (
@@ -204,91 +228,83 @@ export function StoryEditor({
             </p>
           ) : null}
 
+          {texts.length > 0 ? (
+            <p className="st-note">Перетягни текст на прев’ю, щоб поставити його на місце.</p>
+          ) : null}
           {texts.map((item, index) => (
-            <fieldset key={index} className="st-layer">
-              <legend>Текст {index + 1}</legend>
-              <input
-                aria-label={`Текст ${String(index + 1)}`}
-                maxLength={200}
-                value={item.text}
-                onChange={(event) => {
-                  change(index, { text: event.target.value });
-                }}
-              />
-              <div className="st-row">
-                <select
-                  aria-label="Розмір"
-                  value={item.size}
-                  onChange={(event) => {
-                    change(index, { size: event.target.value as 'medium' });
-                  }}
-                >
-                  {SIZES.map(([id, label]) => (
-                    <option key={id} value={id}>
-                      {label}
-                    </option>
-                  ))}
-                </select>
-                <input
-                  type="color"
-                  aria-label="Колір"
-                  value={item.color}
-                  onChange={(event) => {
-                    change(index, { color: event.target.value });
-                  }}
-                />
-                <label className="st-check">
-                  <input
-                    type="checkbox"
-                    checked={item.plate}
-                    onChange={(event) => {
-                      change(index, { plate: event.target.checked });
-                    }}
-                  />
-                  Тло під текстом
-                </label>
-                <button
-                  type="button"
-                  aria-label={`Прибрати текст ${String(index + 1)}`}
-                  onClick={() => {
-                    setTexts(texts.filter((_, at) => at !== index));
-                  }}
-                >
-                  <Trash2 aria-hidden="true" size={16} />
-                </button>
-              </div>
-              {(['x', 'y'] as const).map((axis) => (
-                <label key={axis} className="st-check">
-                  {axis === 'x' ? 'Ліворуч — праворуч' : 'Вгору — вниз'}
-                  <input
-                    type="range"
-                    min={0}
-                    max={100}
-                    value={item[axis]}
-                    onChange={(event) => {
-                      change(index, { [axis]: Number(event.target.value) });
-                    }}
-                  />
-                </label>
-              ))}
-            </fieldset>
+            <TextLayer
+              key={index}
+              index={index}
+              item={item}
+              onChange={(patch) => {
+                change(index, patch);
+              }}
+              onRemove={() => {
+                setTexts(texts.filter((_, at) => at !== index));
+              }}
+            />
           ))}
 
-          <label>
-            Колір історії
-            <select
-              value={background}
-              onChange={(event) => {
-                setBackground(event.target.value as 'plum');
-              }}
-            >
-              {BACKGROUNDS.map(([id, label]) => (
-                <option key={id} value={id}>
-                  {label}
-                </option>
-              ))}
-            </select>
-          </label>
+          {link ? (
+            <fieldset className="st-layer">
+              <legend>Посилання</legend>
+              <input
+                aria-label="Адреса посилання"
+                placeholder="https://…"
+                inputMode="url"
+                autoCapitalize="none"
+                maxLength={500}
+                value={link.url}
+                onChange={(event) => {
+                  setLink({ ...link, url: event.target.value });
+                }}
+              />
+              <input
+                aria-label="Підпис кнопки"
+                placeholder="Підпис кнопки (необов’язково)"
+                maxLength={40}
+                value={link.label}
+                onChange={(event) => {
+                  setLink({ ...link, label: event.target.value });
+                }}
+              />
+              {link.url.trim() && !address ? (
+                <p className="st-error" role="alert">
+                  Це не схоже на адресу вебсторінки.
+                </p>
+              ) : null}
+              {address && !content ? (
+                <p className="st-note">До посилання додай фото, відео, текст або твір.</p>
+              ) : null}
+              <button
+                type="button"
+                className="st-secondary"
+                onClick={() => {
+                  setLink(null);
+                }}
+              >
+                Прибрати посилання
+              </button>
+            </fieldset>
+          ) : null}
+
+          <fieldset className="st-swatches">
+            <legend>Колір історії</legend>
+            {BACKGROUNDS.map(([id, label]) => (
+              <label key={id} className={`is-${id}`} title={label}>
+                <input
+                  type="radio"
+                  className="sr-only"
+                  name="st-background"
+                  checked={background === id}
+                  onChange={() => {
+                    setBackground(id);
+                  }}
+                />
+                <span className="sr-only">{label}</span>
+              </label>
+            ))}
+          </fieldset>
           <WorkPicker work={work} onPick={setWork} />
           <label>
             Підпис
@@ -304,23 +320,24 @@ export function StoryEditor({
           <p className="st-note">
             {story ? 'Строк історії не подовжується.' : 'Історію буде видно 24 години.'}
           </p>
+        </div>
+
+        <div className="st-actions">
           {save.isError ? (
             <p className="st-error" role="alert">
               {save.error.message}
             </p>
           ) : null}
-          <div className="st-row">
-            <button
-              type="submit"
-              className="st-primary"
-              disabled={!ready || save.isPending || upload.isPending}
-            >
-              {story ? 'Зберегти' : 'Опублікувати'}
-            </button>
-            <button type="button" className="st-secondary" onClick={close}>
-              Скасувати
-            </button>
-          </div>
+          <button type="button" className="st-secondary" onClick={close}>
+            Скасувати
+          </button>
+          <button
+            type="submit"
+            className="st-primary"
+            disabled={!ready || save.isPending || upload.isPending}
+          >
+            {story ? 'Зберегти' : 'Опублікувати'}
+          </button>
         </div>
       </form>
     </dialog>

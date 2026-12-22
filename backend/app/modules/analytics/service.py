@@ -13,6 +13,7 @@ from datetime import date, datetime, time, timedelta
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.analytics import schemas as out
+from app.modules.analytics.models import PageVisit
 from app.modules.analytics.period import Period, bucket_of
 from app.modules.analytics.repository import AnalyticsRepository, measures
 from app.modules.analytics.tracking import KYIV, today
@@ -46,15 +47,22 @@ class _Report:
         self.period = period
         self.activity_since: date | None = None
         self.views_since: date | None = None
+        self.visits_since: date | None = None
 
     async def prepare(self) -> "_Report":
-        self.activity_since, self.views_since = await self.repository.tracked_since()
+        self.activity_since, self.views_since, self.visits_since = await self.repository.tracked_since()
         return self
 
     async def metric(self, key: out.MetricKey) -> out.Metric:
         measure, period, previous = measures()[key], self.period, self.period.previous
-        recorded = key in ("active_users", "views", "readers")
-        since = (self.activity_since if key == "active_users" else self.views_since) if recorded else None
+        first_days = {
+            "active_users": self.activity_since,
+            "views": self.views_since,
+            "readers": self.views_since,
+            "visits": self.visits_since,
+        }
+        recorded = key in first_days
+        since = first_days.get(key)
         # Before recording began a number is unknown, not zero.
         known = not recorded or (since is not None and period.end >= since)
         comparable = not recorded or (since is not None and previous.start >= since)
@@ -219,6 +227,25 @@ async def readers(session: AsyncSession, actor: User, period: Period) -> out.Rea
     )
 
 
+async def traffic(session: AsyncSession, actor: User, period: Period) -> out.Traffic:
+    report = await _Report(session, actor, period).prepare()
+    repository = report.repository
+    sections = await repository.visits_by(PageVisit.section, period)
+    return out.Traffic(
+        period=_period(period),
+        metrics=await report.metrics("visits"),
+        **await repository.visit_counts(period),
+        sections=_slices(sections),
+        sources=_slices(await repository.visits_by(PageVisit.source, period, limit=15)),
+        devices=_slices(await repository.visits_by(PageVisit.device, period)),
+        browsers=_slices(await repository.visits_by(PageVisit.browser, period)),
+        hours=await repository.visit_hours(period),
+        funnel=out.Funnel(**await repository.funnel(period)),
+        reading=out.ReadThrough(**await repository.read_through(period)),
+        visits_tracked_since=report.visits_since,
+    )
+
+
 async def engagement(session: AsyncSession, actor: User, period: Period) -> out.Engagement:
     report = await _Report(session, actor, period).prepare()
     repository = report.repository
@@ -230,13 +257,16 @@ async def engagement(session: AsyncSession, actor: User, period: Period) -> out.
     )
     return out.Engagement(
         period=_period(period),
-        metrics=await report.metrics("discussions", "comments", "reactions", "follows"),
+        metrics=await report.metrics(
+            "discussions", "comments", "reactions", "follows", "work_likes", "work_saves"
+        ),
         active_users=active,
         participation=out.Participation(**await repository.participation(period)),
         features=[
             out.Feature(key=key, actions=actions, people=people)
             for key, (actions, people) in (await repository.features(period)).items()
         ],
+        economy=out.Economy(**await repository.economy(period)),
         discussed_works=[work for work in discussed if work.comments],
         views_tracked_since=report.views_since,
     )

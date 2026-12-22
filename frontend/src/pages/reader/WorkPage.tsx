@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link, useLocation, useParams } from 'react-router';
 
+import { useReadingReport } from '@/features/tracking/useReadingReport';
 import { api, unwrap } from '@/shared/api/client';
 
 import './reader.css';
@@ -46,6 +47,8 @@ export function ChapterPage() {
     queryKey: ['work', slug],
     queryFn: () => unwrap(api.GET('/api/v1/works/{slug}', { params: { path: { slug } } })),
   });
+
+  useReadingReport(slug, '.reader-prose', Boolean(query.data));
 
   if (!Number.isInteger(chapterNumber) || chapterNumber <= 0)
     return (

@@ -4,19 +4,14 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ArrowRight,
   BookMarked,
-  Drama,
   Eye,
   FileText,
   Flame,
-  Map as MapIcon,
   Newspaper,
-  NotebookPen,
   PenLine,
   Pin,
   PinOff,
   Shuffle,
-  Swords,
-  Trophy,
   Target,
   Gamepad2,
   Send,
@@ -36,6 +31,8 @@ import { Skeleton } from '@/shared/components/Loader';
 import { SearchField } from '@/shared/components/SearchField';
 import { Notice } from '@/shared/components/Notice';
 import { Guide, type GuideItem } from '@/shared/components/Guide';
+
+import { AUTHOR_TOOLS } from './authorTools';
 
 const GUIDE: GuideItem[] = [
   {
@@ -80,21 +77,7 @@ const PROMPTS = [
   'Слово, яке ти боїшся сказати',
 ];
 
-const TOOLS: { icon: LucideIcon; title: string; text: string; to: string }[] = [
-  {
-    icon: Drama,
-    title: 'Персонажі',
-    text: 'Картки героїв, зв’язки й характери',
-    to: '/author/characters',
-  },
-  { icon: Trophy, title: 'Досягнення', text: 'Нагороди за серії й перші кроки', to: '/rewards' },
-  { icon: Swords, title: 'Конкурси', text: 'Змагайся текстами з іншими авторами', to: '/contests' },
-];
-
 const LATER: { icon: LucideIcon; title: string; text: string }[] = [
-  { icon: MapIcon, title: 'Сюжетна карта', text: 'План книжки гілками й вузлами' },
-  { icon: NotebookPen, title: 'Нотатник', text: 'Ідеї, цитати й уривки під рукою' },
-  { icon: Swords, title: 'Дуелі', text: 'Двобій текстами один на один' },
   { icon: Gamepad2, title: 'Симулятор письменника', text: 'Гра про творче життя' },
 ];
 
@@ -433,7 +416,7 @@ export function AuthorStudio() {
       <section className="studio-later is-ready" aria-labelledby="ready-title">
         <h2 id="ready-title">Інструменти</h2>
         <ul>
-          {TOOLS.map(({ icon: Icon, title: name, text, to }) => (
+          {AUTHOR_TOOLS.map(({ icon: Icon, title: name, text, to }) => (
             <li key={name}>
               <Link to={to} title={text}>
                 <Icon aria-hidden="true" size={15} />
@@ -620,88 +603,87 @@ function WorkTile({
           {count.toLocaleString('uk-UA')} {plural(count, 'слово', 'слова', 'слів')} · оновлено{' '}
           {new Date(work.updated_at).toLocaleDateString('uk-UA')}
         </p>
-        <div className="studio-work-actions">
-          {isPublished ? (
-            <>
-              <Link to={`/author/works/${work.id}`} className="studio-act">
-                <PenLine aria-hidden="true" size={15} /> Редагувати
-              </Link>
-              <Link to={`/works/${work.slug}`} className="studio-act">
-                <Eye aria-hidden="true" size={15} /> Як бачать читачі
-              </Link>
-              <button
-                type="button"
-                className="studio-act"
-                disabled={busy}
-                onClick={() => {
-                  pin.mutate();
-                }}
-              >
-                {work.pinned ? (
-                  <PinOff aria-hidden="true" size={15} />
-                ) : (
-                  <Pin aria-hidden="true" size={15} />
-                )}
-                {work.pinned ? 'Відкріпити' : 'Закріпити'}
-              </button>
-              <button
-                type="button"
-                className="studio-act"
-                disabled={busy}
-                onClick={() => {
-                  unpublish.mutate();
-                }}
-              >
-                <Undo2 aria-hidden="true" size={15} />
-                {unpublish.isPending ? 'Повертаємо…' : 'Назад у чернетки'}
-              </button>
-            </>
-          ) : (
-            <>
-              <Link to={`/author/works/${work.id}`} className="studio-act">
-                <PenLine aria-hidden="true" size={15} /> Редагувати
-              </Link>
-              {canPublish ? (
-                <button
-                  type="button"
-                  className="studio-act is-primary"
-                  disabled={busy}
-                  onClick={() => {
-                    publish.mutate();
-                  }}
-                >
-                  <Send aria-hidden="true" size={15} />
-                  {publish.isPending ? 'Публікуємо…' : 'Опублікувати'}
-                </button>
-              ) : publishHint ? (
-                <span className="studio-work-hint">{publishHint}</span>
-              ) : null}
-            </>
-          )}
-          {work.format === 'book' ? (
-            <Link to={`/author/works/${work.id}/chapters`} className="studio-act">
-              <BookMarked aria-hidden="true" size={15} /> Розділи
-            </Link>
-          ) : null}
-          <button
-            type="button"
-            className="studio-act is-danger"
-            disabled={busy}
-            onClick={() => {
-              if (window.confirm(`Видалити «${title}»? Цю дію не можна скасувати.`))
-                remove.mutate();
-            }}
-          >
-            <Trash2 aria-hidden="true" size={15} />
-            {remove.isPending ? 'Видаляємо…' : 'Видалити'}
-          </button>
-        </div>
-        {error ? (
-          <p className="studio-work-error" role="alert">
-            {error.message}
-          </p>
-        ) : null}
       </div>
+      <div className="studio-work-actions">
+        {isPublished ? (
+          <>
+            <Link to={`/author/works/${work.id}`} className="studio-act">
+              <PenLine aria-hidden="true" size={15} /> Редагувати
+            </Link>
+            <Link to={`/works/${work.slug}`} className="studio-act">
+              <Eye aria-hidden="true" size={15} /> Як бачать читачі
+            </Link>
+            <button
+              type="button"
+              className="studio-act"
+              disabled={busy}
+              onClick={() => {
+                pin.mutate();
+              }}
+            >
+              {work.pinned ? (
+                <PinOff aria-hidden="true" size={15} />
+              ) : (
+                <Pin aria-hidden="true" size={15} />
+              )}
+              {work.pinned ? 'Відкріпити' : 'Закріпити'}
+            </button>
+            <button
+              type="button"
+              className="studio-act"
+              disabled={busy}
+              onClick={() => {
+                unpublish.mutate();
+              }}
+            >
+              <Undo2 aria-hidden="true" size={15} />
+              {unpublish.isPending ? 'Повертаємо…' : 'Назад у чернетки'}
+            </button>
+          </>
+        ) : (
+          <>
+            <Link to={`/author/works/${work.id}`} className="studio-act">
+              <PenLine aria-hidden="true" size={15} /> Редагувати
+            </Link>
+            {canPublish ? (
+              <button
+                type="button"
+                className="studio-act is-primary"
+                disabled={busy}
+                onClick={() => {
+                  publish.mutate();
+                }}
+              >
+                <Send aria-hidden="true" size={15} />
+                {publish.isPending ? 'Публікуємо…' : 'Опублікувати'}
+              </button>
+            ) : publishHint ? (
+              <span className="studio-work-hint">{publishHint}</span>
+            ) : null}
+          </>
+        )}
+        {work.format === 'book' ? (
+          <Link to={`/author/works/${work.id}/chapters`} className="studio-act">
+            <BookMarked aria-hidden="true" size={15} /> Розділи
+          </Link>
+        ) : null}
+        <button
+          type="button"
+          className="studio-act is-danger"
+          disabled={busy}
+          onClick={() => {
+            if (window.confirm(`Видалити «${title}»? Цю дію не можна скасувати.`)) remove.mutate();
+          }}
+        >
+          <Trash2 aria-hidden="true" size={15} />
+          {remove.isPending ? 'Видаляємо…' : 'Видалити'}
+        </button>
+      </div>
+      {error ? (
+        <p className="studio-work-error" role="alert">
+          {error.message}
+        </p>
+      ) : null}
     </article>
   );
 }

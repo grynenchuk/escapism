@@ -1,5 +1,6 @@
 import { fromWallTime, localZone, toWallTime } from '@/features/events/time';
 
+import { hasBallots, hasJury } from './judging';
 import type { Contest, ContestChange, ContestInput, ContestScope } from './types';
 
 export interface CriterionDraft {
@@ -21,10 +22,12 @@ export interface Draft {
   voting_close_at: string;
   held_at: string;
   results_announce_at: string;
-  judging: 'readers' | 'jury';
+  judging: 'readers' | 'jury' | 'mixed';
   criteria: CriterionDraft[];
   judges_per_entry: string;
   anonymous: boolean;
+  /** Asked with a new contest; afterwards the jury is changed on the contest's page. */
+  judges: { slug: string; alias: string }[];
   nominations: string;
   results_visibility: 'public' | 'participants';
   points_first: string;
@@ -60,6 +63,7 @@ export function draftOf(contest?: Contest, scope: ContestScope = 'followers'): D
     })),
     judges_per_entry: contest?.judges_per_entry ? String(contest.judges_per_entry) : '',
     anonymous: contest?.anonymous ?? true,
+    judges: [],
     nominations: (contest?.nominations ?? []).join('\n'),
     results_visibility: contest?.results_visibility ?? 'public',
     points_first: String(contest?.points_first ?? 3),
@@ -83,12 +87,14 @@ export function problems(draft: Draft): Problems {
   if (!draft.title.trim()) found.title = 'Напиши назву.';
   const points = [draft.points_first, draft.points_second, draft.points_third].map(Number);
   const [first = 0, second = 0, third = 0] = points;
-  if (draft.judging === 'readers') {
+  if (hasBallots(draft.judging)) {
     if (points.some((value) => !Number.isInteger(value) || value < 1 || value > 100))
       found.points_first = 'Бали — цілі числа від 1 до 100.';
     else if (!(first > second && second > third))
       found.points_first = 'Бали мають спадати: за перше місце найбільше.';
-  } else if (
+  }
+  if (
+    hasJury(draft.judging) &&
     draft.criteria.some(
       (item) =>
         !item.name.trim() ||
@@ -135,6 +141,7 @@ export function inputOf(draft: Draft): ContestInput {
     })),
     judges_per_entry: draft.judges_per_entry ? Number(draft.judges_per_entry) : null,
     anonymous: draft.anonymous,
+    judges: hasJury(draft.judging) ? draft.judges.map((item) => item.slug) : [],
     nominations: lines(draft.nominations),
     results_visibility: draft.results_visibility,
     points_first: Number(draft.points_first),

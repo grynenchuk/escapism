@@ -1,5 +1,6 @@
 import './poems.css';
 
+import { ChevronDown } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
 import { Link } from 'react-router';
 
@@ -56,6 +57,7 @@ export function Poem({
       data-open={(long && open) || undefined}
     >
       {cast >= 0 ? <p className="poem-mark">Твоє {PLACES[cast]}</p> : null}
+      {entry.mine ? <p className="poem-own">Твій вірш</p> : null}
       {entry.status === 'active' ? null : (
         <Notice tone="warning" title="Заявку прибрано">
           {entry.removed_reason}
@@ -67,12 +69,9 @@ export function Poem({
         body={entry.body}
         folded={long && !open}
         author={
-          <>
-            {entry.author ? (
-              <Link to={`/authors/${entry.author.slug}`}>{entry.author.alias}</Link>
-            ) : null}
-            {entry.mine ? ' · твій вірш' : null}
-          </>
+          entry.author ? (
+            <Link to={`/authors/${entry.author.slug}`}>{entry.author.alias}</Link>
+          ) : null
         }
       />
       {long ? (
@@ -87,6 +86,7 @@ export function Poem({
           }}
         >
           {open ? 'Згорнути' : 'Читати весь вірш'}
+          <ChevronDown aria-hidden="true" size={16} />
         </button>
       ) : null}
       {children}

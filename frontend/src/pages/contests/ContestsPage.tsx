@@ -60,74 +60,76 @@ export function ContestsPage() {
   return (
     <div className="contest-index mx-auto grid w-full max-w-(--page-wide) min-w-0">
       <title>Конкурси — Escapism</title>
-      <Masthead
-        kicker="Спільнота"
-        title="Конкурси"
-        lead="Спершу всі подають вірші, потім читачі відкривають їх разом і обирають три найкращі."
-        actions={
-          <ButtonLink to="/contests/new">
-            <Plus aria-hidden="true" size={16} /> Створити конкурс
-          </ButtonLink>
-        }
-      />
-      <ContestGuide />
-      <div
-        role="group"
-        aria-label="Які конкурси показати"
-        className="contest-tabs segmented flex flex-nowrap"
-      >
-        {TABS.filter((entry) => signedIn || (entry.id !== 'mine' && entry.id !== 'judging')).map(
-          (entry) => (
-            <button
-              key={entry.id}
-              type="button"
-              aria-pressed={tab === entry.id}
-              onClick={() => {
-                set('show', entry.id === 'all' ? '' : entry.id);
-              }}
-            >
-              {entry.label}
-            </button>
-          ),
-        )}
-      </div>
-      <div className="contest-filters">
-        <SearchField
-          label="Пошук за назвою"
-          placeholder="Назва конкурсу"
-          value={q}
-          onChange={(value) => {
-            set('q', value);
-          }}
+      <div className="index-side">
+        <Masthead
+          kicker="Спільнота"
+          title="Конкурси"
+          lead="Спершу всі подають вірші, потім читачі відкривають їх разом і обирають три найкращі."
+          actions={
+            <ButtonLink to="/contests/new">
+              <Plus aria-hidden="true" size={16} /> Створити конкурс
+            </ButtonLink>
+          }
         />
-        <select
-          aria-label="Область доступу"
-          value={scope ?? ''}
-          onChange={(event) => {
-            set('scope', event.target.value);
-          }}
+        <ContestGuide />
+        <div
+          role="group"
+          aria-label="Які конкурси показати"
+          className="contest-tabs segmented flex flex-nowrap"
         >
-          <option value="">Усі конкурси</option>
-          {Object.entries(SCOPE_LABELS).map(([id, label]) => (
-            <option key={id} value={id}>
-              {label}
-            </option>
-          ))}
-        </select>
-        <select
-          aria-label="Категорія"
-          value={category}
-          onChange={(event) => {
-            set('category', event.target.value);
-          }}
-        >
-          <option value="">Усі категорії</option>
-          {categories.data?.map((item) => (
-            <option key={item.id} value={item.id}>
-              {item.label}
-            </option>
-          ))}
-        </select>
+          {TABS.filter((entry) => signedIn || (entry.id !== 'mine' && entry.id !== 'judging')).map(
+            (entry) => (
+              <button
+                key={entry.id}
+                type="button"
+                aria-pressed={tab === entry.id}
+                onClick={() => {
+                  set('show', entry.id === 'all' ? '' : entry.id);
+                }}
+              >
+                {entry.label}
+              </button>
+            ),
+          )}
+        </div>
+        <div className="contest-filters">
+          <SearchField
+            label="Пошук за назвою"
+            placeholder="Назва конкурсу"
+            value={q}
+            onChange={(value) => {
+              set('q', value);
+            }}
+          />
+          <select
+            aria-label="Область доступу"
+            value={scope ?? ''}
+            onChange={(event) => {
+              set('scope', event.target.value);
+            }}
+          >
+            <option value="">Усі конкурси</option>
+            {Object.entries(SCOPE_LABELS).map(([id, label]) => (
+              <option key={id} value={id}>
+                {label}
+              </option>
+            ))}
+          </select>
+          <select
+            aria-label="Категорія"
+            value={category}
+            onChange={(event) => {
+              set('category', event.target.value);
+            }}
+          >
+            <option value="">Усі категорії</option>
+            {categories.data?.map((item) => (
+              <option key={item.id} value={item.id}>
+                {item.label}
+              </option>
+            ))}
+          </select>
+        </div>
       </div>
       <Listing
         query={contests}

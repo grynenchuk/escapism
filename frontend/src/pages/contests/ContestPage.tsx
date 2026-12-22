@@ -10,6 +10,7 @@ import { ContestGone } from '@/features/contests/ContestGone';
 import { ContestManage } from '@/features/contests/ContestManage';
 import { Entries } from '@/features/contests/Entries';
 import { EntryForm } from '@/features/contests/EntryForm';
+import { hasBallots, hasJury, MIXED_SHARES } from '@/features/contests/judging';
 import { JudgeInvitation, JuryPanel, ScoreSheet } from '@/features/contests/Jury';
 import { JudgingDesk } from '@/features/contests/JudgingDesk';
 import {
@@ -44,9 +45,14 @@ function View({ contest }: { contest: Contest }) {
   const [adding, setAdding] = useState(params.get('add') === '1');
   const running = contest.status === 'published';
   const canAdd = !contest.enter_block;
-  const jury = contest.judging === 'jury';
+  const jury = hasJury(contest.judging);
   // Anonymous judging keeps the poems shut until the results are announced.
-  const hidden = jury && contest.anonymous && !contest.results_announced && !contest.can_manage;
+  // In mixed judging readers vote, so the poems are open and only the names are hidden.
+  const hidden =
+    contest.judging === 'jury' &&
+    contest.anonymous &&
+    !contest.results_announced &&
+    !contest.can_manage;
   // A contest cancelled before its poems were opened keeps them closed.
   const readable =
     !hidden &&
@@ -59,109 +65,117 @@ function View({ contest }: { contest: Contest }) {
   return (
     <article className="contest-page mx-auto grid w-full max-w-(--page-wide) min-w-0 wrap-anywhere">
       <title>{`${contest.title} — Escapism`}</title>
-      <Link to="/contests" className="contest-back">
-        <ArrowLeft aria-hidden="true" size={18} /> Назад до конкурсів
-      </Link>
-      {contest.can_manage ? <ContestManage contest={contest} /> : null}
-      {contest.judge_status === 'invited' ? <JudgeInvitation contest={contest} /> : null}
-      {contest.status === 'cancelled' ? <Notice tone="warning" title="Конкурс скасовано" /> : null}
-      {running && contest.phase === 'voting' && me && !me.email_verified ? (
-        <Notice tone="warning" title="Щоб голосувати, підтвердь пошту">
-          <Link to="/account" className="font-medium text-margin underline">
-            До налаштувань
-          </Link>
-        </Notice>
-      ) : null}
-
-      <div className="contest-hero" data-phase={running ? contest.phase : 'off'}>
-        <Masthead
-          kicker={`Конкурс · ${stateOf(contest)}${left ? ` · ${left}` : ''}`}
-          title={contest.title}
-        />
-        <p className="contest-where">
-          {contest.community ? (
-            <>
-              Конкурс спільноти{' '}
-              <Link to={`/communities/${contest.community.slug}`}>{contest.community.name}</Link>
-            </>
-          ) : (
-            SCOPE_LABELS[contest.scope]
-          )}
-          {contest.category ? ` · ${contest.category.label}` : null}
-        </p>
-        <Description text={contest.description || 'Опису поки немає.'} />
-        {canAdd && !adding ? (
-          <Button
-            className="justify-self-center"
-            onClick={() => {
-              setAdding(true);
-            }}
-          >
-            Додати вірш
-          </Button>
+      <div className="contest-side">
+        <Link to="/contests" className="contest-back">
+          <ArrowLeft aria-hidden="true" size={18} /> Назад до конкурсів
+        </Link>
+        {contest.can_manage ? <ContestManage contest={contest} /> : null}
+        {contest.judge_status === 'invited' ? <JudgeInvitation contest={contest} /> : null}
+        {contest.status === 'cancelled' ? (
+          <Notice tone="warning" title="Конкурс скасовано" />
         ) : null}
-        {running && contest.phase === 'submissions' ? <WhyNot contest={contest} /> : null}
-        {contest.status === 'cancelled' ? null : <Stages contest={contest} />}
-      </div>
-      <dl className="contest-facts">
-        <Fact term="Подано">{entriesLabel(contest.entries_count)}</Fact>
-        {jury ? (
-          <Fact term="Оцінює">журі{contest.anonymous ? ', анонімно' : ''}</Fact>
-        ) : (
-          <Fact term="Бали за місця">{points}</Fact>
-        )}
-        <Fact term="Від автора">до {contest.max_entries_per_author}</Fact>
-        {contest.max_participants ? (
-          <Fact term="Місць">
-            {contest.participants_count} з {contest.max_participants} зайнято
+        {running && contest.phase === 'voting' && me && !me.email_verified ? (
+          <Notice tone="warning" title="Щоб голосувати, підтвердь пошту">
+            <Link to="/account" className="font-medium text-margin underline">
+              До налаштувань
+            </Link>
+          </Notice>
+        ) : null}
+
+        <div className="contest-hero" data-phase={running ? contest.phase : 'off'}>
+          <Masthead
+            kicker={`Конкурс · ${stateOf(contest)}${left ? ` · ${left}` : ''}`}
+            title={contest.title}
+          />
+          <p className="contest-where">
+            {contest.community ? (
+              <>
+                Конкурс спільноти{' '}
+                <Link to={`/communities/${contest.community.slug}`}>{contest.community.name}</Link>
+              </>
+            ) : (
+              SCOPE_LABELS[contest.scope]
+            )}
+            {contest.category ? ` · ${contest.category.label}` : null}
+          </p>
+          <Description text={contest.description || 'Опису поки немає.'} />
+          {canAdd && !adding ? (
+            <Button
+              className="justify-self-center"
+              onClick={() => {
+                setAdding(true);
+              }}
+            >
+              Додати вірш
+            </Button>
+          ) : null}
+          {running && contest.phase === 'submissions' ? <WhyNot contest={contest} /> : null}
+          {contest.status === 'cancelled' ? null : <Stages contest={contest} />}
+        </div>
+        <dl className="contest-facts">
+          <Fact term="Подано">{entriesLabel(contest.entries_count)}</Fact>
+          {jury ? (
+            <Fact term="Оцінює">
+              {contest.judging === 'mixed' ? MIXED_SHARES : 'журі'}
+              {contest.anonymous ? ', анонімно' : ''}
+            </Fact>
+          ) : null}
+          {hasBallots(contest.judging) ? <Fact term="Бали за місця">{points}</Fact> : null}
+          <Fact term="Від автора">до {contest.max_entries_per_author}</Fact>
+          {contest.max_participants ? (
+            <Fact term="Місць">
+              {contest.participants_count} з {contest.max_participants} зайнято
+            </Fact>
+          ) : null}
+          {contest.held_at ? <Fact term="Проведення">{formatDate(contest.held_at)}</Fact> : null}
+          {contest.results_visibility === 'participants' ? (
+            <Fact term="Результати">лише для учасників</Fact>
+          ) : null}
+          <Fact term="Організатор">
+            {contest.curator ? (
+              <Link to={`/authors/${contest.curator.slug}`}>{contest.curator.alias}</Link>
+            ) : (
+              'обліковий запис видалено'
+            )}
           </Fact>
+        </dl>
+
+        <Terms contest={contest} />
+      </div>
+
+      <div className="contest-main">
+        {canAdd && adding ? (
+          <EntryForm
+            contest={contest}
+            onDone={() => {
+              setAdding(false);
+            }}
+          />
         ) : null}
-        {contest.held_at ? <Fact term="Проведення">{formatDate(contest.held_at)}</Fact> : null}
-        {contest.results_visibility === 'participants' ? (
-          <Fact term="Результати">лише для учасників</Fact>
+        {running && contest.phase === 'finished' ? (
+          <>
+            <ResultsBoard slug={contest.slug} judging={contest.judging} />
+            {jury && me ? <ScoreSheet contest={contest} /> : null}
+            <ContestHonours slug={contest.slug} canManage={contest.can_manage} />
+          </>
         ) : null}
-        <Fact term="Організатор">
-          {contest.curator ? (
-            <Link to={`/authors/${contest.curator.slug}`}>{contest.curator.alias}</Link>
+        {jury && contest.judge_status === 'accepted' && running ? (
+          contest.phase === 'voting' || contest.phase === 'finished' ? (
+            <JudgingDesk contest={contest} />
           ) : (
-            'обліковий запис видалено'
-          )}
-        </Fact>
-      </dl>
-
-      <Terms contest={contest} />
-
-      {canAdd && adding ? (
-        <EntryForm
-          contest={contest}
-          onDone={() => {
-            setAdding(false);
-          }}
-        />
-      ) : null}
-      {running && contest.phase === 'finished' ? (
-        <>
-          <ResultsBoard slug={contest.slug} jury={jury} />
-          {jury && me ? <ScoreSheet contest={contest} /> : null}
-          <ContestHonours slug={contest.slug} canManage={contest.can_manage} />
-        </>
-      ) : null}
-      {jury && contest.judge_status === 'accepted' && running ? (
-        contest.phase === 'voting' || contest.phase === 'finished' ? (
-          <JudgingDesk contest={contest} />
-        ) : (
-          <Notice title="Ти в журі">Роботи відкриються тобі після кінця прийому.</Notice>
-        )
-      ) : null}
-      {jury ? <JuryPanel contest={contest} /> : null}
-      {readable ? (
-        <section aria-labelledby="poems" className="grid min-w-0 gap-3">
-          <h2 id="poems" className="contest-heading">
-            Вірші
-          </h2>
-          <Entries contest={contest} signedIn={Boolean(me)} />
-        </section>
-      ) : null}
+            <Notice title="Ти в журі">Роботи відкриються тобі після кінця прийому.</Notice>
+          )
+        ) : null}
+        {jury ? <JuryPanel contest={contest} /> : null}
+        {readable ? (
+          <section aria-labelledby="poems" className="grid min-w-0 gap-3">
+            <h2 id="poems" className="contest-heading">
+              Вірші
+            </h2>
+            <Entries contest={contest} signedIn={Boolean(me)} />
+          </section>
+        ) : null}
+      </div>
     </article>
   );
 }
@@ -202,7 +216,7 @@ function Terms({ contest }: { contest: Contest }) {
     ['Номінації', contest.nominations.join('\n')],
     [
       'Критерії оцінювання',
-      contest.judging === 'jury'
+      hasJury(contest.judging)
         ? contest.criteria
             .map((c) => `${c.name} — до ${String(c.max)} балів, вага ${String(c.weight)}`)
             .join('\n')

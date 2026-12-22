@@ -1,6 +1,6 @@
 /*
  * Verses. Every poem is a leaf of its own: the title above, the lines as one block in the middle of the
- * page with their left edge kept, and the author's name signed under the last line.
+ * page with their left edge kept, and the author's name centred under them.
  */
 .contest-verses {
   display: grid;
@@ -11,8 +11,9 @@
 
 .poems {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
-  gap: 0.75rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 29rem));
+  justify-content: center;
+  gap: 1.25rem;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -31,7 +32,7 @@
   flex-direction: column;
   align-items: center;
   gap: 0.75rem;
-  padding: 1.15rem 1rem 1rem;
+  padding: 1.75rem clamp(1rem, 3vw, 2rem) 1.25rem;
   border: 1px solid var(--rule);
   border-radius: var(--radius-sm);
   background: color-mix(in srgb, var(--raised) 38%, var(--paper));
@@ -78,10 +79,21 @@
   line-height: 1.75rem;
 }
 
+/* The reader's own poem is named at the top of its leaf, not squeezed into the signature. */
+.poem-own {
+  margin: -0.25rem 0 0;
+  padding: 0 0.7rem;
+  border: 1px solid color-mix(in srgb, var(--margin) 45%, var(--rule));
+  border-radius: var(--radius-pill);
+  color: var(--margin);
+  font-size: 0.8rem;
+  line-height: 1.6rem;
+}
+
 .poem-title {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 1.3rem;
+  font-size: 1.55rem;
   font-style: italic;
   font-weight: 500;
   line-height: 1.2;
@@ -109,24 +121,27 @@
 .poem-body {
   margin: 0;
   font-family: var(--font-reading);
-  font-size: 0.98rem;
-  line-height: 1.7;
+  font-size: 1.12rem;
+  line-height: 1.8;
   text-align: left;
   /* Indents are part of a verse, not only its line breaks. */
   white-space: pre-wrap;
 }
 
+/* Ten lines, of which only the last two fade: the rest stays fully readable. */
 .poem-body[data-folded] {
-  mask-image: linear-gradient(#000 60%, transparent);
+  max-height: 18em;
+  overflow: hidden;
+  mask-image: linear-gradient(#000 calc(100% - 3.6em), transparent);
 }
 
 .poem-author {
-  margin: 0.6rem 0 0;
+  margin: 0;
   color: var(--ink-quiet);
   font-family: var(--font-display);
-  font-size: 0.95rem;
+  font-size: 1.05rem;
   font-style: italic;
-  text-align: right;
+  text-align: center;
 }
 
 .poem-author::before {
@@ -148,25 +163,39 @@
 }
 
 .poem-unfold {
+  display: inline-flex;
   min-height: 2.75rem;
+  align-items: center;
+  gap: 0.35rem;
   padding-inline: 1rem;
   color: var(--margin);
   font-family: var(--font-display);
   font-size: 1rem;
   font-style: italic;
-  text-decoration: underline;
-  text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
-  text-underline-offset: 0.25em;
+}
+
+.poem-unfold > svg {
+  transition: transform var(--motion-fast);
+}
+
+.poem-unfold[aria-expanded='true'] > svg {
+  transform: rotate(180deg);
 }
 
 .poem-unfold:hover {
-  text-decoration-color: currentColor;
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
 }
 
+/* A rule parts what is done with the poem from the poem itself. */
 .poem-actions {
   display: grid;
+  width: 100%;
   justify-items: center;
   gap: 0.5rem;
+  margin-top: 0.25rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--rule);
   font-size: 0.9rem;
 }
 
@@ -175,11 +204,10 @@
   display: grid;
   justify-items: center;
   gap: 0.35rem;
-  padding: 1.5rem 1rem;
-  border: 1px dashed var(--rule);
-  border-radius: var(--radius-sm);
+  padding: 0.5rem 1rem;
   color: var(--ink-quiet);
-  font-size: 0.92rem;
+  font-size: 1rem;
+  line-height: 1.6;
   text-align: center;
 }
 
@@ -194,13 +222,14 @@
 .poems-sealed-title {
   color: var(--ink);
   font-family: var(--font-display);
-  font-size: 1.25rem;
+  font-size: 1.4rem;
   font-style: italic;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .poem,
-  .poem-author a {
+  .poem-author a,
+  .poem-unfold > svg {
     transition: none;
   }
 }

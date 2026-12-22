@@ -119,7 +119,8 @@ export function StoryViewer({
         if (event.target === event.currentTarget) onClose();
       }}
       onKeyDown={(event) => {
-        if (event.target instanceof HTMLInputElement) return;
+        // Arrows typed into a field move the cursor, not the stories.
+        if ((event.target as Element).closest('input, textarea, select')) return;
         if (event.key === 'ArrowRight') show(at + 1);
         if (event.key === 'ArrowLeft') show(Math.max(0, at - 1));
       }}
@@ -257,6 +258,7 @@ export function StoryViewer({
           <StoryCanvas
             media={story.media}
             texts={story.texts}
+            link={story.link}
             video={{
               ref: video,
               onTime: (share) => {

@@ -22,7 +22,7 @@ from app.modules.communities.models import (
 )
 from app.modules.communities.schemas import image_url
 from app.modules.publications.schemas import AuthorOut
-from app.modules.social.models import MessageReactionKind, NotificationKind
+from app.modules.social.models import MessageReactionKind, Notification, NotificationKind
 from app.modules.social.notify import notify
 from app.modules.social.schemas import MessageReactionOut, QuoteOut
 from app.modules.users.models import Profile, User, UserStatus
@@ -278,6 +278,8 @@ async def remove(
     if message.sender_id != user.id and not service.is_staff(mine):
         raise Forbidden()
     await session.execute(delete(CommunityMessage).where(CommunityMessage.id == message.id))
+    # Nobody is left with a notification about words that are gone.
+    await session.execute(delete(Notification).where(Notification.group_key == f"chat-mention:{message.id}"))
     await session.commit()
 
 

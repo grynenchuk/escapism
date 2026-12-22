@@ -86,7 +86,7 @@ async def work(session: AsyncSession, actor: User, work_id: uuid.UUID) -> out.Wo
 
     analytics = AnalyticsRepository(session)
     period = Period(today() - timedelta(days=29), today())
-    _, since = await analytics.tracked_since()
+    _, since, _ = await analytics.tracked_since()
     counted = await analytics.views_of_work(work_id, period) if since else {}
     entries, _ = await audit.history(session, "work", work_id, HISTORY, 0)
     history = [AuditEntryOut.model_validate(entry) for entry in entries]

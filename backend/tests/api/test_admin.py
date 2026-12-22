@@ -32,6 +32,7 @@ READS: list[tuple[str, set[Role]]] = [
     ("/admin/analytics/works", {ADMIN, SUPER}),
     ("/admin/analytics/readers", {ADMIN, SUPER}),
     ("/admin/analytics/engagement", {ADMIN, SUPER}),
+    ("/admin/analytics/traffic", {ADMIN, SUPER}),
     ("/admin/analytics/contests", {ADMIN, SUPER}),
     ("/admin/works", {EDITOR, ADMIN, SUPER}),
     ("/admin/posts", {MODERATOR, ADMIN, SUPER}),
@@ -393,6 +394,10 @@ async def test_analytics_pages_answer_with_data(world: World) -> None:
         said = await reader.post(f"{API}/posts", json={"body": "Гарно", "work_slug": slug})
         assert said.status_code == 201, said.text
         await reader.put(f"{API}/posts/{said.json()['id']}/like")
+        assert (await reader.put(f"{API}/works/{slug}/like")).status_code == 204
+        assert (await reader.put(f"{API}/works/{slug}/save")).status_code == 204
+        # The author's own mark is not audience, though it is a use of the function.
+        assert (await author.put(f"{API}/works/{slug}/like")).status_code == 204
 
     async def get(path: str) -> dict[str, Any]:
         response = await world.client.get(f"{API}/admin/analytics/{path}")
@@ -402,6 +407,7 @@ async def test_analytics_pages_answer_with_data(world: World) -> None:
     works = await get("works?sort=engagement&category_id=&format=post")
     row = works["items"][0]
     assert (row["views"], row["readers"], row["comments"], row["engagement"]) == (1, 1, 1, None)
+    assert (row["likes"], row["saves"]) == (1, 1)
     authors = await get("authors?sort=engagement")
     assert authors["summary"]["authors"] == 1
     assert authors["summary"]["new_authors"] == 1
@@ -413,6 +419,38 @@ async def test_analytics_pages_answer_with_data(world: World) -> None:
     used = {feature["key"]: feature["actions"] for feature in engagement["features"]}
     assert used["works"] == 1
     assert used["posts"] == 1
+    assert (used["work_likes"], used["work_saves"], used["shop_purchases"]) == (2, 1, 0)
+    assert metric(engagement, "work_likes")["value"] == 2
+    assert engagement["economy"]["spent"] == 0
     contests = await get("contests")
     assert contests["total"] == 0
     assert contests["average_participants"] is None
+
+
+async def test_visits_and_reading_are_counted_without_keeping_who(world: World) -> None:
+    await boss(world, world.client)
+    async with world.other_client() as author, world.other_client() as guest:
+        await writer(world, author, "a@example.com", "Ада")
+        slug = await slug_of(world, await publish(author, BODY))
+        seen = {"path": "/works/secret-token", "referrer": "https://www.example.org/page?q=private"}
+        for _ in range(2):
+            assert (await guest.post(f"{API}/visits", json=seen, headers=BROWSER)).status_code == 204
+        sign_up = {"path": "/register", "utm_source": "Telegram"}
+        assert (await guest.post(f"{API}/visits", json=sign_up, headers=BROWSER)).status_code == 204
+        # A program and a moderator are not visitors.
+        await guest.post(f"{API}/visits", json=seen, headers={"User-Agent": "Googlebot/2.1"})
+        await world.client.post(f"{API}/visits", json=seen, headers=BROWSER)
+
+        await guest.get(f"{API}/works/{slug}", headers=BROWSER)
+        for depth, seconds in ((95, 8), (40, 7)):
+            said = {"depth": depth, "seconds": seconds}
+            response = await guest.post(f"{API}/works/{slug}/reading", json=said, headers=BROWSER)
+            assert response.status_code == 204, response.text
+
+    report = (await world.client.get(f"{API}/admin/analytics/traffic")).json()
+    assert (report["page_views"], report["guest_visits"], report["member_visits"]) == (2, 1, 0)
+    assert metric(report, "visits")["value"] == 1
+    assert {one["label"] for one in report["sections"]} == {"works", "register"}
+    assert {one["label"] for one in report["sources"]} == {"example.org", "telegram"}
+    assert report["funnel"]["sign_up_visits"] == 1
+    assert report["reading"] == {"measured": 1, "finished": 1, "average_seconds": 15}

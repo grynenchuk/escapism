@@ -6,13 +6,21 @@ import { Skeleton } from '@/shared/components/Loader';
 import { plural } from '@/shared/lib/plural';
 
 import { useResults } from './api';
+import { hasJury, MIXED_SHARES } from './judging';
+import type { Contest } from './types';
 
 const points = (count: number) => `${String(count)} ${plural(count, 'бал', 'бали', 'балів')}`;
 
-export function ResultsBoard({ slug, jury = false }: { slug: string; jury?: boolean }) {
+export function ResultsBoard({
+  slug,
+  judging = 'readers',
+}: {
+  slug: string;
+  judging?: Contest['judging'];
+}) {
   const results = useResults(slug);
   const score = (value: number) =>
-    jury ? `${value.toLocaleString('uk-UA')} зі 100` : points(value);
+    hasJury(judging) ? `${value.toLocaleString('uk-UA')} зі 100` : points(value);
   if (results.isPending) return <Skeleton count={3} />;
   if (results.isError)
     return (
@@ -32,7 +40,11 @@ export function ResultsBoard({ slug, jury = false }: { slug: string; jury?: bool
         Підсумки
       </h2>
       <p className="text-quiet">
-        {jury ? 'Оцінка журі: середнє за критеріями.' : `Бюлетенів: ${String(ballots_count)}`}
+        {judging === 'jury'
+          ? 'Оцінка журі: середнє за критеріями.'
+          : judging === 'mixed'
+            ? `Підсумок: ${MIXED_SHARES}. Від читачів найбільше отримує вірш із найбільшою сумою балів. Бюлетенів: ${String(ballots_count)}`
+            : `Бюлетенів: ${String(ballots_count)}`}
       </p>
       {winners.length ? (
         <ol className="podium">

@@ -1033,6 +1033,127 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/works/{work_id}/outline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Book Outline */
+        get: operations["book_outline_api_v1_me_works__work_id__outline_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/manage/works/{work_id}/outline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create Outline Node */
+        post: operations["create_outline_node_api_v1_manage_works__work_id__outline_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/manage/works/{work_id}/outline/{node_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update Outline Node */
+        put: operations["update_outline_node_api_v1_manage_works__work_id__outline__node_id__put"];
+        post?: never;
+        /** Delete Outline Node */
+        delete: operations["delete_outline_node_api_v1_manage_works__work_id__outline__node_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/manage/works/{work_id}/outline/{node_id}/move": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Move Outline Node */
+        post: operations["move_outline_node_api_v1_manage_works__work_id__outline__node_id__move_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My Notes */
+        get: operations["my_notes_api_v1_me_notes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/manage/notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create Note */
+        post: operations["create_note_api_v1_manage_notes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/manage/notes/{note_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update Note */
+        put: operations["update_note_api_v1_manage_notes__note_id__put"];
+        post?: never;
+        /** Delete Note */
+        delete: operations["delete_note_api_v1_manage_notes__note_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/stories": {
         parameters: {
             query?: never;
@@ -3484,6 +3605,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/analytics/traffic": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Traffic */
+        get: operations["traffic_api_v1_admin_analytics_traffic_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/analytics/engagement": {
         parameters: {
             query?: never;
@@ -3512,6 +3650,40 @@ export interface paths {
         get: operations["contests_api_v1_admin_analytics_contests_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/visits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Visit */
+        post: operations["visit_api_v1_visits_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/works/{slug}/reading": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reading */
+        post: operations["reading_api_v1_works__slug__reading_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4863,6 +5035,8 @@ export interface components {
             results_announce_at?: string | null;
             /** @default public */
             results_visibility: components["schemas"]["ResultsVisibility"];
+            /** Judges */
+            judges?: string[];
         };
         /** ContestOut */
         ContestOut: {
@@ -5279,6 +5453,22 @@ export interface components {
             /** Author Slug */
             author_slug: string;
         };
+        /**
+         * Economy
+         * @description Sparks moved in the period, all as positive numbers, and what people hold now.
+         */
+        Economy: {
+            /** Rewarded */
+            rewarded: number;
+            /** Spent */
+            spent: number;
+            /** Granted */
+            granted: number;
+            /** Deducted */
+            deducted: number;
+            /** Balance */
+            balance: number;
+        };
         /** EmailOnly */
         EmailOnly: {
             /**
@@ -5297,6 +5487,7 @@ export interface components {
             participation: components["schemas"]["Participation"];
             /** Features */
             features: components["schemas"]["app__modules__analytics__schemas__Feature"][];
+            economy: components["schemas"]["Economy"];
             /** Discussed Works */
             discussed_works: components["schemas"]["WorkRow"][];
             /** Views Tracked Since */
@@ -5675,6 +5866,19 @@ export interface components {
             /** Next */
             next: string | null;
         };
+        /** Funnel */
+        Funnel: {
+            /** Guest Visits */
+            guest_visits: number;
+            /** Sign Up Visits */
+            sign_up_visits: number;
+            /** Registered */
+            registered: number;
+            /** Registered Read */
+            registered_read: number;
+            /** Registered Acted */
+            registered_acted: number;
+        };
         /** Grant */
         Grant: {
             /**
@@ -5905,7 +6109,7 @@ export interface components {
          * Judging
          * @enum {string}
          */
-        Judging: "readers" | "jury";
+        Judging: "readers" | "jury" | "mixed";
         /** Live */
         Live: {
             /**
@@ -6080,7 +6284,7 @@ export interface components {
              * Key
              * @enum {string}
              */
-            key: "registrations" | "active_users" | "new_authors" | "publications" | "views" | "readers" | "discussions" | "comments" | "reactions" | "follows";
+            key: "registrations" | "active_users" | "new_authors" | "publications" | "views" | "readers" | "discussions" | "comments" | "reactions" | "follows" | "work_likes" | "work_saves" | "visits";
             /** Value */
             value: number | null;
             /** Previous */
@@ -6129,6 +6333,47 @@ export interface components {
             description: string;
             /** Progress */
             progress: components["schemas"]["ProgressOut"][];
+        };
+        /** NoteIn */
+        NoteIn: {
+            /** Title */
+            title: string;
+            /**
+             * Body
+             * @default
+             */
+            body: string;
+            /**
+             * Folder
+             * @default
+             */
+            folder: string;
+            /**
+             * Pinned
+             * @default false
+             */
+            pinned: boolean;
+        };
+        /** NoteOut */
+        NoteOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Title */
+            title: string;
+            /** Body */
+            body: string;
+            /** Folder */
+            folder: string;
+            /** Pinned */
+            pinned: boolean;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
         };
         /**
          * NotificationCategory
@@ -6214,6 +6459,59 @@ export interface components {
         OneTimeToken: {
             /** Token */
             token: string;
+        };
+        /** OutlineEdit */
+        OutlineEdit: {
+            /** Title */
+            title: string;
+            /**
+             * Summary
+             * @default
+             */
+            summary: string;
+        };
+        /** OutlineIn */
+        OutlineIn: {
+            /** Title */
+            title: string;
+            /**
+             * Summary
+             * @default
+             */
+            summary: string;
+            kind: components["schemas"]["OutlineKind"];
+            /** Parent Id */
+            parent_id?: string | null;
+        };
+        /**
+         * OutlineKind
+         * @enum {string}
+         */
+        OutlineKind: "part" | "chapter" | "subchapter";
+        /** OutlineMove */
+        OutlineMove: {
+            /**
+             * Direction
+             * @enum {string}
+             */
+            direction: "up" | "down";
+        };
+        /** OutlineOut */
+        OutlineOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Parent Id */
+            parent_id: string | null;
+            kind: components["schemas"]["OutlineKind"];
+            /** Title */
+            title: string;
+            /** Summary */
+            summary: string;
+            /** Position */
+            position: number;
         };
         /** Page[AdminPost] */
         Page_AdminPost_: {
@@ -6781,6 +7079,15 @@ export interface components {
             /** Ids */
             ids?: string[] | null;
         };
+        /** ReadThrough */
+        ReadThrough: {
+            /** Measured */
+            measured: number;
+            /** Finished */
+            finished: number;
+            /** Average Seconds */
+            average_seconds: number | null;
+        };
         /** ReaderSummary */
         ReaderSummary: {
             /** Members */
@@ -6830,6 +7137,13 @@ export interface components {
              * @enum {string}
              */
             redis: "ok" | "failed";
+        };
+        /** Reading */
+        Reading: {
+            /** Depth */
+            depth: number;
+            /** Seconds */
+            seconds: number;
         };
         /** Reason */
         Reason: {
@@ -7161,6 +7475,20 @@ export interface components {
              * @enum {string}
              */
             background: "plum" | "ink" | "sea" | "sun" | "rose";
+            link?: components["schemas"]["StoryLink"] | null;
+        };
+        /**
+         * StoryLink
+         * @description A web address on a story; without a label the viewer is shown its domain.
+         */
+        StoryLink: {
+            /** Url */
+            url: string;
+            /**
+             * Label
+             * @default
+             */
+            label: string;
         };
         /** StoryMedia */
         StoryMedia: {
@@ -7190,6 +7518,7 @@ export interface components {
              * @enum {string}
              */
             background: "plum" | "ink" | "sea" | "sun" | "rose";
+            link: components["schemas"]["StoryLink"] | null;
             /**
              * Created At
              * Format: date-time
@@ -7252,10 +7581,22 @@ export interface components {
              * @default false
              */
             plate: boolean;
+            /**
+             * Font
+             * @default classic
+             * @enum {string}
+             */
+            font: "classic" | "modern" | "book" | "typewriter" | "headline";
+            /**
+             * Align
+             * @default center
+             * @enum {string}
+             */
+            align: "left" | "center" | "right";
         };
         /**
          * StoryUpdate
-         * @description A field that is left out stays as it is. Null takes the work or the file away.
+         * @description A field that is left out stays as it is. Null takes the work, the file or the link away.
          */
         StoryUpdate: {
             /** Work Slug */
@@ -7268,6 +7609,7 @@ export interface components {
             texts?: components["schemas"]["StoryText"][] | null;
             /** Background */
             background?: ("plum" | "ink" | "sea" | "sun" | "rose") | null;
+            link?: components["schemas"]["StoryLink"] | null;
         };
         /** Suspension */
         Suspension: {
@@ -7545,6 +7887,32 @@ export interface components {
             /** Active Contests */
             active_contests: number;
         };
+        /** Traffic */
+        Traffic: {
+            period: components["schemas"]["PeriodOut"];
+            /** Metrics */
+            metrics: components["schemas"]["Metric"][];
+            /** Page Views */
+            page_views: number;
+            /** Guest Visits */
+            guest_visits: number;
+            /** Member Visits */
+            member_visits: number;
+            /** Sections */
+            sections: components["schemas"]["Slice"][];
+            /** Sources */
+            sources: components["schemas"]["Slice"][];
+            /** Devices */
+            devices: components["schemas"]["Slice"][];
+            /** Browsers */
+            browsers: components["schemas"]["Slice"][];
+            /** Hours */
+            hours: number[];
+            funnel: components["schemas"]["Funnel"];
+            reading: components["schemas"]["ReadThrough"];
+            /** Visits Tracked Since */
+            visits_tracked_since: string | null;
+        };
         /**
          * TransactionKind
          * @enum {string}
@@ -7709,6 +8077,21 @@ export interface components {
             drafts: number;
             /** Hidden */
             hidden: number;
+        };
+        /** Visit */
+        Visit: {
+            /** Path */
+            path: string;
+            /**
+             * Referrer
+             * @default
+             */
+            referrer: string;
+            /**
+             * Utm Source
+             * @default
+             */
+            utm_source: string;
         };
         /** WalletOut */
         WalletOut: {
@@ -7940,6 +8323,10 @@ export interface components {
             reactions: number;
             /** Shares */
             shares: number;
+            /** Likes */
+            likes: number;
+            /** Saves */
+            saves: number;
             /** Engagement */
             engagement: number | null;
         };
@@ -10277,6 +10664,300 @@ export interface operations {
             path: {
                 work_id: string;
                 link_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    book_outline_api_v1_me_works__work_id__outline_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                work_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OutlineOut"][];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    create_outline_node_api_v1_manage_works__work_id__outline_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                work_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OutlineIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OutlineOut"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    update_outline_node_api_v1_manage_works__work_id__outline__node_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                work_id: string;
+                node_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OutlineEdit"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OutlineOut"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    delete_outline_node_api_v1_manage_works__work_id__outline__node_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                work_id: string;
+                node_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    move_outline_node_api_v1_manage_works__work_id__outline__node_id__move_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                work_id: string;
+                node_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OutlineMove"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OutlineOut"][];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    my_notes_api_v1_me_notes_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NoteOut"][];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    create_note_api_v1_manage_notes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NoteIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NoteOut"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    update_note_api_v1_manage_notes__note_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                note_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NoteIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NoteOut"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    delete_note_api_v1_manage_notes__note_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                note_id: string;
             };
             cookie?: never;
         };
@@ -16341,6 +17022,38 @@ export interface operations {
             };
         };
     };
+    traffic_api_v1_admin_analytics_traffic_get: {
+        parameters: {
+            query?: {
+                start?: string | null;
+                end?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Traffic"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     engagement_api_v1_admin_analytics_engagement_get: {
         parameters: {
             query?: {
@@ -16390,6 +17103,70 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["Contests"];
                 };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    visit_api_v1_visits_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Visit"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    reading_api_v1_works__slug__reading_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Reading"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Default Response */
             default: {

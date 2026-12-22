@@ -64,6 +64,11 @@ async def readers(actor: UserDep, session: SessionDep, days: PeriodDep) -> schem
     return await service.readers(session, actor, days)
 
 
+@router.get("/analytics/traffic")
+async def traffic(actor: UserDep, session: SessionDep, days: PeriodDep) -> schemas.Traffic:
+    return await service.traffic(session, actor, days)
+
+
 @router.get("/analytics/engagement")
 async def engagement(actor: UserDep, session: SessionDep, days: PeriodDep) -> schemas.Engagement:
     return await service.engagement(session, actor, days)

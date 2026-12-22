@@ -1,0 +1,34 @@
+import {
+  Award,
+  Drama,
+  type LucideIcon,
+  Map as MapIcon,
+  NotebookPen,
+  Swords,
+  Trophy,
+} from 'lucide-react';
+
+/** The doors of the writer's workshop: listed in the studio and at the top of each tool. */
+export const AUTHOR_TOOLS: { icon: LucideIcon; title: string; text: string; to: string }[] = [
+  {
+    icon: Drama,
+    title: 'Персонажі',
+    text: 'Картки героїв, зв’язки й характери',
+    to: '/author/characters',
+  },
+  {
+    icon: MapIcon,
+    title: 'Сюжетна карта',
+    text: 'План книжки гілками й вузлами',
+    to: '/author/plot',
+  },
+  {
+    icon: NotebookPen,
+    title: 'Нотатник',
+    text: 'Ідеї, цитати й уривки під рукою',
+    to: '/author/notes',
+  },
+  { icon: Award, title: 'Досягнення', text: 'Нагороди за серії й перші кроки', to: '/rewards' },
+  { icon: Trophy, title: 'Конкурси', text: 'Змагайся текстами з іншими авторами', to: '/contests' },
+  { icon: Swords, title: 'Дуелі', text: 'Двобій текстами один на один', to: '/duels' },
+];

@@ -193,6 +193,10 @@ async def test_group_chats_gather_unread_and_tell_those_who_are_mentioned(world:
         await reader.patch(f"{base}/{mine['id']}", json={"body": f"Дякую, @{owner}"})
         assert [n["kind"] for n in (await world.client.get(f"{API}/notifications")).json()] == ["mention"]
 
+        # A deleted message takes its mention notification with it.
+        assert (await reader.delete(f"{base}/{mine['id']}")).status_code == 204
+        assert (await world.client.get(f"{API}/notifications")).json() == []
+
         suggestions = await reader.get(f"{topics}/mentionable", params={"q": "март"})
         assert [p["alias"] for p in suggestions.json()] == ["Марта"]
         assert (await outsider.get(f"{topics}/mentionable")).status_code == 403

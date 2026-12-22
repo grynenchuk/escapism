@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { createBrowserRouter, RouterProvider } from 'react-router';
 
 import { AppearanceSync } from '@/features/economy/AppearanceSync';
+import { VisitTracker } from '@/features/tracking/VisitTracker';
 
 import { preloadLinks } from './preload';
 import { createQueryClient } from './queryClient';
@@ -15,6 +16,7 @@ export function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <AppearanceSync />
+      <VisitTracker router={router} />
       <RouterProvider router={router} />
     </QueryClientProvider>
   );

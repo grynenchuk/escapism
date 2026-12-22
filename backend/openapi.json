@@ -3604,6 +3604,443 @@
         }
       }
     },
+    "/api/v1/me/works/{work_id}/outline": {
+      "get": {
+        "tags": [
+          "publishing"
+        ],
+        "summary": "Book Outline",
+        "operationId": "book_outline_api_v1_me_works__work_id__outline_get",
+        "parameters": [
+          {
+            "name": "work_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Work Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/OutlineOut"
+                  },
+                  "title": "Response Book Outline Api V1 Me Works  Work Id  Outline Get"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        }
+      }
+    },
+    "/api/v1/manage/works/{work_id}/outline": {
+      "post": {
+        "tags": [
+          "publishing"
+        ],
+        "summary": "Create Outline Node",
+        "operationId": "create_outline_node_api_v1_manage_works__work_id__outline_post",
+        "parameters": [
+          {
+            "name": "work_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Work Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OutlineIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OutlineOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        }
+      }
+    },
+    "/api/v1/manage/works/{work_id}/outline/{node_id}": {
+      "put": {
+        "tags": [
+          "publishing"
+        ],
+        "summary": "Update Outline Node",
+        "operationId": "update_outline_node_api_v1_manage_works__work_id__outline__node_id__put",
+        "parameters": [
+          {
+            "name": "work_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Work Id"
+            }
+          },
+          {
+            "name": "node_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Node Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OutlineEdit"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OutlineOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "publishing"
+        ],
+        "summary": "Delete Outline Node",
+        "operationId": "delete_outline_node_api_v1_manage_works__work_id__outline__node_id__delete",
+        "parameters": [
+          {
+            "name": "work_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Work Id"
+            }
+          },
+          {
+            "name": "node_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Node Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        }
+      }
+    },
+    "/api/v1/manage/works/{work_id}/outline/{node_id}/move": {
+      "post": {
+        "tags": [
+          "publishing"
+        ],
+        "summary": "Move Outline Node",
+        "operationId": "move_outline_node_api_v1_manage_works__work_id__outline__node_id__move_post",
+        "parameters": [
+          {
+            "name": "work_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Work Id"
+            }
+          },
+          {
+            "name": "node_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Node Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OutlineMove"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/OutlineOut"
+                  },
+                  "title": "Response Move Outline Node Api V1 Manage Works  Work Id  Outline  Node Id  Move Post"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        }
+      }
+    },
+    "/api/v1/me/notes": {
+      "get": {
+        "tags": [
+          "publishing"
+        ],
+        "summary": "My Notes",
+        "operationId": "my_notes_api_v1_me_notes_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/NoteOut"
+                  },
+                  "type": "array",
+                  "title": "Response My Notes Api V1 Me Notes Get"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/manage/notes": {
+      "post": {
+        "tags": [
+          "publishing"
+        ],
+        "summary": "Create Note",
+        "operationId": "create_note_api_v1_manage_notes_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NoteIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NoteOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/manage/notes/{note_id}": {
+      "put": {
+        "tags": [
+          "publishing"
+        ],
+        "summary": "Update Note",
+        "operationId": "update_note_api_v1_manage_notes__note_id__put",
+        "parameters": [
+          {
+            "name": "note_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Note Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NoteIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NoteOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "publishing"
+        ],
+        "summary": "Delete Note",
+        "operationId": "delete_note_api_v1_manage_notes__note_id__delete",
+        "parameters": [
+          {
+            "name": "note_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Note Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        }
+      }
+    },
     "/api/v1/stories": {
       "get": {
         "tags": [
@@ -12948,6 +13385,73 @@
         }
       }
     },
+    "/api/v1/admin/analytics/traffic": {
+      "get": {
+        "tags": [
+          "analytics"
+        ],
+        "summary": "Traffic",
+        "operationId": "traffic_api_v1_admin_analytics_traffic_get",
+        "parameters": [
+          {
+            "name": "start",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Start"
+            }
+          },
+          {
+            "name": "end",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "End"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Traffic"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        }
+      }
+    },
     "/api/v1/admin/analytics/engagement": {
       "get": {
         "tags": [
@@ -13042,6 +13546,85 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/api/v1/visits": {
+      "post": {
+        "tags": [
+          "analytics"
+        ],
+        "summary": "Visit",
+        "operationId": "visit_api_v1_visits_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Visit"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "default": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/works/{slug}/reading": {
+      "post": {
+        "tags": [
+          "analytics"
+        ],
+        "summary": "Reading",
+        "operationId": "reading_api_v1_works__slug__reading_post",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Reading"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
           }
         }
       }
@@ -17016,6 +17599,16 @@
           "results_visibility": {
             "$ref": "#/components/schemas/ResultsVisibility",
             "default": "public"
+          },
+          "judges": {
+            "items": {
+              "type": "string",
+              "maxLength": 90,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Judges"
           }
         },
         "additionalProperties": false,
@@ -18485,6 +19078,40 @@
         ],
         "title": "DuelVoteIn"
       },
+      "Economy": {
+        "properties": {
+          "rewarded": {
+            "type": "integer",
+            "title": "Rewarded"
+          },
+          "spent": {
+            "type": "integer",
+            "title": "Spent"
+          },
+          "granted": {
+            "type": "integer",
+            "title": "Granted"
+          },
+          "deducted": {
+            "type": "integer",
+            "title": "Deducted"
+          },
+          "balance": {
+            "type": "integer",
+            "title": "Balance"
+          }
+        },
+        "type": "object",
+        "required": [
+          "rewarded",
+          "spent",
+          "granted",
+          "deducted",
+          "balance"
+        ],
+        "title": "Economy",
+        "description": "Sparks moved in the period, all as positive numbers, and what people hold now."
+      },
       "EmailOnly": {
         "properties": {
           "email": {
@@ -18533,6 +19160,9 @@
             "type": "array",
             "title": "Features"
           },
+          "economy": {
+            "$ref": "#/components/schemas/Economy"
+          },
           "discussed_works": {
             "items": {
               "$ref": "#/components/schemas/WorkRow"
@@ -18560,6 +19190,7 @@
           "active_users",
           "participation",
           "features",
+          "economy",
           "discussed_works",
           "views_tracked_since"
         ],
@@ -19771,6 +20402,39 @@
         ],
         "title": "FeedPage"
       },
+      "Funnel": {
+        "properties": {
+          "guest_visits": {
+            "type": "integer",
+            "title": "Guest Visits"
+          },
+          "sign_up_visits": {
+            "type": "integer",
+            "title": "Sign Up Visits"
+          },
+          "registered": {
+            "type": "integer",
+            "title": "Registered"
+          },
+          "registered_read": {
+            "type": "integer",
+            "title": "Registered Read"
+          },
+          "registered_acted": {
+            "type": "integer",
+            "title": "Registered Acted"
+          }
+        },
+        "type": "object",
+        "required": [
+          "guest_visits",
+          "sign_up_visits",
+          "registered",
+          "registered_read",
+          "registered_acted"
+        ],
+        "title": "Funnel"
+      },
       "Grant": {
         "properties": {
           "user_id": {
@@ -20534,7 +21198,8 @@
         "type": "string",
         "enum": [
           "readers",
-          "jury"
+          "jury",
+          "mixed"
         ],
         "title": "Judging"
       },
@@ -21000,7 +21665,10 @@
               "discussions",
               "comments",
               "reactions",
-              "follows"
+              "follows",
+              "work_likes",
+              "work_saves",
+              "visits"
             ],
             "title": "Key"
           },
@@ -21171,6 +21839,80 @@
         ],
         "title": "NextRankOut",
         "description": "The closest rank still ahead."
+      },
+      "NoteIn": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 180,
+            "minLength": 1,
+            "title": "Title"
+          },
+          "body": {
+            "type": "string",
+            "maxLength": 20000,
+            "title": "Body",
+            "default": ""
+          },
+          "folder": {
+            "type": "string",
+            "maxLength": 60,
+            "title": "Folder",
+            "default": ""
+          },
+          "pinned": {
+            "type": "boolean",
+            "title": "Pinned",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "title"
+        ],
+        "title": "NoteIn"
+      },
+      "NoteOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "body": {
+            "type": "string",
+            "title": "Body"
+          },
+          "folder": {
+            "type": "string",
+            "title": "Folder"
+          },
+          "pinned": {
+            "type": "boolean",
+            "title": "Pinned"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "body",
+          "folder",
+          "pinned",
+          "updated_at"
+        ],
+        "title": "NoteOut"
       },
       "NotificationCategory": {
         "type": "string",
@@ -21442,6 +22184,140 @@
           "token"
         ],
         "title": "OneTimeToken"
+      },
+      "OutlineEdit": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 180,
+            "minLength": 1,
+            "title": "Title"
+          },
+          "summary": {
+            "type": "string",
+            "maxLength": 3000,
+            "title": "Summary",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "title"
+        ],
+        "title": "OutlineEdit"
+      },
+      "OutlineIn": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 180,
+            "minLength": 1,
+            "title": "Title"
+          },
+          "summary": {
+            "type": "string",
+            "maxLength": 3000,
+            "title": "Summary",
+            "default": ""
+          },
+          "kind": {
+            "$ref": "#/components/schemas/OutlineKind"
+          },
+          "parent_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "title",
+          "kind"
+        ],
+        "title": "OutlineIn"
+      },
+      "OutlineKind": {
+        "type": "string",
+        "enum": [
+          "part",
+          "chapter",
+          "subchapter"
+        ],
+        "title": "OutlineKind"
+      },
+      "OutlineMove": {
+        "properties": {
+          "direction": {
+            "type": "string",
+            "enum": [
+              "up",
+              "down"
+            ],
+            "title": "Direction"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "direction"
+        ],
+        "title": "OutlineMove"
+      },
+      "OutlineOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "parent_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Id"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/OutlineKind"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "summary": {
+            "type": "string",
+            "title": "Summary"
+          },
+          "position": {
+            "type": "integer",
+            "title": "Position"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "parent_id",
+          "kind",
+          "title",
+          "summary",
+          "position"
+        ],
+        "title": "OutlineOut"
       },
       "Page_AdminPost_": {
         "properties": {
@@ -23132,6 +24008,36 @@
         "type": "object",
         "title": "ReadNotifications"
       },
+      "ReadThrough": {
+        "properties": {
+          "measured": {
+            "type": "integer",
+            "title": "Measured"
+          },
+          "finished": {
+            "type": "integer",
+            "title": "Finished"
+          },
+          "average_seconds": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Average Seconds"
+          }
+        },
+        "type": "object",
+        "required": [
+          "measured",
+          "finished",
+          "average_seconds"
+        ],
+        "title": "ReadThrough"
+      },
       "ReaderSummary": {
         "properties": {
           "members": {
@@ -23267,6 +24173,28 @@
           "redis"
         ],
         "title": "Readiness"
+      },
+      "Reading": {
+        "properties": {
+          "depth": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Depth"
+          },
+          "seconds": {
+            "type": "integer",
+            "maximum": 1800.0,
+            "minimum": 0.0,
+            "title": "Seconds"
+          }
+        },
+        "type": "object",
+        "required": [
+          "depth",
+          "seconds"
+        ],
+        "title": "Reading"
       },
       "Reason": {
         "properties": {
@@ -24090,11 +25018,44 @@
             ],
             "title": "Background",
             "default": "plum"
+          },
+          "link": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StoryLink"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "additionalProperties": false,
         "type": "object",
         "title": "StoryCreate"
+      },
+      "StoryLink": {
+        "properties": {
+          "url": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Url"
+          },
+          "label": {
+            "type": "string",
+            "maxLength": 40,
+            "title": "Label",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "url"
+        ],
+        "title": "StoryLink",
+        "description": "A web address on a story; without a label the viewer is shown its domain."
       },
       "StoryMedia": {
         "properties": {
@@ -24149,6 +25110,16 @@
               "rose"
             ],
             "title": "Background"
+          },
+          "link": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StoryLink"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "created_at": {
             "type": "string",
@@ -24237,6 +25208,7 @@
           "caption",
           "texts",
           "background",
+          "link",
           "created_at",
           "expires_at",
           "edited_at",
@@ -24295,6 +25267,28 @@
             "type": "boolean",
             "title": "Plate",
             "default": false
+          },
+          "font": {
+            "type": "string",
+            "enum": [
+              "classic",
+              "modern",
+              "book",
+              "typewriter",
+              "headline"
+            ],
+            "title": "Font",
+            "default": "classic"
+          },
+          "align": {
+            "type": "string",
+            "enum": [
+              "left",
+              "center",
+              "right"
+            ],
+            "title": "Align",
+            "default": "center"
           }
         },
         "additionalProperties": false,
@@ -24376,12 +25370,22 @@
               }
             ],
             "title": "Background"
+          },
+          "link": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StoryLink"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "additionalProperties": false,
         "type": "object",
         "title": "StoryUpdate",
-        "description": "A field that is left out stays as it is. Null takes the work or the file away."
+        "description": "A field that is left out stays as it is. Null takes the work, the file or the link away."
       },
       "Suspension": {
         "properties": {
@@ -25236,6 +26240,102 @@
         ],
         "title": "Totals"
       },
+      "Traffic": {
+        "properties": {
+          "period": {
+            "$ref": "#/components/schemas/PeriodOut"
+          },
+          "metrics": {
+            "items": {
+              "$ref": "#/components/schemas/Metric"
+            },
+            "type": "array",
+            "title": "Metrics"
+          },
+          "page_views": {
+            "type": "integer",
+            "title": "Page Views"
+          },
+          "guest_visits": {
+            "type": "integer",
+            "title": "Guest Visits"
+          },
+          "member_visits": {
+            "type": "integer",
+            "title": "Member Visits"
+          },
+          "sections": {
+            "items": {
+              "$ref": "#/components/schemas/Slice"
+            },
+            "type": "array",
+            "title": "Sections"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/Slice"
+            },
+            "type": "array",
+            "title": "Sources"
+          },
+          "devices": {
+            "items": {
+              "$ref": "#/components/schemas/Slice"
+            },
+            "type": "array",
+            "title": "Devices"
+          },
+          "browsers": {
+            "items": {
+              "$ref": "#/components/schemas/Slice"
+            },
+            "type": "array",
+            "title": "Browsers"
+          },
+          "hours": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Hours"
+          },
+          "funnel": {
+            "$ref": "#/components/schemas/Funnel"
+          },
+          "reading": {
+            "$ref": "#/components/schemas/ReadThrough"
+          },
+          "visits_tracked_since": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Visits Tracked Since"
+          }
+        },
+        "type": "object",
+        "required": [
+          "period",
+          "metrics",
+          "page_views",
+          "guest_visits",
+          "member_visits",
+          "sections",
+          "sources",
+          "devices",
+          "browsers",
+          "hours",
+          "funnel",
+          "reading",
+          "visits_tracked_since"
+        ],
+        "title": "Traffic"
+      },
       "TransactionKind": {
         "type": "string",
         "enum": [
@@ -25709,6 +26809,32 @@
           "hidden"
         ],
         "title": "UserWorks"
+      },
+      "Visit": {
+        "properties": {
+          "path": {
+            "type": "string",
+            "maxLength": 300,
+            "title": "Path"
+          },
+          "referrer": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Referrer",
+            "default": ""
+          },
+          "utm_source": {
+            "type": "string",
+            "maxLength": 80,
+            "title": "Utm Source",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "path"
+        ],
+        "title": "Visit"
       },
       "WalletOut": {
         "properties": {
@@ -26336,6 +27462,14 @@
             "type": "integer",
             "title": "Shares"
           },
+          "likes": {
+            "type": "integer",
+            "title": "Likes"
+          },
+          "saves": {
+            "type": "integer",
+            "title": "Saves"
+          },
           "engagement": {
             "anyOf": [
               {
@@ -26363,6 +27497,8 @@
           "comments",
           "reactions",
           "shares",
+          "likes",
+          "saves",
           "engagement"
         ],
         "title": "WorkRow"

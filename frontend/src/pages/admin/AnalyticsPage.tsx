@@ -18,6 +18,8 @@ import type { components, operations } from '@/shared/api/schema';
 import { SearchField } from '@/shared/components/SearchField';
 import { Tabs } from '@/shared/components/Tabs';
 
+import { Traffic } from './TrafficTab';
+
 type Schemas = components['schemas'];
 type Metric = Schemas['Metric'];
 type Bucket = Schemas['PeriodOut']['bucket'];
@@ -38,6 +40,7 @@ export function AnalyticsPage() {
         label="Розділи аналітики"
         tabs={[
           { id: 'audience', label: 'Аудиторія', content: <Audience /> },
+          { id: 'traffic', label: 'Відвідування', content: <Traffic /> },
           { id: 'authors', label: 'Автори', content: <Authors /> },
           { id: 'works', label: 'Твори', content: <Works /> },
           { id: 'readers', label: 'Читачі', content: <Readers /> },
@@ -116,7 +119,7 @@ function Audience() {
           </div>
           <Panel
             title="Утримання"
-            hint="Частка зареєстрованих у періоді, які заходили через N днів або пізніше. Рахуються лише ті, для кого N днів уже минуло."
+            hint="Частка зареєстрованих у періоді, які зайшли хоча б раз упродовж N днів після дня реєстрації. Рахуються лише ті, для кого N днів уже минуло."
           >
             <Table
               label="Утримання"
@@ -365,7 +368,7 @@ function Readers() {
             <Figure
               label="Повернулися читати"
               value={count(data.summary.returning)}
-              hint="Читали і в цьому періоді, і раніше."
+              hint="Читали щонайменше у два різні дні періоду."
             />
           </div>
           <Metrics metrics={data.metrics} bucket={data.period.bucket} />
@@ -384,8 +387,8 @@ function Readers() {
                 label="Читачі за кількістю прочитаних творів"
                 items={[
                   { label: 'Один твір', value: data.summary.one_work },
-                  { label: 'Від 2 до 5', value: data.summary.few_works },
-                  { label: 'Понад 5', value: data.summary.many_works },
+                  { label: 'Від 2 до 4', value: data.summary.few_works },
+                  { label: '5 і більше', value: data.summary.many_works },
                 ]}
               />
             </Panel>
@@ -434,7 +437,22 @@ function Engagement() {
                 ]}
               />
             </Panel>
-            <Panel title="Використання функцій">
+            <Panel title="Бали" hint="Рух за період. Залишок на рахунках показано станом на зараз.">
+              <Bars
+                label="Бали"
+                items={[
+                  { label: 'Нараховано за активність', value: data.economy.rewarded },
+                  { label: 'Витрачено в магазині', value: data.economy.spent },
+                  { label: 'Видано адміністрацією', value: data.economy.granted },
+                  { label: 'Списано адміністрацією', value: data.economy.deducted },
+                  { label: 'Залишок на рахунках', value: data.economy.balance },
+                ]}
+              />
+            </Panel>
+            <Panel
+              title="Використання функцій"
+              hint="Перегляди та вподобання історій і реакції на повідомлення датуються самою історією чи повідомленням."
+            >
               <Table
                 label="Використання функцій"
                 rows={data.features}

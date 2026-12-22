@@ -18,6 +18,7 @@ from app.modules.audit import service as audit
 from app.modules.contests import audience
 from app.modules.contests.access import announced, phase_of
 from app.modules.contests.models import (
+    WITH_JURY,
     Contest,
     ContestAssignment,
     ContestEntry,
@@ -26,7 +27,6 @@ from app.modules.contests.models import (
     ContestScore,
     ContestStatus,
     JudgeStatus,
-    Judging,
     QualificationKind,
     QualificationStatus,
 )
@@ -117,7 +117,7 @@ async def _entries_for(session: AsyncSession, contest: Contest, judge_id: uuid.U
 
 
 def _jury_only(contest: Contest) -> None:
-    if contest.judging != Judging.JURY:
+    if contest.judging not in WITH_JURY:
         raise Conflict("У цьому конкурсі немає журі.", "no_jury")
 
 

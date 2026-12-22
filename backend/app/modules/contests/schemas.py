@@ -76,6 +76,8 @@ class ContestCreate(In):
     held_at: AwareDatetime | None = None
     results_announce_at: AwareDatetime | None = None
     results_visibility: ResultsVisibility = ResultsVisibility.PUBLIC
+    # Invited together with the draft; only for a jury's contest.
+    judges: list[ProfileSlug] = Field(default_factory=list, max_length=20)
 
 
 class ContestUpdate(In):
@@ -272,12 +274,12 @@ class EntryOut(In):
     created_at: datetime
 
     @classmethod
-    def of(cls, row: ContestEntry, *, mine: bool, manages: bool) -> "EntryOut":
+    def of(cls, row: ContestEntry, *, mine: bool, manages: bool, nameless: bool = False) -> "EntryOut":
         return cls(
             id=row.id,
             title=row.title,
             body=row.body,
-            author=AuthorOut.of(row.author),
+            author=None if nameless and not (mine or manages) else AuthorOut.of(row.author),
             status=EntryStatus(row.status),
             removed_reason=row.removed_reason if mine or manages else None,
             mine=mine,

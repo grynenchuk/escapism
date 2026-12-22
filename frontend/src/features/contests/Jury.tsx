@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link } from 'react-router';
 
+import { useMe } from '@/features/auth/session';
 import { api, unwrap } from '@/shared/api/client';
 import { Button } from '@/shared/components/Button';
 import { ErrorState } from '@/shared/components/ErrorState';
@@ -77,6 +78,11 @@ export function JuryPanel({ contest }: { contest: Contest }) {
         Журі
       </h2>
       {change.error ? <Notice tone="error" title={change.error.message} /> : null}
+      {manages && contest.status === 'draft' ? (
+        <p className="text-sm text-quiet">
+          Опублікувати можна, коли всі запрошені судді дадуть відповідь і хоча б один погодиться.
+        </p>
+      ) : null}
       {judges.data.length ? (
         <ul className="jury-list">
           {judges.data.map((row) => (
@@ -130,43 +136,129 @@ export function JuryPanel({ contest }: { contest: Contest }) {
 }
 
 function InviteJudge({ busy, onInvite }: { busy: boolean; onInvite: (slug: string) => void }) {
+  return (
+    <PeopleSearch
+      label="Запросити суддю"
+      action="Запросити"
+      busy={busy}
+      onPick={(person) => {
+        onInvite(person.slug);
+      }}
+    />
+  );
+}
+
+interface Person {
+  slug: string;
+  alias: string;
+}
+
+/** The judges of a contest that is not saved yet: they are invited together with its draft. */
+export function JudgePicker({
+  chosen,
+  error,
+  onChange,
+}: {
+  chosen: Person[];
+  error: string | undefined;
+  onChange: (next: Person[]) => void;
+}) {
+  const me = useMe().data?.slug;
+  return (
+    <div className="grid min-w-0 gap-2">
+      <PeopleSearch
+        label="Судді"
+        action="Обрати"
+        error={error}
+        hidden={[...chosen.map((person) => person.slug), ...(me ? [me] : [])]}
+        onPick={(person) => {
+          onChange([...chosen, person]);
+        }}
+      />
+      {chosen.length ? (
+        <ul className="jury-list" aria-label="Обрані судді">
+          {chosen.map((person) => (
+            <li key={person.slug}>
+              <span className="min-w-0 wrap-anywhere">{person.alias}</span>
+              <Button
+                look="quiet"
+                aria-label={`Прибрати: ${person.alias}`}
+                onClick={() => {
+                  onChange(chosen.filter((item) => item.slug !== person.slug));
+                }}
+              >
+                Прибрати
+              </Button>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </div>
+  );
+}
+
+function PeopleSearch({
+  label,
+  action,
+  busy = false,
+  error,
+  hidden = [],
+  onPick,
+}: {
+  label: string;
+  action: string;
+  busy?: boolean;
+  error?: string | undefined;
+  hidden?: string[];
+  onPick: (person: Person) => void;
+}) {
   const [q, setQ] = useState('');
   const found = useQuery({
     queryKey: ['people', q],
     queryFn: () => unwrap(api.GET('/api/v1/people', { params: { query: { q } } })),
     enabled: q.trim().length > 1,
   });
+  const people = found.data?.filter((person) => !hidden.includes(person.slug));
   return (
     <div className="grid max-w-xl gap-2">
       <TextField
-        label="Запросити суддю"
+        label={label}
         hint="Почни вводити імʼя або адресу профілю."
+        error={error}
         type="search"
         value={q}
         onChange={(event) => {
           setQ(event.target.value);
         }}
+        // Inside a form, Enter in a search must not send the form.
+        onKeyDown={(event) => {
+          if (event.key === 'Enter') event.preventDefault();
+        }}
       />
-      {found.data?.length ? (
-        <ul className="jury-list">
-          {found.data.map((person) => (
+      {people?.length ? (
+        <ul className="people-found">
+          {people.map((person) => (
             <li key={person.slug}>
-              <span className="min-w-0 wrap-anywhere">{person.alias}</span>
-              <Button
-                look="secondary"
+              <button
+                type="button"
                 disabled={busy}
-                aria-label={`Запросити: ${person.alias}`}
+                aria-label={`${action}: ${person.alias}`}
                 onClick={() => {
-                  onInvite(person.slug);
+                  onPick({ slug: person.slug, alias: person.alias });
                   setQ('');
                 }}
               >
-                Запросити
-              </Button>
+                <span className="min-w-0">
+                  {person.alias}
+                  {/* The search also looks in profile addresses, so show what matched. */}
+                  <small>@{person.slug}</small>
+                </span>
+                <span aria-hidden="true">{action}</span>
+              </button>
             </li>
           ))}
         </ul>
-      ) : found.data ? (
+      ) : people ? (
         <p className="text-quiet">Нікого не знайдено.</p>
       ) : null}
     </div>

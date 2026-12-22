@@ -2,7 +2,7 @@ import './draft.css';
 import './characters.css';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, Drama, Plus, Swords, Trash2, Trophy, UserRound, X } from 'lucide-react';
+import { ArrowLeft, Plus, Trash2, UserRound, X } from 'lucide-react';
 import { type CSSProperties, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 
@@ -11,6 +11,8 @@ import { plural } from '@/shared/lib/plural';
 import type { components } from '@/shared/api/schema';
 import { Loader } from '@/shared/components/Loader';
 import { Notice } from '@/shared/components/Notice';
+
+import { ToolsNav } from './ToolsNav';
 
 type Character = components['schemas']['CharacterOut'];
 type CharacterLink = components['schemas']['CharacterLinkOut'];
@@ -38,12 +40,6 @@ const EMPTY = {
   description: '',
   arc: '',
 };
-
-const TOOLS = [
-  { icon: Drama, title: 'Персонажі', to: '/author/characters' },
-  { icon: Trophy, title: 'Досягнення', to: '/rewards' },
-  { icon: Swords, title: 'Конкурси', to: '/contests' },
-];
 
 const ROLE_HINTS = [
   'Головна героїня',
@@ -117,14 +113,7 @@ export function CharactersPage() {
         ) : null}
       </header>
 
-      <nav className="people-tools" aria-label="Інструменти автора">
-        {TOOLS.map(({ icon: Icon, title: name, to }) => (
-          <Link key={to} to={to} aria-current={to === '/author/characters' ? 'page' : undefined}>
-            <Icon aria-hidden="true" size={15} />
-            {name}
-          </Link>
-        ))}
-      </nav>
+      <ToolsNav />
 
       {book ? (
         <Board key={book.id} workId={book.id} title={book.title || 'Без назви'} />

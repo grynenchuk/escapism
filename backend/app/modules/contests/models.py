@@ -49,6 +49,13 @@ class ContestScope(StrEnum):
 class Judging(StrEnum):
     READERS = "readers"  # one ranked ballot each
     JURY = "jury"  # invited judges score by criteria
+    MIXED = "mixed"  # both: the jury's mark weighs JURY_SHARE, the readers' ballots the rest
+
+
+# The judging that has a jury, and the judging in which readers vote.
+WITH_JURY = (Judging.JURY, Judging.MIXED)
+WITH_BALLOTS = (Judging.READERS, Judging.MIXED)
+JURY_SHARE = 0.7
 
 
 class ResultsVisibility(StrEnum):

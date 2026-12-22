@@ -1,6 +1,48 @@
-/* One contest: its name, its terms, the three steps on one line, then the poems. */
+/* One contest, set like a small book: a title page, a line of terms, then the poems, in a narrow column. */
 .contest-page {
-  gap: 1rem;
+  max-width: 62rem;
+  align-content: start;
+  gap: 1.25rem;
+}
+
+.contest-side,
+.contest-main {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 1.25rem;
+}
+
+/* The steps and the terms follow the width of their own column, on a phone and beside the poems. */
+.contest-side {
+  container: contest-side / inline-size;
+}
+
+.contest-main:empty {
+  display: none;
+}
+
+/* A wide screen is a book spread: the contest on the left page, its poems on the right. */
+@media (min-width: 80rem) {
+  .contest-page:has(> .contest-main:not(:empty)) {
+    max-width: 110rem;
+    grid-template-columns: minmax(22rem, 28rem) minmax(0, 1fr);
+    align-items: start;
+    gap: clamp(2rem, 3vw, 4rem);
+  }
+}
+
+/* On a tall screen the left page stays in sight while the poems are read. A short one, such as a
+   small laptop, would cut it off, so there it goes with the page. */
+@media (min-width: 80rem) and (min-height: 60rem) {
+  .contest-page:has(> .contest-main:not(:empty)) > .contest-side {
+    position: sticky;
+    inset-block-start: 5.5rem;
+    max-height: calc(100dvh - 6.5rem);
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
 }
 
 /* One centred column: the shared masthead sets its actions aside on wide screens. */
@@ -29,7 +71,10 @@
 
 :root .contest-page .masthead h1 {
   max-width: 28ch;
-  font-size: clamp(1.8rem, 3vw, 2.5rem);
+  font-size: clamp(2.1rem, 5vw, 3.25rem);
+  font-style: italic;
+  line-height: 1.12;
+  text-wrap: balance;
 }
 
 :root .contest-page .masthead-aside {
@@ -51,16 +96,13 @@
   text-underline-offset: 0.2em;
 }
 
-/* The name, the terms and the way of the contest on one card, topped with the colour of its stage. */
+/* The title page: the name, the terms and the way of the contest between two double rules. */
 .contest-hero {
   display: grid;
   min-width: 0;
-  gap: 1rem;
-  padding: 1.5rem clamp(0.75rem, 3vw, 2rem) 1.25rem;
-  border: 1px solid var(--rule);
-  border-top: 3px solid var(--rule);
-  border-radius: var(--radius-sm);
-  background: color-mix(in srgb, var(--raised) 38%, var(--paper));
+  gap: 1.1rem;
+  padding: 1.75rem 0 1.5rem;
+  border-block: 3px double var(--rule);
 }
 
 .contest-hero[data-phase='submissions'] {
@@ -71,17 +113,13 @@
   border-top-color: var(--success);
 }
 
-.contest-hero .stages > li::before {
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--raised) 38%, var(--paper));
-}
-
 .contest-epigraph {
-  max-width: 40rem;
+  max-width: 36rem;
   margin: 0 auto;
-  color: var(--ink-quiet);
+  color: var(--ink);
   font-family: var(--font-reading);
-  font-size: 0.98rem;
-  line-height: 1.6;
+  font-size: 1.12rem;
+  line-height: 1.7;
   text-align: center;
   white-space: pre-line;
 }
@@ -105,8 +143,8 @@
   padding: 0.9rem 0.4rem 0;
   border-top: 1px solid var(--rule);
   color: var(--ink-quiet);
-  font-size: 0.8rem;
-  line-height: 1.35;
+  font-size: 0.88rem;
+  line-height: 1.45;
   text-align: center;
 }
 
@@ -124,7 +162,7 @@
 
 .stages strong {
   font-family: var(--font-display);
-  font-size: 1rem;
+  font-size: 1.1rem;
   font-weight: 500;
 }
 
@@ -148,32 +186,43 @@
   font-style: italic;
 }
 
+/* The terms as one quiet line under the title page, the items parted by a leaf. */
 .contest-facts {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.6rem;
+  justify-content: center;
+  gap: 0.75rem 0;
   margin: 0;
+  text-align: center;
 }
 
 .contest-facts > div {
+  position: relative;
   display: grid;
-  flex: 1 1 9rem;
+  align-content: start;
   gap: 0.15rem;
-  padding: 0.6rem 0.75rem;
-  border: 1px solid var(--rule);
-  border-radius: var(--radius-sm);
-  text-align: center;
+  padding-inline: 1.5rem;
+}
+
+.contest-facts > div + div::before {
+  position: absolute;
+  inset-inline-start: -0.4rem;
+  inset-block-start: 50%;
+  color: var(--margin);
+  content: '❦';
+  opacity: 0.55;
+  translate: 0 -50%;
 }
 
 .contest-facts dt {
   color: var(--ink-quiet);
-  font-size: 0.75rem;
+  font-size: 0.82rem;
 }
 
 .contest-facts dd {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 1.05rem;
+  font-size: 1.2rem;
 }
 
 .contest-facts a {
@@ -195,12 +244,15 @@
   display: flex;
   align-items: baseline;
   gap: 0.75rem;
-  margin: 0.25rem 0 0;
+  margin: 0.5rem 0 0;
   font-family: var(--font-display);
-  font-size: 1.35rem;
+  font-size: 1.6rem;
+  font-style: italic;
   font-weight: 500;
+  text-align: center;
 }
 
+.contest-heading::before,
 .contest-heading::after {
   height: 1px;
   flex: 1;
@@ -256,4 +308,49 @@
 .contest-terms p {
   padding-bottom: 0.75rem;
   white-space: pre-line;
+}
+
+/* A narrow column has no room for three: the steps go down the page, the facts two abreast. */
+@container contest-side (max-width: 36rem) {
+  .stages {
+    width: fit-content;
+    max-width: 100%;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .stages > li {
+    gap: 0.15rem;
+    padding: 0 0 1.1rem 1.5rem;
+    border-top: 0;
+    border-inline-start: 1px solid var(--rule);
+    text-align: start;
+  }
+
+  .stages > li:last-child {
+    padding-bottom: 0;
+    border-inline-start-color: transparent;
+  }
+
+  .stages > li::before {
+    inset-block-start: 0.45rem;
+    inset-inline-start: -0.33rem;
+  }
+
+  .stages > [data-state='done'] {
+    border-inline-start-color: var(--margin);
+  }
+
+  .contest-facts {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem 0.5rem;
+  }
+
+  .contest-facts > div {
+    padding-inline: 0;
+  }
+
+  .contest-facts > div + div::before {
+    content: none;
+  }
 }

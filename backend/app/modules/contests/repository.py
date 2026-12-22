@@ -11,6 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.modules.communities.models import CommunityMember, MemberStatus
 from app.modules.communities.visibility import member_community_ids, public_community_ids
 from app.modules.contests.models import (
+    WITH_JURY,
     Contest,
     ContestAssignment,
     ContestBallot,
@@ -23,7 +24,6 @@ from app.modules.contests.models import (
     ContestStatus,
     EntryStatus,
     JudgeStatus,
-    Judging,
     QualificationKind,
     QualificationStatus,
 )
@@ -392,7 +392,7 @@ class ContestRepository:
 
     async def jury_contests(self, ids: Sequence[uuid.UUID]) -> set[uuid.UUID]:
         rows = await self.session.scalars(
-            select(Contest.id).where(Contest.id.in_(ids), Contest.judging == Judging.JURY)
+            select(Contest.id).where(Contest.id.in_(ids), Contest.judging.in_(WITH_JURY))
         )
         return set(rows)
 

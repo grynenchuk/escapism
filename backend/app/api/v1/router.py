@@ -4,6 +4,7 @@ from app.api.dependencies import check_origin
 from app.api.errors import ErrorResponse
 from app.modules.achievements.router import router as honours
 from app.modules.admin.router import router as admin
+from app.modules.analytics.collect import router as collect
 from app.modules.analytics.router import router as analytics
 from app.modules.audit.router import router as audit
 from app.modules.auth.router import router as auth
@@ -18,6 +19,8 @@ from app.modules.events.router import router as events
 from app.modules.follows.router import router as follows
 from app.modules.media.router import router as media
 from app.modules.publications.character_router import router as characters
+from app.modules.publications.note_router import router as notes
+from app.modules.publications.outline_router import router as outline
 from app.modules.publications.router import router as publications
 from app.modules.shop.router import router as shop
 from app.modules.social.router import router as social
@@ -37,6 +40,8 @@ router.include_router(users)
 router.include_router(audit)
 router.include_router(publications)
 router.include_router(characters)
+router.include_router(outline)
+router.include_router(notes)
 router.include_router(stories)
 router.include_router(follows)
 router.include_router(social)
@@ -52,4 +57,5 @@ router.include_router(titles)
 router.include_router(certificates)
 router.include_router(media)
 router.include_router(analytics)
+router.include_router(collect)
 router.include_router(admin)

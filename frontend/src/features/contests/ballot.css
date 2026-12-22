@@ -187,9 +187,21 @@
 }
 
 @container verses (max-width: 34rem) {
+  /* On a phone the number stands over the name, so the name has the whole third of the line. */
   .ballot-slots > li > * {
-    gap: 0.4rem;
+    flex-direction: column;
+    justify-content: flex-start;
+    gap: 0.25rem;
     padding-inline: 0.4rem;
+    text-align: center;
+  }
+
+  .ballot-poem > span {
+    display: -webkit-box;
+    overflow-wrap: anywhere;
+    white-space: normal;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
   }
 }
 

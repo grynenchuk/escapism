@@ -27,6 +27,8 @@ class Story(Base):
     # Text placed over the story: see StoryText.
     texts: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, default=list, server_default=text("'[]'"))
     background: Mapped[str] = mapped_column(String(10), default="plum", server_default="plum")
+    # A link the viewer may open: see StoryLink.
+    link: Mapped[dict[str, str] | None] = mapped_column(JSONB(none_as_null=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     edited_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))

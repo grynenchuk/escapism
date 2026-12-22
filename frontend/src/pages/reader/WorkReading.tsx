@@ -32,6 +32,7 @@ import { useWorkDiscussion } from '@/features/social/social';
 import { ShareToStory } from '@/features/stories/ShareToStory';
 import { WorkDiscussion } from '@/features/social/WorkDiscussion';
 import { useWorkMarks } from '@/features/works/marks';
+import { useReadingReport } from '@/features/tracking/useReadingReport';
 import { api, unwrap } from '@/shared/api/client';
 import { ErrorState } from '@/shared/components/ErrorState';
 import { Loader } from '@/shared/components/Loader';
@@ -141,6 +142,7 @@ export function WorkReading({
     queryFn: () => unwrap(api.GET('/api/v1/works/{slug}', { params: { path: { slug } } })),
   });
   const progress = useProgress(Boolean(query.data));
+  useReadingReport(slug, '.wk-prose', Boolean(query.data));
   const [size, setSize] = usePersisted('escapism.reading-size', 1.15);
   const { liked, saved, toggleLike, toggleSave } = useWorkMarks(slug);
   const [copied, setCopied] = useState(false);

@@ -57,3 +57,20 @@ async def test_only_the_writer_or_the_owner_removes_a_comment_and_nothing_outliv
         assert (await world.client.delete(url)).status_code == 204
         assert (await reader.put(f"{url}/like")).status_code == 404
         assert (await reader.get(f"{url}/comments")).status_code == 404
+
+
+async def test_a_story_carries_a_web_link_and_a_styled_text(world: World) -> None:
+    created = await story(world)
+    url = f"{API}/stories/{created['id']}"
+    link = {"url": "https://example.com/book", "label": "Моя книжка"}
+    text = {"text": "Нова\nглава", "font": "book", "align": "left"}
+    changed = (await world.client.patch(url, json={"link": link, "texts": [text]})).json()
+    assert changed["link"] == link
+    assert (changed["texts"][0]["font"], changed["texts"][0]["align"]) == ("book", "left")
+
+    for bad in ("javascript:alert(1)", "https://a@example.com", "https://localhost", "example.com"):
+        assert (await world.client.patch(url, json={"link": {"url": bad}})).status_code == 422, bad
+
+    # Left out, the link stays; null takes it away.
+    assert (await world.client.patch(url, json={"caption": "Так"})).json()["link"] == link
+    assert (await world.client.patch(url, json={"link": None})).json()["link"] is None

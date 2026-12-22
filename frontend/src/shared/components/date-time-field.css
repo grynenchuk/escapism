@@ -1,0 +1,125 @@
+/* The field is one button: what was picked and a single calendar sign. */
+:root .date-time .date-time-value {
+  display: flex;
+  width: 100%;
+  min-height: 2.75rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding-inline: 0.15rem;
+  border-bottom: 1px solid var(--field);
+  font-family: var(--font-reading);
+  font-size: 1.1rem;
+  text-align: start;
+}
+
+.date-time-value[data-empty] {
+  color: var(--ink-quiet);
+}
+
+:root .date-time .date-time-value[data-invalid] {
+  border-bottom: 2px solid var(--margin);
+}
+
+.date-time-value:hover svg {
+  color: var(--margin);
+}
+
+.date-time-panel {
+  position: absolute;
+  inset-block-start: calc(100% + 0.25rem);
+  inset-inline-end: 0;
+  z-index: 20;
+  display: grid;
+  width: min(19rem, calc(100vw - 3rem));
+  gap: 0.5rem;
+  padding: 0.75rem;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-md);
+  background: var(--paper);
+  box-shadow: 0 12px 36px -12px color-mix(in srgb, var(--ink) 55%, transparent);
+  scroll-margin-block: 6rem;
+}
+
+.date-time-month {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-family: var(--font-display);
+  font-style: italic;
+}
+
+.date-time-month button {
+  display: grid;
+  width: 2.5rem;
+  height: 2.5rem;
+  place-items: center;
+}
+
+.date-time-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 2px;
+  text-align: center;
+}
+
+.date-time-days span {
+  color: var(--ink-quiet);
+  font-size: 0.75rem;
+}
+
+.date-time-days button {
+  height: 2.25rem;
+  border-radius: var(--radius-sm);
+}
+
+.date-time-days button:hover {
+  background: var(--raised);
+}
+
+.date-time-days button[aria-pressed='true'] {
+  background: var(--margin);
+  color: var(--on-margin);
+}
+
+.date-time-clock {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+}
+
+.date-time-clock span {
+  color: var(--ink-quiet);
+}
+
+:root .date-time .date-time-clock select {
+  width: 4.5rem;
+  min-height: 2.5rem;
+  border-bottom: 1px solid var(--field);
+}
+
+.date-time-foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.25rem;
+}
+
+.date-time-foot button {
+  min-height: 2.5rem;
+  padding-inline: 0.75rem;
+  color: var(--ink-quiet);
+}
+
+.date-time-foot button:first-child {
+  margin-inline-end: auto;
+}
+
+.date-time-foot .date-time-ok {
+  min-width: 4rem;
+  border-radius: var(--radius-pill);
+  background: var(--margin);
+  color: var(--on-margin);
+  font-weight: 600;
+}

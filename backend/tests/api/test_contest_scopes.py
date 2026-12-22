@@ -101,8 +101,9 @@ async def test_a_jury_scores_anonymously_and_the_outcome_stays(world: World) -> 
         assert (await poet.post(f"{base}/judges", json={"user": judge_slug})).status_code in (403, 404)
         invited = await world.client.post(f"{base}/judges", json={"user": judge_slug})
         assert invited.status_code < 300, invited.text
-        assert (await world.client.post(f"{base}/publish")).status_code == 200
+        assert code(await world.client.post(f"{base}/publish")) == (422, "judges_pending")
         assert (await judge.put(f"{base}/judges/me", json={"accept": True})).status_code < 300
+        assert (await world.client.post(f"{base}/publish")).status_code == 200
         assert code(await send(judge, slug)) == (403, "judge")
         entry = (await send(poet, slug)).json()["id"]
 
@@ -128,3 +129,59 @@ async def test_a_jury_scores_anonymously_and_the_outcome_stays(world: World) -> 
         if gone.status_code == 204:
             after = (await world.client.get(f"{base}/results")).json()
             assert [row["place"] for row in after["items"]] in ([1], [])
+
+
+async def test_judges_named_with_the_draft_must_answer_before_it_is_published(world: World) -> None:
+    org = await person(world, world.client, "org@example.com", "Марта")
+    await organiser(world, world.client)
+    async with (
+        someone(world, "judge@example.com", "Суддя") as judge,
+        someone(world, "other@example.com", "Леся") as other,
+    ):
+        slugs = [(await one.get(f"{API}/me")).json()["slug"] for one in (judge, other)]
+        # A judge who may not be asked refuses the whole draft.
+        refused = {**DRAFT, "judging": "jury", "judges": [slugs[0], org["slug"]]}
+        assert code(await world.client.post(CONTESTS, json=refused)) == (409, "organizer")
+
+        slug = await contest(world, world.client, publish=False, judging="jury", judges=slugs)
+        base = f"{CONTESTS}/{slug}"
+        assert (await judge.put(f"{base}/judges/me", json={"accept": True})).status_code < 300
+        assert code(await world.client.post(f"{base}/publish")) == (422, "judges_pending")
+        assert (await other.put(f"{base}/judges/me", json={"accept": False})).status_code < 300
+        assert (await world.client.post(f"{base}/publish")).status_code == 200
+
+
+async def test_mixed_judging_weighs_the_jury_at_seventy_and_readers_at_thirty(world: World) -> None:
+    await person(world, world.client, "org@example.com", "Марта")
+    async with (
+        someone(world, "judge@example.com", "Суддя") as judge,
+        someone(world, "a@example.com", "Аля") as a,
+        someone(world, "b@example.com", "Боря") as b,
+        someone(world, "reader@example.com", "Леся") as reader,
+    ):
+        judge_slug = (await judge.get(f"{API}/me")).json()["slug"]
+        criteria = [{"name": "Образ", "max": 10, "weight": 1}]
+        slug = await contest(
+            world, world.client, publish=False, judging="mixed", criteria=criteria, judges=[judge_slug]
+        )
+        base = f"{CONTESTS}/{slug}"
+        assert (await judge.put(f"{base}/judges/me", json={"accept": True})).status_code < 300
+        assert (await world.client.post(f"{base}/publish")).status_code == 200
+        first = (await send(a, slug, "Перший")).json()["id"]
+        second = (await send(b, slug, "Другий")).json()["id"]
+        await move_to(world, slug, "voting")
+
+        seen = (await reader.get(f"{base}/entries")).json()["items"]
+        assert len(seen) == 2 and all(entry["author"] is None for entry in seen)
+        for entry, mark in ((first, 8), (second, 6)):
+            body = {"marks": [mark], "comment": ""}
+            assert (await judge.put(f"{base}/judging/{entry}", json=body)).status_code < 300
+        ballot = {"first": second, "second": first}
+        assert code(await judge.put(f"{base}/ballot", json=ballot)) == (403, "judge")
+        cast = await reader.put(f"{base}/ballot", json=ballot)
+        assert cast.status_code == 200, cast.text
+
+        await move_to(world, slug, "finished")
+        rows = (await reader.get(f"{base}/results")).json()["items"]
+        # 80 × 0.7 + (2 of 3 points) × 0.3 = 76; 60 × 0.7 + all of them × 0.3 = 72.
+        assert [(row["entry"]["id"], row["points"]) for row in rows] == [(first, 76), (second, 72)]

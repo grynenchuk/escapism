@@ -61,3 +61,45 @@
   padding-block: 0.5rem;
   border-bottom: 1px solid var(--rule);
 }
+
+/* Who the search found: one short list under the field, the whole line is the button. */
+.people-found {
+  max-height: 17rem;
+  overflow-y: auto;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-sm);
+  background: var(--paper);
+  scrollbar-width: thin;
+}
+
+.people-found > li + li {
+  border-top: 1px solid var(--rule);
+}
+
+.people-found button {
+  display: flex;
+  width: 100%;
+  min-height: 2.75rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.3rem 0.75rem;
+  overflow-wrap: anywhere;
+  text-align: start;
+}
+
+.people-found button:hover,
+.people-found button:focus-visible {
+  background: var(--raised);
+}
+
+.people-found small {
+  margin-inline-start: 0.5rem;
+  color: var(--ink-quiet);
+}
+
+.people-found button > span:last-child {
+  flex: none;
+  color: var(--margin);
+  font-weight: 600;
+}

@@ -19,6 +19,9 @@ MetricKey = Literal[
     "comments",
     "reactions",
     "follows",
+    "work_likes",
+    "work_saves",
+    "visits",
 ]
 WorkSort = Literal["views", "readers", "comments", "reactions", "engagement", "newest"]
 AuthorSort = Literal["publications", "new_works", "readers", "views", "followers", "engagement"]
@@ -94,6 +97,8 @@ class WorkRow(Row):
     comments: int
     reactions: int
     shares: int
+    likes: int
+    saves: int
     # Comments, reactions and shares per hundred readers; null with too few readers.
     engagement: float | None
 
@@ -214,14 +219,59 @@ class Feature(BaseModel):
     people: int
 
 
+class Economy(BaseModel):
+    """Sparks moved in the period, all as positive numbers, and what people hold now."""
+
+    rewarded: int
+    spent: int
+    granted: int
+    deducted: int
+    balance: int
+
+
 class Engagement(BaseModel):
     period: PeriodOut
     metrics: list[Metric]
     active_users: int | None
     participation: Participation
     features: list[Feature]
+    economy: Economy
     discussed_works: list[WorkRow]
     views_tracked_since: date | None
+
+
+class Funnel(BaseModel):
+    # Visits without an account, a person once a day, and those of them that opened the sign-up page.
+    guest_visits: int
+    sign_up_visits: int
+    # Accounts created in the period, and how many of them have since read a work and done something.
+    registered: int
+    registered_read: int
+    registered_acted: int
+
+
+class ReadThrough(BaseModel):
+    # Views whose page reported back, how many of them reached the end, and the usual time on a text.
+    measured: int
+    finished: int
+    average_seconds: int | None
+
+
+class Traffic(BaseModel):
+    period: PeriodOut
+    metrics: list[Metric]
+    page_views: int
+    guest_visits: int
+    member_visits: int
+    sections: list[Slice]
+    sources: list[Slice]
+    devices: list[Slice]
+    browsers: list[Slice]
+    # Visits by the Kyiv hour a section was first opened, 0 to 23.
+    hours: list[int]
+    funnel: Funnel
+    reading: ReadThrough
+    visits_tracked_since: date | None
 
 
 class ContestRow(Row):

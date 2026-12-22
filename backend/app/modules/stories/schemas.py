@@ -3,8 +3,9 @@
 import uuid
 from datetime import datetime
 from typing import Annotated, Literal
+from urllib.parse import urlsplit
 
-from pydantic import Field
+from pydantic import Field, field_validator
 
 from app.api.schemas import In
 from app.modules.media.schemas import media_url
@@ -23,9 +24,29 @@ class StoryText(In):
     size: Literal["small", "medium", "large"] = "medium"
     color: str = Field("#ffffff", pattern=r"^#[0-9a-fA-F]{6}$")
     plate: bool = False  # a backing that keeps it readable over a picture
+    font: Literal["classic", "modern", "book", "typewriter", "headline"] = "classic"
+    align: Literal["left", "center", "right"] = "center"
 
 
 Texts = Annotated[list[StoryText], Field(max_length=8)]
+
+
+class StoryLink(In):
+    """A web address on a story; without a label the viewer is shown its domain."""
+
+    url: str = Field(min_length=1, max_length=500)
+    label: str = Field("", max_length=40)
+
+    @field_validator("url")
+    @classmethod
+    def web_address(cls, value: str) -> str:
+        # Only plain web pages: no scripts, no files, no name and password inside the address.
+        parts = urlsplit(value)
+        host = parts.hostname or ""
+        plain = not any(char.isspace() or char == "\\" or not char.isprintable() for char in value)
+        if parts.scheme not in ("http", "https") or "." not in host or "@" in parts.netloc or not plain:
+            raise ValueError("Потрібне посилання на вебсторінку: https://…")
+        return value
 
 
 class StoryCreate(In):
@@ -36,16 +57,18 @@ class StoryCreate(In):
     caption: str = Field("", max_length=240)
     texts: Texts = Field(default_factory=list)
     background: Background = "plum"
+    link: StoryLink | None = None
 
 
 class StoryUpdate(In):
-    """A field that is left out stays as it is. Null takes the work or the file away."""
+    """A field that is left out stays as it is. Null takes the work, the file or the link away."""
 
     work_slug: str | None = Field(None, min_length=1, max_length=110)
     media_id: uuid.UUID | None = None
     caption: str | None = Field(None, max_length=240)
     texts: Texts | None = None
     background: Background | None = None
+    link: StoryLink | None = None
 
 
 class StoryCommunity(In):
@@ -64,6 +87,7 @@ class StoryOut(In):
     caption: str
     texts: list[StoryText]
     background: Background
+    link: StoryLink | None
     created_at: datetime
     expires_at: datetime
     edited_at: datetime | None
@@ -97,6 +121,7 @@ class StoryOut(In):
             caption=story.caption,
             texts=[StoryText.model_validate(item) for item in story.texts],
             background=story.background,
+            link=StoryLink.model_validate(story.link) if story.link else None,
             created_at=story.created_at,
             expires_at=story.expires_at,
             edited_at=story.edited_at,

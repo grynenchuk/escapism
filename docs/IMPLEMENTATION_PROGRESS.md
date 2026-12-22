@@ -124,6 +124,10 @@ Added on 2026-12-20, outside the roadmap's phases: a work goes to a story from w
 screen, can be liked and commented; an author pins up to three published works to the top of their page. Story
 reactions do not yet send notifications, and there is no way to report or block a commenter.
 
+Added on 2026-12-22: the writer's workshop got a plot map for each book (parts, chapters, subchapters; migration
+0033) and a private notebook with folders and pinning. Old notebook entries and outlines are not imported. The
+writer's-life simulator is still not ported.
+
 ## Draft code
 
 The earlier draft is in `backend/draft/`. It is not part of the application. Each phase ports what it needs, with

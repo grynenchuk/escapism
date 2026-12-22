@@ -20,28 +20,44 @@ from sqlalchemy import (
     literal_column,
     or_,
     select,
+    tuple_,
     union_all,
 )
 from sqlalchemy.engine import Row
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.sql.elements import ColumnElement
 
-from app.modules.analytics.models import ActivityDay, WorkView
+from app.modules.achievements.models import UserAchievement
+from app.modules.analytics.models import ActivityDay, PageVisit, WorkView
 from app.modules.analytics.period import Period
 from app.modules.awards.models import Award, AwardStatus
-from app.modules.communities.models import CommunityMessage
+from app.modules.certificates.models import Certificate
+from app.modules.communities.models import (
+    CommunityMember,
+    CommunityMessage,
+    CommunityMessageReaction,
+    MemberStatus,
+)
 from app.modules.contests.models import Contest, ContestBallot, ContestEntry, ContestStatus, EntryStatus
-from app.modules.events.models import EventParticipant
+from app.modules.duels.models import Duel, DuelVote
+from app.modules.events.models import EventFavourite, EventParticipant
 from app.modules.follows.models import Follow
-from app.modules.publications.models import Category, Work, WorkStatus
-from app.modules.social.models import Message, Post, PostLike, PostStatus
-from app.modules.stories.models import Story, StoryComment
+from app.modules.publications.models import Category, Work, WorkLike, WorkSave, WorkStatus
+from app.modules.shop.models import InventoryItem, ItemSource
+from app.modules.social.models import Message, MessageReaction, Post, PostLike, PostStatus
+from app.modules.stories.models import Story, StoryComment, StoryLike, StoryView
+from app.modules.titles.models import UserTitle
 from app.modules.users.models import Profile, Role, User, UserRole
+from app.modules.wallet.models import TransactionKind, Wallet, WalletTransaction
 
 KYIV_SQL: ColumnElement[str] = literal_column("'Europe/Kyiv'")
 SHOWN_POSTS = (PostStatus.PUBLISHED, PostStatus.SCHEDULED)
 # What "published" means in statistics: out, and not taken down.
 LIVE_WORK = and_(Work.status == WorkStatus.PUBLISHED, Work.hidden_at.is_(None))
+# One person on one day, however many sections they opened.
+VISIT = func.count(distinct(tuple_(PageVisit.day, PageVisit.visitor)))
+# A text counts as read through from this depth, if it was on screen long enough to be read at all.
+FINISHED_DEPTH, FINISHED_SECONDS = 90, 10
 
 
 def shown_post() -> ColumnElement[bool]:
@@ -72,6 +88,9 @@ def measures() -> dict[str, Measure]:
         "comments": Measure(Post.published_at, func.count(), (shown_post(), Post.parent_id.is_not(None))),
         "reactions": Measure(PostLike.created_at, func.count()),
         "follows": Measure(Follow.created_at, func.count()),
+        "work_likes": Measure(WorkLike.created_at, func.count()),
+        "work_saves": Measure(WorkSave.created_at, func.count()),
+        "visits": Measure(PageVisit.day, VISIT, by_day=True),
     }
 
 
@@ -122,11 +141,12 @@ class AnalyticsRepository:
         )
         return {day: int(value) for day, value in rows}
 
-    async def tracked_since(self) -> tuple[date | None, date | None]:
-        """The first days with activity and with views recorded."""
+    async def tracked_since(self) -> tuple[date | None, date | None, date | None]:
+        """The first days with activity, with views and with page visits recorded."""
         activity = await self.session.scalar(select(func.min(ActivityDay.day)))
         views = await self.session.scalar(select(func.min(WorkView.day)))
-        return activity, views
+        visits = await self.session.scalar(select(func.min(PageVisit.day)))
+        return activity, views, visits
 
     # Totals as of now
 
@@ -314,6 +334,41 @@ class AnalyticsRepository:
             "contest_entries": (ContestEntry.created_at, ContestEntry.author_id, ()),
             "contest_votes": (ContestBallot.created_at, ContestBallot.user_id, ()),
             "event_signups": (EventParticipant.joined_at, EventParticipant.user_id, ()),
+            "event_favourites": (EventFavourite.created_at, EventFavourite.user_id, ()),
+            "work_likes": (WorkLike.created_at, WorkLike.user_id, ()),
+            "work_saves": (WorkSave.created_at, WorkSave.user_id, ()),
+            "duels": (Duel.created_at, Duel.challenger_id, ()),
+            "duel_votes": (DuelVote.created_at, DuelVote.voter_id, ()),
+            "community_joins": (
+                CommunityMember.joined_at,
+                CommunityMember.user_id,
+                (CommunityMember.status == MemberStatus.ACTIVE,),
+            ),
+            "shop_purchases": (
+                InventoryItem.acquired_at,
+                InventoryItem.user_id,
+                (InventoryItem.source == ItemSource.PURCHASE,),
+            ),
+            "achievements": (
+                UserAchievement.earned_at,
+                UserAchievement.user_id,
+                (UserAchievement.revoked_at.is_(None),),
+            ),
+            "titles": (UserTitle.granted_at, UserTitle.user_id, (UserTitle.revoked_at.is_(None),)),
+            "certificates": (Certificate.issued_at, Certificate.user_id, ()),
+            # These rows carry no time of their own: they are dated by the story or message.
+            "story_views": (Story.created_at, StoryView.user_id, (StoryView.story_id == Story.id,)),
+            "story_likes": (Story.created_at, StoryLike.user_id, (StoryLike.story_id == Story.id,)),
+            "chat_reactions": (
+                CommunityMessage.created_at,
+                CommunityMessageReaction.user_id,
+                (CommunityMessageReaction.message_id == CommunityMessage.id,),
+            ),
+            "message_reactions": (
+                Message.created_at,
+                MessageReaction.user_id,
+                (MessageReaction.message_id == Message.id,),
+            ),
         }
         found = {}
         for name, (at, who, where) in parts.items():
@@ -324,6 +379,103 @@ class AnalyticsRepository:
             ).one()
             found[name] = (int(row[0]), int(row[1]))
         return found
+
+    async def economy(self, period: Period) -> dict[str, int]:
+        moved = func.coalesce(func.sum(func.abs(WalletTransaction.amount)), 0)
+        kinds = {
+            "rewarded": TransactionKind.REWARD,
+            "spent": TransactionKind.PURCHASE,
+            "granted": TransactionKind.ADMIN_GRANT,
+            "deducted": TransactionKind.ADMIN_DEDUCT,
+        }
+        found = {
+            name: await self._scalar(
+                select(moved).where(
+                    WalletTransaction.kind == kind, within(WalletTransaction.created_at, period)
+                )
+            )
+            for name, kind in kinds.items()
+        }
+        found["balance"] = await self._scalar(select(func.coalesce(func.sum(Wallet.balance), 0)))
+        return found
+
+    # Traffic
+
+    async def visit_counts(self, period: Period) -> dict[str, int]:
+        during = within(PageVisit.day, period, by_day=True)
+        queries = {
+            "page_views": select(func.count()).select_from(PageVisit).where(during),
+            "guest_visits": select(VISIT).where(during, PageVisit.user_id.is_(None)),
+            "member_visits": select(VISIT).where(during, PageVisit.user_id.is_not(None)),
+        }
+        return {name: await self._scalar(query) for name, query in queries.items()}
+
+    async def visits_by(self, column: Any, period: Period, limit: int = 30) -> list[tuple[str, int]]:
+        rows = await self._rows(
+            select(column, VISIT.label("amount"))
+            .where(within(PageVisit.day, period, by_day=True))
+            .group_by(column)
+            .order_by(literal_column("amount").desc(), column)
+            .limit(limit)
+        )
+        return [(str(name), int(count)) for name, count in rows]
+
+    async def visit_hours(self, period: Period) -> list[int]:
+        found = dict(await self.visits_by(PageVisit.hour, period))
+        return [found.get(str(hour), 0) for hour in range(24)]
+
+    async def funnel(self, period: Period) -> dict[str, int]:
+        guests = and_(within(PageVisit.day, period, by_day=True), PageVisit.user_id.is_(None))
+        born = within(User.created_at, period)
+        read = select(WorkView.user_id).where(WorkView.user_id == User.id).exists()
+        acted = or_(
+            *(
+                select(who).where(who == User.id).exists()
+                for who in (
+                    Post.user_id,
+                    PostLike.user_id,
+                    WorkLike.user_id,
+                    WorkSave.user_id,
+                    Follow.follower_id,
+                )
+            )
+        )
+        row = (
+            await self.session.execute(
+                select(func.count(), func.count().filter(read), func.count().filter(read, acted))
+                .select_from(User)
+                .where(born)
+            )
+        ).one()
+        return {
+            "guest_visits": await self._scalar(select(VISIT).where(guests)),
+            "sign_up_visits": await self._scalar(
+                select(VISIT).where(guests, PageVisit.section == "register")
+            ),
+            "registered": int(row[0]),
+            "registered_read": int(row[1]),
+            "registered_acted": int(row[2]),
+        }
+
+    async def read_through(self, period: Period) -> dict[str, int | None]:
+        measured = WorkView.seconds > 0
+        finished = and_(WorkView.depth >= FINISHED_DEPTH, WorkView.seconds >= FINISHED_SECONDS)
+        row = (
+            await self.session.execute(
+                select(
+                    func.count().filter(measured),
+                    func.count().filter(finished),
+                    func.avg(WorkView.seconds).filter(measured),
+                )
+                .select_from(WorkView)
+                .where(within(WorkView.day, period, by_day=True))
+            )
+        ).one()
+        return {
+            "measured": int(row[0]),
+            "finished": int(row[1]),
+            "average_seconds": None if row[2] is None else round(float(row[2])),
+        }
 
     # Works
 
@@ -363,6 +515,16 @@ class AnalyticsRepository:
             .group_by(Story.work_id)
             .subquery()
         )
+        marks = {}
+        for name, model in (("likes", WorkLike), ("saves", WorkSave)):
+            marks[name] = (
+                select(model.work_id.label("work_id"), func.count().label(name))
+                .join(Work, Work.id == model.work_id)
+                .where(within(model.created_at, period), model.user_id != Work.author_id)
+                .group_by(model.work_id)
+                .subquery()
+            )
+        likes, saves = marks["likes"], marks["saves"]
         return (
             select(
                 Work.id.label("work_id"),
@@ -371,11 +533,15 @@ class AnalyticsRepository:
                 func.coalesce(comments.c.comments, 0).label("comments"),
                 func.coalesce(reactions.c.reactions, 0).label("reactions"),
                 func.coalesce(shares.c.shares, 0).label("shares"),
+                func.coalesce(likes.c.likes, 0).label("likes"),
+                func.coalesce(saves.c.saves, 0).label("saves"),
             )
             .outerjoin(views, views.c.work_id == Work.id)
             .outerjoin(comments, comments.c.work_id == Work.id)
             .outerjoin(reactions, reactions.c.work_id == Work.id)
             .outerjoin(shares, shares.c.work_id == Work.id)
+            .outerjoin(likes, likes.c.work_id == Work.id)
+            .outerjoin(saves, saves.c.work_id == Work.id)
             .where(LIVE_WORK)
         )
 
@@ -408,6 +574,8 @@ class AnalyticsRepository:
                 numbers.c.comments,
                 numbers.c.reactions,
                 numbers.c.shares,
+                numbers.c.likes,
+                numbers.c.saves,
                 engagement,
             )
             .join(numbers, numbers.c.work_id == Work.id)

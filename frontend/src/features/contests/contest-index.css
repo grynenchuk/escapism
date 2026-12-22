@@ -1,27 +1,56 @@
-/* The list of contests: a short masthead, a line of help, tabs, and the bills at once in sight. */
+/* The list of contests: a centred opening, a line of help, tabs, and the bills three abreast at most. */
 .contest-index {
-  gap: 0.75rem;
+  max-width: 96rem;
+  align-content: start;
+  gap: 1rem;
+}
+
+.index-side {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 1rem;
 }
 
 :root .contest-index .masthead {
-  padding-block: 0.25rem 0.9rem;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  gap: 0.75rem;
+  padding-block: 0.75rem 1.25rem;
+  text-align: center;
+}
+
+:root .contest-index .masthead-title {
+  display: grid;
+  justify-items: center;
 }
 
 :root .contest-index .masthead h1 {
-  font-size: clamp(1.8rem, 2.6vw, 2.3rem);
+  font-size: clamp(2.1rem, 4vw, 3rem);
+  font-style: italic;
 }
 
 :root .contest-index .masthead-kicker {
+  justify-content: center;
   margin-bottom: 0.4rem;
 }
 
+:root .contest-index .masthead-kicker::before {
+  content: none;
+}
+
 :root .contest-index .masthead-aside {
-  gap: 0.6rem;
+  justify-items: center;
+  gap: 0.9rem;
 }
 
 :root .contest-index .masthead-lead {
-  font-size: 0.92rem;
-  line-height: 1.5;
+  max-width: 34rem;
+  font-size: 1.05rem;
+  font-style: italic;
+  line-height: 1.6;
+  text-wrap: balance;
 }
 
 .contest-index .guide {
@@ -31,8 +60,8 @@
 
 .contest-index .guide summary {
   width: fit-content;
-  font-size: 1.05rem;
-  text-align: start;
+  margin-inline: auto;
+  font-size: 1.15rem;
 }
 
 .contest-index .guide ul {
@@ -50,12 +79,13 @@
 }
 
 .contest-index .guide p {
-  font-size: 0.88rem;
-  line-height: 1.5;
+  font-size: 0.98rem;
+  line-height: 1.6;
 }
 
 .contest-tabs {
   width: 100%;
+  justify-content: safe center;
   overflow-x: auto;
   scrollbar-width: thin;
   overscroll-behavior-inline: contain;
@@ -66,10 +96,25 @@
   white-space: nowrap;
 }
 
+/* On a phone the search has its own line and the two lists share the next one. */
 .contest-filters {
   display: grid;
   gap: 0.5rem;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.contest-filters > :first-child {
+  grid-column: 1 / -1;
+}
+
+@media (min-width: 48rem) {
+  .contest-filters {
+    grid-template-columns: 2fr 1fr 1fr;
+  }
+
+  .contest-filters > :first-child {
+    grid-column: auto;
+  }
 }
 
 .contest-filters select {
@@ -79,4 +124,58 @@
   border: 1px solid var(--field);
   border-radius: var(--radius-sm);
   background: var(--paper);
+}
+
+/* A wide screen is a book spread: the name, the tabs and the filters on the left, the bills on the
+   right, in sight at once. */
+@media (min-width: 80rem) {
+  .contest-index {
+    max-width: 110rem;
+    grid-template-columns: 19rem minmax(0, 1fr);
+    align-items: start;
+    gap: clamp(1.5rem, 2.5vw, 3rem);
+  }
+
+  .contest-index > :not(.index-side) {
+    min-width: 0;
+    align-self: start;
+  }
+
+  :root .contest-index .contest-tabs {
+    flex-direction: column;
+    gap: 0;
+    border-bottom: 0;
+  }
+
+  :root .contest-index .contest-tabs > button {
+    min-height: 2.5rem;
+    padding-inline: 0.9rem;
+    border-bottom: 0;
+    border-inline-start: 2px solid var(--rule);
+    text-align: start;
+  }
+
+  :root .contest-index .contest-tabs > button[aria-pressed='true'] {
+    border-inline-start-color: var(--margin);
+    color: var(--margin);
+    font-style: italic;
+  }
+
+  .contest-filters {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .contest-filters > :first-child {
+    grid-column: auto;
+  }
+}
+
+@media (min-width: 80rem) and (min-height: 60rem) {
+  .index-side {
+    position: sticky;
+    inset-block-start: 5.5rem;
+    max-height: calc(100dvh - 6.5rem);
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
 }
