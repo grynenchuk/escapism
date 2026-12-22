@@ -4,6 +4,7 @@ import { type CSSProperties, useCallback, useEffect, useRef, useState } from 're
 import { Link, useLocation, useSearchParams } from 'react-router';
 
 import { UserBadge } from '@/features/economy/Cosmetics';
+import { PromotedShelf } from '@/features/premium/PromotedShelf';
 import { useMe } from '@/features/auth/session';
 import { Avatar } from '@/features/shell/AppShell';
 import { ShareToStory } from '@/features/stories/ShareToStory';
@@ -341,6 +342,8 @@ export function CataloguePage() {
           ))}
         </div>
       </nav>
+
+      <PromotedShelf />
 
       <section
         ref={results}

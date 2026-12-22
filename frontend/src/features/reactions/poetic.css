@@ -58,8 +58,19 @@
   transform-origin: center;
 }
 
+/* The pickers fill a chosen reaction's icon; a line drawing would turn into a blot. */
+button[aria-pressed] > svg.poetic-icon.poetic-icon {
+  fill: none;
+}
+
 /* Still in a feed; alive when asked to, or under the pointer or focus. */
-:is(.poetic-animate, button:hover > .poetic-icon, button:focus-visible > .poetic-icon) {
+:is(
+  .poetic-animate,
+  .sp-reaction-picker .poetic-icon,
+  .mx-reactions .poetic-icon,
+  button:hover > .poetic-icon,
+  button:focus-visible > .poetic-icon
+) {
   .pi-sway {
     transform-origin: bottom;
     animation: pi-sway 3s ease-in-out infinite;

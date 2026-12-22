@@ -6455,7 +6455,7 @@ export interface components {
          * MessageReactionKind
          * @enum {string}
          */
-        MessageReactionKind: "like" | "fire" | "laugh" | "bravo" | "book";
+        MessageReactionKind: "like" | "fire" | "laugh" | "bravo" | "book" | "dandelion" | "candle" | "moon" | "ripple" | "feather" | "jester" | "cup" | "leaf" | "lighthouse" | "hourglass" | "comet" | "mask" | "plane" | "key" | "sprout" | "umbrella";
         /** MessageReactionOut */
         MessageReactionOut: {
             kind: components["schemas"]["MessageReactionKind"];
@@ -7365,7 +7365,7 @@ export interface components {
          * ReactionKind
          * @enum {string}
          */
-        ReactionKind: "like" | "love" | "laugh" | "wow" | "support" | "fire" | "crown" | "sparkle" | "rofl" | "melt" | "quill";
+        ReactionKind: "like" | "love" | "laugh" | "wow" | "support" | "fire" | "crown" | "sparkle" | "rofl" | "melt" | "quill" | "dandelion" | "candle" | "moon" | "ripple" | "feather" | "jester" | "cup" | "leaf" | "lighthouse" | "hourglass" | "comet" | "mask" | "plane" | "key" | "sprout" | "umbrella";
         /** ReactionSet */
         ReactionSet: {
             kind: components["schemas"]["ReactionKind"];

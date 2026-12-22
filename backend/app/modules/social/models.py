@@ -39,6 +39,23 @@ class ReactionKind(StrEnum):
     ROFL = "rofl"
     MELT = "melt"
     QUILL = "quill"
+    # Animated drawings, free to everyone.
+    DANDELION = "dandelion"
+    CANDLE = "candle"
+    MOON = "moon"
+    RIPPLE = "ripple"
+    FEATHER = "feather"
+    JESTER = "jester"
+    CUP = "cup"
+    LEAF = "leaf"
+    LIGHTHOUSE = "lighthouse"
+    HOURGLASS = "hourglass"
+    COMET = "comet"
+    MASK = "mask"
+    PLANE = "plane"
+    KEY = "key"
+    SPROUT = "sprout"
+    UMBRELLA = "umbrella"
 
 
 PREMIUM_REACTIONS = frozenset(
@@ -281,6 +298,23 @@ class MessageReactionKind(StrEnum):
     LAUGH = "laugh"
     BRAVO = "bravo"
     BOOK = "book"
+    # Animated drawings, free to everyone.
+    DANDELION = "dandelion"
+    CANDLE = "candle"
+    MOON = "moon"
+    RIPPLE = "ripple"
+    FEATHER = "feather"
+    JESTER = "jester"
+    CUP = "cup"
+    LEAF = "leaf"
+    LIGHTHOUSE = "lighthouse"
+    HOURGLASS = "hourglass"
+    COMET = "comet"
+    MASK = "mask"
+    PLANE = "plane"
+    KEY = "key"
+    SPROUT = "sprout"
+    UMBRELLA = "umbrella"
 
 
 class Conversation(Base):
@@ -332,6 +366,6 @@ class MessageReaction(Base):
         ForeignKey("messages.id", ondelete="CASCADE"), primary_key=True
     )
     user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
-    kind: Mapped[str] = mapped_column(String(8))
+    kind: Mapped[str] = mapped_column(String(10))
 
     __table_args__ = (CheckConstraint(one_of("kind", MessageReactionKind), name="kind"),)

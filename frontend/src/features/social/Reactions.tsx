@@ -1,13 +1,15 @@
 import { SmilePlus } from 'lucide-react';
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 
 import { useMe } from '@/features/auth/session';
+import { POETIC_REACTIONS } from '@/features/reactions/kinds';
+import { PoeticIcon } from '@/features/reactions/PoeticIcon';
 import { useIsPremium } from '@/features/premium/api';
 
 import { type Post, type ReactionKind, useReact } from './social';
 
-const KINDS: { kind: ReactionKind; icon: string; label: string; premium?: boolean }[] = [
+const KINDS: { kind: ReactionKind; icon: ReactNode; label: string; premium?: boolean }[] = [
   { kind: 'like', icon: '👍', label: 'Подобається' },
   { kind: 'love', icon: '❤️', label: 'Чудово' },
   { kind: 'laugh', icon: '😄', label: 'Смішно' },
@@ -19,6 +21,11 @@ const KINDS: { kind: ReactionKind; icon: string; label: string; premium?: boolea
   { kind: 'rofl', icon: '🤣', label: 'Регочу', premium: true },
   { kind: 'melt', icon: '🫠', label: 'Тану', premium: true },
   { kind: 'quill', icon: '🪶', label: 'Перо', premium: true },
+  ...POETIC_REACTIONS.map(({ kind, label }) => ({
+    kind,
+    label,
+    icon: <PoeticIcon kind={kind} />,
+  })),
 ];
 
 /** The reactions a post has, and a small row to choose one's own. */

@@ -143,7 +143,7 @@ class CommunityMessageReaction(Base):
         ForeignKey("community_messages.id", ondelete="CASCADE"), primary_key=True
     )
     user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
-    kind: Mapped[str] = mapped_column(String(8))
+    kind: Mapped[str] = mapped_column(String(10))
 
 
 class CommunityTopicRead(Base):

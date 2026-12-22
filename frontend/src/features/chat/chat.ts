@@ -26,7 +26,29 @@ export const CHANNELS: [Channel, ...Channel[]] = [
   { id: 'offtop', name: 'Офтоп', about: 'Котики, кава й усе інше' },
 ];
 
-export const REACTIONS = ['like', 'fire', 'laugh', 'bravo', 'book'] as const;
+export const REACTIONS = [
+  'like',
+  'fire',
+  'laugh',
+  'bravo',
+  'book',
+  'dandelion',
+  'candle',
+  'moon',
+  'ripple',
+  'feather',
+  'jester',
+  'cup',
+  'leaf',
+  'lighthouse',
+  'hourglass',
+  'comet',
+  'mask',
+  'plane',
+  'key',
+  'sprout',
+  'umbrella',
+] as const;
 export type Reaction = (typeof REACTIONS)[number];
 
 export interface Message {
