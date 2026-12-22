@@ -11,7 +11,7 @@ import { Link, useParams } from 'react-router';
 
 import { useAdminChange, useAdminData } from '@/features/admin/api';
 import { Figure } from '@/features/admin/charts';
-import { count, longDay, moment } from '@/features/admin/format';
+import { count, date, longDay, moment } from '@/features/admin/format';
 import {
   AWARD_LABELS,
   STATE_LABELS,
@@ -100,7 +100,7 @@ function PremiumChronicle({ userId }: { userId: string }) {
           <>
             {found.periods.length ? (
               <p className="adm-note">
-                {found.active ? `Діє до ${moment(found.until)}.` : 'Зараз преміуму немає.'}
+                {found.active ? `Діє до ${date(found.until)}.` : 'Зараз преміуму немає.'}
               </p>
             ) : null}
             <Table
@@ -109,11 +109,11 @@ function PremiumChronicle({ userId }: { userId: string }) {
               rowKey={(period) => period.bought_at}
               empty="Преміум ще не купували."
               columns={[
-                { head: 'Куплено', cell: (period) => moment(period.bought_at) },
+                { head: 'Куплено', cell: (period) => date(period.bought_at) },
                 { head: 'Тариф', numeric: true, cell: (period) => `${count(period.days)} днів` },
                 { head: 'Іскорок', numeric: true, cell: (period) => count(period.price) },
-                { head: 'З', numeric: true, cell: (period) => moment(period.starts_at) },
-                { head: 'До', numeric: true, cell: (period) => moment(period.ends_at) },
+                { head: 'З', numeric: true, cell: (period) => date(period.starts_at) },
+                { head: 'До', numeric: true, cell: (period) => date(period.ends_at) },
                 {
                   head: 'Перерва перед цим',
                   numeric: true,
