@@ -172,17 +172,20 @@ function follow(anchor: HTMLElement, box: HTMLElement) {
 }
 
 /**
- * Buttons and shortcuts that mark the words of a `RichField`. The bar floats by the selection and is
- * there only while something is selected; ornaments need no selection, so their button stays.
+ * Buttons and shortcuts that mark the words of a `RichField`. By default the bar floats by the
+ * selection and is there only while something is selected (ornaments need no selection, so their
+ * button stays); `always` keeps the whole bar above the field, as the editors of long texts need.
  */
 export function FormatBar({
   field,
   onChange,
+  always = false,
   links = false,
   ornaments = false,
 }: {
   field: RefObject<RichFieldElement | null>;
   onChange: (value: string) => void;
+  always?: boolean;
   /** A button that makes a link with words of its own: for posts and the text of a work. */
   links?: boolean;
   /** The ornaments that part a text: for posts and works, not for comments and replies. */
@@ -298,7 +301,7 @@ export function FormatBar({
 
   const anchor = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLDivElement>(null);
-  const floating = selected || Boolean(linking);
+  const floating = !always && (selected || Boolean(linking));
   useLayoutEffect(() => {
     // While a link is typed the selection is in its form: the bar stays where it was.
     if (floating && !linking && anchor.current && box.current) follow(anchor.current, box.current);
@@ -313,103 +316,115 @@ export function FormatBar({
       document.removeEventListener('selectionchange', move);
     };
   }, [floating, linking]);
+  const ornament = ornaments ? (
+    <OrnamentButton
+      open={decorating}
+      onToggle={() => {
+        setDecorating(!decorating);
+      }}
+    />
+  ) : null;
+  const tools = (
+    <>
+      {TOOLS.map(({ kind, label, Icon, keys }) => (
+        <button
+          key={kind}
+          type="button"
+          aria-label={label}
+          title={`${label} (${keys})`}
+          // The field keeps its selection and the phone its keyboard.
+          onPointerDown={(event) => {
+            event.preventDefault();
+          }}
+          onClick={() => {
+            apply(kind);
+          }}
+        >
+          <Icon aria-hidden="true" size={17} />
+        </button>
+      ))}
+      {links ? (
+        <button
+          type="button"
+          aria-label="Посилання в тексті"
+          title="Посилання в тексті (Ctrl+K)"
+          aria-expanded={Boolean(linking)}
+          onPointerDown={(event) => {
+            event.preventDefault();
+          }}
+          onClick={() => {
+            if (linking) setLinking(null);
+            else ask();
+          }}
+        >
+          <Link2 aria-hidden="true" size={17} />
+        </button>
+      ) : null}
+    </>
+  );
+  const form = linking ? (
+    <div className="rt-linking" role="group" aria-label="Нове посилання">
+      <input
+        aria-label="Текст посилання"
+        placeholder="Текст посилання"
+        value={linking.words}
+        onChange={(event) => {
+          setLinking({ ...linking, words: event.target.value });
+        }}
+        onKeyDown={enter}
+      />
+      <input
+        aria-label="Адреса посилання"
+        placeholder="example.com або /authors/імʼя"
+        inputMode="url"
+        // eslint-disable-next-line jsx-a11y/no-autofocus
+        autoFocus
+        value={linking.address}
+        onChange={(event) => {
+          setLinking({ ...linking, address: event.target.value, wrong: false });
+        }}
+        onKeyDown={enter}
+      />
+      <button type="button" className="sp-button" onClick={insert}>
+        Вставити
+      </button>
+      <button
+        type="button"
+        className="sp-button is-quiet"
+        onClick={() => {
+          setLinking(null);
+        }}
+      >
+        Скасувати
+      </button>
+      {linking.wrong ? (
+        <p role="alert">Потрібна веб-адреса або сторінка Escapism, що починається з «/».</p>
+      ) : null}
+    </div>
+  ) : null;
   return (
     <>
+      {always ? (
+        <>
+          <div className="rt-bar" role="toolbar" aria-label="Форматування тексту">
+            {tools}
+            {ornament}
+          </div>
+          {form}
+        </>
+      ) : null}
       <div className="rt-anchor" ref={anchor}>
         {floating ? (
           <div className="rt-float" ref={box}>
             <div className="rt-bar" role="toolbar" aria-label="Форматування тексту">
-              {TOOLS.map(({ kind, label, Icon, keys }) => (
-                <button
-                  key={kind}
-                  type="button"
-                  aria-label={label}
-                  title={`${label} (${keys})`}
-                  // The field keeps its selection and the phone its keyboard.
-                  onPointerDown={(event) => {
-                    event.preventDefault();
-                  }}
-                  onClick={() => {
-                    apply(kind);
-                  }}
-                >
-                  <Icon aria-hidden="true" size={17} />
-                </button>
-              ))}
-              {links ? (
-                <button
-                  type="button"
-                  aria-label="Посилання в тексті"
-                  title="Посилання в тексті (Ctrl+K)"
-                  aria-expanded={Boolean(linking)}
-                  onPointerDown={(event) => {
-                    event.preventDefault();
-                  }}
-                  onClick={() => {
-                    if (linking) setLinking(null);
-                    else ask();
-                  }}
-                >
-                  <Link2 aria-hidden="true" size={17} />
-                </button>
-              ) : null}
+              {tools}
             </div>
-            {linking ? (
-              <div className="rt-linking" role="group" aria-label="Нове посилання">
-                <input
-                  aria-label="Текст посилання"
-                  placeholder="Текст посилання"
-                  value={linking.words}
-                  onChange={(event) => {
-                    setLinking({ ...linking, words: event.target.value });
-                  }}
-                  onKeyDown={enter}
-                />
-                <input
-                  aria-label="Адреса посилання"
-                  placeholder="example.com або /authors/імʼя"
-                  inputMode="url"
-                  // eslint-disable-next-line jsx-a11y/no-autofocus
-                  autoFocus
-                  value={linking.address}
-                  onChange={(event) => {
-                    setLinking({ ...linking, address: event.target.value, wrong: false });
-                  }}
-                  onKeyDown={enter}
-                />
-                <button type="button" className="sp-button" onClick={insert}>
-                  Вставити
-                </button>
-                <button
-                  type="button"
-                  className="sp-button is-quiet"
-                  onClick={() => {
-                    setLinking(null);
-                  }}
-                >
-                  Скасувати
-                </button>
-                {linking.wrong ? (
-                  <p role="alert">
-                    Потрібна веб-адреса або сторінка Escapism, що починається з «/».
-                  </p>
-                ) : null}
-              </div>
-            ) : null}
+            {form}
           </div>
         ) : null}
       </div>
-      <StyleHint field={field} quiet={floating} />
-      {ornaments ? (
-        <div className="rt-bar">
-          <OrnamentButton
-            open={decorating}
-            onToggle={() => {
-              setDecorating(!decorating);
-            }}
-          />
-        </div>
-      ) : null}
+      <StyleHint field={field} quiet={selected || Boolean(linking)} />
+      {!always && ornament ? <div className="rt-bar">{ornament}</div> : null}
       {decorating ? (
         <OrnamentDrawer
           field={field}

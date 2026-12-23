@@ -2,7 +2,7 @@ import '@/pages/reader/feed.css';
 import './shell.css';
 import './paper.css';
 
-import { BookOpen, FilePen, Hash, LogOut, Menu, Search } from 'lucide-react';
+import { LogOut, Menu, Search } from 'lucide-react';
 import {
   type CSSProperties,
   type ReactNode,
@@ -142,11 +142,14 @@ function MenuBadge() {
 function NavEntry({
   item,
   me,
+  to,
   className,
   iconSize,
 }: {
   item: NavItem;
   me: Me | null | undefined;
+  /** Where to lead instead of the item's own page. */
+  to?: string | undefined;
   className: string;
   iconSize: number;
 }) {
@@ -155,7 +158,7 @@ function NavEntry({
   const Icon = item.icon;
   return (
     <Link
-      to={me && item.toFor ? item.toFor(me) : item.to}
+      to={to ?? (me && item.toFor ? item.toFor(me) : item.to)}
       aria-current={active ? 'page' : undefined}
       className={`${className} ${active ? 'is-active' : ''} ${item.accent ? 'is-accent' : ''}`}
     >
@@ -165,42 +168,6 @@ function NavEntry({
       </span>
       <span>{item.label}</span>
     </Link>
-  );
-}
-
-/** What the centre "Писати" button offers: the real ways to start writing on Escapism. */
-function CreateMenu({ onClose }: { onClose: () => void }) {
-  const entries = [
-    {
-      to: '/author#new',
-      icon: FilePen,
-      title: 'Новий твір',
-      text: 'Вірш, проза чи есей: почни чернетку',
-    },
-    { to: '/author', icon: BookOpen, title: 'Мої чернетки', text: 'Продовжити те, що вже пишеш' },
-    {
-      to: '/discussions?new=1',
-      icon: Hash,
-      title: 'Нова тема',
-      text: 'Обговорення про літературу',
-    },
-  ];
-  return (
-    <ul className="shell-create">
-      {entries.map(({ to, icon: Icon, title, text }) => (
-        <li key={to}>
-          <Link to={to} onClick={onClose}>
-            <span className="shell-create-icon">
-              <Icon aria-hidden="true" size={20} />
-            </span>
-            <span>
-              <strong>{title}</strong>
-              <small>{text}</small>
-            </span>
-          </Link>
-        </li>
-      ))}
-    </ul>
   );
 }
 
@@ -295,10 +262,6 @@ export function AppShell({ children }: { children: ReactNode }) {
   const me = useMe().data;
   const navigate = useNavigate();
   const [menuOpen, setMenuOpen] = useState(false);
-  const [createOpen, setCreateOpen] = useState(false);
-  const closeCreate = useCallback(() => {
-    setCreateOpen(false);
-  }, []);
   const closeMenu = useCallback(() => {
     setMenuOpen(false);
   }, []);
@@ -416,27 +379,17 @@ export function AppShell({ children }: { children: ReactNode }) {
       </div>
 
       <nav className="feed-tabs shell-tabs" aria-label="Основна навігація">
-        {nav.tabs.map((item) =>
-          item.accent ? (
-            <button
-              key={item.id}
-              type="button"
-              className="feed-tab is-accent"
-              aria-haspopup="dialog"
-              aria-expanded={createOpen}
-              onClick={() => {
-                setCreateOpen(true);
-              }}
-            >
-              <span className="shell-icon">
-                <item.icon aria-hidden="true" size={22} />
-              </span>
-              <span>{item.label}</span>
-            </button>
-          ) : (
-            <NavEntry key={item.id} item={item} me={me} className="feed-tab" iconSize={22} />
-          ),
-        )}
+        {nav.tabs.map((item) => (
+          <NavEntry
+            key={item.id}
+            item={item}
+            me={me}
+            // The centre tab starts a new work at once: drafts are on the same page, below.
+            to={item.accent ? `${item.to}#new` : undefined}
+            className="feed-tab"
+            iconSize={22}
+          />
+        ))}
         {me ? (
           <button
             type="button"
@@ -457,10 +410,6 @@ export function AppShell({ children }: { children: ReactNode }) {
       </nav>
 
       <PreviewBar />
-
-      <SystemPanel open={createOpen} onClose={closeCreate} title="Що пишемо?">
-        <CreateMenu onClose={closeCreate} />
-      </SystemPanel>
 
       <SystemPanel open={menuOpen} onClose={closeMenu} title="Мій простір">
         {me ? <PersonalMenu me={me} /> : null}

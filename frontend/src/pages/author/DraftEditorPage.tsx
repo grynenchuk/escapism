@@ -498,6 +498,7 @@ function DraftEditor({ work, categories }: { work: WorkDraft; categories: Catego
             ) : null}
             <FormatBar
               field={bodyField}
+              always
               links
               ornaments
               onChange={(next) => {

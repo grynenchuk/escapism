@@ -231,6 +231,7 @@ function ChapterEditor({
       />
       <FormatBar
         field={bodyField}
+        always
         links
         ornaments
         onChange={(next) => {

@@ -1,5 +1,5 @@
 import { SmilePlus } from 'lucide-react';
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 
 import { useMe } from '@/features/auth/session';
@@ -39,6 +39,24 @@ export function Reactions({ post, pickerOnly = false }: { post: Post; pickerOnly
   const location = useLocation();
   const [open, setOpen] = useState(false);
   const premium = useIsPremium();
+  const root = useRef<HTMLSpanElement>(null);
+
+  // The choice lies over the page, so a tap elsewhere or Escape puts it away.
+  useEffect(() => {
+    if (!open) return;
+    const away = (event: Event) => {
+      if (!root.current?.contains(event.target as Node)) setOpen(false);
+    };
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setOpen(false);
+    };
+    document.addEventListener('pointerdown', away);
+    document.addEventListener('keydown', escape);
+    return () => {
+      document.removeEventListener('pointerdown', away);
+      document.removeEventListener('keydown', escape);
+    };
+  }, [open]);
 
   const choose = (kind: ReactionKind) => {
     setOpen(false);
@@ -57,7 +75,7 @@ export function Reactions({ post, pickerOnly = false }: { post: Post; pickerOnly
   };
 
   return (
-    <span className="sp-reactions">
+    <span className="sp-reactions" ref={root}>
       {KINDS.filter(({ kind }) => !pickerOnly && post.reactions[kind]).map(
         ({ kind, icon, label }) => (
           <button

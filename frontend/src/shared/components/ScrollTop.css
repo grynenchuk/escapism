@@ -1,0 +1,28 @@
+/* One «up» button for every page: above the tab bar on a phone, in the corner on a wide screen. */
+.scroll-top {
+  position: fixed;
+  right: 1rem;
+  bottom: calc(5.5rem + env(safe-area-inset-bottom));
+  z-index: 20;
+  display: grid;
+  width: 2.8rem;
+  height: 2.8rem;
+  place-items: center;
+  border: 0;
+  border-radius: 999px;
+  background: var(--margin);
+  color: var(--on-margin);
+  box-shadow: var(--shadow-accent);
+  cursor: pointer;
+}
+@media (min-width: 64rem) {
+  .scroll-top {
+    right: 1.5rem;
+    bottom: 2rem;
+  }
+}
+@media print {
+  .scroll-top {
+    display: none;
+  }
+}

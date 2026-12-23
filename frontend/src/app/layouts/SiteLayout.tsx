@@ -7,6 +7,7 @@ import { AppShell } from '@/features/shell/AppShell';
 import { isStandalone, navigationFor } from '@/features/shell/navigation';
 import { useRevealRoot } from '@/shared/motion';
 import { Mark } from '@/shared/components/Mark';
+import { ScrollTop } from '@/shared/components/ScrollTop';
 import { PopupHost } from '@/shared/popups/PopupHost';
 import { isIndexable } from '@/shared/seo/indexing';
 import { ThemeSwitch } from '@/shared/theme/ThemeSwitch';
@@ -22,6 +23,7 @@ export function SiteLayout() {
       {isIndexable(pathname) ? null : <meta name="robots" content="noindex" />}
       <Frame />
       <PopupHost />
+      <ScrollTop />
     </>
   );
 }

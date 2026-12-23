@@ -1324,10 +1324,32 @@
     color-mix(in srgb, var(--margin) 20%, transparent)
   );
 }
+/* A panel above the row of actions: it covers the page instead of stretching the post. */
+.sp-post-actions {
+  position: relative;
+}
 .sp-reaction-picker {
-  display: inline-flex;
-  flex-wrap: wrap;
+  position: absolute;
+  z-index: 20;
+  bottom: calc(100% + 0.25rem);
+  inset-inline-start: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(2.5rem, 1fr));
   gap: 0.25rem;
+  width: min(23rem, 100%);
+  max-height: 15rem;
+  overflow-y: auto;
+  border: 1px solid var(--rule);
+  border-radius: 1rem;
+  background: var(--paper);
+  box-shadow: 0 10px 30px rgb(0 0 0 / 18%);
+  padding: 0.5rem;
+}
+.sp-reaction-picker button {
+  min-width: 0;
+  min-height: 2.5rem;
+  padding: 0;
+  font-size: 1.15rem;
 }
 .sp-drafts h3 {
   margin: 0 0 0.25rem;
@@ -1389,9 +1411,6 @@
 }
 .sp-composer.is-space .rt-bar {
   order: 1;
-  flex-wrap: nowrap;
-  overflow-x: auto;
-  scrollbar-width: none;
 }
 .sp-composer.is-space .rt-bar button {
   width: 2.25rem;
@@ -1443,6 +1462,14 @@
   white-space: nowrap;
 }
 
+/* The bar of marks comes with the writing, as the rest of the field's tools do. */
+.sp-composer:not(.is-space) .rt-bar {
+  display: none;
+}
+.sp-composer:not(.is-space):focus-within .rt-bar,
+.sp-composer:not(.is-space):has(.rt-field:not([data-empty])) .rt-bar {
+  display: flex;
+}
 .sp-composer-look {
   margin-inline-end: auto;
 }

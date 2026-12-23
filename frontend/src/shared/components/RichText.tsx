@@ -1,6 +1,14 @@
+import { EyeOff } from 'lucide-react';
 import './rich-text.css';
 
-import { createElement, Fragment, type ReactNode, useMemo, useState } from 'react';
+import {
+  createElement,
+  Fragment,
+  type ReactNode,
+  type SyntheticEvent,
+  useMemo,
+  useState,
+} from 'react';
 import { Link, useInRouterContext } from 'react-router';
 
 import { OrnamentBreak } from '@/shared/components/Ornament';
@@ -11,19 +19,28 @@ const TAGS = { bold: 'strong', italic: 'em', underline: 'u', strike: 's', mono: 
 function Spoiler({ children }: { children: ReactNode }) {
   const [shown, setShown] = useState(false);
   if (shown) return <span className="rt-spoiler is-shown">{children}</span>;
+  const show = (event: SyntheticEvent) => {
+    // The text around may itself be clickable.
+    event.stopPropagation();
+    event.preventDefault();
+    setShown(true);
+  };
   return (
-    <button
-      type="button"
+    // Not a <button>: that is always a box of its own, and hidden words must wrap with the sentence.
+    <span
+      role="button"
+      tabIndex={0}
       className="rt-spoiler"
       aria-label="Спойлер: показати"
-      onClick={(event) => {
-        // The text around may itself be clickable.
-        event.stopPropagation();
-        setShown(true);
+      title="Прихований текст: натисни, щоб прочитати"
+      onClick={show}
+      onKeyDown={(event) => {
+        if (event.key === 'Enter' || event.key === ' ') show(event);
       }}
     >
+      <EyeOff className="rt-spoiler-sign" aria-hidden="true" />
       <span aria-hidden="true">{children}</span>
-    </button>
+    </span>
   );
 }
 

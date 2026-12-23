@@ -7,11 +7,13 @@
  * changes across several lines are made here.
  */
 
+import './ornament.css';
 import './rich-text.css';
 
 import { type HTMLAttributes, type RefObject, useEffect, useLayoutEffect, useRef } from 'react';
 
 import type { Mark } from '@/shared/lib/rich';
+import { splitOrnaments } from '@/shared/lib/ornaments';
 import {
   bit,
   decode,
@@ -74,6 +76,10 @@ function draw(root: HTMLElement, lines: Line[]) {
 
 function mark(root: HTMLElement, lines: Line[]) {
   root.toggleAttribute('data-empty', length(lines) === 0 && !lines.some((line) => line.quote));
+  for (const row of root.children) {
+    const [part, rest] = splitOrnaments(row.textContent);
+    row.toggleAttribute('data-orn', typeof part === 'object' && !rest);
+  }
 }
 
 interface Place {

@@ -106,12 +106,17 @@ export function OrnamentArt({ id }: { id: OrnamentId }) {
   );
 }
 
-/** An ornament between two parts of a text. */
+/* More than the widest text takes: what does not fit on the first line is cut off. */
+const COPIES = Array.from({ length: 12 }, (_, at) => at);
+
+/** An ornament between two parts of a text, repeated from one edge of the text to the other. */
 export function OrnamentBreak({ id }: { id: OrnamentId }) {
   const name = ORNAMENTS.find((one) => one.id === id)?.name ?? '';
   return (
     <span className="orn-break" role="separator" aria-label={name}>
-      <OrnamentArt id={id} />
+      {COPIES.map((at) => (
+        <OrnamentArt key={at} id={id} />
+      ))}
     </span>
   );
 }

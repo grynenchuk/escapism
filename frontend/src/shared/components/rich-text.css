@@ -16,23 +16,29 @@ code {
   font-size: 0.9em;
 }
 
-/* Hidden words keep their place; a veil lies over them until it is tapped. */
-button.rt-spoiler {
-  display: inline;
-  border: 0;
+/* Hidden words are seen blurred, with a crossed eye before them, until they are tapped. */
+.rt-spoiler[role='button'] {
   border-radius: 0.25rem;
-  background: color-mix(in srgb, currentColor 55%, transparent);
-  padding: 0;
-  color: inherit;
+  background: color-mix(in srgb, currentColor 12%, transparent);
+  padding: 0 0.2em;
   cursor: pointer;
-  font: inherit;
-  text-align: inherit;
-  white-space: inherit;
   -webkit-box-decoration-break: clone;
   box-decoration-break: clone;
 }
-button.rt-spoiler > span {
-  visibility: hidden;
+.rt-spoiler[role='button'] > span {
+  filter: blur(0.3em);
+  user-select: none;
+}
+/* Links and marked words inside must not be pressed or picked out through the blur. */
+.rt-spoiler[role='button'] > span * {
+  pointer-events: none;
+}
+.rt-spoiler-sign {
+  display: inline;
+  width: 0.9em;
+  height: 0.9em;
+  margin-inline-end: 0.3em;
+  vertical-align: -0.1em;
 }
 .rt-spoiler.is-shown {
   border-radius: 0.25rem;
@@ -85,9 +91,15 @@ button.rt-spoiler > span {
   background: color-mix(in srgb, currentColor 12%, transparent);
   font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
 }
+/* In the field the words stay readable; stripes and a dashed edge say that readers get them blurred. */
 .rt-field [data-marks~='spoiler'] {
   border-radius: 0.25rem;
-  background: color-mix(in srgb, currentColor 22%, transparent);
+  outline: 1px dashed color-mix(in srgb, currentColor 55%, transparent);
+  background: repeating-linear-gradient(
+    -45deg,
+    color-mix(in srgb, currentColor 18%, transparent) 0 2px,
+    transparent 2px 6px
+  );
 }
 .rt-field [data-href] {
   color: var(--margin);

@@ -133,7 +133,8 @@ export function WorkDiscussion({
   quote: string | null;
   onClearQuote: () => void;
 }) {
-  const [sort, setSort] = useState<'top' | 'new'>('top');
+  // Newest first: what one writes in the field on top appears right under it.
+  const [sort, setSort] = useState<'top' | 'new'>('new');
   const query = useWorkDiscussion(slug, sort);
   const posts = query.data?.pages.flatMap((page) => page.items) ?? [];
   const total = posts.reduce((sum, post) => sum + 1 + post.reply_count, 0);

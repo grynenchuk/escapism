@@ -238,6 +238,8 @@ export function Composer({
         {previewing ? null : (
           <FormatBar
             field={field}
+            // Comments and replies stay bare: there the bar comes up only by selected words.
+            always={Boolean(space) || withTopic}
             links
             // A new post or a new discussion, never a comment or a reply.
             ornaments={Boolean(space) || withTopic}

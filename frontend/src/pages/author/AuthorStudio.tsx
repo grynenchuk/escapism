@@ -123,14 +123,15 @@ export function AuthorStudio() {
   const [title, setTitle] = useState('');
   // A taken idea fades into the field instead of popping up.
   const [titleFading, setTitleFading] = useState(false);
-  const { hash } = useLocation();
-  // "Новий твір" from the menu lands here: take the writer straight to the title field.
+  // The key changes with every tap on «Писати», also when already here.
+  const { hash, key } = useLocation();
+  // «Писати» and «Створити» land here: take the writer straight to the title field.
   useEffect(() => {
     if (hash !== '#new') return;
     const field = document.getElementById('draft-title');
     field?.scrollIntoView({ block: 'center' });
     field?.focus({ preventScroll: true });
-  }, [hash]);
+  }, [hash, key]);
   const [format, setFormat] = useState<Format>('post');
   const [prompt, setPrompt] = useState<string>(
     () => PROMPTS[Math.floor(Math.random() * PROMPTS.length)] ?? '',

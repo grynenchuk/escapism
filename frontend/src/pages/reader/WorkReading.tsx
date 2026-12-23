@@ -5,7 +5,6 @@ import './work-paper.css';
 import { useQuery } from '@tanstack/react-query';
 import {
   ArrowLeft,
-  ArrowUp,
   Bookmark,
   Check,
   Flag,
@@ -182,6 +181,8 @@ export function WorkReading({
     });
   };
 
+  // A post's picture is its content, so it is shown whole instead of being cut to a cover.
+  const photo = work.format === 'post' ? work.cover_url : null;
   const wanted = FEEDBACK.find((one) => one.id === work.feedback_wanted);
   return (
     <div
@@ -209,14 +210,16 @@ export function WorkReading({
         <ArrowLeft aria-hidden="true" size={16} /> {backLabel}
       </Link>
 
-      <header className="wk-hero">
-        <span
-          className={`feed-cover wk-cover ${work.cover_url ? 'has-picture' : ''}`}
-          style={coverImage(work.cover_url)}
-          aria-hidden="true"
-        >
-          <span>{work.title}</span>
-        </span>
+      <header className={`wk-hero ${photo ? 'has-photo' : ''}`}>
+        {photo ? null : (
+          <span
+            className={`feed-cover wk-cover ${work.cover_url ? 'has-picture' : ''}`}
+            style={coverImage(work.cover_url)}
+            aria-hidden="true"
+          >
+            <span>{work.title}</span>
+          </span>
+        )}
         <div className="wk-hero-text">
           <p className="wk-kicker">
             <span className="wk-chip">{work.category?.label ?? 'Твір'}</span>
@@ -244,6 +247,8 @@ export function WorkReading({
           {wanted ? <p className="wk-wanted">{wanted.tell}</p> : null}
         </div>
       </header>
+
+      {photo ? <img className="wk-photo" src={photo} alt={work.title} /> : null}
 
       {work.format === 'book' ? <EditionFacts edition={work.edition} /> : null}
 
@@ -349,7 +354,9 @@ export function WorkReading({
         // Selecting lines offers to discuss them; the text itself stays plain to read.
         // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions
         <article className="wk-prose" onMouseUp={pick} onTouchEnd={pick} onKeyUp={pick}>
-          <RichText text={work.body} />
+          <div className="wk-lines">
+            <RichText text={work.body} />
+          </div>
         </article>
       ) : null}
 
@@ -413,17 +420,6 @@ export function WorkReading({
           });
         }}
       />
-
-      <button
-        type="button"
-        className={`wk-top ${progress > 0.15 ? 'is-shown' : ''}`}
-        aria-label="Нагору"
-        onClick={() => {
-          window.scrollTo({ top: 0, behavior: 'smooth' });
-        }}
-      >
-        <ArrowUp aria-hidden="true" size={18} />
-      </button>
     </div>
   );
 }
