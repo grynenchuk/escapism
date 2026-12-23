@@ -12,12 +12,12 @@ import {
   MessageCircle,
   PenLine,
   Share2,
-  Star,
   Check,
 } from 'lucide-react';
 import { memo, useState } from 'react';
 import { Link } from 'react-router';
 
+import { RichPreview } from '@/shared/components/RichText';
 import { MoreOnScroll } from '@/shared/components/MoreOnScroll';
 import { Loader } from '@/shared/components/Loader';
 import { ErrorState } from '@/shared/components/ErrorState';
@@ -34,9 +34,10 @@ import { api, unwrap } from '@/shared/api/client';
 import type { components } from '@/shared/api/schema';
 import { Picture } from '@/shared/components/Picture';
 import { EXCERPTS } from '@/shared/content/excerpts';
+import { shareLink } from '@/shared/lib/shareLink';
 
 import { HomeHub } from './HomeHub';
-import { Leaf } from './Leaf';
+import { DayCard, RecognisedShelf, WeekCard } from './Showcase';
 
 type Work = components['schemas']['WorkCard'];
 
@@ -72,13 +73,20 @@ export function ReaderPage() {
     queryFn: () => unwrap(api.GET('/api/v1/works', { params: { query: { limit: 12 } } })),
   });
   const works = catalogue.data?.items ?? [];
-  const featured = works[0];
+  // Decided by the server; without an answer the page simply goes without these places.
+  const showcase = useQuery({
+    queryKey: ['showcase'],
+    queryFn: () => unwrap(api.GET('/api/v1/showcase')),
+  });
+  const { day, week, recognised } = showcase.data ?? { day: null, week: null, recognised: [] };
+  // On a quiet day the work of the week takes the large place.
+  const featured = day ?? week;
   // The work of the day is not repeated in the deck.
   const rest = works.filter((work) => work.id !== featured?.id);
 
   const [[hello, line]] = useState(() => greeting(new Date().getHours()));
 
-  if (catalogue.isPending) {
+  if (catalogue.isPending || (showcase.isPending && showcase.failureCount === 0)) {
     return (
       <div className="feed-page reader-home-state">
         <Loader full label="Збираємо твою стрічку…" />
@@ -100,26 +108,27 @@ export function ReaderPage() {
 
   return (
     <div className="feed-page">
-      <StoryStrip>
-        {canWrite ? (
-          <Link to="/author" className="st-ring is-add">
-            <span>
-              <PenLine aria-hidden="true" size={22} />
-            </span>
-            <small>Твій допис</small>
-          </Link>
-        ) : null}
-      </StoryStrip>
-
       <div className="rh">
         <div className="rh-main">
           <header className="rh-hello">
             <div className="rh-greeting">
-              <div>
+              <div className="rh-welcome">
                 <h1>
                   {hello}, {alias}!
                 </h1>
                 <p>{line}</p>
+              </div>
+              <div className="rh-stories">
+                <StoryStrip>
+                  {canWrite ? (
+                    <Link to="/author" className="st-ring is-add">
+                      <span>
+                        <PenLine aria-hidden="true" size={22} />
+                      </span>
+                      <small>Твій допис</small>
+                    </Link>
+                  ) : null}
+                </StoryStrip>
               </div>
               <LineOfDay />
             </div>
@@ -145,7 +154,14 @@ export function ReaderPage() {
             </nav>
           </header>
 
-          {featured ? <DayCard work={featured} /> : null}
+          {featured ? (
+            <DayCard
+              work={featured}
+              label={!day ? 'Твір тижня' : day.id === week?.id ? 'Твір дня і тижня' : 'Твір дня'}
+            />
+          ) : null}
+          {day && week && day.id !== week.id ? <WeekCard work={week} /> : null}
+          <RecognisedShelf items={recognised} />
 
           <PromotedShelf />
 
@@ -154,7 +170,7 @@ export function ReaderPage() {
 
         <div className="rh-side">
           <ContestBlock signedIn compact />
-          <HomeHub works={rest.length ? rest : works} me={alias === 'читачу' ? 'Ти' : alias} />
+          <HomeHub works={rest.length ? rest : works} />
         </div>
       </div>
 
@@ -183,7 +199,7 @@ function LineOfDay() {
 }
 
 /** New works, all of them or of one rubric, a page at a time. */
-function Stream({ featured }: { featured: Work | undefined }) {
+function Stream({ featured }: { featured: Work | null }) {
   const [rubric, setRubric] = useState('');
   const categories = useQuery({
     queryKey: ['categories'],
@@ -212,9 +228,11 @@ function Stream({ featured }: { featured: Work | undefined }) {
   const all = loaded?.filter(
     (work, at) => loaded.findIndex((other) => other.id === work.id) === at,
   );
-  // Shown above as the work of the day; within its own rubric it takes its place again.
+  // Shown above in the large place; within its own rubric it takes its place again.
   const items = all?.filter((work) => rubric || work.id !== featured?.id) ?? [];
-  const rubrics = (categories.data ?? []).filter((category) => category.work_count > 0);
+  const rubrics = (categories.data ?? []).filter(
+    (category) => !category.parent_id && category.work_count > 0,
+  );
   return (
     <section id="feed" className="rh-stream" aria-labelledby="stream-title">
       <header className="rh-head">
@@ -288,32 +306,6 @@ function Door({
   );
 }
 
-function DayCard({ work }: { work: Work }) {
-  const text = work.summary || work.excerpt;
-  return (
-    <article className="rh-day" aria-label="Твір дня">
-      <Leaf work={work} className="rh-day-leaf" />
-      <div className="rh-day-text">
-        <p className="rh-day-label">
-          <Star aria-hidden="true" size={15} /> Твір дня
-        </p>
-        <h2>
-          <Link to={`/works/${work.slug}`} className="rh-cover-link">
-            {work.title}
-          </Link>
-        </h2>
-        {text ? <p className="rh-day-opening">{text}</p> : null}
-        <p className="rh-day-author">
-          <Avatar name={work.author.alias} size="sm" appearance={work.author.appearance} />
-          <Link to={`/authors/${work.author.slug}`}>{work.author.alias}</Link>
-          <UserBadge appearance={work.author.appearance} />
-          <span>· {work.minutes} хв</span>
-        </p>
-      </div>
-    </article>
-  );
-}
-
 /** A post in the feed. */
 const Post = memo(function Post({ work }: { work: Work }) {
   const { liked, saved, toggleLike, toggleSave } = useWorkMarks(work.slug);
@@ -340,7 +332,11 @@ const Post = memo(function Post({ work }: { work: Work }) {
       >
         <div>
           <h3>{work.title}</h3>
-          {text ? <p>{text}</p> : null}
+          {text ? (
+            <p>
+              <RichPreview text={text} />
+            </p>
+          ) : null}
         </div>
         <Picture src={work.cover_url} className="rh-post-picture" />
       </Link>
@@ -373,15 +369,13 @@ const Post = memo(function Post({ work }: { work: Work }) {
           aria-label="Поділитися"
           onClick={() => {
             const url = `${window.location.origin}/works/${work.slug}`;
-            if (typeof navigator.share === 'function')
-              void navigator.share({ title: work.title, url });
-            else
-              void navigator.clipboard.writeText(url).then(() => {
-                setCopied(true);
-                window.setTimeout(() => {
-                  setCopied(false);
-                }, 1600);
-              });
+            void shareLink(url, work.title).then((done) => {
+              if (!done) return;
+              setCopied(true);
+              window.setTimeout(() => {
+                setCopied(false);
+              }, 1600);
+            });
           }}
         >
           {copied ? (

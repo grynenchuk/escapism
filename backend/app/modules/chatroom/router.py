@@ -1,0 +1,45 @@
+"""The common chat."""
+
+import uuid
+
+from fastapi import APIRouter, Response, status
+
+from app.api.dependencies import SessionDep, UserDep
+from app.modules.chatroom import service
+from app.modules.chatroom.models import Channel
+from app.modules.chatroom.schemas import ChatroomMessageOut
+from app.modules.social.schemas import MessageCreate, MessageReactionIn
+
+router = APIRouter(prefix="/chat", tags=["chat"])
+
+
+@router.get("/messages")
+async def chat_messages(user: UserDep, session: SessionDep) -> list[ChatroomMessageOut]:
+    return await service.messages(session, user)
+
+
+@router.post("/channels/{channel}/messages", status_code=status.HTTP_201_CREATED)
+async def send_chat_message(
+    channel: Channel, body: MessageCreate, user: UserDep, session: SessionDep
+) -> ChatroomMessageOut:
+    return await service.send(session, user, channel, body.body, body.reply_to)
+
+
+@router.patch("/messages/{message_id}")
+async def edit_chat_message(
+    message_id: uuid.UUID, body: MessageCreate, user: UserDep, session: SessionDep
+) -> ChatroomMessageOut:
+    return await service.edit(session, user, message_id, body.body)
+
+
+@router.delete("/messages/{message_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_chat_message(message_id: uuid.UUID, user: UserDep, session: SessionDep) -> Response:
+    await service.remove(session, user, message_id)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.put("/messages/{message_id}/reaction")
+async def react_to_chat_message(
+    message_id: uuid.UUID, body: MessageReactionIn, user: UserDep, session: SessionDep
+) -> ChatroomMessageOut:
+    return await service.react(session, user, message_id, body.kind)

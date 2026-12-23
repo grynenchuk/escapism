@@ -3,6 +3,7 @@ import { Clock, Eye, Send } from 'lucide-react';
 import { type CSSProperties, useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router';
 
+import { RichPreview } from '@/shared/components/RichText';
 import { UserBadge } from '@/features/economy/Cosmetics';
 import { PromotedShelf } from '@/features/premium/PromotedShelf';
 import { useMe } from '@/features/auth/session';
@@ -26,6 +27,7 @@ import { BookFace } from '@/pages/public/BookFace';
 import { QuickView } from '@/pages/public/QuickView';
 import { Leaf } from '@/pages/reader/Leaf';
 import { WorkReading } from '@/pages/reader/WorkPage';
+import { genresOf, rubricOf, topRubrics } from '@/shared/lib/rubrics';
 
 type Work = components['schemas']['WorkCard'];
 
@@ -94,7 +96,7 @@ function CatalogueItem({
             className="cat-opening"
             data-echo={opening === (work.excerpt || work.summary) || undefined}
           >
-            {opening}
+            <RichPreview text={opening} />
           </p>
         ) : null}
         <div className="cat-card-foot">
@@ -255,6 +257,8 @@ export function CataloguePage() {
   const filtered = Boolean(queryText || categoryId);
   const rubric = categories.data?.find((category) => category.id === categoryId)?.label;
   const total = works.data?.total;
+  const rubricId = rubricOf(categories.data ?? [], categoryId);
+  const genres = genresOf(categories.data ?? [], rubricId);
   // Within a rubric, nothing found says more about the rubric than about the search.
   useSearchReport(
     'catalogue',
@@ -333,11 +337,11 @@ export function CataloguePage() {
           >
             Усе
           </button>
-          {categories.data?.map((category) => (
+          {topRubrics(categories.data ?? []).map((category) => (
             <button
               type="button"
               className="cat-rubric"
-              aria-pressed={category.id === categoryId}
+              aria-pressed={category.id === rubricId}
               key={category.id}
               onClick={() => {
                 setCategoryId(category.id);
@@ -347,6 +351,24 @@ export function CataloguePage() {
             </button>
           ))}
         </div>
+        {genres.length ? (
+          <div className="cat-rubrics-row" role="group" aria-label="Підвиди">
+            {genres.map((genre) => (
+              <button
+                type="button"
+                className="cat-rubric"
+                aria-pressed={genre.id === categoryId}
+                key={genre.id}
+                onClick={() => {
+                  // A second press returns to the whole rubric.
+                  setCategoryId(genre.id === categoryId ? rubricId : genre.id);
+                }}
+              >
+                {genre.label}
+              </button>
+            ))}
+          </div>
+        ) : null}
       </nav>
 
       <PromotedShelf />

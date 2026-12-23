@@ -41,7 +41,7 @@ export function PromotedShelf() {
                 {winner.alias}
                 <UserBadge appearance={winner.appearance} size={14} />
               </strong>
-              <small>Автор тижня</small>
+              <small>Автор тижня · аукціон</small>
             </Link>
           </li>
         ) : null}

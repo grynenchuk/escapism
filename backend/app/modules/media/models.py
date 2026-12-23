@@ -11,7 +11,7 @@ from app.infrastructure.database import Base, one_of
 
 
 class MediaPurpose(StrEnum):
-    """What the picture is for. It decides who may read it."""
+    """What the file is for. It decides who may read it."""
 
     POST = "post"
     EVENT_COVER = "event_cover"
@@ -19,6 +19,8 @@ class MediaPurpose(StrEnum):
     COMMUNITY_AVATAR = "community_avatar"
     COMMUNITY_COVER = "community_cover"
     STORY = "story"  # pictures and short videos
+    PROFILE_PHOTO = "profile_photo"
+    MESSAGE = "message"  # pictures and voice messages of private conversations
 
 
 class Media(Base):
@@ -40,7 +42,8 @@ class Media(Base):
     __table_args__ = (
         CheckConstraint(one_of("purpose", MediaPurpose), name="purpose"),
         CheckConstraint(
-            "content_type in ('image/jpeg', 'image/png', 'image/webp', 'video/mp4', 'video/webm')",
+            "content_type in ('image/jpeg', 'image/png', 'image/webp', 'video/mp4', 'video/webm', "
+            "'audio/webm', 'audio/ogg', 'audio/mp4')",
             name="content_type",
         ),
         Index("ix_media_owner_created", "owner_id", "created_at"),

@@ -46,7 +46,7 @@ html[data-reveal-ready] .shell [data-reveal] {
 }
 
 /* Under the pointer a card changes its border and shadow, but stays where it is. */
-:root .shell :is(.tile, .cat-card, .author-tile, .eco-card, .eco-chip):is(:hover, :focus-within) {
+:root .shell :is(.tile, .cat-card, .eco-card, .eco-chip):is(:hover, :focus-within) {
   translate: none;
   transform: none;
 }

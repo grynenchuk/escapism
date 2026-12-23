@@ -2,6 +2,7 @@ import './leaf.css';
 
 import type { CSSProperties } from 'react';
 
+import { RichPreview } from '@/shared/components/RichText';
 import type { components } from '@/shared/api/schema';
 import { Picture } from '@/shared/components/Picture';
 import { hue } from '@/shared/lib/hue';
@@ -23,7 +24,9 @@ export function Leaf({ work, className = '' }: { work: Work; className?: string 
         src={work.cover_url}
         fallback={
           <span className="leaf-lines">
-            <span>{work.excerpt || work.summary || work.title}</span>
+            <span>
+              <RichPreview text={work.excerpt || work.summary || work.title} />
+            </span>
           </span>
         }
       />

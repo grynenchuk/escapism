@@ -136,9 +136,11 @@ async def wear(session: AsyncSession, user: User, slots: dict[Category, str | No
 
 async def reset(session: AsyncSession, user: User) -> AppearanceOut:
     profile = await ShopRepository(session).lock_profile(user.id)
-    profile.appearance = {}
+    # The person's own picture is not an item of the shop, so taking everything off leaves it.
+    kept = {slot: value for slot, value in profile.appearance.items() if slot == "photo"}
+    profile.appearance = kept
     await session.commit()
-    return AppearanceOut(appearance={})
+    return AppearanceOut(appearance=kept)
 
 
 # Items won or earned

@@ -11,7 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm.attributes import set_committed_value
 
 from app.core.errors import Conflict, Forbidden, Invalid, NotFound
-from app.core.text import count_words, excerpt, slugify
+from app.core.text import count_words, excerpt, slugify, without_addresses
 from app.modules.analytics import tracking
 from app.modules.publications import chapters as book_chapters
 from app.modules.publications.facts import WorkFacts, facts_of
@@ -114,6 +114,19 @@ async def get_chapter(
     chapter = await public_chapter(session, slug, position)
     await _viewed(session, chapter.work, visitor)
     return chapter
+
+
+async def reposts(session: AsyncSession, slug: str, limit: int, offset: int) -> tuple[list[Work], int]:
+    profile = await author(session, slug)
+    return await PublicationRepository(session).reposts(profile.user_id, limit, offset)
+
+
+async def saved(session: AsyncSession, user_id: uuid.UUID, limit: int, offset: int) -> tuple[list[Work], int]:
+    return await PublicationRepository(session).saved(user_id, limit, offset)
+
+
+async def count_reposts(session: AsyncSession, user_id: uuid.UUID) -> int:
+    return await PublicationRepository(session).count_reposts(user_id)
 
 
 async def home(session: AsyncSession) -> tuple[list[Work], list[Category], dict[str, int]]:
@@ -270,6 +283,8 @@ async def update_draft(
     body: str | None,
     category_id: str | None,
     tags: list[str] | None = None,
+    feedback_wanted: str | None = None,
+    edition: dict[str, str] | None = None,
 ) -> Work:
     require(permissions_of(user), Permission.WORK_CREATE)
     repository = PublicationRepository(session)
@@ -321,15 +336,19 @@ async def update_draft(
         work.summary = summary.strip()
     if body is not None:
         work.body = body
-        work.excerpt = excerpt(body)
+        work.excerpt = excerpt(without_addresses(body))
         if work.format == WorkFormat.BOOK:
             book_chapters.recount(work, await repository.chapters_of(work.id))
         else:
-            work.word_count = count_words(body)
+            work.word_count = count_words(without_addresses(body))
     if category_id is not None:
         if category_id and await repository.category(category_id) is None:
             raise Invalid("Обраної рубрики не існує.", "category_not_found")
         work.category_id = category_id or None
+    if feedback_wanted is not None:
+        work.feedback_wanted = feedback_wanted
+    if edition is not None:
+        work.edition = edition
     if tags is not None:
         work.tags = await repository.tags_named(clean_tags(tags))
     if published:

@@ -1,0 +1,390 @@
+import { useQuery } from '@tanstack/react-query';
+import { ArrowUpRight, ChevronLeft, ChevronRight, List, X } from 'lucide-react';
+import {
+  type CSSProperties,
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
+import { Link } from 'react-router';
+
+import { UserBadge } from '@/features/economy/Cosmetics';
+import { Avatar } from '@/features/shell/AppShell';
+import { WorkDiscussion } from '@/features/social/WorkDiscussion';
+import { WorkActions } from '@/features/works/WorkActions';
+import { api, unwrap } from '@/shared/api/client';
+import { ErrorState } from '@/shared/components/ErrorState';
+import { Skeleton } from '@/shared/components/Loader';
+import { RichPreview, RichText } from '@/shared/components/RichText';
+import { plural } from '@/shared/lib/plural';
+
+import { look, spineOf, startsWithTitle, type Work } from './volumes';
+
+const published = new Intl.DateTimeFormat('uk-UA', {
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric',
+});
+
+interface Leaf {
+  key: string;
+  title: string;
+  position: number;
+}
+
+/** Tells the styles where on the screen the volume stands, so that it flies from there and back. */
+function aimAtShelf(dialog: HTMLDialogElement, id: string) {
+  const spine = spineOf(id)?.getBoundingClientRect();
+  if (!spine || spine.bottom < 0 || spine.top > window.innerHeight) return;
+  const set = (name: string, value: string) => {
+    dialog.style.setProperty(name, value);
+  };
+  set('--from-x', `${String(spine.left + spine.width / 2 - window.innerWidth / 2)}px`);
+  set('--from-y', `${String(spine.top + spine.height / 2 - window.innerHeight / 2)}px`);
+  set('--from-size', String(spine.height / Math.max(dialog.offsetHeight, 1)));
+}
+
+/**
+ * A volume taken off the shelf. On a wide screen it lies open: the title and the contents on the left
+ * page, the work on the right, as a post with its reactions and comments. A phone shows one page at a
+ * time. Built on <dialog>: the focus stays inside and Escape puts the volume back.
+ */
+export function OpenVolume({
+  work,
+  page,
+  back,
+  onTurn,
+  onClose,
+}: {
+  work: Work;
+  /** The open chapter of a book; null shows the work itself. */
+  page: string | null;
+  /** The address of the shelf with this volume open, for the way back from the work's own page. */
+  back: string;
+  onTurn: (key: string | null) => void;
+  onClose: () => void;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const text = useQuery({
+    queryKey: ['work', work.slug],
+    queryFn: () =>
+      unwrap(api.GET('/api/v1/works/{slug}', { params: { path: { slug: work.slug } } })),
+  });
+  const leaves: Leaf[] = (text.data?.chapters ?? []).map(({ position, title }) => ({
+    key: String(position),
+    title: title || `Розділ ${String(position)}`,
+    position,
+  }));
+  const count = leaves.length;
+  const at = leaves.findIndex((leaf) => leaf.key === page);
+  const leaf = leaves[at];
+  const previous = leaves[at - 1];
+  const next = leaf ? leaves[at + 1] : undefined;
+
+  // A sheet goes over with every turn; the number starts its animation anew.
+  const [sheet, setSheet] = useState({ count: 0, back: false });
+  const turnTo = useCallback(
+    (key: string, back: boolean) => {
+      setSheet(({ count }) => ({ count: count + 1, back }));
+      onTurn(key);
+    },
+    [onTurn],
+  );
+
+  // The volume goes back to its place before the window closes.
+  const putAway = useCallback(() => {
+    const dialog = ref.current;
+    if (!dialog || dialog.classList.contains('is-leaving')) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      dialog.close();
+      return;
+    }
+    aimAtShelf(dialog, work.slug);
+    dialog.classList.add('is-leaving');
+    window.setTimeout(() => {
+      dialog.close();
+    }, 380);
+  }, [work.slug]);
+
+  useLayoutEffect(() => {
+    const dialog = ref.current;
+    if (!dialog) return;
+    if (!dialog.open) dialog.showModal();
+    aimAtShelf(dialog, work.slug);
+    // A click beside the book lands on the dialog itself.
+    const outside = (event: MouseEvent) => {
+      if (event.target === dialog) putAway();
+    };
+    const escape = (event: Event) => {
+      event.preventDefault();
+      putAway();
+    };
+    dialog.addEventListener('click', outside);
+    dialog.addEventListener('cancel', escape);
+    return () => {
+      dialog.removeEventListener('click', outside);
+      dialog.removeEventListener('cancel', escape);
+    };
+  }, [work.slug, putAway]);
+
+  // Pages turn with the arrow keys and with a swipe across the page.
+  useEffect(() => {
+    const dialog = ref.current;
+    if (!dialog) return;
+    const turn = (to: Leaf | undefined) => {
+      if (to) turnTo(to.key, to === previous);
+    };
+    let start: { x: number; y: number } | null = null;
+    const onKey = (event: KeyboardEvent) => {
+      // In a comment the arrows move the cursor.
+      if ((event.target as Element).closest('input, textarea, [contenteditable]')) return;
+      if (event.key === 'ArrowRight') turn(next);
+      if (event.key === 'ArrowLeft') turn(previous);
+    };
+    const onStart = (event: TouchEvent) => {
+      const touch = event.touches.length === 1 ? event.touches[0] : undefined;
+      start = touch ? { x: touch.clientX, y: touch.clientY } : null;
+    };
+    const onEnd = (event: TouchEvent) => {
+      const touch = event.changedTouches[0];
+      // Selecting lines also drags a finger across the page.
+      if (!start || !touch || window.getSelection()?.toString()) return;
+      const across = touch.clientX - start.x;
+      if (Math.abs(across) < 60 || Math.abs(across) < 2 * Math.abs(touch.clientY - start.y)) return;
+      turn(across < 0 ? next : previous);
+    };
+    dialog.addEventListener('keydown', onKey);
+    dialog.addEventListener('touchstart', onStart, { passive: true });
+    dialog.addEventListener('touchend', onEnd, { passive: true });
+    return () => {
+      dialog.removeEventListener('keydown', onKey);
+      dialog.removeEventListener('touchstart', onStart);
+      dialog.removeEventListener('touchend', onEnd);
+    };
+  }, [next, previous, turnTo]);
+
+  const { cloth, foil } = look(work);
+  const book = work.format === 'book';
+
+  return (
+    <dialog
+      ref={ref}
+      className={`tome ${leaf || !book ? 'is-reading' : ''}`}
+      style={{ '--cloth': cloth, '--foil': foil } as CSSProperties}
+      aria-labelledby="tome-title"
+      onClose={onClose}
+    >
+      <div className="tome-book">
+        <button
+          type="button"
+          className="tome-close"
+          aria-label="Поставити на полицю"
+          title="Поставити на полицю"
+          onClick={putAway}
+        >
+          <X aria-hidden="true" size={20} />
+        </button>
+
+        <section className="tome-page tome-left" aria-label="Титул">
+          <div className="tome-plate">
+            <p>{work.category?.label ?? 'Твір'}</p>
+            <span aria-hidden="true">❦</span>
+            <h2 id="tome-title">{work.title}</h2>
+            <em>{work.author.alias}</em>
+            {leaves[0] && !leaf ? (
+              <button
+                type="button"
+                className="tome-start"
+                onClick={() => {
+                  if (leaves[0]) turnTo(leaves[0].key, false);
+                }}
+              >
+                Почати читати
+              </button>
+            ) : null}
+          </div>
+          {count ? (
+            <>
+              <h3 className="tome-count">
+                Зміст · {count} {plural(count, 'розділ', 'розділи', 'розділів')}
+              </h3>
+              <ol className="tome-contents">
+                {leaves.map((one, index) => (
+                  <li key={one.key}>
+                    <button
+                      type="button"
+                      aria-current={one.key === leaf?.key ? 'page' : undefined}
+                      onClick={() => {
+                        turnTo(one.key, index < at);
+                      }}
+                    >
+                      <span>{one.title}</span>
+                      <small>{one.position}</small>
+                    </button>
+                  </li>
+                ))}
+              </ol>
+            </>
+          ) : null}
+        </section>
+
+        <section className="tome-page tome-right" aria-label={leaf ? leaf.title : 'Твір'}>
+          {leaf ? (
+            <Chapter key={leaf.key} slug={work.slug} leaf={leaf} />
+          ) : (
+            <Post work={work} back={back}>
+              {text.isPending ? (
+                <Skeleton count={2} variant="line" label="Розгортаємо сторінку…" />
+              ) : null}
+              {text.isError ? (
+                <ErrorState
+                  compact
+                  title="Сторінка не відкрилась"
+                  onRetry={() => void text.refetch()}
+                />
+              ) : null}
+              {text.data?.body ? (
+                <>
+                  {startsWithTitle(text.data.body, work.title) ? null : <h3>{work.title}</h3>}
+                  <RichText text={text.data.body} />
+                </>
+              ) : text.data && work.summary ? (
+                <RichPreview text={work.summary} />
+              ) : null}
+            </Post>
+          )}
+          {leaf ? (
+            <nav className="tome-turn" aria-label="Сторінки книжки">
+              <button
+                type="button"
+                disabled={!previous}
+                aria-label="Попередній розділ"
+                onClick={() => {
+                  if (previous) turnTo(previous.key, true);
+                }}
+              >
+                <ChevronLeft aria-hidden="true" size={22} />
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  onTurn(null);
+                }}
+              >
+                <List aria-hidden="true" size={17} /> До титулу
+              </button>
+              <span aria-live="polite">
+                {at + 1} з {count}
+              </span>
+              <button
+                type="button"
+                disabled={!next}
+                aria-label="Наступний розділ"
+                onClick={() => {
+                  if (next) turnTo(next.key, false);
+                }}
+              >
+                <ChevronRight aria-hidden="true" size={22} />
+              </button>
+            </nav>
+          ) : null}
+        </section>
+
+        {sheet.count ? (
+          <span
+            key={sheet.count}
+            className={`tome-sheet ${sheet.back ? 'is-back' : ''}`}
+            aria-hidden="true"
+          />
+        ) : null}
+        <span className="tome-cover" aria-hidden="true">
+          <strong>{work.title}</strong>
+          <em>{work.author.alias}</em>
+        </span>
+      </div>
+    </dialog>
+  );
+}
+
+/** The work as a post: who wrote it and when, the text, what can be done with it, and the talk. */
+function Post({ work, back, children }: { work: Work; back: string; children: ReactNode }) {
+  const scroll = useRef<HTMLElement>(null);
+  const { alias, slug, appearance } = work.author;
+  return (
+    // Scrolls on its own, so the keyboard has to reach it.
+    // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+    <article ref={scroll} className="tome-scroll" tabIndex={0} aria-label={work.title}>
+      <header className="tome-author">
+        <Link to={`/authors/${slug}`}>
+          <Avatar name={alias} size="sm" appearance={appearance} />
+          <span>
+            <strong>
+              {alias}
+              <UserBadge appearance={appearance} size={14} />
+            </strong>
+            <time dateTime={work.published_at}>
+              {published.format(new Date(work.published_at))}
+            </time>
+          </span>
+        </Link>
+      </header>
+      <div className="tome-text">{children}</div>
+      <WorkActions
+        work={work}
+        onDiscuss={() => {
+          // Only the page scrolls: scrollIntoView would also shift the window around it.
+          const page = scroll.current;
+          const talk = page?.querySelector('#discussion');
+          if (page && talk)
+            page.scrollTo({
+              top:
+                page.scrollTop +
+                talk.getBoundingClientRect().top -
+                page.getBoundingClientRect().top,
+              behavior: 'smooth',
+            });
+        }}
+      />
+      <Link className="tome-full" to={`/works/${work.slug}`} state={{ from: back }}>
+        Сторінка твору <ArrowUpRight aria-hidden="true" size={15} />
+      </Link>
+      <WorkDiscussion
+        slug={work.slug}
+        guest={false}
+        gate={() => undefined}
+        quote={null}
+        onClearQuote={() => undefined}
+      />
+    </article>
+  );
+}
+
+function Chapter({ slug, leaf: { title, position } }: { slug: string; leaf: Leaf }) {
+  const text = useQuery({
+    queryKey: ['chapter', slug, position],
+    queryFn: () =>
+      unwrap(
+        api.GET('/api/v1/works/{slug}/chapters/{position}', {
+          params: { path: { slug, position } },
+        }),
+      ),
+  });
+  return (
+    // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+    <article className="tome-scroll" tabIndex={0} aria-label={title}>
+      <div className="tome-text">
+        <h3>{title}</h3>
+        {text.isPending ? (
+          <Skeleton count={2} variant="line" label="Розгортаємо сторінку…" />
+        ) : null}
+        {text.isError ? (
+          <ErrorState compact title="Розділ не відкрився" onRetry={() => void text.refetch()} />
+        ) : null}
+        {text.data?.body ? <RichText text={text.data.body} /> : null}
+      </div>
+    </article>
+  );
+}

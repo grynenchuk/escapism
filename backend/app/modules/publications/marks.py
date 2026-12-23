@@ -1,15 +1,23 @@
-"""A reader's own marks on a work: the like and the save. Both are private to the reader."""
+"""A reader's own marks on a work: the like, the save and the repost.
 
-from sqlalchemy import delete, exists, select
+Who liked or saved a work is private to the reader; others see only how many likes there are. A repost is
+public: the work appears on the page of the person who shared it.
+"""
+
+import uuid
+from collections.abc import Sequence
+
+from sqlalchemy import delete, exists, func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.errors import NotFound
-from app.modules.publications.models import Work, WorkLike, WorkSave
+from app.core.errors import Invalid, NotFound
+from app.modules.publications.models import Work, WorkLike, WorkRepost, WorkSave
 from app.modules.publications.repository import PublicationRepository
+from app.modules.publications.schemas import AuthorWorkCard, WorkCard, WorkMarks
 from app.modules.users.models import User
 
-Mark = type[WorkLike] | type[WorkSave]
+Mark = type[WorkLike] | type[WorkSave] | type[WorkRepost]
 
 
 async def _public(session: AsyncSession, slug: str) -> Work:
@@ -19,21 +27,86 @@ async def _public(session: AsyncSession, slug: str) -> Work:
     return work
 
 
-async def marks(session: AsyncSession, user: User, slug: str) -> tuple[bool, bool]:
-    """Whether the reader liked and saved the work."""
+async def marks(session: AsyncSession, user: User, slug: str) -> WorkMarks:
+    """Whether the reader liked, saved and shared the work."""
     work = await _public(session, slug)
-    liked, saved = [
+    liked, saved, reposted = [
         bool(await session.scalar(select(exists().where(mark.work_id == work.id, mark.user_id == user.id))))
-        for mark in (WorkLike, WorkSave)
+        for mark in (WorkLike, WorkSave, WorkRepost)
     ]
-    return liked, saved
+    return WorkMarks(liked=liked, saved=saved, reposted=reposted)
 
 
 async def set_mark(session: AsyncSession, user: User, slug: str, mark: Mark, on: bool) -> None:
     """Puts or takes back a mark. Saying the same thing twice changes nothing."""
     work = await _public(session, slug)
+    if on and mark is WorkRepost and work.author_id == user.id:
+        raise Invalid("Це твій твір: він уже на твоїй сторінці.", "own_work")
     if on:
-        await session.execute(insert(mark).values(work_id=work.id, user_id=user.id).on_conflict_do_nothing())
+        added = await session.execute(
+            insert(mark)
+            .values(work_id=work.id, user_id=user.id)
+            .on_conflict_do_nothing()
+            .returning(mark.work_id)
+        )
+        if added.first() is not None and mark is WorkRepost:
+            # Imported here: the honours count reposts, so they import this module.
+            from app.modules.achievements import service as honours
+
+            await honours.refresh(session, user.id)
     else:
         await session.execute(delete(mark).where(mark.work_id == work.id, mark.user_id == user.id))
     await session.commit()
+
+
+async def repost_count(session: AsyncSession, user_id: uuid.UUID) -> int:
+    return (
+        await session.scalar(
+            select(func.count()).select_from(WorkRepost).where(WorkRepost.user_id == user_id)
+        )
+        or 0
+    )
+
+
+async def _counts(session: AsyncSession, mark: Mark, ids: Sequence[uuid.UUID]) -> dict[uuid.UUID, int]:
+    rows = await session.execute(
+        select(mark.work_id, func.count()).where(mark.work_id.in_(ids)).group_by(mark.work_id)
+    )
+    return {work_id: count for work_id, count in rows.all()}
+
+
+async def _marked(
+    session: AsyncSession, mark: Mark, ids: Sequence[uuid.UUID], viewer: User | None
+) -> set[uuid.UUID]:
+    if viewer is None:
+        return set()
+    return set(
+        await session.scalars(select(mark.work_id).where(mark.work_id.in_(ids), mark.user_id == viewer.id))
+    )
+
+
+async def cards(session: AsyncSession, works: Sequence[Work], viewer: User | None) -> list[AuthorWorkCard]:
+    """Works with what readers made of them, in a fixed number of queries."""
+    if not works:
+        return []
+    from app.modules.social.service import comment_counts
+
+    ids = [work.id for work in works]
+    likes = await _counts(session, WorkLike, ids)
+    reposts = await _counts(session, WorkRepost, ids)
+    comments = await comment_counts(session, ids, viewer)
+    liked = await _marked(session, WorkLike, ids, viewer)
+    saved = await _marked(session, WorkSave, ids, viewer)
+    reposted = await _marked(session, WorkRepost, ids, viewer)
+    return [
+        AuthorWorkCard(
+            **WorkCard.of(work).model_dump(),
+            like_count=likes.get(work.id, 0),
+            comment_count=comments.get(work.id, 0),
+            repost_count=reposts.get(work.id, 0),
+            liked=work.id in liked,
+            saved=work.id in saved,
+            reposted=work.id in reposted,
+        )
+        for work in works
+    ]

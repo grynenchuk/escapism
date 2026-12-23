@@ -10,6 +10,7 @@ from app.core.config import get_settings
 from app.infrastructure.database import Database
 from app.modules.analytics import diagnostics
 from app.modules.jobs.service import JobRunner
+from app.modules.showcase import service as showcase
 from app.workers.celery_app import celery_app
 from app.workers.dispatch import dispatch
 from app.workers.handlers import HANDLERS
@@ -66,3 +67,14 @@ async def _purge(database: Database) -> None:
 def purge_diagnostics() -> None:
     process = _current()
     process.loop.run(_purge(process.jobs.database))
+
+
+async def _decide_showcase(database: Database) -> None:
+    async with database.session() as session:
+        await showcase.decide_due(session)
+
+
+@celery_app.task(name="showcase.decide")
+def decide_showcase() -> None:
+    process = _current()
+    process.loop.run(_decide_showcase(process.jobs.database))

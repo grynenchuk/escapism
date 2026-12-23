@@ -16,6 +16,8 @@ from app.core.text import slugify
 from app.modules.analytics.tracking import KYIV
 from app.modules.audit import service as audit
 from app.modules.contests import participation as contests
+from app.modules.media import service as media_service
+from app.modules.media.models import MediaPurpose
 from app.modules.social.models import NotificationKind
 from app.modules.social.notify import notify
 from app.modules.users.models import LegalDocument, Profile, Role, User, UserStatus
@@ -178,6 +180,38 @@ async def update_profile(
     except IntegrityError as error:
         raise _taken(error) from error
     return user
+
+
+async def set_photo(session: AsyncSession, user: User, declared: str, data: bytes) -> User:
+    """Replaces the person's picture."""
+    media = await media_service.store(session, user.id, MediaPurpose.PROFILE_PHOTO, declared, data)
+    await _replace_photo(session, user.profile, media.id)
+    await session.commit()
+    return user
+
+
+async def remove_photo(session: AsyncSession, user: User) -> User:
+    await _replace_photo(session, user.profile, None)
+    await session.commit()
+    return user
+
+
+async def _replace_photo(session: AsyncSession, profile: Profile, media_id: uuid.UUID | None) -> None:
+    old = profile.photo_id
+    profile.photo_id = media_id
+    kept = {slot: value for slot, value in (profile.appearance or {}).items() if slot != "photo"}
+    profile.appearance = {**kept, "photo": str(media_id)} if media_id else kept
+    await session.flush()
+    if old is not None:
+        await media_service.discard(session, await media_service.find(session, [old]))
+
+
+async def _shows_photo(session: AsyncSession, viewer: User | None, media_id: uuid.UUID) -> bool:
+    """A picture stands next to the name wherever the name does, so whoever sees one sees the other."""
+    return await UserRepository(session).is_photo(media_id)
+
+
+media_service.register_reader(MediaPurpose.PROFILE_PHOTO, _shows_photo)
 
 
 async def deactivate(session: AsyncSession, user: User) -> None:

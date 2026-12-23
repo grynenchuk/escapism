@@ -662,6 +662,7 @@ async def vote(session: AsyncSession, user: User, slug: str, body: Ballot) -> Co
         raise Invalid(f"Обери різні чужі твори на місця: {needed}.", "bad_ballot")
     if not await repository.add_ballot_once(contest.id, user.id, choices):
         raise Conflict("Твій бюлетень уже прийнято.", "duplicate")
+    await honours.refresh(session, user.id)
     await session.commit()
     return await _view(session, slug, user)
 

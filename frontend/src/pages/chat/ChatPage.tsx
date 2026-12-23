@@ -2,27 +2,22 @@ import './chat.css';
 
 import { ArrowDown } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router';
 
-import { useMe } from '@/features/auth/session';
 import {
   CHANNELS,
   type ChannelId,
   clock,
   dayLabel,
-  edit,
   markSeen,
   type Message,
-  ONLINE,
-  react,
-  remove,
-  send,
   useChat,
+  useChatActions,
 } from '@/features/chat/chat';
 import { ChatComposer } from '@/features/inbox/ChatComposer';
 import { MessageShell } from '@/features/inbox/MessageShell';
 import { type ReactionKind, REACTIONS } from '@/features/inbox/reactions';
 import { jumpTo, useChatScroll } from '@/features/inbox/useChatScroll';
-import { Avatar } from '@/features/shell/AppShell';
 import { RichText } from '@/shared/components/RichText';
 import { plain } from '@/shared/lib/rich';
 
@@ -31,9 +26,11 @@ import { plain } from '@/shared/lib/rich';
  * row are grouped, days are separated, any message can be answered or reacted to.
  */
 
+const sentAt = (message: Message) => Date.parse(message.created_at);
+
 export function ChatPage() {
-  const me = useMe().data?.alias ?? 'Ти';
-  const chat = useChat(me);
+  const chat = useChat();
+  const actions = useChatActions();
   const [channel, setChannel] = useState<ChannelId>('general');
   const [reply, setReply] = useState<Message | null>(null);
   const [editing, setEditing] = useState<Message | null>(null);
@@ -41,7 +38,6 @@ export function ChatPage() {
   const input = useRef<HTMLTextAreaElement>(null);
   const messages = chat.inChannel(channel);
   const current = CHANNELS.find((item) => item.id === channel) ?? CHANNELS[0];
-  const people = [...new Set([me, ...ONLINE])];
 
   const lastId = messages.at(-1)?.id;
   const scroll = useChatScroll(list, lastId, messages.at(-1)?.mine ?? false);
@@ -66,9 +62,6 @@ export function ChatPage() {
       <aside className="chat-side" aria-label="Канали">
         <header className="chat-side-head">
           <h1>Загальний чат</h1>
-          <p>
-            <span className="chat-dot" aria-hidden="true" /> {people.length} зараз тут
-          </p>
         </header>
         <nav className="chat-channels" aria-label="Канали чату">
           {CHANNELS.map((item, number) => {
@@ -95,17 +88,6 @@ export function ChatPage() {
             );
           })}
         </nav>
-        <section className="chat-online" aria-labelledby="chat-online-title">
-          <h2 id="chat-online-title">Зараз тут</h2>
-          <ul>
-            {people.map((who) => (
-              <li key={who}>
-                <Avatar name={who} size="sm" />
-                <span>{who === me ? `${who} (ти)` : who}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
       </aside>
 
       <section className="chat-room" aria-labelledby="chat-room-title">
@@ -125,36 +107,36 @@ export function ChatPage() {
         >
           {messages.map((message, at) => {
             const prev = messages[at - 1];
-            const newDay = !prev || dayLabel(prev.at) !== dayLabel(message.at);
+            const newDay = !prev || dayLabel(sentAt(prev)) !== dayLabel(sentAt(message));
             const grouped =
               !newDay &&
-              prev.who === message.who &&
-              message.at - prev.at < 5 * 60_000 &&
-              !message.reply;
-            const mine = message.mine ?? false;
-            const reactions = Object.entries(message.reactions);
-            const chosen = reactions
-              .filter(([, who]) => who.includes(me))
-              .map(([kind]) => kind as ReactionKind);
-            const quote = message.reply;
+              prev.author.slug === message.author.slug &&
+              sentAt(message) - sentAt(prev) < 5 * 60_000 &&
+              !message.reply_to;
+            const mine = message.mine;
+            const reactions = message.reactions ?? [];
+            const chosen = reactions.filter((item) => item.mine).map((item) => item.kind);
+            const quote = message.reply_to;
+            /** A second press on one's own reaction takes it back. */
+            const toggle = (kind: ReactionKind) => {
+              actions.react.mutate({ id: message.id, kind: chosen.includes(kind) ? null : kind });
+            };
             return (
               <li key={message.id} className="chat-item">
-                {newDay ? <p className="chat-day">{dayLabel(message.at)}</p> : null}
+                {newDay ? <p className="chat-day">{dayLabel(sentAt(message))}</p> : null}
                 <article
                   className={`chat-msg ${mine ? 'is-mine' : ''} ${grouped ? 'is-grouped' : ''}`}
                 >
-                  <time className="chat-stamp">{clock(message.at)}</time>
+                  <time className="chat-stamp">{clock(sentAt(message))}</time>
                   <div className="chat-column">
                     <MessageShell
                       id={message.id}
-                      text={message.text}
+                      text={message.body}
                       chosen={chosen}
                       canEdit={mine}
-                      canDelete={mine}
+                      canDelete={message.can_delete}
                       tabbable={message.id === lastId}
-                      onReact={(kind) => {
-                        react(message.id, kind);
-                      }}
+                      onReact={toggle}
                       onReply={() => {
                         answer(message);
                       }}
@@ -162,7 +144,7 @@ export function ChatPage() {
                         startEditing(message);
                       }}
                       onRemove={() => {
-                        remove(message.id);
+                        actions.remove.mutate(message.id);
                         if (editing?.id === message.id) setEditing(null);
                         if (reply?.id === message.id) setReply(null);
                       }}
@@ -170,7 +152,15 @@ export function ChatPage() {
                       <div className="chat-bubble">
                         {grouped ? null : (
                           <header>
-                            <strong>{mine ? `${message.who} · ти` : message.who}</strong>
+                            <strong>
+                              <Link
+                                to={`/authors/${message.author.slug}`}
+                                title="Перейти на сторінку"
+                              >
+                                {message.author.alias}
+                              </Link>
+                              {mine ? ' · ти' : ''}
+                            </strong>
                           </header>
                         )}
                         {quote ? (
@@ -180,25 +170,20 @@ export function ChatPage() {
                             tabIndex={-1}
                             title="До повідомлення"
                             onClick={(event) => {
-                              // Saved replies keep the words, not the id of what they answer.
-                              const source = messages.find(
-                                (item) =>
-                                  item.who === quote.who && item.text.startsWith(quote.text),
-                              );
-                              if (source) jumpTo(event.currentTarget, source.id);
+                              jumpTo(event.currentTarget, quote.id);
                             }}
                           >
-                            <b>{quote.who}</b> {plain(quote.text)}
+                            <b>{quote.author}</b> {plain(quote.body)}
                           </button>
                         ) : null}
                         <p>
-                          <RichText text={message.text} mentions />
+                          <RichText text={message.body} mentions />
                         </p>
                       </div>
                     </MessageShell>
                     {reactions.length ? (
                       <div className="chat-reactions">
-                        {reactions.map(([kind, who]) => {
+                        {reactions.map(({ kind, count, mine: own }) => {
                           const found = REACTIONS.find((item) => item.kind === kind);
                           if (!found) return null;
                           return (
@@ -206,15 +191,14 @@ export function ChatPage() {
                               data-kind={kind}
                               key={kind}
                               type="button"
-                              className={who.includes(me) ? 'is-on' : ''}
-                              aria-pressed={who.includes(me)}
-                              title={who.join(', ')}
-                              aria-label={`${found.label}: ${String(who.length)}`}
+                              className={own ? 'is-on' : ''}
+                              aria-pressed={own}
+                              aria-label={`${found.label}: ${String(count)}`}
                               onClick={() => {
-                                react(message.id, kind);
+                                toggle(kind);
                               }}
                             >
-                              <found.Icon aria-hidden="true" size={15} /> {who.length}
+                              <found.Icon aria-hidden="true" size={15} /> {count}
                             </button>
                           );
                         })}
@@ -225,8 +209,12 @@ export function ChatPage() {
               </li>
             );
           })}
-          {messages.length === 0 ? (
-            <li className="chat-empty">Тут ще тихо. Напиши перше повідомлення.</li>
+          {messages.length === 0 && !chat.loading ? (
+            <li className="chat-empty">
+              {chat.failed
+                ? 'Не вдалося завантажити чат.'
+                : 'Тут ще тихо. Напиши перше повідомлення.'}
+            </li>
           ) : null}
         </ol>
         {scroll.away ? (
@@ -237,30 +225,41 @@ export function ChatPage() {
           </div>
         ) : null}
 
+        {actions.failed ? (
+          <p className="chat-empty" role="alert">
+            Не вдалося виконати дію. Спробуй ще раз.
+          </p>
+        ) : null}
+
         <ChatComposer
           key={channel}
           field={input}
           placeholder={`Написати в #${current.name}…`}
-          answering={reply?.text}
+          answering={reply?.body}
           onStopAnswering={() => {
             setReply(null);
           }}
-          editing={editing ? { id: editing.id, body: editing.text } : null}
+          editing={editing ? { id: editing.id, body: editing.body } : null}
           onStopEditing={() => {
             setEditing(null);
           }}
           onSave={(body, done) => {
-            if (editing) edit(editing.id, body);
-            done();
+            if (editing) actions.edit.mutate({ id: editing.id, body }, { onSuccess: done });
           }}
           onEditLast={() => {
             startEditing(messages.findLast((message) => message.mine));
           }}
-          busy={false}
+          busy={actions.send.isPending || actions.edit.isPending}
           onSend={(body, done) => {
-            send(channel, me, body, reply ?? undefined);
-            setReply(null);
-            done();
+            actions.send.mutate(
+              { channel, body, replyTo: reply?.id },
+              {
+                onSuccess: () => {
+                  setReply(null);
+                  done();
+                },
+              },
+            );
           }}
         />
       </section>

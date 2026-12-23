@@ -13,6 +13,7 @@ import {
   MessageSquareText,
   NotebookText,
   Server,
+  Star,
   Store,
   Users,
 } from 'lucide-react';
@@ -75,6 +76,13 @@ export const ADMIN_GROUPS: { title: string; sections: AdminSection[] }[] = [
   {
     title: 'Вміст',
     sections: [
+      {
+        to: '/admin/showcase',
+        label: 'Головна сторінка',
+        lead: 'Твір дня, твір тижня й визнані твори: хто попереду, чому, і як це змінити.',
+        icon: Star,
+        permission: 'work.feature',
+      },
       {
         to: '/admin/works',
         label: 'Твори',

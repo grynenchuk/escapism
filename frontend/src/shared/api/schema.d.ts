@@ -286,6 +286,75 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/chat/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Chat Messages */
+        get: operations["chat_messages_api_v1_chat_messages_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/chat/channels/{channel}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send Chat Message */
+        post: operations["send_chat_message_api_v1_chat_channels__channel__messages_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/chat/messages/{message_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Chat Message */
+        delete: operations["delete_chat_message_api_v1_chat_messages__message_id__delete"];
+        options?: never;
+        head?: never;
+        /** Edit Chat Message */
+        patch: operations["edit_chat_message_api_v1_chat_messages__message_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/chat/messages/{message_id}/reaction": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** React To Chat Message */
+        put: operations["react_to_chat_message_api_v1_chat_messages__message_id__reaction_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/communities/{slug}/topics": {
         parameters: {
             query?: never;
@@ -451,6 +520,27 @@ export interface paths {
          * @description Opening the profile (`is_public`) also makes its owner an author.
          */
         patch: operations["change_profile_api_v1_me_patch"];
+        trace?: never;
+    };
+    "/api/v1/me/photo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Photo
+         * @description The body is the picture itself: JPEG, PNG or WEBP up to 900 KB. It replaces the old one.
+         */
+        put: operations["set_photo_api_v1_me_photo_put"];
+        post?: never;
+        /** Remove Photo */
+        delete: operations["remove_photo_api_v1_me_photo_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/me/deactivate": {
@@ -721,6 +811,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/works/{slug}/repost": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Add Work Repost */
+        put: operations["add_work_repost_api_v1_works__slug__repost_put"];
+        post?: never;
+        /** Remove Work Repost */
+        delete: operations["remove_work_repost_api_v1_works__slug__repost_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/authors/{slug}/reposts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Author Reposts
+         * @description Works by others that the person shares on their page.
+         */
+        get: operations["author_reposts_api_v1_authors__slug__reposts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/authors/{slug}": {
         parameters: {
             query?: never;
@@ -730,6 +858,26 @@ export interface paths {
         };
         /** Author */
         get: operations["author_api_v1_authors__slug__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/shelf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Shelf
+         * @description Works the reader saved. Private: nobody else can ask for them.
+         */
+        get: operations["shelf_api_v1_me_shelf_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1390,7 +1538,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Discussions */
+        /**
+         * Discussions
+         * @description Newest first, what gathers attention now, or only what people the reader follows took part in.
+         *     With a tag, `view` and `about` do not apply.
+         */
         get: operations["discussions_api_v1_discussions_get"];
         put?: never;
         post?: never;
@@ -1689,6 +1841,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/conversations/{conversation_id}/attachments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Upload Attachment
+         * @description The body is the file itself: a picture up to 900 KB or a voice recording up to 5 MB. Nobody can
+         *     read it until a message of the conversation carries it.
+         */
+        post: operations["upload_attachment_api_v1_conversations__conversation_id__attachments_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/conversations/{conversation_id}/messages/{message_id}": {
         parameters: {
             query?: never;
@@ -1923,6 +2096,23 @@ export interface paths {
         put?: never;
         /** Play Lottery */
         post: operations["play_lottery_api_v1_me_rewards_lottery_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/rewards/letter": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Open Letter */
+        post: operations["open_letter_api_v1_me_rewards_letter_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2297,6 +2487,114 @@ export interface paths {
         /** Bid */
         post: operations["bid_api_v1_me_auction_bids_post"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/showcase": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Showcase
+         * @description Public: the work of the day, the work of the week and a few recognised works.
+         */
+        get: operations["showcase_api_v1_showcase_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/showcase": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Showcase Overview */
+        get: operations["showcase_overview_api_v1_admin_showcase_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/showcase/candidates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Showcase Candidates */
+        get: operations["showcase_candidates_api_v1_admin_showcase_candidates_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/showcase/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Showcase History */
+        get: operations["showcase_history_api_v1_admin_showcase_history_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/showcase/picks/{kind}/{starts}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set Showcase Pick */
+        put: operations["set_showcase_pick_api_v1_admin_showcase_picks__kind___starts__put"];
+        post?: never;
+        /** Reset Showcase Pick */
+        delete: operations["reset_showcase_pick_api_v1_admin_showcase_picks__kind___starts__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/showcase/marks/{work_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Showcase Mark */
+        get: operations["showcase_mark_api_v1_admin_showcase_marks__work_id__get"];
+        /** Set Showcase Mark */
+        put: operations["set_showcase_mark_api_v1_admin_showcase_marks__work_id__put"];
+        post?: never;
+        /** Clear Showcase Mark */
+        delete: operations["clear_showcase_mark_api_v1_admin_showcase_marks__work_id__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -4829,6 +5127,22 @@ export interface components {
             entry: components["schemas"]["EntryOut"];
             score: components["schemas"]["ScoreOut"] | null;
         };
+        /** AttachmentOut */
+        AttachmentOut: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "image" | "audio";
+            /** Url */
+            url: string;
+            /** Width */
+            width?: number | null;
+            /** Height */
+            height?: number | null;
+            /** Seconds */
+            seconds?: number | null;
+        };
         /** AuctionOut */
         AuctionOut: {
             /**
@@ -4933,7 +5247,9 @@ export interface components {
             mine: boolean;
             /** Categories */
             categories: components["schemas"]["CategoryOut"][];
-            works: components["schemas"]["Page_WorkCard_"];
+            works: components["schemas"]["Page_AuthorWorkCard_"];
+            /** Repost Count */
+            repost_count: number;
         };
         /** AuthorRow */
         AuthorRow: {
@@ -4984,6 +5300,57 @@ export interface components {
             works: number;
             /** Views */
             views: number;
+        };
+        /**
+         * AuthorWorkCard
+         * @description A work on a person's page: also what readers made of it and the viewer's own marks.
+         */
+        AuthorWorkCard: {
+            /** Liked */
+            liked: boolean;
+            /** Saved */
+            saved: boolean;
+            /** Reposted */
+            reposted: boolean;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Slug */
+            slug: string;
+            format: components["schemas"]["WorkFormat"];
+            /** Title */
+            title: string;
+            /** Summary */
+            summary: string;
+            /** Excerpt */
+            excerpt: string;
+            /** Cover Url */
+            cover_url: string | null;
+            /** Pinned */
+            pinned: boolean;
+            category: components["schemas"]["CategoryOut"] | null;
+            /** Tags */
+            tags: string[];
+            author: components["schemas"]["AuthorOut"];
+            /**
+             * Published At
+             * Format: date-time
+             */
+            published_at: string;
+            /** Word Count */
+            word_count: number;
+            /** Minutes */
+            minutes: number;
+            /** View Count */
+            view_count: number;
+            /** Like Count */
+            like_count: number;
+            /** Comment Count */
+            comment_count: number;
+            /** Repost Count */
+            repost_count: number;
         };
         /** Authors */
         Authors: {
@@ -5145,6 +5512,37 @@ export interface components {
              */
             request_id: string;
         };
+        /** Candidate */
+        Candidate: {
+            /** People */
+            people: number;
+            /** Likes */
+            likes: number;
+            /** Comments */
+            comments: number;
+            /** Saves */
+            saves: number;
+            /** Reposts */
+            reposts: number;
+            /** Score */
+            score: number;
+            /**
+             * Work Id
+             * Format: uuid
+             */
+            work_id: string;
+            /** Title */
+            title: string;
+            /** Author */
+            author: string;
+            /**
+             * Published At
+             * Format: date-time
+             */
+            published_at: string;
+            /** Enough */
+            enough: boolean;
+        };
         /**
          * Category
          * @description One thing of each category can be worn at a time.
@@ -5261,6 +5659,11 @@ export interface components {
              */
             writing_days: number;
         };
+        /**
+         * Channel
+         * @enum {string}
+         */
+        Channel: "general" | "reading" | "writing" | "offtop";
         /** ChapterCreate */
         ChapterCreate: {
             /**
@@ -5456,6 +5859,42 @@ export interface components {
             reply_to?: components["schemas"]["QuoteOut"] | null;
             /** Reactions */
             reactions?: components["schemas"]["MessageReactionOut"][];
+            attachment?: components["schemas"]["AttachmentOut"] | null;
+            author: components["schemas"]["AuthorOut"];
+            /** Can Delete */
+            can_delete: boolean;
+        };
+        /** ChatroomMessageOut */
+        ChatroomMessageOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Body */
+            body: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Mine */
+            mine: boolean;
+            /**
+             * Edited
+             * @default false
+             */
+            edited: boolean;
+            /**
+             * Read
+             * @default false
+             */
+            read: boolean;
+            reply_to?: components["schemas"]["QuoteOut"] | null;
+            /** Reactions */
+            reactions?: components["schemas"]["MessageReactionOut"][];
+            attachment?: components["schemas"]["AttachmentOut"] | null;
+            channel: components["schemas"]["Channel"];
             author: components["schemas"]["AuthorOut"];
             /** Can Delete */
             can_delete: boolean;
@@ -6170,6 +6609,23 @@ export interface components {
             preview_url: string | null;
         };
         /**
+         * DirectMessageCreate
+         * @description A private message: words, a file uploaded for this conversation, or both.
+         */
+        DirectMessageCreate: {
+            /**
+             * Body
+             * @default
+             */
+            body: string;
+            /** Attachment Id */
+            attachment_id?: string | null;
+            /** Seconds */
+            seconds?: number | null;
+            /** Reply To */
+            reply_to?: string | null;
+        };
+        /**
          * Direction
          * @enum {string}
          */
@@ -6264,6 +6720,43 @@ export interface components {
             deducted: number;
             /** Balance */
             balance: number;
+        };
+        /**
+         * Edition
+         * @description What is known about a book beyond its text.
+         */
+        Edition: {
+            /**
+             * Publication Mode
+             * @default online
+             * @enum {string}
+             */
+            publication_mode: "online" | "external" | "both";
+            /**
+             * Publisher
+             * @default
+             */
+            publisher: string;
+            /**
+             * Edition Info
+             * @default
+             */
+            edition_info: string;
+            /**
+             * Isbn
+             * @default
+             */
+            isbn: string;
+            /**
+             * Purchase Url
+             * @default
+             */
+            purchase_url: string;
+            /**
+             * Reading Url
+             * @default
+             */
+            reading_url: string;
         };
         /** EmailOnly */
         EmailOnly: {
@@ -6724,6 +7217,15 @@ export interface components {
             /** Next */
             next: string | null;
         };
+        /** FriendTouch */
+        FriendTouch: {
+            author: components["schemas"]["AuthorOut"];
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "replied" | "liked";
+        };
         /** Funnel */
         Funnel: {
             /** Guest Visits */
@@ -7000,6 +7502,30 @@ export interface components {
          * @enum {string}
          */
         Judging: "readers" | "jury" | "mixed";
+        /** LetterIn */
+        LetterIn: {
+            /** Envelope */
+            envelope: number;
+        };
+        /** LetterOut */
+        LetterOut: {
+            /** Envelope */
+            envelope: number;
+            /** Code */
+            code: string;
+            /** Amount */
+            amount: number;
+            /** Item Name */
+            item_name: string | null;
+        };
+        /** LettersOut */
+        LettersOut: {
+            /** Available */
+            available: boolean;
+            opened: components["schemas"]["LetterOut"] | null;
+            /** Prizes */
+            prizes: components["schemas"]["WheelSegmentOut"][];
+        };
         /** Live */
         Live: {
             /**
@@ -7026,6 +7552,31 @@ export interface components {
             chance: number;
             /** Item Name */
             item_name: string | null;
+        };
+        /**
+         * MarkKind
+         * @enum {string}
+         */
+        MarkKind: "chosen" | "excluded";
+        /** MarkOut */
+        MarkOut: {
+            /**
+             * Work Id
+             * Format: uuid
+             */
+            work_id: string;
+            /** Title */
+            title: string;
+            /** Author */
+            author: string;
+            kind: components["schemas"]["MarkKind"];
+            /** Reason */
+            reason: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
         };
         /** Me */
         Me: {
@@ -7154,6 +7705,7 @@ export interface components {
             reply_to?: components["schemas"]["QuoteOut"] | null;
             /** Reactions */
             reactions?: components["schemas"]["MessageReactionOut"][];
+            attachment?: components["schemas"]["AttachmentOut"] | null;
         };
         /** MessageReactionIn */
         MessageReactionIn: {
@@ -7555,6 +8107,13 @@ export interface components {
             /** Total */
             total: number;
         };
+        /** Page[AuthorWorkCard] */
+        Page_AuthorWorkCard_: {
+            /** Items */
+            items: components["schemas"]["AuthorWorkCard"][];
+            /** Total */
+            total: number;
+        };
         /** Page[AwardAdminOut] */
         Page_AwardAdminOut_: {
             /** Items */
@@ -7622,6 +8181,13 @@ export interface components {
         Page_ParticipantOut_: {
             /** Items */
             items: components["schemas"]["ParticipantOut"][];
+            /** Total */
+            total: number;
+        };
+        /** Page[PickOut] */
+        Page_PickOut_: {
+            /** Items */
+            items: components["schemas"]["PickOut"][];
             /** Total */
             total: number;
         };
@@ -7806,6 +8372,48 @@ export interface components {
             };
         };
         /**
+         * PickKind
+         * @enum {string}
+         */
+        PickKind: "day" | "week";
+        /** PickOut */
+        PickOut: {
+            /** People */
+            people: number;
+            /** Likes */
+            likes: number;
+            /** Comments */
+            comments: number;
+            /** Saves */
+            saves: number;
+            /** Reposts */
+            reposts: number;
+            /** Score */
+            score: number;
+            kind: components["schemas"]["PickKind"];
+            /**
+             * Starts
+             * Format: date
+             */
+            starts: string;
+            /** Work Id */
+            work_id: string | null;
+            /** Title */
+            title: string;
+            /** Author */
+            author: string;
+            source: components["schemas"]["PickSource"];
+            /** Reason */
+            reason: string;
+            /** Visible */
+            visible: boolean;
+        };
+        /**
+         * PickSource
+         * @enum {string}
+         */
+        PickSource: "readers" | "editor";
+        /**
          * PlanCode
          * @enum {string}
          */
@@ -7892,6 +8500,16 @@ export interface components {
             title: string;
         };
         /**
+         * PostFriends
+         * @description People the viewer follows who answered or reacted: the first few, and how many in all.
+         */
+        PostFriends: {
+            /** People */
+            people: components["schemas"]["FriendTouch"][];
+            /** Count */
+            count: number;
+        };
+        /**
          * PostKind
          * @enum {string}
          */
@@ -7959,6 +8577,7 @@ export interface components {
             can_delete: boolean;
             /** Can Pin */
             can_pin: boolean;
+            friends?: components["schemas"]["PostFriends"] | null;
         };
         /**
          * PostStatus
@@ -8403,6 +9022,14 @@ export interface components {
              */
             published_at: string;
         };
+        /** RecognisedWork */
+        RecognisedWork: {
+            work: components["schemas"]["WorkCard"];
+            /** Likes */
+            likes: number;
+            /** Chosen */
+            chosen: boolean;
+        };
         /** Registration */
         Registration: {
             /**
@@ -8494,6 +9121,7 @@ export interface components {
             achievements: components["schemas"]["AchievementOut"][];
             lottery: components["schemas"]["LotteryOut"];
             wheel: components["schemas"]["WheelOut"];
+            letters: components["schemas"]["LettersOut"];
             /**
              * Next Reset
              * Format: date-time
@@ -8630,6 +9258,22 @@ export interface components {
             /** Current */
             current: boolean;
         };
+        /** SetMark */
+        SetMark: {
+            kind: components["schemas"]["MarkKind"];
+            /** Reason */
+            reason: string;
+        };
+        /** SetPick */
+        SetPick: {
+            /**
+             * Work Id
+             * Format: uuid
+             */
+            work_id: string;
+            /** Reason */
+            reason: string;
+        };
         /**
          * Sheet
          * @description The paper a text was written on. Only its look: it changes nothing in the game.
@@ -8662,6 +9306,28 @@ export interface components {
             balance: number;
             /** Items */
             items: components["schemas"]["ItemOut"][];
+        };
+        /** ShowcaseAdmin */
+        ShowcaseAdmin: {
+            day: components["schemas"]["PickOut"];
+            week: components["schemas"]["PickOut"];
+            /** Upcoming */
+            upcoming: components["schemas"]["PickOut"][];
+            /** Chosen */
+            chosen: components["schemas"]["MarkOut"][];
+            /** Excluded */
+            excluded: components["schemas"]["MarkOut"][];
+            /** Min People */
+            min_people: number;
+            /** Min Likes */
+            min_likes: number;
+        };
+        /** ShowcaseOut */
+        ShowcaseOut: {
+            day: components["schemas"]["WorkCard"] | null;
+            week: components["schemas"]["WorkCard"] | null;
+            /** Recognised */
+            recognised: components["schemas"]["RecognisedWork"][];
         };
         /** SimActionOut */
         SimActionOut: {
@@ -9844,6 +10510,12 @@ export interface components {
             category_id: string | null;
             /** Tags */
             tags: string[];
+            /**
+             * Feedback Wanted
+             * @enum {string}
+             */
+            feedback_wanted: "" | "critique" | "support" | "ideas" | "inspiration";
+            edition: components["schemas"]["Edition"];
             /** Cover Url */
             cover_url: string | null;
             /** Pinned */
@@ -9866,12 +10538,20 @@ export interface components {
          * @enum {string}
          */
         WorkFormat: "post" | "article" | "book";
+        /** WorkMarkOut */
+        WorkMarkOut: {
+            kind: components["schemas"]["MarkKind"] | null;
+            /** Reason */
+            reason: string;
+        };
         /** WorkMarks */
         WorkMarks: {
             /** Liked */
             liked: boolean;
             /** Saved */
             saved: boolean;
+            /** Reposted */
+            reposted: boolean;
         };
         /** WorkPage */
         WorkPage: {
@@ -9910,6 +10590,9 @@ export interface components {
             view_count: number;
             /** Body */
             body: string;
+            /** Feedback Wanted */
+            feedback_wanted: string;
+            edition: components["schemas"]["Edition"];
             /** Chapters */
             chapters: components["schemas"]["ChapterHead"][];
         };
@@ -9974,6 +10657,9 @@ export interface components {
             category_id?: string | null;
             /** Tags */
             tags?: string[] | null;
+            /** Feedback Wanted */
+            feedback_wanted?: ("" | "critique" | "support" | "ideas" | "inspiration") | null;
+            edition?: components["schemas"]["Edition"] | null;
         };
         /** Works */
         Works: {
@@ -10493,6 +11179,169 @@ export interface operations {
             };
         };
     };
+    chat_messages_api_v1_chat_messages_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatroomMessageOut"][];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    send_chat_message_api_v1_chat_channels__channel__messages_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                channel: components["schemas"]["Channel"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MessageCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatroomMessageOut"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    delete_chat_message_api_v1_chat_messages__message_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                message_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    edit_chat_message_api_v1_chat_messages__message_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                message_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MessageCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatroomMessageOut"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    react_to_chat_message_api_v1_chat_messages__message_id__reaction_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                message_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MessageReactionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatroomMessageOut"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     topics_api_v1_communities__slug__topics_get: {
         parameters: {
             query?: never;
@@ -10928,6 +11777,70 @@ export interface operations {
                 "application/json": components["schemas"]["ProfileChange"];
             };
         };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Me"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    set_photo_api_v1_me_photo_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "image/jpeg": string;
+                "image/png": string;
+                "image/webp": string;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Me"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    remove_photo_api_v1_me_photo_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             200: {
@@ -11557,6 +12470,98 @@ export interface operations {
             };
         };
     };
+    add_work_repost_api_v1_works__slug__repost_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    remove_work_repost_api_v1_works__slug__repost_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    author_reposts_api_v1_authors__slug__reposts_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_AuthorWorkCard_"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     author_api_v1_authors__slug__get: {
         parameters: {
             query?: {
@@ -11581,6 +12586,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AuthorPage"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    shelf_api_v1_me_shelf_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_AuthorWorkCard_"];
                 };
             };
             /** @description Default Response */
@@ -13205,6 +14242,8 @@ export interface operations {
                 before?: string | null;
                 limit?: number;
                 tag?: string | null;
+                view?: "new" | "trending" | "friends";
+                about?: ("works" | "topics") | null;
             };
             header?: never;
             path?: never;
@@ -13971,7 +15010,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["MessageCreate"];
+                "application/json": components["schemas"]["DirectMessageCreate"];
             };
         };
         responses: {
@@ -13982,6 +15021,46 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MessageOut"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    upload_attachment_api_v1_conversations__conversation_id__attachments_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conversation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "image/jpeg": string;
+                "image/png": string;
+                "image/webp": string;
+                "audio/webm": string;
+                "audio/ogg": string;
+                "audio/mp4": string;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MediaOut"];
                 };
             };
             /** @description Default Response */
@@ -14481,6 +15560,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WinOut"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    open_letter_api_v1_me_rewards_letter_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LetterIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LetterOut"];
                 };
             };
             /** @description Default Response */
@@ -15268,6 +16380,286 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["AuctionOut"];
                 };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    showcase_api_v1_showcase_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShowcaseOut"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    showcase_overview_api_v1_admin_showcase_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShowcaseAdmin"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    showcase_candidates_api_v1_admin_showcase_candidates_get: {
+        parameters: {
+            query: {
+                kind: components["schemas"]["PickKind"];
+                starts: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Candidate"][];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    showcase_history_api_v1_admin_showcase_history_get: {
+        parameters: {
+            query: {
+                kind: components["schemas"]["PickKind"];
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_PickOut_"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    set_showcase_pick_api_v1_admin_showcase_picks__kind___starts__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: components["schemas"]["PickKind"];
+                starts: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetPick"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    reset_showcase_pick_api_v1_admin_showcase_picks__kind___starts__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: components["schemas"]["PickKind"];
+                starts: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    showcase_mark_api_v1_admin_showcase_marks__work_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                work_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkMarkOut"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    set_showcase_mark_api_v1_admin_showcase_marks__work_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                work_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetMark"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    clear_showcase_mark_api_v1_admin_showcase_marks__work_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                work_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Default Response */
             default: {

@@ -10,7 +10,7 @@ import {
   Share2,
   Trash2,
 } from 'lucide-react';
-import { type CSSProperties, useState } from 'react';
+import { type CSSProperties, Fragment, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 
 import { OutcomeCard } from '@/features/contests/OutcomeCard';
@@ -19,13 +19,13 @@ import { ReportButton } from '@/features/feedback/ReportButton';
 import { useIsPremium } from '@/features/premium/api';
 import { PromoteButton } from '@/features/premium/PromoteButton';
 import { Avatar, hue } from '@/features/shell/AppShell';
-import { RichText } from '@/shared/components/RichText';
+import { RichPreview, RichText } from '@/shared/components/RichText';
 import { plain } from '@/shared/lib/rich';
 import { askConfirm } from '@/shared/popups/popups';
 
 import { Reactions } from './Reactions';
 import { SharePost } from './SharePost';
-import { type Post, since, useDeletePost, useLike, usePinPost } from './social';
+import { type Post, type PostFriends, since, useDeletePost, useLike, usePinPost } from './social';
 
 /**
  * The attached address as a card. The site's own pages open in place; others in a new tab. Only web
@@ -55,6 +55,33 @@ function AttachedLink({ url }: { url: string }) {
         <small>{url}</small>
       </span>
     </a>
+  );
+}
+
+/** Which of the people one follows answered or reacted, and so why the post is here. */
+function FriendsLine({ friends }: { friends: PostFriends }) {
+  const rest = friends.count - friends.people.length;
+  return (
+    <p className="sp-post-friends">
+      {(['replied', 'liked'] as const).map((action) => {
+        const people = friends.people.filter((one) => one.action === action);
+        if (!people.length) return null;
+        const Icon = action === 'replied' ? MessageCircle : Heart;
+        return (
+          <span key={action}>
+            <Icon aria-hidden="true" size={13} />
+            <span className="sr-only">{action === 'replied' ? 'Відповіді: ' : 'Вподобання: '}</span>
+            {people.map(({ author }, at) => (
+              <Fragment key={author.slug}>
+                {at ? ', ' : null}
+                <Link to={`/authors/${author.slug}`}>{author.alias}</Link>
+              </Fragment>
+            ))}
+          </span>
+        );
+      })}
+      {rest > 0 ? <span>і ще {rest}</span> : null}
+    </p>
   );
 }
 
@@ -146,6 +173,7 @@ export function PostItem({
             </time>
           </Link>
         </header>
+        {post.friends ? <FriendsLine friends={post.friends} /> : null}
 
         {post.pinned || post.kind === 'announcement' || (home && !inSpace) ? (
           <p className="sp-post-marks">
@@ -178,8 +206,13 @@ export function PostItem({
                 <span className="sp-work-ctx-label">Про твір загалом</span>
                 {post.work.excerpt ? (
                   <span className="sp-work-ctx-quote is-excerpt">
-                    {plain(post.work.excerpt).slice(0, 180)}
-                    {post.work.excerpt.length > 180 ? '…' : ''}
+                    <RichPreview
+                      text={
+                        post.work.excerpt.length > 180
+                          ? `${post.work.excerpt.slice(0, 180)}…`
+                          : post.work.excerpt
+                      }
+                    />
                   </span>
                 ) : null}
               </>

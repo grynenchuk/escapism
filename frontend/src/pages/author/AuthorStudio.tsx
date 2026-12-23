@@ -22,11 +22,13 @@ import {
 import { type CSSProperties, useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 
+import { RichPreview } from '@/shared/components/RichText';
 import { useMe } from '@/features/auth/session';
 import { hue } from '@/features/shell/AppShell';
 import { api, unwrap } from '@/shared/api/client';
 import type { components } from '@/shared/api/schema';
 import { coverImage } from '@/shared/lib/coverImage';
+import { withoutOrnaments } from '@/shared/lib/ornaments';
 import { Skeleton } from '@/shared/components/Loader';
 import { SearchField } from '@/shared/components/SearchField';
 import { Notice } from '@/shared/components/Notice';
@@ -96,7 +98,8 @@ function isGoal(value: number): boolean {
 }
 
 function words(text: string): number {
-  return text.trim() ? text.trim().split(/\s+/).length : 0;
+  const said = withoutOrnaments(text).trim();
+  return said ? said.split(/\s+/).length : 0;
 }
 
 function dayKey(date: Date | string): string {
@@ -623,7 +626,11 @@ function WorkTile({
           {/* The title of a published work opens it as readers see it; editing has its own button. */}
           <Link to={isPublished ? `/works/${work.slug}` : `/author/works/${work.id}`}>{title}</Link>
         </h3>
-        {work.summary ? <p className="studio-work-summary">{work.summary}</p> : null}
+        {work.summary ? (
+          <p className="studio-work-summary">
+            <RichPreview text={work.summary} />
+          </p>
+        ) : null}
         <p className="studio-work-foot">
           {count.toLocaleString('uk-UA')} {plural(count, 'слово', 'слова', 'слів')} · оновлено{' '}
           {new Date(work.updated_at).toLocaleDateString('uk-UA')}

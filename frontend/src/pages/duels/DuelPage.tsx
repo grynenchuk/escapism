@@ -2,7 +2,7 @@ import '@/features/duels/duels.css';
 import '@/shared/components/manuscript.css';
 
 import { ArrowLeft, Feather } from 'lucide-react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link, useParams } from 'react-router';
 
 import { type Duel, useDuel, useMove } from '@/features/duels/api';
@@ -15,6 +15,8 @@ import { TextArea } from '@/shared/components/Field';
 import { Loader } from '@/shared/components/Loader';
 import { Masthead } from '@/shared/components/Masthead';
 import { Notice } from '@/shared/components/Notice';
+import { Ornamented } from '@/shared/components/Ornament';
+import { OrnamentPicker } from '@/shared/components/OrnamentPicker';
 import { TextField } from '@/shared/components/TextField';
 import { askConfirm } from '@/shared/popups/popups';
 
@@ -150,7 +152,9 @@ function View({ duel }: { duel: Duel }) {
                 <p className="duel-byline">
                   <Link to={`/authors/${person.slug}`}>{person.alias}</Link>
                 </p>
-                <p className="duel-verse">{text.body}</p>
+                <p className="duel-verse">
+                  <Ornamented text={text.body} />
+                </p>
                 {duel.votes ? (
                   <div className="duel-tally">
                     <span aria-hidden="true">
@@ -229,6 +233,7 @@ function Writing({
 }) {
   const [draftTitle, setTitle] = useState(title);
   const [draft, setDraft] = useState(body);
+  const field = useRef<HTMLTextAreaElement>(null);
   return (
     <form
       aria-label="Мій текст"
@@ -247,8 +252,10 @@ function Writing({
           setTitle(event.target.value);
         }}
       />
+      <OrnamentPicker field={field} onChange={setDraft} />
       <TextArea
         label="Текст"
+        ref={field}
         required
         rows={12}
         maxLength={10000}

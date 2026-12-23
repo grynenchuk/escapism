@@ -5,14 +5,15 @@ import { api, unwrap } from '@/shared/api/client';
 import type { components } from '@/shared/api/schema';
 
 type Marks = components['schemas']['WorkMarks'];
-type Mark = 'like' | 'save';
+type Mark = 'like' | 'save' | 'repost';
 
-const FIELD = { like: 'liked', save: 'saved' } as const;
-const NONE: Marks = { liked: false, saved: false };
+const FIELD = { like: 'liked', save: 'saved', repost: 'reposted' } as const;
+const NONE: Marks = { liked: false, saved: false, reposted: false };
 
 /** One mark of one work: shown at once and put back if the server refuses. */
 function useSetMark(slug: string, mark: Mark) {
   const client = useQueryClient();
+  const me = useMe().data;
   const queryKey = ['work-marks', slug];
   const mutationKey = ['work-mark', slug, mark];
   const path = { params: { path: { slug } } };
@@ -30,10 +31,16 @@ function useSetMark(slug: string, mark: Mark) {
             ? api.PUT('/api/v1/works/{slug}/like', path)
             : api.DELETE('/api/v1/works/{slug}/like', path),
         );
+      if (mark === 'save')
+        return unwrap(
+          on
+            ? api.PUT('/api/v1/works/{slug}/save', path)
+            : api.DELETE('/api/v1/works/{slug}/save', path),
+        );
       return unwrap(
         on
-          ? api.PUT('/api/v1/works/{slug}/save', path)
-          : api.DELETE('/api/v1/works/{slug}/save', path),
+          ? api.PUT('/api/v1/works/{slug}/repost', path)
+          : api.DELETE('/api/v1/works/{slug}/repost', path),
       );
     },
     onMutate: async (on) => {
@@ -43,29 +50,53 @@ function useSetMark(slug: string, mark: Mark) {
     onError: (_error, on) => {
       show(!on);
     },
-    onSettled: () => client.invalidateQueries({ queryKey }),
+    onSuccess: () => {
+      // The bookcase takes this in when it is next looked at, not under an open volume.
+      if (mark === 'save')
+        void client.invalidateQueries({ queryKey: ['shelf'], refetchType: 'none' });
+      // A repost appears on the reader's own page and leaves it.
+      if (mark === 'repost' && me)
+        void Promise.all([
+          client.invalidateQueries({ queryKey: ['author', me.slug] }),
+          client.invalidateQueries({ queryKey: ['author-reposts', me.slug] }),
+        ]);
+    },
+    onSettled: () => {
+      // While another mark of this work is on its way, the server's answer would undo it on screen.
+      if (client.isMutating({ mutationKey: ['work-mark', slug] }) > 1) return;
+      return client.invalidateQueries({ queryKey });
+    },
   });
 }
 
-/** The signed-in reader's like and save of a work. A guest has none and asks the server nothing. */
-export function useWorkMarks(slug: string) {
+/**
+ * The signed-in reader's marks on a work. A guest has none and asks the server nothing; a list that
+ * already brought the marks passes them as `known`, so its cards do not ask one by one.
+ */
+export function useWorkMarks(slug: string, known?: Marks) {
   const signedIn = Boolean(useMe().data);
   const query = useQuery({
     queryKey: ['work-marks', slug],
     queryFn: () => unwrap(api.GET('/api/v1/works/{slug}/marks', { params: { path: { slug } } })),
     enabled: signedIn,
+    initialData: known,
   });
   const like = useSetMark(slug, 'like');
   const save = useSetMark(slug, 'save');
-  const { liked, saved } = query.data ?? NONE;
+  const repost = useSetMark(slug, 'repost');
+  const { liked, saved, reposted } = query.data ?? NONE;
   return {
     liked,
     saved,
+    reposted,
     toggleLike: () => {
       like.mutate(!liked);
     },
     toggleSave: () => {
       save.mutate(!saved);
+    },
+    toggleRepost: () => {
+      repost.mutate(!reposted);
     },
   };
 }

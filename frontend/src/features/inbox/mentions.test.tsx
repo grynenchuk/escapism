@@ -94,3 +94,16 @@ describe('useMentions', () => {
     fetched.mockRestore();
   });
 });
+
+describe('RichText in a work', () => {
+  it('turns marked words into a link and leaves a bare address as text', () => {
+    const { container } = render(
+      <RichText text="Про [активацію](https://share.google/abc) та https://a.test" />,
+    );
+    const links = container.querySelectorAll('a');
+    expect(links).toHaveLength(1);
+    expect(links[0]?.textContent).toBe('активацію');
+    expect(links[0]?.getAttribute('href')).toBe('https://share.google/abc');
+    expect(container.textContent).toBe('Про активацію та https://a.test');
+  });
+});

@@ -72,10 +72,25 @@ class AchievementRepository:
                     func.coalesce(func.sum(case((once.c.kind == WorkKind.POETRY.value, 1), else_=0)), 0),
                     func.coalesce(func.sum(case((once.c.kind == WorkKind.PROSE.value, 1), else_=0)), 0),
                     func.coalesce(func.sum(once.c.words), 0),
+                    func.coalesce(func.max(once.c.words), 0),
                 )
             )
         ).one()
-        return {"works": int(row[0]), "poems": int(row[1]), "prose": int(row[2]), "words": int(row[3])}
+        names = ("works", "poems", "prose", "words", "longest_work")
+        return {name: int(value) for name, value in zip(names, row, strict=True)}
+
+    async def first_published(self, user_id: uuid.UUID) -> list[datetime]:
+        """When each text that counts first came out; the same text published twice is one."""
+        rows = await self.session.scalars(
+            select(func.min(AuthorWork.first_published_at))
+            .where(
+                AuthorWork.user_id == user_id,
+                AuthorWork.state == LedgerState.PUBLISHED,
+                AuthorWork.words >= MIN_WORDS,
+            )
+            .group_by(AuthorWork.content_hash)
+        )
+        return list(rows)
 
     async def add_day(self, user_id: uuid.UUID, day: date) -> None:
         await self.session.execute(

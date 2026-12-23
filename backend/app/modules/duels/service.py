@@ -290,6 +290,7 @@ async def vote(session: AsyncSession, user: User, duel_id: uuid.UUID, body: Duel
         raise Invalid("Обери одного з учасників дуелі.", "bad_choice")
     if not await DuelRepository(session).add_vote_once(duel.id, user.id, choice):
         raise Conflict("Твій голос уже прийнято.", "duplicate")
+    await _recount(session, [user.id])
     await session.commit()
     return await _view(session, duel, user)
 
@@ -320,6 +321,10 @@ async def close(session: AsyncSession, duel_id: uuid.UUID) -> str:
     await _recount(session, participants)
     await session.commit()
     return outcome
+
+
+async def votes_cast(session: AsyncSession, user_id: uuid.UUID) -> int:
+    return await DuelRepository(session).votes_cast(user_id)
 
 
 async def totals(session: AsyncSession, user_id: uuid.UUID) -> tuple[int, int]:

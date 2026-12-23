@@ -3,7 +3,8 @@ import './rich-text.css';
 import { createElement, Fragment, type ReactNode, useMemo, useState } from 'react';
 import { Link, useInRouterContext } from 'react-router';
 
-import { hrefOf, type Node, parse } from '@/shared/lib/rich';
+import { OrnamentBreak } from '@/shared/components/Ornament';
+import { hrefOf, type Node, parse, preview } from '@/shared/lib/rich';
 
 const TAGS = { bold: 'strong', italic: 'em', underline: 'u', strike: 's', mono: 'code' } as const;
 
@@ -139,22 +140,18 @@ function draw(nodes: Node[], how: How): ReactNode[] {
     if (typeof node === 'string') {
       return mentions ? <Fragment key={at}>{withNames(node, tags)}</Fragment> : node;
     }
+    if (node.mark === 'ornament') return <OrnamentBreak key={at} id={node.ornament} />;
     if (node.mark === 'link' && node.href !== undefined) {
-      const words = draw(node.children, BARE);
-      return mentions ? (
+      // Words the writer turned into a link are one in a work too; a bare address there stays text.
+      return (
         <Labelled key={at} href={node.href}>
-          {words}
+          {draw(node.children, BARE)}
         </Labelled>
-      ) : (
-        // In a work the text stays as it was typed.
-        <Fragment key={at}>
-          [{words}]({node.href})
-        </Fragment>
       );
     }
     if (node.mark === 'link') {
       const [address = ''] = node.children.filter((child) => typeof child === 'string');
-      // Only what people write to each other is clickable; the text of a work stays a text.
+      // A typed address is clickable only in what people write to each other.
       if (!mentions) return <Fragment key={at}>{address}</Fragment>;
       return (
         <a
@@ -200,4 +197,10 @@ export function RichText({
 }) {
   const nodes = useMemo(() => parse(text), [text]);
   return draw(nodes, { mentions, tags });
+}
+
+/** An excerpt or a description on a card: the marks are drawn, nothing in it can be pressed. */
+export function RichPreview({ text }: { text: string }) {
+  const nodes = useMemo(() => preview(text), [text]);
+  return draw(nodes, BARE);
 }

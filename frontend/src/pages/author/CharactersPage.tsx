@@ -136,7 +136,7 @@ export function CharactersPage() {
   );
 }
 
-function Board({ workId, title }: { workId: string; title: string }) {
+export function Board({ workId, title }: { workId: string; title: string }) {
   // null is a card that is not saved yet.
   const [chosen, setChosen] = useState<string | null>(null);
   const board = useQuery({

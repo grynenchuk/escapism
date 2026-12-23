@@ -17,7 +17,7 @@ from sqlalchemy import (
     func,
     text,
 )
-from sqlalchemy.dialects.postgresql import TSVECTOR
+from sqlalchemy.dialects.postgresql import JSONB, TSVECTOR
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.infrastructure.database import Base, one_of
@@ -89,6 +89,10 @@ class Work(Base):
     excerpt: Mapped[str] = mapped_column(String(240), default="", server_default="")
     # The file name of the cover picture, if there is one.
     cover: Mapped[str | None] = mapped_column(String(40))
+    # What response the author hopes for; empty when they did not say.
+    feedback_wanted: Mapped[str] = mapped_column(String(12), default="", server_default="")
+    # A book's publisher, ISBN and where to get it; see schemas.Edition.
+    edition: Mapped[dict[str, str]] = mapped_column(JSONB, default=dict, server_default=text("'{}'"))
     word_count: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     view_count: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
@@ -131,6 +135,9 @@ class Work(Base):
         CheckConstraint(one_of("format", WorkFormat), name="format"),
         CheckConstraint(one_of("status", WorkStatus), name="status"),
         CheckConstraint("status <> 'published' or published_at is not null", name="published_has_date"),
+        CheckConstraint(
+            "feedback_wanted in ('', 'critique', 'support', 'ideas', 'inspiration')", name="feedback_wanted"
+        ),
         Index("ix_works_public_feed", "status", text("published_at desc")),
         Index("ix_works_search", "search", postgresql_using="gin"),
     )
@@ -277,3 +284,15 @@ class WorkSave(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
     __table_args__ = (Index("ix_work_saves_user_id", "user_id"),)
+
+
+class WorkRepost(Base):
+    """Someone else's work a person shares on their own page. Unlike the other marks, it is public."""
+
+    __tablename__ = "work_reposts"
+
+    work_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("works.id", ondelete="CASCADE"), primary_key=True)
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+    __table_args__ = (Index("ix_work_reposts_user_created", "user_id", "created_at"),)

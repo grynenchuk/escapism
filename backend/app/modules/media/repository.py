@@ -9,7 +9,7 @@ from sqlalchemy import delete, exists, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import InstrumentedAttribute
 
-from app.modules.media.models import Media
+from app.modules.media.models import Media, MediaPurpose
 from app.modules.users.models import User
 
 
@@ -26,10 +26,16 @@ class MediaRepository:
         rows = await self.session.scalars(select(Media).where(Media.id.in_(ids)))
         return list(rows)
 
-    async def uploads_since(self, owner_id: uuid.UUID, since: datetime, *, video: bool = False) -> int:
+    async def uploads_since(
+        self, owner_id: uuid.UUID, since: datetime, *, video: bool = False, messages: bool = False
+    ) -> int:
         """Locks the account, so that uploads arriving together are counted one after another."""
         await self.session.execute(select(User.id).where(User.id == owner_id).with_for_update())
-        query = select(func.count()).where(Media.owner_id == owner_id, Media.created_at > since)
+        # What is sent in conversations is counted apart: talking must not use up the room for posts.
+        sent = Media.purpose == MediaPurpose.MESSAGE
+        query = select(func.count()).where(
+            Media.owner_id == owner_id, Media.created_at > since, sent if messages else ~sent
+        )
         if video:
             query = query.where(Media.content_type.startswith("video/"))
         return await self.session.scalar(query) or 0

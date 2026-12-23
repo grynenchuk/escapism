@@ -19,6 +19,7 @@ import {
   useState,
 } from 'react';
 
+import { OrnamentButton, OrnamentDrawer } from '@/shared/components/OrnamentPicker';
 import { linkAddress, type Mark, MARKS } from '@/shared/lib/rich';
 
 type Kind = Mark | 'quote';
@@ -160,12 +161,15 @@ export function FormatBar({
   onChange,
   always = false,
   links = false,
+  ornaments = false,
 }: {
   field: RefObject<HTMLTextAreaElement | null>;
   onChange: (value: string) => void;
   always?: boolean;
-  /** For posts: a button that makes a link with words of its own. */
+  /** A button that makes a link with words of its own: for posts and the text of a work. */
   links?: boolean;
+  /** The ornaments that part a text: for posts and works, not for comments and replies. */
+  ornaments?: boolean;
 }) {
   const [selected, setSelected] = useState(false);
   // The link being made, with the place in the field it will take.
@@ -176,6 +180,7 @@ export function FormatBar({
     address: string;
     wrong?: boolean;
   } | null>(null);
+  const [decorating, setDecorating] = useState(false);
   const change = useRef(onChange);
   useEffect(() => {
     change.current = onChange;
@@ -274,7 +279,7 @@ export function FormatBar({
     };
   }, [field, links]);
 
-  if (!always && !selected && !linking) return null;
+  if (!always && !selected && !linking && !decorating) return null;
   const bar = (
     <div className="rt-bar" role="toolbar" aria-label="Форматування тексту">
       {TOOLS.map(({ kind, label, Icon, keys }) => (
@@ -311,11 +316,28 @@ export function FormatBar({
           <Link2 aria-hidden="true" size={17} />
         </button>
       ) : null}
+      {ornaments ? (
+        <OrnamentButton
+          open={decorating}
+          onToggle={() => {
+            setDecorating(!decorating);
+          }}
+        />
+      ) : null}
     </div>
   );
   return (
     <>
       {bar}
+      {decorating ? (
+        <OrnamentDrawer
+          field={field}
+          onChange={onChange}
+          onDone={() => {
+            setDecorating(false);
+          }}
+        />
+      ) : null}
       {linking ? (
         <div className="rt-linking" role="group" aria-label="Нове посилання">
           <input

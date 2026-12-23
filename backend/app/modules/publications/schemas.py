@@ -2,6 +2,7 @@
 
 import uuid
 from datetime import datetime
+from typing import Annotated, Literal, cast
 
 from pydantic import Field
 
@@ -100,10 +101,37 @@ class ChapterHead(In):
 class WorkMarks(In):
     liked: bool
     saved: bool
+    reposted: bool
+
+
+class AuthorWorkCard(WorkCard, WorkMarks):
+    """A work on a person's page: also what readers made of it and the viewer's own marks."""
+
+    like_count: int
+    comment_count: int
+    repost_count: int
+
+
+FeedbackWanted = Literal["", "critique", "support", "ideas", "inspiration"]
+# Empty, or a web address: it becomes a link on the work's page.
+WebAddress = Annotated[str, Field(max_length=500, pattern=r"^(https?://\S+)?$")]
+
+
+class Edition(In):
+    """What is known about a book beyond its text."""
+
+    publication_mode: Literal["online", "external", "both"] = "online"
+    publisher: str = Field("", max_length=180)
+    edition_info: str = Field("", max_length=1000)
+    isbn: str = Field("", max_length=32)
+    purchase_url: WebAddress = ""
+    reading_url: WebAddress = ""
 
 
 class WorkPage(WorkCard):
     body: str
+    feedback_wanted: str
+    edition: Edition
     chapters: list[ChapterHead]
 
     @classmethod
@@ -111,6 +139,8 @@ class WorkPage(WorkCard):
         return cls(
             **WorkCard.of(work).model_dump(),
             body=work.body,
+            feedback_wanted=work.feedback_wanted,
+            edition=Edition(**work.edition),
             chapters=[
                 ChapterHead(
                     id=chapter.id,
@@ -155,6 +185,8 @@ class WorkUpdate(In):
     body: str | None = Field(None, max_length=200_000)
     category_id: str | None = Field(None, max_length=90)
     tags: list[str] | None = Field(None, max_length=20)
+    feedback_wanted: FeedbackWanted | None = None
+    edition: Edition | None = None
 
 
 class ChapterCreate(In):
@@ -190,6 +222,8 @@ class WorkDraft(In):
     body: str
     category_id: str | None
     tags: list[str]
+    feedback_wanted: FeedbackWanted
+    edition: Edition
     cover_url: str | None
     pinned: bool
     # Set while the administration keeps the work out of public view.
@@ -209,6 +243,8 @@ class WorkDraft(In):
             body=work.body,
             category_id=work.category_id,
             tags=[tag.name for tag in work.tags],
+            feedback_wanted=cast(FeedbackWanted, work.feedback_wanted),
+            edition=Edition(**work.edition),
             cover_url=covers.url(work.cover),
             pinned=work.pinned_at is not None,
             hidden_reason=work.hidden_reason,
@@ -237,4 +273,6 @@ class AuthorPage(In):
     mine: bool
     # Rubrics of the author's public works, for filtering the works on the page.
     categories: list[CategoryOut]
-    works: Page[WorkCard]
+    works: Page[AuthorWorkCard]
+    # How many works by others the person shares on this page.
+    repost_count: int

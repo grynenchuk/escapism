@@ -16,7 +16,7 @@ import {
   Settings2,
   Trash2,
 } from 'lucide-react';
-import { type CSSProperties, useEffect, useRef, useState } from 'react';
+import { type CSSProperties, Fragment, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 
 import { useMe } from '@/features/auth/session';
@@ -28,9 +28,14 @@ import type { components } from '@/shared/api/schema';
 import { Loader } from '@/shared/components/Loader';
 import { Notice } from '@/shared/components/Notice';
 import { coverImage } from '@/shared/lib/coverImage';
+import { withoutOrnaments } from '@/shared/lib/ornaments';
 import { plural } from '@/shared/lib/plural';
+import { genresOf, rubricOf, topRubrics } from '@/shared/lib/rubrics';
+import { FEEDBACK, type FeedbackWanted, PUBLICATION_MODES } from '@/shared/lib/workDetails';
 import { FormatBar } from '@/shared/components/FormatBar';
 import { askConfirm } from '@/shared/popups/popups';
+
+import { BookTools } from './BookTools';
 
 type WorkDraft = components['schemas']['WorkDraft'];
 type Category = components['schemas']['CategoryOut'];
@@ -49,6 +54,24 @@ const STATUS_INFO = {
   },
 } as const;
 
+const EDITION_FIELDS = [
+  { name: 'publisher', label: 'Видавництво', type: 'text', max: 180, placeholder: 'За наявності' },
+  {
+    name: 'edition_info',
+    label: 'Про видання',
+    type: 'text',
+    max: 1000,
+    placeholder: 'Рік, серія',
+  },
+  { name: 'isbn', label: 'ISBN', type: 'text', max: 32, placeholder: '' },
+  { name: 'purchase_url', label: 'Де придбати', type: 'url', max: 500, placeholder: 'https://…' },
+  { name: 'reading_url', label: 'Де читати', type: 'url', max: 500, placeholder: 'https://…' },
+] as const;
+
+function webAddress(value: string): string {
+  return /^https?:\/\/\S+$/.test(value.trim()) ? value.trim() : '';
+}
+
 /** Takes the writer to a field; the phone layout keeps the settings below the text. */
 function goTo(id: string) {
   const field = document.getElementById(id);
@@ -57,7 +80,8 @@ function goTo(id: string) {
 }
 
 function words(text: string): number {
-  return text.trim() ? text.trim().split(/\s+/).length : 0;
+  const said = withoutOrnaments(text).trim();
+  return said ? said.split(/\s+/).length : 0;
 }
 
 export function DraftEditorPage() {
@@ -90,6 +114,8 @@ function DraftEditor({ work, categories }: { work: WorkDraft; categories: Catego
   const [body, setBody] = useState(work.body);
   const [categoryId, setCategoryId] = useState(work.category_id ?? '');
   const [tags, setTags] = useState(work.tags.join(', '));
+  const [feedback, setFeedback] = useState<FeedbackWanted>(work.feedback_wanted);
+  const [edition, setEdition] = useState(work.edition);
   const [focus, setFocus] = useState(false);
   // A picture that does not load leaves the drawn cover with the title, not an empty box.
   const [brokenCover, setBrokenCover] = useState<string | null>(null);
@@ -103,21 +129,40 @@ function DraftEditor({ work, categories }: { work: WorkDraft; categories: Catego
         api.GET('/api/v1/me/works/{work_id}/chapters', { params: { path: { work_id: work.id } } }),
       ),
   });
+  const firstChapter = useMutation({
+    mutationFn: () =>
+      unwrap(
+        api.POST('/api/v1/manage/works/{work_id}/chapters', {
+          params: { path: { work_id: work.id } },
+          body: { title: '' },
+        }),
+      ),
+    onSuccess: async (chapter) => {
+      await client.invalidateQueries({ queryKey: ['chapters', work.id] });
+      await navigate(`/author/works/${work.id}/chapters?chapter=${chapter.id}`);
+    },
+  });
   const [saved, setSaved] = useState({
     title: work.title,
     summary: work.summary,
     body: work.body,
     categoryId: work.category_id ?? '',
     tags: work.tags.join(', '),
+    feedback: work.feedback_wanted,
+    edition: work.edition,
   });
   const dirty =
     title !== saved.title ||
     summary !== saved.summary ||
     body !== saved.body ||
     categoryId !== saved.categoryId ||
-    tags !== saved.tags;
-  const snapshot = { title, summary, body, categoryId, tags };
+    tags !== saved.tags ||
+    feedback !== saved.feedback ||
+    JSON.stringify(edition) !== JSON.stringify(saved.edition);
+  const snapshot = { title, summary, body, categoryId, tags, feedback, edition };
 
+  const rubricId = rubricOf(categories, categoryId);
+  const genres = genresOf(categories, rubricId);
   const save = useMutation({
     mutationFn: (changes: typeof snapshot) =>
       unwrap(
@@ -129,6 +174,13 @@ function DraftEditor({ work, categories }: { work: WorkDraft; categories: Catego
             body: changes.body,
             category_id: changes.categoryId,
             tags: changes.tags.split(',').filter((tag) => tag.trim()),
+            feedback_wanted: changes.feedback,
+            // A half-typed address is not saved yet: the server refuses it.
+            edition: {
+              ...changes.edition,
+              purchase_url: webAddress(changes.edition.purchase_url),
+              reading_url: webAddress(changes.edition.reading_url),
+            },
           },
         }),
       ),
@@ -138,6 +190,10 @@ function DraftEditor({ work, categories }: { work: WorkDraft; categories: Catego
       await client.invalidateQueries({ queryKey: ['my-works'] });
     },
   });
+  function editionChange(changes: Partial<typeof edition>) {
+    if (save.isError) save.reset();
+    setEdition((current) => ({ ...current, ...changes }));
+  }
   const cover = useMutation({
     mutationFn: (file: File | null) => {
       const params = { path: { work_id: work.id } };
@@ -190,12 +246,25 @@ function DraftEditor({ work, categories }: { work: WorkDraft; categories: Catego
   useEffect(() => {
     if (work.status !== 'draft' || !dirty || saving || failed) return;
     const timer = window.setTimeout(() => {
-      mutate({ title, summary, body, categoryId, tags });
+      mutate({ title, summary, body, categoryId, tags, feedback, edition });
     }, 1_200);
     return () => {
       window.clearTimeout(timer);
     };
-  }, [body, categoryId, dirty, failed, saving, mutate, summary, tags, title, work.status]);
+  }, [
+    body,
+    categoryId,
+    dirty,
+    edition,
+    failed,
+    feedback,
+    saving,
+    mutate,
+    summary,
+    tags,
+    title,
+    work.status,
+  ]);
 
   // Leaving within the autosave delay must not lose the last words of a draft.
   const unsaved = useRef<typeof snapshot | null>(null);
@@ -203,7 +272,7 @@ function DraftEditor({ work, categories }: { work: WorkDraft; categories: Catego
   useEffect(() => {
     unsaved.current =
       work.status === 'draft' && dirty && !remove.isPending && !remove.isSuccess
-        ? { title, summary, body, categoryId, tags }
+        ? { title, summary, body, categoryId, tags, feedback, edition }
         : null;
   });
   useEffect(
@@ -228,7 +297,7 @@ function DraftEditor({ work, categories }: { work: WorkDraft; categories: Catego
     const onKey = (event: KeyboardEvent) => {
       if (isShortcut(event, 's')) {
         event.preventDefault();
-        if (dirty && !saving) mutate({ title, summary, body, categoryId, tags });
+        if (dirty && !saving) mutate({ title, summary, body, categoryId, tags, feedback, edition });
       }
       if (event.key === 'Escape') setFocus(false);
     };
@@ -236,7 +305,7 @@ function DraftEditor({ work, categories }: { work: WorkDraft; categories: Catego
     return () => {
       window.removeEventListener('keydown', onKey);
     };
-  }, [body, categoryId, dirty, saving, mutate, summary, tags, title]);
+  }, [body, categoryId, dirty, edition, feedback, saving, mutate, summary, tags, title]);
 
   const count = words(body);
   const minutes = Math.max(1, Math.round(count / 200));
@@ -303,7 +372,7 @@ function DraftEditor({ work, categories }: { work: WorkDraft; categories: Catego
           ) : (
             <Check aria-hidden="true" size={15} />
           )}
-          {status}
+          <span className="draft-state-text">{status}</span>
         </span>
         <span className="draft-bar-gap" />
         <span className="draft-bar-count">
@@ -347,7 +416,13 @@ function DraftEditor({ work, categories }: { work: WorkDraft; categories: Catego
             disabled={save.isPending || !dirty}
           >
             <Save aria-hidden="true" size={16} />{' '}
-            {save.isError ? 'Спробувати ще раз' : 'Зберегти зміни'}
+            {save.isError ? (
+              'Ще раз'
+            ) : (
+              <>
+                Зберегти<span className="draft-save-more"> зміни</span>
+              </>
+            )}
           </button>
         ) : null}
       </header>
@@ -391,12 +466,43 @@ function DraftEditor({ work, categories }: { work: WorkDraft; categories: Catego
                 setTitle(event.target.value.replace(/\n/g, ' '));
               }}
             />
+            {isBook && chapters.isSuccess ? (
+              <div className="draft-chapter-cta">
+                {chapters.data.length ? (
+                  <Link to={`/author/works/${work.id}/chapters`} className="feed-pill">
+                    <BookOpen aria-hidden="true" size={16} />
+                    {chapters.data.some((chapter) => chapter.word_count)
+                      ? 'Продовжити розділи'
+                      : 'Писати перший розділ'}
+                  </Link>
+                ) : (
+                  <button
+                    type="button"
+                    className="feed-pill"
+                    disabled={firstChapter.isPending}
+                    onClick={() => {
+                      firstChapter.mutate();
+                    }}
+                  >
+                    <BookOpen aria-hidden="true" size={16} />
+                    Почати перший розділ
+                  </button>
+                )}
+                <small className="draft-note">Основний текст книжки пишеться в розділах.</small>
+                <BookTools workId={work.id} />
+                {firstChapter.isError ? (
+                  <Notice tone="error" title={firstChapter.error.message} />
+                ) : null}
+              </div>
+            ) : null}
             <label htmlFor="work-body" className="sr-only">
               Текст
             </label>
             <FormatBar
               field={bodyField}
               always
+              links
+              ornaments
               onChange={(next) => {
                 if (save.isError) save.reset();
                 setBody(next);
@@ -594,19 +700,39 @@ function DraftEditor({ work, categories }: { work: WorkDraft; categories: Catego
             <label htmlFor="work-category">Рубрика</label>
             <select
               id="work-category"
-              value={categoryId}
+              value={rubricId}
               onChange={(event) => {
                 if (save.isError) save.reset();
                 setCategoryId(event.target.value);
               }}
             >
               <option value="">Без рубрики</option>
-              {categories.map((category) => (
+              {topRubrics(categories).map((category) => (
                 <option key={category.id} value={category.id}>
                   {category.label}
                 </option>
               ))}
             </select>
+            {genres.length ? (
+              <>
+                <label htmlFor="work-genre">Підвид</label>
+                <select
+                  id="work-genre"
+                  value={categoryId}
+                  onChange={(event) => {
+                    if (save.isError) save.reset();
+                    setCategoryId(event.target.value);
+                  }}
+                >
+                  <option value={rubricId}>Без підвиду</option>
+                  {genres.map((genre) => (
+                    <option key={genre.id} value={genre.id}>
+                      {genre.label}
+                    </option>
+                  ))}
+                </select>
+              </>
+            ) : null}
             <label htmlFor="work-tags">Мітки</label>
             <input
               id="work-tags"
@@ -622,7 +748,59 @@ function DraftEditor({ work, categories }: { work: WorkDraft; categories: Catego
             <small id="work-tags-hint" className="draft-note">
               До восьми, через кому
             </small>
+            <label htmlFor="work-feedback">Який відгук хочеш отримати?</label>
+            <select
+              id="work-feedback"
+              value={feedback}
+              onChange={(event) => {
+                if (save.isError) save.reset();
+                setFeedback(event.target.value as FeedbackWanted);
+              }}
+            >
+              <option value="">Не вказувати</option>
+              {FEEDBACK.map((one) => (
+                <option key={one.id} value={one.id}>
+                  {one.ask}
+                </option>
+              ))}
+            </select>
           </section>
+
+          {isBook ? (
+            <section className="draft-card" aria-labelledby="edition-heading">
+              <h2 id="edition-heading">Видання</h2>
+              <label htmlFor="edition-mode">Формат</label>
+              <select
+                id="edition-mode"
+                value={edition.publication_mode}
+                onChange={(event) => {
+                  const mode = event.target.value as typeof edition.publication_mode;
+                  editionChange({ publication_mode: mode });
+                }}
+              >
+                {PUBLICATION_MODES.map((mode) => (
+                  <option key={mode.id} value={mode.id}>
+                    {mode.label}
+                  </option>
+                ))}
+              </select>
+              {EDITION_FIELDS.map((field) => (
+                <Fragment key={field.name}>
+                  <label htmlFor={`edition-${field.name}`}>{field.label}</label>
+                  <input
+                    id={`edition-${field.name}`}
+                    type={field.type}
+                    value={edition[field.name]}
+                    maxLength={field.max}
+                    placeholder={field.placeholder}
+                    onChange={(event) => {
+                      editionChange({ [field.name]: event.target.value });
+                    }}
+                  />
+                </Fragment>
+              ))}
+            </section>
+          ) : null}
 
           <PaperChoice />
 

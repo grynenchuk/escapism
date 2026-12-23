@@ -2,6 +2,8 @@
 
 .draft {
   display: grid;
+  /* Nothing in the bar may push the sheet past the edge of a phone. */
+  grid-template-columns: minmax(0, 1fr);
   gap: 1rem;
 }
 
@@ -302,8 +304,49 @@
     padding: 0.4rem 0.4rem 0.4rem 0.5rem;
   }
   .draft-state {
+    position: relative;
     min-width: 0;
+    min-height: 1.6rem;
+    padding-inline: 0.5rem;
     font-size: 0.75rem;
+    white-space: nowrap;
+  }
+  /* The mark says it; the words stay for screen readers. */
+  .draft-state-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  /* All the formatting tools in one row. */
+  .draft .rt-bar {
+    flex-wrap: nowrap;
+    gap: 0;
+  }
+  .draft .rt-bar button {
+    min-width: 0;
+    flex: 1 1 0;
+  }
+  .draft-state svg {
+    flex: none;
+  }
+  .draft-bar-gap {
+    min-width: 0;
+  }
+  .draft-bar > :not(.draft-state) {
+    flex-shrink: 0;
+  }
+  .draft-bar > .draft-bar-gap {
+    flex-shrink: 1;
+  }
+  /* The button says «Зберегти»; its full name stays for screen readers. */
+  .draft-save-more {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
     white-space: nowrap;
   }
   .draft-icon {
@@ -318,8 +361,18 @@
   .draft-card select {
     font-size: 1rem;
   }
+  /* No room to spare for a margin line: the words take the width of the sheet. */
   .draft-sheet {
-    padding-inline-end: 1.25rem;
+    padding: 1rem;
+    background: var(--paper);
+  }
+  .draft-body {
+    font-size: 1.08rem;
+    line-height: 1.75;
+  }
+  :root[data-paper] .draft-sheet.writing-paper {
+    --pad-start: 1.25rem;
+    --pad-end: 1rem;
   }
 }
 
@@ -480,4 +533,17 @@
 input:focus-visible + .draft-upload {
   outline: 2px solid var(--margin);
   outline-offset: 2px;
+}
+
+/* The way from a book to its chapters, where the writer is looking. */
+.draft-chapter-cta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 1rem;
+}
+.draft-chapter-cta .feed-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
 }

@@ -9,26 +9,22 @@ import { ErrorState } from '@/shared/components/ErrorState';
 import { Skeleton } from '@/shared/components/Loader';
 
 import { ThreadItem } from './WorkDiscussion';
-import type { FeedPage, Post } from './social';
+import type { FeedPage } from './social';
 
 /** A paged list of comments or discussions, with loading, error and empty states. */
 export function FeedList({
   query,
   empty,
-  filter,
   inSpace = false,
   readOnly = false,
 }: {
   query: UseInfiniteQueryResult<InfiniteData<FeedPage>>;
   empty: ReactNode;
-  /** Shows only some of the loaded posts; further pages keep loading until some match. */
-  filter?: ((post: Post) => boolean) | undefined;
   /** The list is on the page of its community or event. */
   inSpace?: boolean;
   readOnly?: boolean;
 }) {
-  const loaded = query.data?.pages.flatMap((page) => page.items) ?? [];
-  const posts = filter ? loaded.filter(filter) : loaded;
+  const posts = query.data?.pages.flatMap((page) => page.items) ?? [];
   const guest = !useMe().data;
   const navigate = useNavigate();
   if (query.isPending) return <Skeleton count={4} label="Завантажуємо обговорення…" />;
@@ -54,7 +50,7 @@ export function FeedList({
           gate={() => void navigate('/sign-in')}
         />
       ))}
-      {query.hasNextPage ? (
+      {query.hasNextPage && !query.isPlaceholderData ? (
         <MoreOnScroll
           busy={query.isFetchingNextPage}
           failed={query.isFetchNextPageError}

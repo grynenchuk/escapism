@@ -33,7 +33,7 @@ const LONGEST = 150;
 
 /** The opening of a text as one saying. The API may cut it mid-word: it ends on a sentence or a word. */
 function lineOf(work: Work): string {
-  const text = work.excerpt.replace(/\s+/g, ' ').trim();
+  const text = plain(work.excerpt).replace(/\s+/g, ' ').trim();
   if (text.length <= LONGEST && /[.?!»]$/.test(text)) return text;
   const start = text.slice(0, LONGEST);
   const stop = Math.max(...['. ', '? ', '! '].map((end) => start.lastIndexOf(end)));
@@ -144,7 +144,7 @@ export function CommunityPage() {
               <h2 id="topics-title">Розмови</h2>
               <p>Про що говорять просто зараз</p>
             </div>
-            <Link to="/discussions" className="cm-ghost">
+            <Link to="/discussions?view=new" className="cm-ghost">
               Усі обговорення
             </Link>
           </header>

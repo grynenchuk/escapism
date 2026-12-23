@@ -1,5 +1,7 @@
 import {
   type InfiniteData,
+  infiniteQueryOptions,
+  keepPreviousData,
   useInfiniteQuery,
   useMutation,
   useQuery,
@@ -16,6 +18,7 @@ import type { components } from '@/shared/api/schema';
  */
 
 export type Post = components['schemas']['PostOut'];
+export type PostFriends = components['schemas']['PostFriends'];
 export type FeedPage = components['schemas']['FeedPage'];
 export type Thread = components['schemas']['ThreadOut'];
 export type Notification = components['schemas']['NotificationOut'];
@@ -55,16 +58,27 @@ export function useWorkDiscussion(slug: string, sort: 'top' | 'new') {
   });
 }
 
-/** Every discussion that opens a thread, about a work or a literary topic. */
-export function useDiscussions(tag = '') {
-  return useInfiniteQuery({
-    queryKey: ['discussions', tag],
+/** Newest first, what gathers attention now, or what people the reader follows took part in. */
+export type DiscussionView = 'new' | 'trending' | 'friends';
+export type DiscussionSubject = 'works' | 'topics';
+
+interface DiscussionChoice {
+  tag?: string;
+  view?: DiscussionView;
+  about?: DiscussionSubject | undefined;
+}
+
+function discussionsQuery({ tag = '', view = 'new', about }: DiscussionChoice) {
+  return infiniteQueryOptions({
+    queryKey: ['discussions', tag, view, about ?? 'all'],
     queryFn: ({ pageParam }) =>
       unwrap(
         api.GET('/api/v1/discussions', {
           params: {
             query: {
               limit: 20,
+              view,
+              ...(about ? { about } : {}),
               ...(tag ? { tag } : {}),
               ...(pageParam ? { before: pageParam } : {}),
             },
@@ -72,8 +86,21 @@ export function useDiscussions(tag = '') {
         }),
       ),
     initialPageParam: '',
-    getNextPageParam: (last) => last.next ?? undefined,
+    getNextPageParam: (last: FeedPage) => last.next ?? undefined,
   });
+}
+
+/** Discussions that open a thread. While another choice loads, the previous list stays in place. */
+export function useDiscussions(choice: DiscussionChoice = {}) {
+  return useInfiniteQuery({ ...discussionsQuery(choice), placeholderData: keepPreviousData });
+}
+
+/** Loads a list the reader is about to open. */
+export function usePrefetchDiscussions() {
+  const client = useQueryClient();
+  return (choice: DiscussionChoice) => {
+    client.infiniteQuery(discussionsQuery(choice)).catch(() => undefined);
+  };
 }
 
 export function useAuthorPosts(slug: string, replies: boolean) {
@@ -172,7 +199,10 @@ export function useCreatePost() {
           ? client.invalidateQueries({ queryKey: ['work-discussion', post.work.slug] })
           : null,
         client.invalidateQueries({ queryKey: ['author-posts', post.author.slug] }),
-        client.invalidateQueries({ queryKey: ['author', post.author.slug] }),
+        // Cards on the authors' pages count the comments.
+        client.invalidateQueries({ queryKey: ['author'] }),
+        client.invalidateQueries({ queryKey: ['author-works'] }),
+        client.invalidateQueries({ queryKey: ['author-reposts'] }),
         post.parent_id ? client.invalidateQueries({ queryKey: ['thread'] }) : null,
       ]);
     },
@@ -318,6 +348,8 @@ export function useDeletePost() {
         client.invalidateQueries({ queryKey: ['author-posts'] }),
         client.invalidateQueries({ queryKey: ['thread'] }),
         client.invalidateQueries({ queryKey: ['author'] }),
+        client.invalidateQueries({ queryKey: ['author-works'] }),
+        client.invalidateQueries({ queryKey: ['author-reposts'] }),
       ]);
     },
   });
@@ -469,13 +501,41 @@ export function useOpenConversation() {
 export function useSendMessage(id: string) {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: ({ body, replyTo }: { body: string; replyTo?: string | undefined }) =>
-      unwrap(
+    mutationFn: async ({
+      body,
+      replyTo,
+      file,
+      seconds,
+    }: {
+      body: string;
+      replyTo?: string | undefined;
+      /** A picture or a voice recording, uploaded first. */
+      file?: File;
+      seconds?: number | undefined;
+    }) => {
+      const uploaded = file
+        ? await unwrap(
+            api.POST('/api/v1/conversations/{conversation_id}/attachments', {
+              params: { path: { conversation_id: id } },
+              // The body is the file itself, not JSON.
+              body: file as unknown as string,
+              bodySerializer: (raw) => raw,
+              headers: { 'Content-Type': file.type },
+            }),
+          )
+        : null;
+      return unwrap(
         api.POST('/api/v1/conversations/{conversation_id}/messages', {
           params: { path: { conversation_id: id } },
-          body: { body, ...(replyTo ? { reply_to: replyTo } : {}) },
+          body: {
+            body,
+            ...(replyTo ? { reply_to: replyTo } : {}),
+            ...(uploaded ? { attachment_id: uploaded.id } : {}),
+            ...(seconds ? { seconds } : {}),
+          },
         }),
-      ),
+      );
+    },
     onSuccess: (message) => {
       client.setQueryData<ChatMessage[]>(['messages', id], (data) => [...(data ?? []), message]);
       void client.invalidateQueries({ queryKey: ['conversations'] });

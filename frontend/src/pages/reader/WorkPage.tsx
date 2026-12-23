@@ -14,12 +14,14 @@ import { RichText } from '@/shared/components/RichText';
 
 export function WorkPage() {
   const { slug = '' } = useParams();
-  // Where the reader came from: an author's page leads back to itself, everything else to the catalogue.
+  // Where the reader came from: an author's page leads back to itself, the bookcase to the open volume, everything else to the catalogue.
   const from = (useLocation().state as { from?: string } | null)?.from;
   return (
     <div className="reader-page reader-reading">
       {from?.startsWith('/authors/') ? (
         <WorkReading slug={slug} back={from} backLabel="До сторінки автора" />
+      ) : from?.startsWith('/shelf') ? (
+        <WorkReading slug={slug} back={from} backLabel="До полиці" />
       ) : (
         <WorkReading slug={slug} back="/read" />
       )}

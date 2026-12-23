@@ -257,6 +257,28 @@
   color: var(--ink-quiet);
   font-size: 0.85rem;
 }
+.sp-post-friends {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.1rem 0.8rem;
+  margin: 0.1rem 0 0.3rem;
+  color: var(--ink-quiet);
+  font-size: 0.85rem;
+}
+.sp-post-friends svg {
+  display: inline;
+  margin-inline-end: 0.3rem;
+  color: var(--margin);
+  vertical-align: -0.12em;
+}
+.sp-post-friends a {
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: none;
+}
+.sp-post-friends a:hover {
+  text-decoration: underline;
+}
 .sp-post-replying a {
   color: var(--margin);
   text-decoration: none;
@@ -922,6 +944,13 @@
   padding-inline: 1rem;
   font-size: 0.88rem;
 }
+/* Under a comment or a reply the send row stays low. */
+.sp-composer:not(.is-space) .sp-composer-bar .sp-button,
+.sp-composer:not(.is-space) .sp-composer-bar .sp-composer-look {
+  min-height: 2rem;
+  padding-inline: 0.75rem;
+  font-size: 0.85rem;
+}
 
 /* The work a comment is about, with the discussed lines: shown in lists outside the work page. */
 .sp-work-ctx {
@@ -1154,8 +1183,7 @@
 :root[data-paper] .sp-composer-main.writing-paper {
   background-image: var(--surface);
 }
-.sp-composer-pictures,
-.sp-post-media {
+.sp-composer-pictures {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 7rem), 1fr));
   gap: 0.5rem;
@@ -1164,12 +1192,40 @@
 .sp-composer-pictures li {
   position: relative;
 }
-.sp-composer-pictures img,
-.sp-post-media img {
+.sp-composer-pictures img {
   width: 100%;
   aspect-ratio: 1;
   border-radius: var(--radius-sm);
   object-fit: cover;
+}
+/* In a post the picture is the thing: the whole width, the words under it. */
+.sp-post-media {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+  margin: 0.5rem 0 0.75rem;
+}
+.sp-post-media img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: var(--radius-md);
+  object-fit: cover;
+}
+/* The first of an odd number, one alone included, takes the whole row. */
+.sp-post-media li:first-child:nth-last-child(odd) {
+  grid-column: 1 / -1;
+}
+.sp-post-media li:first-child:nth-last-child(odd) img {
+  aspect-ratio: 16 / 9;
+}
+/* One alone is not cut, whatever its shape; a very tall one is not taller than the screen. */
+.sp-post-media li:only-child img {
+  aspect-ratio: auto;
+  height: auto;
+  max-height: min(40rem, 80svh);
+  object-fit: contain;
+  object-position: left;
 }
 .sp-composer-pictures button {
   position: absolute;
@@ -1339,6 +1395,11 @@
 .sp-composer.is-space .rt-bar button {
   width: 2.25rem;
   height: 2.25rem;
+}
+/* What the marks open unfolds beside them, not above the words. */
+.sp-composer.is-space .orn-picker,
+.sp-composer.is-space .rt-linking {
+  order: 1;
 }
 /* What belongs to the words stays with them, above the marks; the send row is always last. */
 .sp-composer.is-space .sp-composer-bar,

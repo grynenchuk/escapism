@@ -183,5 +183,9 @@ class UserRepository:
         )
         await tracking.mark_active(self.session, user_id)
 
+    async def is_photo(self, media_id: uuid.UUID) -> bool:
+        found = await self.session.scalar(select(Profile.user_id).where(Profile.photo_id == media_id))
+        return found is not None
+
     async def delete(self, user: User) -> None:
         await self.session.delete(user)

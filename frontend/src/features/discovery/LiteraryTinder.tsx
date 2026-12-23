@@ -14,8 +14,7 @@ import { api, unwrap } from '@/shared/api/client';
 import type { components } from '@/shared/api/schema';
 import { Loader } from '@/shared/components/Loader';
 import { smooth } from '@/shared/lib/smooth';
-import { plain } from '@/shared/lib/rich';
-import { RichText } from '@/shared/components/RichText';
+import { RichPreview, RichText } from '@/shared/components/RichText';
 
 type Work = components['schemas']['WorkCard'];
 
@@ -301,7 +300,9 @@ export function LiteraryTinder({ works }: { works: Work[] }) {
                     </p>
                     <h2>{top.title}</h2>
                     <p className="tnd-text">
-                      {plain(top.excerpt || top.summary || 'Відкрий, щоб прочитати повністю.')}
+                      <RichPreview
+                        text={top.excerpt || top.summary || 'Відкрий, щоб прочитати повністю.'}
+                      />
                     </p>
                     <footer className="tnd-card-foot">
                       <span className="tnd-author">
@@ -486,7 +487,7 @@ function TinderReading({ work, onClose }: { work: Work; onClose: () => void }) {
       ) : null}
       {full.isError ? (
         <p className="tnd-text">
-          {plain(work.excerpt || work.summary || 'Текст не завантажився.')}
+          <RichPreview text={work.excerpt || work.summary || 'Текст не завантажився.'} />
         </p>
       ) : null}
       <p className="tnd-read-end">

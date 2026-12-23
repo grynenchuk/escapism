@@ -20,6 +20,8 @@ from app.modules.publications.models import (
     OutlineNode,
     Tag,
     Work,
+    WorkRepost,
+    WorkSave,
     WorkTag,
 )
 from app.modules.publications.visibility import public_work_filter
@@ -109,6 +111,40 @@ class PublicationRepository:
         rows = await self.session.scalars(query.order_by(*ordering).limit(limit).offset(offset))
         return list(rows.unique()), total
 
+    async def reposts(self, user_id: uuid.UUID, limit: int, offset: int) -> tuple[list[Work], int]:
+        """Public works the person shares, the latest shared first."""
+        query = (
+            self.public_query()
+            .join(WorkRepost, WorkRepost.work_id == Work.id)
+            .where(WorkRepost.user_id == user_id)
+        )
+        rows = await self.session.scalars(
+            query.order_by(WorkRepost.created_at.desc(), Work.id).limit(limit).offset(offset)
+        )
+        return list(rows.unique()), await self.count_reposts(user_id)
+
+    async def saved(self, user_id: uuid.UUID, limit: int, offset: int) -> tuple[list[Work], int]:
+        """Public works the reader keeps on the shelf, the latest saved first."""
+        query = (
+            self.public_query().join(WorkSave, WorkSave.work_id == Work.id).where(WorkSave.user_id == user_id)
+        )
+        total = await self.session.scalar(select(func.count()).select_from(query.order_by(None).subquery()))
+        rows = await self.session.scalars(
+            query.order_by(WorkSave.created_at.desc(), Work.id).limit(limit).offset(offset)
+        )
+        return list(rows.unique()), total or 0
+
+    async def count_reposts(self, user_id: uuid.UUID) -> int:
+        counted = (
+            select(func.count())
+            .select_from(WorkRepost)
+            .join(Work, Work.id == WorkRepost.work_id)
+            .join(Profile, Profile.user_id == Work.author_id)
+            .join(User, User.id == Work.author_id)
+            .where(WorkRepost.user_id == user_id, public_work_filter())
+        )
+        return await self.session.scalar(counted) or 0
+
     async def for_moderation(self, work_id: uuid.UUID) -> Work | None:
         query = select(Work).where(Work.id == work_id).with_for_update(of=Work)
         found: Work | None = (await self.session.scalars(query)).unique().one_or_none()
@@ -146,12 +182,17 @@ class PublicationRepository:
 
     async def author_categories(self, author_id: uuid.UUID) -> list[tuple[Category, int]]:
         """The rubrics an author's public works fall into, each with how many works are in it."""
+        # By rubric: a genre's works are counted with the rubric it belongs to.
+        genre = Category.__table__.alias("genre")
+        rubric = func.coalesce(genre.c.parent_id, genre.c.id).label("category_id")
         counts = (
-            select(Work.category_id, func.count().label("works"))
+            select(rubric, func.count().label("works"))
+            .select_from(Work)
+            .join(genre, genre.c.id == Work.category_id)
             .join(Profile, Profile.user_id == Work.author_id)
             .join(User, User.id == Work.author_id)
-            .where(Work.author_id == author_id, public_work_filter(), Work.category_id.is_not(None))
-            .group_by(Work.category_id)
+            .where(Work.author_id == author_id, public_work_filter())
+            .group_by(rubric)
             .subquery()
         )
         rows = await self.session.execute(
@@ -175,7 +216,12 @@ class PublicationRepository:
         category_counts = {
             category_id: count for category_id, count in await self.session.execute(counts) if category_id
         }
-        return list(rows), category_counts
+        categories = list(rows)
+        for category in categories:
+            if category.parent_id and category.id in category_counts:
+                own = category_counts.get(category.parent_id, 0)
+                category_counts[category.parent_id] = own + category_counts[category.id]
+        return categories, category_counts
 
     async def with_texts(
         self, *, work_id: uuid.UUID | None = None, author_id: uuid.UUID | None = None

@@ -2,11 +2,13 @@ import uuid
 from datetime import date
 from typing import Annotated
 
-from fastapi import APIRouter, Query, Response, status
+from fastapi import APIRouter, Query, Request, Response, status
 
 from app.api import cookies
+from app.api.body import IMAGE_BODY, read_body
 from app.api.dependencies import SessionDep, SettingsDep, UserDep
 from app.api.schemas import Page
+from app.core.images import MAX_IMAGE
 from app.modules.publications import covers
 from app.modules.users import service
 from app.modules.users.models import Role, UserStatus
@@ -33,6 +35,19 @@ async def me(user: UserDep) -> Me:
 async def change_profile(body: ProfileChange, user: UserDep, session: SessionDep) -> Me:
     """Opening the profile (`is_public`) also makes its owner an author."""
     return Me.of(await service.update_profile(session, user, body.alias, body.slug, body.is_public, body.bio))
+
+
+@router.put("/me/photo", tags=["account"], openapi_extra=IMAGE_BODY)
+async def set_photo(request: Request, user: UserDep, session: SessionDep) -> Me:
+    """The body is the picture itself: JPEG, PNG or WEBP up to 900 KB. It replaces the old one."""
+    data = await read_body(request, MAX_IMAGE)
+    declared = request.headers.get("content-type", "")
+    return Me.of(await service.set_photo(session, user, declared, data))
+
+
+@router.delete("/me/photo", tags=["account"])
+async def remove_photo(user: UserDep, session: SessionDep) -> Me:
+    return Me.of(await service.remove_photo(session, user))
 
 
 @router.post("/me/deactivate", status_code=status.HTTP_204_NO_CONTENT, tags=["account"])

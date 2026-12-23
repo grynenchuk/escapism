@@ -1,4 +1,5 @@
 from celery import Celery
+from celery.schedules import crontab
 from celery.signals import setup_logging
 
 from app.core.config import get_settings
@@ -21,6 +22,8 @@ celery_app.conf.update(
     beat_schedule={
         "sweep-jobs": {"task": "jobs.sweep", "schedule": 60.0, "options": {"expires": 55}},
         "purge-diagnostics": {"task": "diagnostics.purge", "schedule": 86400.0},
+        # Midnight in Kyiv is one of these two hours; the other run finds everything decided.
+        "showcase-decide": {"task": "showcase.decide", "schedule": crontab(minute=1, hour="21,22")},
     },
 )
 

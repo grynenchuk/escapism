@@ -2,7 +2,7 @@ import './quick-view.css';
 
 import { useQuery } from '@tanstack/react-query';
 import { ArrowRight, Clock, Eye, X } from 'lucide-react';
-import { useEffect, useRef } from 'react';
+import { type ReactNode, useEffect, useRef } from 'react';
 import { Link } from 'react-router';
 
 import { UserBadge } from '@/features/economy/Cosmetics';
@@ -11,7 +11,7 @@ import { api, unwrap } from '@/shared/api/client';
 import type { components } from '@/shared/api/schema';
 import { ErrorState } from '@/shared/components/ErrorState';
 import { Skeleton } from '@/shared/components/Loader';
-import { RichText } from '@/shared/components/RichText';
+import { RichPreview, RichText } from '@/shared/components/RichText';
 import { BookFace } from '@/pages/public/BookFace';
 import { Leaf } from '@/pages/reader/Leaf';
 
@@ -24,11 +24,23 @@ type Work = components['schemas']['WorkCard'];
 export function QuickView({
   work,
   to,
+  state,
+  showAuthor = true,
+  actions,
+  children,
   onClose,
 }: {
   work: Work;
   /** Where the whole work opens. */
   to: string;
+  /** Passed along with the links, so the work knows where it was opened from. */
+  state?: unknown;
+  /** Not needed where every work is by the same author. */
+  showAuthor?: boolean;
+  /** What can be done with the work, beside the way to all of it. */
+  actions?: ReactNode;
+  /** What follows the text, once it is here. */
+  children?: ReactNode;
   onClose: () => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -99,14 +111,20 @@ export function QuickView({
             </span>
           </p>
           <h2 id="qv-title">{work.title}</h2>
-          <Link to={`/authors/${slug}`} className="qv-author" onClick={onClose}>
-            <Avatar name={alias} size="sm" appearance={appearance} />
-            <strong>
-              {alias}
-              <UserBadge appearance={appearance} size={14} />
-            </strong>
-          </Link>
-          {work.summary ? <p className="qv-summary">{work.summary}</p> : null}
+          {showAuthor ? (
+            <Link to={`/authors/${slug}`} className="qv-author" onClick={onClose}>
+              <Avatar name={alias} size="sm" appearance={appearance} />
+              <strong>
+                {alias}
+                <UserBadge appearance={appearance} size={14} />
+              </strong>
+            </Link>
+          ) : null}
+          {work.summary ? (
+            <p className="qv-summary">
+              <RichPreview text={work.summary} />
+            </p>
+          ) : null}
 
           {query.isPending ? <Skeleton count={3} label="Відкриваємо твір…" /> : null}
           {query.isError ? (
@@ -128,6 +146,7 @@ export function QuickView({
                 <li key={chapter.id}>
                   <Link
                     to={`/works/${work.slug}/chapters/${String(chapter.position)}`}
+                    state={state}
                     onClick={onClose}
                   >
                     {chapter.title || `Розділ ${String(chapter.position)}`}
@@ -150,10 +169,18 @@ export function QuickView({
             </>
           ) : null}
           {first && opening.isPending ? <Skeleton count={3} label="Гортаємо книжку…" /> : null}
+          {query.isPending || (first && opening.isPending) ? null : children}
         </div>
 
         <footer className="qv-foot">
-          <Link to={to} preventScrollReset className="qv-read" onClick={onClose}>
+          {actions}
+          <Link
+            to={to}
+            state={state}
+            preventScrollReset={!state}
+            className="qv-read"
+            onClick={onClose}
+          >
             {book ? 'Читати книжку' : 'Читати повністю'} <ArrowRight aria-hidden="true" size={16} />
           </Link>
         </footer>

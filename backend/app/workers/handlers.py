@@ -18,9 +18,10 @@ from app.modules.duels import service as duels
 from app.modules.events.models import EventImage
 from app.modules.jobs.service import Handler
 from app.modules.media import service as media
-from app.modules.social.models import PostMedia
+from app.modules.social.models import Message, PostMedia
 from app.modules.stories import service as stories
 from app.modules.stories.models import Story
+from app.modules.users.models import Profile
 
 
 async def email_link(session: AsyncSession, payload: dict[str, Any]) -> str:
@@ -59,7 +60,14 @@ async def auction_settle(session: AsyncSession, payload: dict[str, Any]) -> str:
 
 
 # Every column that points at an uploaded picture. A picture none of them names is removed.
-MEDIA_REFERENCES = (CommunityImage.media_id, EventImage.media_id, PostMedia.media_id, Story.media_id)
+MEDIA_REFERENCES = (
+    CommunityImage.media_id,
+    EventImage.media_id,
+    PostMedia.media_id,
+    Story.media_id,
+    Profile.photo_id,
+    Message.attachment_id,
+)
 
 
 async def media_cleanup(session: AsyncSession, payload: dict[str, Any]) -> str:

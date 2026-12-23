@@ -8,11 +8,12 @@ from dataclasses import dataclass
 from datetime import date, datetime
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import func, update
+from sqlalchemy import func, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.analytics.models import ActivityDay, PageVisit, WorkView
+from app.modules.publications.models import Work
 
 # The same day boundary as the honours statistics.
 KYIV = ZoneInfo("Europe/Kyiv")
@@ -21,6 +22,11 @@ BOTS = re.compile(
     r"bot\b|bot/|crawl|spider|slurp|preview|facebookexternalhit|headless|lighthouse|curl|wget|python|httpx",
     re.IGNORECASE,
 )
+
+# A work is finished when its end was reached and it was on screen long enough to be read, not scrolled:
+# nobody reads more words a second than this.
+FINISHED_DEPTH = 90
+FASTEST_WORDS_A_SECOND = 8
 
 
 def today() -> date:
@@ -116,3 +122,19 @@ async def record_reading(
             seconds=func.least(WorkView.seconds + seconds, 86400),
         )
     )
+
+
+async def finished_works(session: AsyncSession, user_id: uuid.UUID) -> int:
+    """Works of others this person read to the end, over one day or several."""
+    finished = (
+        select(WorkView.work_id)
+        .join(Work, Work.id == WorkView.work_id)
+        .where(WorkView.user_id == user_id, Work.author_id != user_id)
+        .group_by(WorkView.work_id, Work.word_count)
+        .having(
+            func.max(WorkView.depth) >= FINISHED_DEPTH,
+            func.sum(WorkView.seconds) * FASTEST_WORDS_A_SECOND >= Work.word_count,
+        )
+        .subquery()
+    )
+    return await session.scalar(select(func.count()).select_from(finished)) or 0

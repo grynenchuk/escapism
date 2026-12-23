@@ -1,5 +1,6 @@
 import { Link } from 'react-router';
 
+import { rubricOptions } from '@/shared/lib/rubrics';
 import { useAdminData } from '@/features/admin/api';
 import { Bars, Columns, Figure, StatTile } from '@/features/admin/charts';
 import { count, longDay, percent } from '@/features/admin/format';
@@ -288,7 +289,7 @@ function Works() {
         <Choice
           label="Категорія"
           value={category}
-          options={[['', 'Усі'], ...categories.map((one) => [one.id, one.label] as const)]}
+          options={[['', 'Усі'], ...rubricOptions(categories)]}
           onChange={(value) => {
             set({ category: value });
           }}

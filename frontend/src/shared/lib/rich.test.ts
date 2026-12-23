@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { format, link } from '@/shared/components/FormatBar';
 
-import { linkAddress, parse, plain, readLength } from './rich';
+import { linkAddress, parse, plain, readLength, preview } from './rich';
 
 describe('marked text', () => {
   it('reads every mark, nested too', () => {
@@ -107,5 +107,20 @@ describe('marked text', () => {
     expect(on.value).toBe('> раз\n> \n> два');
     expect(parse(on.value)).toEqual([{ mark: 'quote', children: ['раз\n\nдва'] }]);
     expect(format(on.value, on.start, on.end, 'quote').value).toBe('раз\n\nдва');
+  });
+});
+
+describe('preview', () => {
+  it('keeps the marks and makes links plain words', () => {
+    expect(preview('**Назва** і [далі](/works/a)')).toEqual([
+      { mark: 'bold', children: ['Назва'] },
+      ' і ',
+      'далі',
+    ]);
+  });
+
+  it('drops the signs of a cut excerpt and hides what a cut spoiler held', () => {
+    expect(preview('Тут **почалося…')).toEqual(['Тут почалося…']);
+    expect(preview('Вбивця — ||садівник, який…')).toEqual(['Вбивця — ▒▒▒']);
   });
 });

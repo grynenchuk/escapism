@@ -1,8 +1,9 @@
 import './writing.css';
 
-import { type SyntheticEvent, useId, useState } from 'react';
+import { type SyntheticEvent, useId, useRef, useState } from 'react';
 
 import { Button } from '@/shared/components/Button';
+import { OrnamentPicker } from '@/shared/components/OrnamentPicker';
 import { plural } from '@/shared/lib/plural';
 import { askConfirm } from '@/shared/popups/popups';
 
@@ -81,6 +82,7 @@ export function WriteForm({
   const id = useId();
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
+  const field = useRef<HTMLTextAreaElement>(null);
   const [mood, setMood] = useState<MoodId>(() => moodOf(topic));
   const opening = MOODS.find((item) => item.id === mood)?.opening;
 
@@ -141,7 +143,9 @@ export function WriteForm({
         <label className="sr-only" htmlFor={`${id}-body`}>
           Твій текст, необов’язково
         </label>
+        <OrnamentPicker field={field} onChange={setBody} />
         <textarea
+          ref={field}
           id={`${id}-body`}
           className="sim-sheet-body"
           placeholder={opening}

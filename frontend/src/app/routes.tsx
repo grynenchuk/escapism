@@ -125,6 +125,10 @@ const authRoutes: RouteObject[] = [
         }),
       },
       {
+        path: 'shelf',
+        lazy: async () => ({ Component: (await import('@/pages/shelf/ShelfPage')).ShelfPage }),
+      },
+      {
         path: 'discover',
         lazy: async () => ({
           Component: (await import('@/pages/discover/DiscoverPage')).DiscoverPage,
@@ -360,6 +364,12 @@ const authRoutes: RouteObject[] = [
             path: 'works',
             lazy: async () => ({
               Component: (await import('@/pages/admin/WorksPage')).WorksPage,
+            }),
+          },
+          {
+            path: 'showcase',
+            lazy: async () => ({
+              Component: (await import('@/pages/admin/ShowcasePage')).ShowcasePage,
             }),
           },
           {

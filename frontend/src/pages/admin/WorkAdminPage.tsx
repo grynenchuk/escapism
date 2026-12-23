@@ -1,4 +1,5 @@
-import { ExternalLink, Eye, EyeOff, FolderTree } from 'lucide-react';
+import { ExternalLink, Eye, EyeOff, FolderTree, Star } from 'lucide-react';
+import { rubricOptions } from '@/shared/lib/rubrics';
 import { Link, useParams } from 'react-router';
 
 import { useAdminChange, useAdminData } from '@/features/admin/api';
@@ -111,15 +112,15 @@ function Details({ card }: { card: Card }) {
             <Choice
               label="Категорія"
               value={work.category_id ?? ''}
-              options={[
-                ['', 'Без категорії'],
-                ...(categories.data ?? []).map((one) => [one.id, one.label] as const),
-              ]}
+              options={[['', 'Без категорії'], ...rubricOptions(categories.data ?? [])]}
               onChange={(value) => {
                 move.mutate(value);
               }}
             />
           </ActionRow>
+          {work.state === 'published' && me.data?.permissions.includes('work.feature') ? (
+            <EditorsMark work_id={work.id} title={title} />
+          ) : null}
           {work.state === 'published' ? (
             <ActionRow
               icon={ExternalLink}
@@ -169,5 +170,68 @@ function Details({ card }: { card: Card }) {
         <AuditRows rows={card.history} />
       </Panel>
     </>
+  );
+}
+
+/** The editors' word on the work: chosen, never put forward, or nothing. */
+function EditorsMark({ work_id, title }: { work_id: string; title: string }) {
+  const path = { params: { path: { work_id } } };
+  const mark = useAdminData(['showcase', 'mark', work_id], () =>
+    unwrap(api.GET('/api/v1/admin/showcase/marks/{work_id}', path)),
+  );
+  const set = useAdminChange((body: components['schemas']['SetMark']) =>
+    unwrap(api.PUT('/api/v1/admin/showcase/marks/{work_id}', { ...path, body })),
+  );
+  const clear = useAdminChange(() =>
+    unwrap(api.DELETE('/api/v1/admin/showcase/marks/{work_id}', path)),
+  );
+  if (!mark.data) return null;
+  const { kind, reason } = mark.data;
+  return (
+    <ActionRow
+      icon={Star}
+      title="Вибір редакції"
+      text={
+        kind === 'chosen'
+          ? `Твір серед визнаних на головній: ${reason}`
+          : kind === 'excluded'
+            ? `Твір не потрапляє в добірки головної: ${reason}`
+            : 'Позначений твір з’являється серед визнаних на головній. Виключений туди не потрапляє.'
+      }
+    >
+      {kind ? (
+        <Confirm
+          label="Зняти позначку"
+          question="Далі вирішуватимуть лише відгуки читачів."
+          busy={clear.isPending}
+          onConfirm={() => {
+            clear.mutate();
+          }}
+        />
+      ) : (
+        <>
+          <WithReason
+            label="Позначити"
+            look="secondary"
+            name={title}
+            busy={set.isPending}
+            error={set.error}
+            onConfirm={(why) => {
+              set.mutate({ kind: 'chosen', reason: why });
+            }}
+          />
+          <WithReason
+            label="Виключити"
+            name={title}
+            busy={set.isPending}
+            error={set.error}
+            onConfirm={(why) => {
+              set.mutate({ kind: 'excluded', reason: why });
+            }}
+          />
+        </>
+      )}
+      {clear.error ? <Notice tone="error" title={clear.error.message} /> : null}
+    </ActionRow>
   );
 }

@@ -264,6 +264,18 @@ class ContestRepository:
         )
         return found or 0
 
+    async def judging_counts(self, user_id: uuid.UUID) -> tuple[int, int]:
+        """Ballots cast, and entries scored; marking one again, or stepping back from it, adds nothing."""
+        ballots = await self.session.scalar(
+            select(func.count()).select_from(ContestBallot).where(ContestBallot.user_id == user_id)
+        )
+        scored = await self.session.scalar(
+            select(func.count(func.distinct(ContestScore.entry_id))).where(
+                ContestScore.judge_id == user_id, ContestScore.recused.is_(False)
+            )
+        )
+        return ballots or 0, scored or 0
+
     async def decisions(self, contest_id: uuid.UUID) -> list[ContestDecision]:
         rows = await self.session.scalars(
             select(ContestDecision)

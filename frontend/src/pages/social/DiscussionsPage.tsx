@@ -1,47 +1,133 @@
 import '@/features/social/social.css';
 import './discussions.css';
 
-import { BookOpen, Hash, Highlighter, MessagesSquare, PenLine, Plus, X } from 'lucide-react';
-import { useEffect, useRef } from 'react';
+import {
+  BookOpen,
+  Hash,
+  Highlighter,
+  MessagesSquare,
+  PenLine,
+  Plus,
+  Sparkles,
+  TrendingUp,
+  Users,
+  X,
+} from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 
 import { useMe } from '@/features/auth/session';
 import { Composer } from '@/features/social/Composer';
 import { PromotedShelf } from '@/features/premium/PromotedShelf';
 import { FeedList } from '@/features/social/FeedList';
-import { type Post, useDiscussions } from '@/features/social/social';
+import {
+  type DiscussionSubject,
+  type DiscussionView,
+  useDiscussions,
+  usePrefetchDiscussions,
+} from '@/features/social/social';
 import { Masthead } from '@/shared/components/Masthead';
 
-type Kind = 'all' | 'works' | 'topics';
+type Kind = 'all' | DiscussionSubject;
 
-const KINDS: { id: Kind; label: string; Icon: typeof Hash }[] = [
-  { id: 'all', label: 'Усі', Icon: MessagesSquare },
-  { id: 'works', label: 'Про твори', Icon: BookOpen },
-  { id: 'topics', label: 'Теми', Icon: Hash },
+const VIEWS: { id: DiscussionView; label: string; Icon: typeof Hash }[] = [
+  { id: 'friends', label: 'Друзі', Icon: Users },
+  { id: 'trending', label: 'Популярне', Icon: TrendingUp },
+  { id: 'new', label: 'Нове', Icon: Sparkles },
 ];
 
-const MATCH: Record<Kind, ((post: Post) => boolean) | undefined> = {
-  all: undefined,
-  works: (post) => Boolean(post.work),
-  topics: (post) => !post.work,
-};
+const KINDS: { id: Kind; label: string }[] = [
+  { id: 'all', label: 'Усе' },
+  { id: 'works', label: 'Про твори' },
+  { id: 'topics', label: 'Теми' },
+];
+
+const about = (kind: Kind) => (kind === 'all' ? undefined : kind);
 
 /**
- * Literary discussions in one place: the newest conversations under works, and topics people opened
- * about literature itself. Every entry leads to its work or its thread.
+ * Whose conversations and about what. The pressed tab is kept here as well as in the address: the
+ * address changes together with the list, and the tab should answer the tap at once.
+ */
+function Choice({
+  view,
+  kind,
+  onPick,
+}: {
+  view: DiscussionView;
+  kind: Kind;
+  onPick: (view: DiscussionView, kind: Kind) => void;
+}) {
+  const [picked, setPicked] = useState({ view, kind });
+  const [settled, setSettled] = useState({ view, kind });
+  if (settled.view !== view || settled.kind !== kind) {
+    setSettled({ view, kind });
+    setPicked({ view, kind });
+  }
+  const prefetch = usePrefetchDiscussions();
+  const choice = (next: { view: DiscussionView; kind: Kind }) => {
+    const soon = () => {
+      prefetch({ view: next.view, about: about(next.kind) });
+    };
+    return {
+      type: 'button' as const,
+      onPointerEnter: soon,
+      onFocus: soon,
+      onClick: () => {
+        setPicked(next);
+        onPick(next.view, next.kind);
+      },
+    };
+  };
+  return (
+    <>
+      <div className="dp-filter" role="group" aria-label="Які розмови показати">
+        {VIEWS.map(({ id, label, Icon }) => (
+          <button
+            key={id}
+            aria-pressed={picked.view === id}
+            {...choice({ view: id, kind: picked.kind })}
+          >
+            <Icon aria-hidden="true" size={16} />
+            {label}
+          </button>
+        ))}
+      </div>
+      <div className="dp-kinds" role="group" aria-label="Про що розмови">
+        {KINDS.map(({ id, label }) => (
+          <button
+            key={id}
+            aria-pressed={picked.kind === id}
+            {...choice({ view: picked.view, kind: id })}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+    </>
+  );
+}
+
+/**
+ * Literary discussions in one place, under works and about literature itself: first those that people
+ * one follows took part in, then what gathers attention and what is new. Every entry leads to its work
+ * or its thread.
  *
- * The state lives in the address (`?new=1` opens the composer, `?kind=` filters), so the "Писати"
+ * The state lives in the address (`?new=1` opens the composer, `?view=` and `?kind=` choose), so the "Писати"
  * menu, the back button and shared links all land on the same view.
  */
 export function DiscussionsPage() {
   const me = useMe().data;
   const [params, setParams] = useSearchParams();
   const tag = params.get('tag') ?? '';
-  const discussions = useDiscussions(tag);
   const opening = params.get('new') === '1' && Boolean(me);
   const kindParam = params.get('kind');
   const kind: Kind = kindParam === 'works' || kindParam === 'topics' ? kindParam : 'all';
+  const viewParam = params.get('view');
+  const view: DiscussionView =
+    viewParam === 'new' || viewParam === 'trending' ? viewParam : 'friends';
+  const discussions = useDiscussions(tag ? { tag } : { view, about: about(kind) });
   const composer = useRef<HTMLElement>(null);
+  const panel = useRef<HTMLElement>(null);
 
   const update = (change: (next: URLSearchParams) => void) => {
     setParams(
@@ -63,10 +149,78 @@ export function DiscussionsPage() {
   // Opening from the aside or the "Писати" menu brings the field into view and focuses the topic.
   useEffect(() => {
     if (!opening) return;
-    const panel = composer.current;
-    panel?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-    panel?.querySelector<HTMLInputElement>('.sp-composer-topic')?.focus({ preventScroll: true });
+    const field = composer.current;
+    field?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    field?.querySelector<HTMLInputElement>('.sp-composer-topic')?.focus({ preventScroll: true });
   }, [opening]);
+
+  const pick = (nextView: DiscussionView, nextKind: Kind) => {
+    update((next) => {
+      if (nextView === 'friends') next.delete('view');
+      else next.set('view', nextView);
+      if (nextKind === 'all') next.delete('kind');
+      else next.set('kind', nextKind);
+    });
+    // Deep in one list, the next one starts from its beginning.
+    const top = panel.current;
+    if (top && top.getBoundingClientRect().top < 0) top.scrollIntoView({ block: 'start' });
+  };
+
+  const empty = tag ? (
+    <div className="sp-empty">
+      <Hash aria-hidden="true" size={40} />
+      <strong>Дописів із цією міткою не видно</strong>
+    </div>
+  ) : view === 'friends' ? (
+    <div className="sp-empty">
+      <Users aria-hidden="true" size={40} />
+      <strong>Від друзів поки тихо</strong>
+      <p>
+        Тут з’являються розмови, які почали, вподобали чи прокоментували люди, на яких ти
+        підписаний(-а).
+      </p>
+      <button
+        type="button"
+        className="sp-button is-quiet"
+        onClick={() => {
+          pick('trending', kind);
+        }}
+      >
+        <TrendingUp aria-hidden="true" size={16} /> Переглянути популярне
+      </button>
+    </div>
+  ) : (
+    <div className="sp-empty">
+      <MessagesSquare aria-hidden="true" size={40} />
+      <strong>
+        {view === 'trending'
+          ? 'Останнім часом тихо'
+          : kind === 'topics'
+            ? 'Тем ще немає'
+            : 'Розмови ще попереду'}
+      </strong>
+      <p>
+        {kind === 'topics'
+          ? 'Запропонуй тему — про жанр, явище чи книжку, що не відпускає.'
+          : 'Відкрий твір, виділи рядки, які зачепили, і почни розмову.'}
+      </p>
+      {kind === 'topics' ? (
+        <button
+          type="button"
+          className="sp-button is-quiet"
+          onClick={() => {
+            setOpening(true);
+          }}
+        >
+          <Plus aria-hidden="true" size={16} /> Нова тема
+        </button>
+      ) : (
+        <Link to="/read" className="sp-button is-quiet">
+          <BookOpen aria-hidden="true" size={16} /> До каталогу
+        </Link>
+      )}
+    </div>
+  );
 
   const newTopic = me ? (
     <button
@@ -134,89 +288,30 @@ export function DiscussionsPage() {
                 submitLabel="Відкрити тему"
                 placeholder="Про що хочеш поговорити? Сформулюй думку чи запитання."
                 onDone={() => {
-                  setOpening(false);
+                  // One's own new topic is found among the newest.
+                  update((next) => {
+                    next.delete('new');
+                    next.delete('kind');
+                    next.delete('tag');
+                    next.set('view', 'new');
+                  });
                 }}
               />
             </section>
           ) : null}
 
-          <section className="dp-panel" aria-label="Розмови">
+          <section ref={panel} className="dp-panel" aria-label="Розмови">
             {tag ? (
               <p className="dp-tag">
-                <strong>#{tag}</strong> <Link to="/discussions">Усі розмови</Link>
+                <strong>#{tag}</strong> <Link to="/discussions?view=new">Усі розмови</Link>
               </p>
             ) : null}
-            <div className="dp-filter" role="group" aria-label="Показати" hidden={Boolean(tag)}>
-              {KINDS.map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  aria-pressed={kind === item.id}
-                  onClick={() => {
-                    update((next) => {
-                      if (item.id === 'all') next.delete('kind');
-                      else next.set('kind', item.id);
-                    });
-                  }}
-                >
-                  <item.Icon aria-hidden="true" size={16} />
-                  {item.label}
-                </button>
-              ))}
-            </div>
+            {tag ? null : <Choice view={view} kind={kind} onPick={pick} />}
 
             {tag ? null : <PromotedShelf />}
 
-            <div className="dp-feed">
-              <FeedList
-                query={discussions}
-                filter={tag ? undefined : MATCH[kind]}
-                empty={
-                  tag ? (
-                    <div className="sp-empty">
-                      <Hash aria-hidden="true" size={40} />
-                      <strong>Дописів із цією міткою не видно</strong>
-                    </div>
-                  ) : kind === 'all' ? (
-                    <div className="sp-empty">
-                      <MessagesSquare aria-hidden="true" size={40} />
-                      <strong>Розмови ще попереду</strong>
-                      <p>
-                        Обери твір у каталозі й залиш перше враження — або відкрий тему про
-                        літературу.
-                      </p>
-                      <Link to="/read" className="sp-button is-quiet">
-                        <BookOpen aria-hidden="true" size={16} /> До каталогу
-                      </Link>
-                    </div>
-                  ) : (
-                    <div className="sp-empty">
-                      <MessagesSquare aria-hidden="true" size={40} />
-                      <strong>{kind === 'works' ? 'Про твори ще мовчать' : 'Тем ще немає'}</strong>
-                      <p>
-                        {kind === 'works'
-                          ? 'Відкрий твір, виділи рядки, які зачепили, і почни розмову.'
-                          : 'Запропонуй першу тему — про жанр, явище чи книжку, що не відпускає.'}
-                      </p>
-                      {kind === 'works' ? (
-                        <Link to="/read" className="sp-button is-quiet">
-                          <BookOpen aria-hidden="true" size={16} /> До каталогу
-                        </Link>
-                      ) : me ? (
-                        <button
-                          type="button"
-                          className="sp-button is-quiet"
-                          onClick={() => {
-                            setOpening(true);
-                          }}
-                        >
-                          <Plus aria-hidden="true" size={16} /> Нова тема
-                        </button>
-                      ) : null}
-                    </div>
-                  )
-                }
-              />
+            <div className="dp-feed" aria-busy={discussions.isPlaceholderData}>
+              <FeedList query={discussions} empty={empty} />
             </div>
           </section>
         </div>

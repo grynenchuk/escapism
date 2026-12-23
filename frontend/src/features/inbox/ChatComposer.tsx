@@ -1,11 +1,15 @@
 import './message-item.css';
+import './attachment.css';
 
-import { Check, Pencil, Reply, Send, Smile, X } from 'lucide-react';
-import { type RefObject, useEffect, useId, useLayoutEffect, useState } from 'react';
+import { Check, ImagePlus, Mic, Pencil, Reply, Send, Smile, Trash2, X } from 'lucide-react';
+import { type RefObject, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { FormatBar } from '@/shared/components/FormatBar';
 import { plain } from '@/shared/lib/rich';
+import { IMAGE_TYPES, shrinkImage } from '@/shared/lib/shrinkImage';
 
+import { duration } from './Attachment';
 import { MentionList, useMentions } from './mentions';
+import { useVoiceRecorder } from './useVoiceRecorder';
 
 const EMOJI = [
   '😊',
@@ -50,6 +54,7 @@ export function ChatComposer({
   community,
   busy,
   onSend,
+  onSendFile,
 }: {
   field: RefObject<HTMLTextAreaElement | null>;
   answering: string | undefined;
@@ -66,12 +71,49 @@ export function ChatComposer({
   busy: boolean;
   /** Calls `done` once the message is accepted, so a failed one stays in the field. */
   onSend: (body: string, done: () => void) => void;
+  /** Where pictures and voice messages can be sent; `seconds` is the length of a recording. */
+  onSendFile?: (file: File, body: string, seconds: number | undefined, done: () => void) => void;
 }) {
   const id = useId();
   const [text, setText] = useState('');
   const [change, setChange] = useState<{ id: string; text: string } | null>(null);
   const [emoji, setEmoji] = useState(false);
   const value = editing ? (change?.id === editing.id ? change.text : editing.body) : text;
+  const [picture, setPicture] = useState<{ file: File; preview: string } | null>(null);
+  const [refused, setRefused] = useState('');
+  const chooser = useRef<HTMLInputElement>(null);
+  const voice = useVoiceRecorder();
+  const files = editing ? undefined : onSendFile;
+  const chosen = files ? picture : null;
+
+  const choose = async (file: File) => {
+    setRefused('');
+    try {
+      const small = await shrinkImage(file);
+      // A data address: the site's security policy does not let pages show `blob:` ones.
+      const preview = await new Promise<string>((done, fail) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          done(reader.result as string);
+        };
+        reader.onerror = () => {
+          fail(new Error('Не вдалося прочитати файл.'));
+        };
+        reader.readAsDataURL(small);
+      });
+      setPicture({ file: small, preview });
+      field.current?.focus();
+    } catch (error) {
+      setRefused(error instanceof Error ? error.message : 'Не вдалося прочитати файл.');
+    }
+  };
+
+  const sendVoice = async () => {
+    if (busy || !files) return;
+    const made = await voice.finish();
+    // The words being typed stay in the field: a recording is sent by itself.
+    if (made) files(made.file, '', made.seconds, voice.discard);
+  };
 
   const write = (next: string) => {
     if (editing) setChange({ id: editing.id, text: next.slice(0, 2000) });
@@ -99,15 +141,18 @@ export function ChatComposer({
 
   const submit = () => {
     const body = value.trim();
-    if (!body || busy) return;
+    if ((!body && !chosen) || busy) return;
     if (editing) {
       if (body === editing.body) stopEditing();
       else onSave(body, stopEditing);
     } else {
-      onSend(body, () => {
+      const sent = () => {
         setText('');
         setEmoji(false);
-      });
+        setPicture(null);
+      };
+      if (chosen && files) files(chosen.file, body, undefined, sent);
+      else onSend(body, sent);
     }
     field.current?.focus();
   };
@@ -151,6 +196,27 @@ export function ChatComposer({
           ))}
         </div>
       ) : null}
+      {chosen ? (
+        <div className="msg-chosen">
+          <img src={chosen.preview} alt="Вибране фото" />
+          <span>Фото буде надіслано з підписом із поля</span>
+          <button
+            type="button"
+            className="msg-emoji-toggle"
+            aria-label="Прибрати фото"
+            onClick={() => {
+              setPicture(null);
+            }}
+          >
+            <X aria-hidden="true" size={18} />
+          </button>
+        </div>
+      ) : null}
+      {refused || voice.error ? (
+        <p className="msg-failed" role="alert">
+          {refused || voice.error}
+        </p>
+      ) : null}
       <MentionList mentions={mentions} />
       <FormatBar field={field} onChange={write} />
       <form
@@ -160,67 +226,149 @@ export function ChatComposer({
           submit();
         }}
       >
-        <button
-          type="button"
-          className="msg-emoji-toggle"
-          aria-label="Смайлики"
-          aria-expanded={emoji}
-          onPointerDown={keepFocus}
-          onClick={() => {
-            setEmoji(!emoji);
-          }}
-        >
-          <Smile aria-hidden="true" size={22} />
-        </button>
-        <label htmlFor={id} className="sr-only">
-          {editing ? 'Редагувати повідомлення' : 'Повідомлення'}
-        </label>
-        <textarea
-          id={id}
-          ref={field}
-          rows={1}
-          value={value}
-          maxLength={2000}
-          enterKeyHint="send"
-          placeholder={placeholder}
-          onChange={(event) => {
-            write(event.target.value);
-            mentions.track(event.target);
-          }}
-          onSelect={(event) => {
-            mentions.track(event.currentTarget);
-          }}
-          onKeyDown={(event) => {
-            if (event.nativeEvent.isComposing) return;
-            if (mentions.onKeyDown(event)) return;
-            if (event.key === 'Escape') {
-              if (emoji) setEmoji(false);
-              else if (editing) stopEditing();
-              else onStopAnswering();
-              return;
-            }
-            if (event.key === 'ArrowUp' && !value && !editing) {
-              event.preventDefault();
-              onEditLast();
-              return;
-            }
-            // Enter sends with a keyboard; on touch screens Enter is a new line and the button sends.
-            const touch = window.matchMedia('(pointer: coarse)').matches;
-            if (event.key === 'Enter' && !event.shiftKey && !touch) {
-              event.preventDefault();
-              submit();
-            }
-          }}
-        />
-        <button
-          type="submit"
-          className="msg-send"
-          aria-label={editing ? 'Зберегти' : 'Надіслати'}
-          disabled={!value.trim() || busy}
-          onPointerDown={keepFocus}
-        >
-          {editing ? <Check aria-hidden="true" size={20} /> : <Send aria-hidden="true" size={19} />}
-        </button>
+        {voice.active && files ? (
+          <>
+            <button
+              type="button"
+              className="msg-emoji-toggle"
+              aria-label="Скасувати запис"
+              onClick={voice.discard}
+            >
+              <Trash2 aria-hidden="true" size={20} />
+            </button>
+            <span className="msg-recording" role="status">
+              <i aria-hidden="true" />
+              {duration(voice.seconds)}
+            </span>
+            <button
+              key="voice"
+              type="button"
+              className="msg-send"
+              aria-label="Надіслати голосове"
+              disabled={busy}
+              onClick={() => {
+                void sendVoice();
+              }}
+            >
+              <Send aria-hidden="true" size={19} />
+            </button>
+          </>
+        ) : (
+          <>
+            <button
+              type="button"
+              className="msg-emoji-toggle"
+              aria-label="Смайлики"
+              aria-expanded={emoji}
+              onPointerDown={keepFocus}
+              onClick={() => {
+                setEmoji(!emoji);
+              }}
+            >
+              <Smile aria-hidden="true" size={22} />
+            </button>
+            {files ? (
+              <>
+                <button
+                  type="button"
+                  className="msg-emoji-toggle"
+                  aria-label="Додати фото"
+                  title="Додати фото"
+                  disabled={busy}
+                  onPointerDown={keepFocus}
+                  onClick={() => {
+                    chooser.current?.click();
+                  }}
+                >
+                  <ImagePlus aria-hidden="true" size={22} />
+                </button>
+                <input
+                  ref={chooser}
+                  type="file"
+                  accept={IMAGE_TYPES.join(',')}
+                  hidden
+                  data-testid="msg-file"
+                  onChange={(event) => {
+                    const file = event.target.files?.[0];
+                    // The same file can be chosen again after it was taken away.
+                    event.target.value = '';
+                    if (file) void choose(file);
+                  }}
+                />
+              </>
+            ) : null}
+            <label htmlFor={id} className="sr-only">
+              {editing ? 'Редагувати повідомлення' : 'Повідомлення'}
+            </label>
+            <textarea
+              id={id}
+              ref={field}
+              rows={1}
+              value={value}
+              maxLength={2000}
+              enterKeyHint="send"
+              placeholder={placeholder}
+              onChange={(event) => {
+                write(event.target.value);
+                mentions.track(event.target);
+              }}
+              onSelect={(event) => {
+                mentions.track(event.currentTarget);
+              }}
+              onKeyDown={(event) => {
+                if (event.nativeEvent.isComposing) return;
+                if (mentions.onKeyDown(event)) return;
+                if (event.key === 'Escape') {
+                  if (emoji) setEmoji(false);
+                  else if (editing) stopEditing();
+                  else onStopAnswering();
+                  return;
+                }
+                if (event.key === 'ArrowUp' && !value && !editing) {
+                  event.preventDefault();
+                  onEditLast();
+                  return;
+                }
+                // Enter sends with a keyboard; on touch screens Enter is a new line and the button sends.
+                const touch = window.matchMedia('(pointer: coarse)').matches;
+                if (event.key === 'Enter' && !event.shiftKey && !touch) {
+                  event.preventDefault();
+                  submit();
+                }
+              }}
+            />
+            {files && !value.trim() && !chosen ? (
+              <button
+                key="record"
+                type="button"
+                className="msg-send"
+                aria-label="Записати голосове повідомлення"
+                title="Голосове повідомлення"
+                disabled={busy}
+                onClick={() => {
+                  void voice.start();
+                }}
+              >
+                <Mic aria-hidden="true" size={20} />
+              </button>
+            ) : (
+              <button
+                key="send"
+                type="submit"
+                className="msg-send"
+                aria-label={editing ? 'Зберегти' : 'Надіслати'}
+                disabled={(!value.trim() && !chosen) || busy}
+                onPointerDown={keepFocus}
+              >
+                {editing ? (
+                  <Check aria-hidden="true" size={20} />
+                ) : (
+                  <Send aria-hidden="true" size={19} />
+                )}
+              </button>
+            )}
+          </>
+        )}
       </form>
       <p className="msg-keys">
         Enter — надіслати · Shift+Enter — новий рядок · ↑ — змінити останнє · @ — згадати людину ·

@@ -14,6 +14,7 @@ from typing import Any
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import Conflict, Forbidden, Invalid, NotFound
+from app.modules.achievements import service as honours
 from app.modules.audit import service as audit
 from app.modules.contests import audience
 from app.modules.contests.access import announced, may_offer_to_judge, phase_of
@@ -421,6 +422,7 @@ async def score(
     await assign(session, contest)
     await session.refresh(row)
     out = _assigned(contest, entry, row)
+    await honours.refresh(session, user.id)
     await session.commit()
     return out
 

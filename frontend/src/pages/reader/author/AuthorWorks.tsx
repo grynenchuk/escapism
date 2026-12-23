@@ -1,7 +1,7 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { BookOpen, LayoutGrid, List, Pin } from 'lucide-react';
+import { BookOpen, LayoutGrid, List } from 'lucide-react';
 import { useEffect, useEffectEvent, useState } from 'react';
-import { Link, useLocation, useSearchParams } from 'react-router';
+import { useLocation, useSearchParams } from 'react-router';
 
 import { MoreOnScroll } from '@/shared/components/MoreOnScroll';
 import { SearchField } from '@/shared/components/SearchField';
@@ -10,16 +10,14 @@ import { ErrorState } from '@/shared/components/ErrorState';
 import { Skeleton } from '@/shared/components/Loader';
 import type { components } from '@/shared/api/schema';
 
-import { Leaf } from '../Leaf';
-import { WorkCard } from '../WorkCard';
+import { AuthorWork } from './AuthorWork';
+import { type Peek, WorkPeek } from './WorkPeek';
 
 type Category = components['schemas']['CategoryOut'];
 type Page = components['schemas']['AuthorPage']['works'];
 
 const PAGE_SIZE = 12;
 const SEARCH_FROM = 6;
-const FORMAT_LABEL = { post: 'Допис', article: 'Стаття', book: 'Книжка' } as const;
-const DATE = new Intl.DateTimeFormat('uk-UA', { day: 'numeric', month: 'long', year: 'numeric' });
 
 /**
  * The works of one author. Search, rubric, sort and the view live in the URL, so a filtered view can be
@@ -42,6 +40,8 @@ export function AuthorWorks({
   const rubric = params.get('rubric') ?? '';
   const sort = params.get('sort') === 'oldest' ? 'oldest' : 'newest';
   const view = params.get('view') === 'feed' ? 'feed' : 'tiles';
+  // The work looked at in a window over the page.
+  const [peeked, setPeeked] = useState<Peek | null>(null);
   const [limit, setLimit] = useState(PAGE_SIZE);
   const [term, setTerm] = useState(q);
   const [seen, setSeen] = useState(q);
@@ -228,32 +228,20 @@ export function AuthorWorks({
           className={view === 'tiles' ? 'author-tiles' : 'author-feed'}
           aria-busy={works.isFetching}
         >
-          {view === 'tiles'
-            ? page.items.map((work) => (
-                <Link
-                  key={work.id}
-                  to={`/works/${work.slug}`}
-                  state={origin}
-                  className="author-tile"
-                >
-                  <Leaf work={work} className="author-tile-leaf" />
-                  {work.pinned ? (
-                    <Pin className="author-tile-pin" aria-label="Закріплено" role="img" size={16} />
-                  ) : null}
-                  <span className="author-tile-text">
-                    <span className="author-tile-kicker">
-                      {work.category?.label ?? FORMAT_LABEL[work.format]}
-                    </span>
-                    <span className="author-tile-title">{work.title}</span>
-                    <small>
-                      {DATE.format(new Date(work.published_at))} · {work.minutes} хв читання
-                    </small>
-                  </span>
-                </Link>
-              ))
-            : page.items.map((work) => (
-                <WorkCard key={work.id} work={work} showAuthor={false} showPinned state={origin} />
-              ))}
+          {page.items.map((work) => (
+            <AuthorWork
+              key={work.id}
+              work={work}
+              tile={view === 'tiles'}
+              state={origin}
+              onPeek={() => {
+                setPeeked({ work, talk: false });
+              }}
+              onDiscuss={() => {
+                setPeeked({ work, talk: true });
+              }}
+            />
+          ))}
         </div>
       ) : null}
 
@@ -263,6 +251,17 @@ export function AuthorWorks({
           failed={works.isError}
           onMore={() => {
             setLimit((current) => current + PAGE_SIZE);
+          }}
+        />
+      ) : null}
+
+      {peeked ? (
+        <WorkPeek
+          peek={peeked}
+          works={page?.items}
+          state={origin}
+          onClose={() => {
+            setPeeked(null);
           }}
         />
       ) : null}

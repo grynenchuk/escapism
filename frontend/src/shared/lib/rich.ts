@@ -5,6 +5,8 @@
  *   [свій текст](адреса) — посилання: лише http(s), сторінка самого сайту («/…») або людина («@slug»).
  */
 
+import { type OrnamentId, splitOrnaments } from './ornaments';
+
 export type Mark = 'bold' | 'italic' | 'underline' | 'strike' | 'mono' | 'spoiler';
 
 export const MARKS: Record<Mark, string> = {
@@ -17,7 +19,11 @@ export const MARKS: Record<Mark, string> = {
 };
 
 /** A link with words of its own keeps the address in `href`; a typed address is its own words. */
-export type Node = string | { mark: Mark | 'quote' | 'link'; href?: string; children: Node[] };
+export type Node =
+  | string
+  | { mark: Mark | 'quote' | 'link'; href?: string; children: Node[] }
+  // Its sign is its only child, so that previews read it as words.
+  | { mark: 'ornament'; ornament: OrnamentId; href?: never; children: Node[] };
 
 const OF_SIGN = Object.fromEntries(Object.entries(MARKS).map(([mark, sign]) => [sign, mark]));
 // A mark must hug its words: «2 ** 3 ** 4» and «C++ та C++» stay as they were typed.
@@ -96,8 +102,17 @@ function inline(text: string): Node[] {
   return out;
 }
 
-/** Splits text into quotes (lines that begin with «> ») and everything between them. */
+/** Splits text into its ornament lines and what stands between them. */
 export function parse(text: string): Node[] {
+  return splitOrnaments(text).flatMap((part): Node[] =>
+    typeof part === 'string'
+      ? blocks(part)
+      : [{ mark: 'ornament', ornament: part.id, children: [part.sign] }],
+  );
+}
+
+/** Splits text into quotes (lines that begin with «> ») and everything between them. */
+function blocks(text: string): Node[] {
   const out: Node[] = [];
   const quoted = /(?:^>(?: |$)[^\n]*(?:\n|$))+/gm;
   let at = 0;
@@ -113,13 +128,17 @@ export function parse(text: string): Node[] {
 
 const HIDDEN = '▒▒▒';
 
+// An opening sign, or a bracket, whose other half was cut away with the end of an excerpt.
+const DANGLING = /(?<![\p{L}\p{N}])(?:\*\*|__|\+\+|~~|\[)(?=\S)/gu;
+const CUT_LINK = /\[([^[\]\n]+)\]\([^\s)]*…$/;
+
 function flatten(nodes: Node[]): string {
   return nodes
     .map((node) => {
       if (typeof node === 'string') return node;
       if (node.mark === 'spoiler') return HIDDEN;
       const inner = flatten(node.children);
-      return node.mark === 'quote' ? `${inner}\n` : inner;
+      return node.mark === 'quote' || node.mark === 'ornament' ? `${inner}\n` : inner;
     })
     .join('');
 }
@@ -128,12 +147,35 @@ function flatten(nodes: Node[]): string {
 export function plain(text: string): string {
   let out = flatten(parse(text));
   // An excerpt may be cut in the middle of a link or a mark: what is left of it is not words.
-  if (out.endsWith('…'))
-    out = out
-      .replace(/\[([^[\]\n]+)\]\([^\s)]*…$/, '$1…')
-      .replace(/(?<![\p{L}\p{N}])(?:\*\*|__|\+\+|~~|\[)(?=\S)/gu, '');
+  if (out.endsWith('…')) out = out.replace(CUT_LINK, '$1…').replace(DANGLING, '');
   // A cut spoiler: hide what is left of it too.
   return out.replace(/\|\|(?=\S)[\s\S]*$/, HIDDEN);
+}
+
+/**
+ * The marks of an excerpt or a description, to be drawn on a card. A card is often a link itself, so
+ * nothing in it can be pressed: links keep their words and what was hidden stays hidden.
+ */
+export function preview(text: string): Node[] {
+  const cut = text.endsWith('…');
+  let hidden = false;
+  const tidy = (nodes: Node[]): Node[] =>
+    nodes.flatMap((node): Node[] => {
+      // Everything after a cut spoiler belongs to it.
+      if (hidden) return [];
+      if (typeof node === 'string') {
+        const words = cut ? node.replace(CUT_LINK, '$1…').replace(DANGLING, '') : node;
+        const open = words.search(/\|\|(?=\S)/);
+        if (open < 0) return [words];
+        hidden = true;
+        return [words.slice(0, open) + HIDDEN];
+      }
+      if (node.mark === 'spoiler') return [HIDDEN];
+      if (node.mark === 'ornament') return [...node.children, '\n'];
+      if (node.mark === 'link' || node.mark === 'quote') return tidy(node.children);
+      return [{ mark: node.mark, children: tidy(node.children) }];
+    });
+  return tidy(parse(text));
 }
 
 /** How long a text is for its reader: the address behind a link's words does not count. */

@@ -1,0 +1,73 @@
+/* Ornaments between the parts of a text, and the drawer they are chosen from. */
+
+.orn-art {
+  width: 7.5rem;
+  max-width: 100%;
+  height: 1.5rem;
+  overflow: visible;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.orn-art .orn-fill {
+  fill: currentColor;
+  stroke: none;
+}
+
+.orn-break {
+  display: flex;
+  justify-content: center;
+  padding-block: 0.35rem;
+  color: var(--margin);
+  text-indent: 0;
+  user-select: none;
+}
+
+.rt-bar button.orn-open {
+  display: inline-flex;
+  width: auto;
+  align-items: center;
+  gap: 0.4rem;
+  border: 1px solid var(--rule);
+  padding-inline: 0.7rem;
+  font: inherit;
+  font-size: 0.95rem;
+}
+.rt-bar button.orn-open[aria-expanded='true'] {
+  background: color-mix(in srgb, var(--margin) 14%, transparent);
+  color: var(--ink);
+}
+.orn-open .orn-art {
+  width: 3.75rem;
+  height: 0.75rem;
+  color: var(--margin);
+}
+
+/* Only the drawings, small: the whole choice stays in sight even under a narrow comment field. */
+.orn-picker {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(5rem, 1fr));
+  gap: 0.3rem;
+  padding-block: 0.35rem;
+}
+.orn-picker button {
+  display: grid;
+  place-items: center;
+  min-height: 2.75rem;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  padding: 0.25rem;
+  color: var(--margin);
+  cursor: pointer;
+}
+.orn-picker button:hover,
+.orn-picker button:focus-visible {
+  background: color-mix(in srgb, var(--margin) 12%, transparent);
+}
+.orn-picker .orn-art {
+  width: 4.5rem;
+  height: 1rem;
+}

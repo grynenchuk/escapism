@@ -8,9 +8,10 @@ import re
 import uuid
 from collections.abc import Sequence
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
+from typing import Literal
 
-from sqlalchemy import Select, delete, func, or_, select
+from sqlalchemy import Select, delete, func, literal, or_, select, union_all
 from sqlalchemy import update as sql_update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -45,9 +46,11 @@ from app.modules.social.models import (
 from app.modules.social.notify import notify
 from app.modules.social.schemas import (
     FeedPage,
+    FriendTouch,
     PostCommunity,
     PostCreate,
     PostEvent,
+    PostFriends,
     PostOut,
     PostUpdate,
     ThreadOut,
@@ -61,6 +64,15 @@ from app.modules.wallet import rewards
 SHORT = 1000
 TAG = re.compile(r"(?<![\w#])#(\w{1,50})")
 MOST_TAGS = 10
+# What gathers attention: an answer weighs more than a reaction, and both fade within days.
+TRENDING_DAYS = 30
+TRENDING_FADE = timedelta(days=3)
+TRENDING_MOST = 25
+REPLY_WEIGHT = 3.0
+# How many friends a post names; the rest are counted.
+NAMED_FRIENDS = 3
+
+About = Literal["works", "topics"]
 
 
 # Where a post lives
@@ -307,18 +319,127 @@ async def feed(
     return await _page(session, query, viewer, before, limit)
 
 
+def _threads(viewer: User | None, about: About | None) -> Select[tuple[Post]]:
+    """Discussions of the common feed that start a thread: about a work or about a literary topic."""
+    query = visible_posts(viewer).where(Post.parent_id.is_(None), is_context_free())
+    if about == "works":
+        return query.where(Post.work_id.is_not(None))
+    if about == "topics":
+        return query.where(Post.work_id.is_(None), Post.topic.is_not(None))
+    return query.where(or_(Post.work_id.is_not(None), Post.topic.is_not(None)))
+
+
 async def discussions(
-    session: AsyncSession, viewer: User | None, before: datetime | None, limit: int, tag: str | None = None
+    session: AsyncSession,
+    viewer: User | None,
+    before: datetime | None,
+    limit: int,
+    tag: str | None = None,
+    about: About | None = None,
 ) -> FeedPage:
-    """Every discussion that starts a thread: about a work or about a literary topic. With a tag,
-    instead, everything the viewer may read that carries it, replies and places of their own included."""
+    """Every discussion that starts a thread, newest first. With a tag, instead, everything the viewer
+    may read that carries it, replies and places of their own included."""
     if tag:
         tagged = select(PostTag.post_id).where(PostTag.tag == tag.lower())
         return await _page(session, visible_posts(viewer).where(Post.id.in_(tagged)), viewer, before, limit)
-    query = visible_posts(viewer).where(
-        Post.parent_id.is_(None), is_context_free(), or_(Post.work_id.is_not(None), Post.topic.is_not(None))
+    return await _page(session, _threads(viewer, about), viewer, before, limit)
+
+
+async def trending_discussions(session: AsyncSession, viewer: User | None, about: About | None) -> FeedPage:
+    """Discussions gathering attention now. Each person counts once per thread and never on their own;
+    what they did fades with time. Has no further pages."""
+    now = datetime.now(UTC)
+    since = now - timedelta(days=TRENDING_DAYS)
+    likes = select(
+        PostLike.post_id.label("thread_id"),
+        PostLike.user_id.label("user_id"),
+        PostLike.created_at.label("at"),
+        literal(1.0).label("weight"),
+    ).where(PostLike.created_at > since)
+    replies = select(Post.root_id, Post.user_id, Post.published_at, literal(REPLY_WEIGHT)).where(
+        Post.root_id.is_not(None), is_published(), Post.published_at > since
     )
-    return await _page(session, query, viewer, before, limit)
+    acts = union_all(likes, replies).subquery()
+    age = func.extract("epoch", literal(now) - acts.c.at)
+    worth = func.max(acts.c.weight * func.exp(-age / TRENDING_FADE.total_seconds()))
+    people = (
+        select(acts.c.thread_id, acts.c.user_id, worth.label("worth"))
+        .group_by(acts.c.thread_id, acts.c.user_id)
+        .subquery()
+    )
+    query = _threads(viewer, about)
+    score = (
+        select(func.sum(people.c.worth))
+        .where(people.c.thread_id == Post.id, people.c.user_id != Post.user_id)
+        .correlate(Post)
+        .scalar_subquery()
+    )
+    scored = query.add_columns(score.label("score")).subquery()
+    ranked = await session.execute(
+        select(scored.c.id)
+        .where(scored.c.score.is_not(None))
+        .order_by(scored.c.score.desc(), scored.c.published_at.desc())
+        .limit(TRENDING_MOST)
+    )
+    ids = [row.id for row in ranked]
+    found = {post.id: post for post in await _rows(session, query.where(Post.id.in_(ids)))} if ids else {}
+    return FeedPage(
+        items=await _hydrate(session, [found[one] for one in ids if one in found], viewer), next=None
+    )
+
+
+async def friends_discussions(
+    session: AsyncSession, viewer: User, before: datetime | None, limit: int, about: About | None
+) -> FeedPage:
+    """Only discussions that people the viewer follows began, answered or reacted to. The latest such
+    act orders them, and `next` is its time. Names only people whose profiles are public."""
+    friends = (
+        select(Follow.author_id)
+        .join(Profile, Profile.user_id == Follow.author_id)
+        .join(User, User.id == Follow.author_id)
+        .where(Follow.follower_id == viewer.id, Profile.is_public.is_(True), User.status == UserStatus.ACTIVE)
+    )
+    acts = union_all(
+        select(
+            Post.id.label("thread_id"),
+            Post.user_id.label("user_id"),
+            Post.published_at.label("at"),
+            literal("began").label("action"),
+        ).where(Post.user_id.in_(friends), Post.parent_id.is_(None), is_published()),
+        select(Post.root_id, Post.user_id, Post.published_at, literal("replied")).where(
+            Post.user_id.in_(friends), Post.root_id.is_not(None), is_published()
+        ),
+        select(PostLike.post_id, PostLike.user_id, PostLike.created_at, literal("liked")).where(
+            PostLike.user_id.in_(friends)
+        ),
+    ).subquery()
+    latest = select(acts.c.thread_id, func.max(acts.c.at).label("at")).group_by(acts.c.thread_id).subquery()
+    query = _threads(viewer, about).join(latest, latest.c.thread_id == Post.id).add_columns(latest.c.at)
+    if before is not None:
+        query = query.where(latest.c.at < before)
+    rows = (await session.execute(query.order_by(latest.c.at.desc()).limit(limit + 1))).unique().all()
+    shown = rows[:limit]
+    posts = [row[0] for row in shown]
+
+    people: dict[uuid.UUID, dict[uuid.UUID, FriendTouch]] = {}
+    writers = {post.id: post.user_id for post in posts}
+    touches = await session.execute(
+        select(acts.c.thread_id, acts.c.action, Profile)
+        .join(Profile, Profile.user_id == acts.c.user_id)
+        .where(acts.c.thread_id.in_(list(writers)), acts.c.action != "began")
+        # An answer says more than a reaction, so it is what a person is named for.
+        .order_by(acts.c.action.desc(), acts.c.at.desc())
+    )
+    for thread_id, action, profile in touches.all():
+        if profile.user_id != writers[thread_id]:
+            touch = FriendTouch(author=AuthorOut.of(profile), action=action)
+            people.setdefault(thread_id, {}).setdefault(profile.user_id, touch)
+
+    items = await _hydrate(session, posts, viewer)
+    for item in items:
+        if named := list(people.get(item.id, {}).values()):
+            item.friends = PostFriends(people=named[:NAMED_FRIENDS], count=len(named))
+    return FeedPage(items=items, next=shown[-1][1] if len(rows) > limit else None)
 
 
 async def work_discussion(
@@ -573,6 +694,16 @@ async def _tell_mentioned(session: AsyncSession, post: Post, answered: uuid.UUID
     )
 
 
+async def _count(session: AsyncSession, post: Post) -> None:
+    """A post that is out may earn its writer an achievement."""
+    if post.status != PostStatus.PUBLISHED:
+        return
+    # Imported here: the honours count posts, so they import this module.
+    from app.modules.achievements import service as honours
+
+    await honours.refresh(session, post.user_id)
+
+
 async def create(session: AsyncSession, user: User, body: PostCreate) -> PostOut:
     text = body.body.strip()
     topic = (body.topic or "").strip() or None
@@ -635,6 +766,7 @@ async def create(session: AsyncSession, user: User, body: PostCreate) -> PostOut
     await _tell_mentioned(session, post, parent.user_id if parent else None)
     if post.status == PostStatus.PUBLISHED and len(text) >= rewards.COMMENT_MIN_LENGTH:
         await rewards.award(session, user.id, "comment", str(post.id))
+    await _count(session, post)
     await session.commit()
     return await _one(session, user, post.id)
 
@@ -710,6 +842,8 @@ async def update(session: AsyncSession, user: User, post_id: uuid.UUID, body: Po
     if post.parent_id is not None:
         answered = await session.scalar(select(Post.user_id).where(Post.id == post.parent_id))
     await _tell_mentioned(session, post, answered)
+    if not out:
+        await _count(session, post)
     await session.commit()
     session.expire(post, ["media"])
     return await _one(session, user, post_id)
@@ -802,3 +936,23 @@ async def project_post_count(session: AsyncSession, author_id: uuid.UUID) -> int
         )
     )
     return found or 0
+
+
+async def review_counts(session: AsyncSession, user_id: uuid.UUID) -> tuple[int, int]:
+    """Works of others this person wrote something of substance about, and those whose lines they quoted.
+    Works are counted, not posts, so many remarks under one work are one."""
+    works = func.count(func.distinct(Post.work_id))
+    row = (
+        await session.execute(
+            select(works, works.filter(Post.quote.is_not(None)))
+            .join(Work, Work.id == Post.work_id)
+            .where(
+                Post.user_id == user_id,
+                Post.parent_id.is_(None),
+                Work.author_id != user_id,
+                is_published(),
+                func.char_length(Post.body) >= rewards.COMMENT_MIN_LENGTH,
+            )
+        )
+    ).one()
+    return int(row[0]), int(row[1])

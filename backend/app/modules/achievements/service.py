@@ -30,12 +30,14 @@ from app.modules.achievements.schemas import (
     ProgressOut,
     StatsOut,
 )
+from app.modules.analytics import tracking
 from app.modules.audit import service as audit
 from app.modules.awards import service as awards
 from app.modules.contests import participation
 from app.modules.duels import service as duels
 from app.modules.events import service as events
 from app.modules.jobs.service import enqueue
+from app.modules.publications import marks
 from app.modules.publications import service as publications
 from app.modules.publications.facts import WorkFacts
 from app.modules.social import posts
@@ -108,6 +110,9 @@ async def measure(session: AsyncSession, user: User) -> dict[str, int]:
     project_posts = await posts.project_post_count(session, user.id)
     events_joined = await events.joined_count(session, user.id)
     duel_count, duel_wins = await duels.totals(session, user.id)
+    moments = [moment.astimezone(ZONE) for moment in await repository.first_published(user.id)]
+    reviewed, quoted = await posts.review_counts(session, user.id)
+    ballots, judged = await participation.judging_counts(session, user.id)
     return {
         **await repository.work_totals(user.id),
         "active_days": len(days),
@@ -121,6 +126,16 @@ async def measure(session: AsyncSession, user: User) -> dict[str, int]:
         "events_joined": events_joined,
         "initiatives": project_posts + events_joined,
         "years": rules.full_years(user.created_at.astimezone(ZONE).date(), _today()),
+        "night_works": rules.night_count(moments),
+        "best_day": rules.busiest_day(moments),
+        "seasons": rules.seasons(days),
+        "comeback": rules.longest_pause(days),
+        "finished_works": await tracking.finished_works(session, user.id),
+        "reposts": await marks.repost_count(session, user.id),
+        "reviewed_works": reviewed,
+        "quoted_works": quoted,
+        "votes": ballots + await duels.votes_cast(session, user.id),
+        "judged": judged,
     }
 
 

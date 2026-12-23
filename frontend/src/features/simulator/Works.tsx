@@ -4,6 +4,7 @@ import { useState } from 'react';
 
 import { Button } from '@/shared/components/Button';
 import { Notice } from '@/shared/components/Notice';
+import { Ornamented } from '@/shared/components/Ornament';
 
 import { useSimWorks, WORKS_PER_PAGE } from './api';
 import { Scene } from './Scene';
@@ -17,7 +18,9 @@ function firstLine(body: string) {
 
 function Text({ body }: { body: string }) {
   return body ? (
-    <p className="sim-manuscript-text">{body}</p>
+    <p className="sim-manuscript-text">
+      <Ornamented text={body} />
+    </p>
   ) : (
     <p className="sim-manuscript-text is-blank">Ігровий твір без власного тексту.</p>
   );

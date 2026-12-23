@@ -108,6 +108,10 @@ class Profile(Base):
     appearance: Mapped[dict[str, str]] = mapped_column(JSONB, default=dict, server_default=text("'{}'"))
     # Premium lasts until this moment; bought with Sparks, see app/modules/premium.
     premium_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # The person's own picture. `appearance["photo"]` repeats it, so that it travels wherever a name does.
+    photo_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("media.id", ondelete="SET NULL"), index=True
+    )
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()

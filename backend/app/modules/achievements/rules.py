@@ -4,9 +4,11 @@ A new kind of number is one entry in `METRICS` and one line where `service.measu
 achievement or rank made of existing numbers needs no code at all.
 """
 
+from collections import Counter
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
+from itertools import pairwise
 from typing import Any
 
 METRICS: dict[str, str] = {
@@ -25,7 +27,21 @@ METRICS: dict[str, str] = {
     "events_joined": "Участь у подіях",
     "initiatives": "Участь у літературних ініціативах",
     "years": "Років на платформі",
+    "night_works": "Твори, опубліковані вночі",
+    "best_day": "Найбільше творів за день",
+    "longest_work": "Слів у найдовшому творі",
+    "seasons": "Пори року з публікаціями",
+    "comeback": "Днів тиші перед поверненням",
+    "finished_works": "Дочитані чужі твори",
+    "reposts": "Поширені чужі твори",
+    "reviewed_works": "Чужі твори з твоїм відгуком",
+    "quoted_works": "Чужі твори з відгуком на цитату",
+    "votes": "Голосування в конкурсах і дуелях",
+    "judged": "Оцінені в журі роботи",
 }
+
+# Night is from midnight to this hour.
+NIGHT_ENDS = 5
 
 
 @dataclass(frozen=True)
@@ -60,6 +76,26 @@ def longest_streak(days: Iterable[date]) -> int:
         run = run + 1 if previous is not None and day - previous == timedelta(days=1) else 1
         best, previous = max(best, run), day
     return best
+
+
+def longest_pause(days: Iterable[date]) -> int:
+    """The most days between two publications: a silence counts only once it was broken."""
+    ordered = sorted(set(days))
+    return max(((after - before).days for before, after in pairwise(ordered)), default=0)
+
+
+def seasons(days: Iterable[date]) -> int:
+    """How many of the four seasons, of any year, have a publication."""
+    return len({day.month % 12 // 3 for day in days})
+
+
+def night_count(moments: Iterable[datetime]) -> int:
+    """The moments are in local time."""
+    return sum(moment.hour < NIGHT_ENDS for moment in moments)
+
+
+def busiest_day(moments: Iterable[datetime]) -> int:
+    return max(Counter(moment.date() for moment in moments).values(), default=0)
 
 
 def full_years(since: date, today: date) -> int:

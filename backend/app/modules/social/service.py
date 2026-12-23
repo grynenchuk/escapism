@@ -1,7 +1,9 @@
 """Profile counts and private conversations. Posts are in `posts`, notifications in `inbox`."""
 
 import uuid
+from collections.abc import Sequence
 from datetime import UTC, datetime
+from typing import Literal
 
 from sqlalchemy import delete, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -12,6 +14,9 @@ from app.modules.communities import chat as community_chat
 from app.modules.contests import qualifications
 from app.modules.feedback import complaints, suggestions
 from app.modules.follows.models import Follow
+from app.modules.media import service as media_service
+from app.modules.media.models import Media, MediaPurpose
+from app.modules.media.schemas import MediaOut, media_url
 from app.modules.publications import service as publications
 from app.modules.publications.schemas import AuthorOut
 from app.modules.social import inbox
@@ -26,13 +31,14 @@ from app.modules.social.models import (
 )
 from app.modules.social.notify import notify
 from app.modules.social.schemas import (
+    AttachmentOut,
     ConversationOut,
     CountsOut,
     MessageOut,
     MessageReactionOut,
     QuoteOut,
 )
-from app.modules.social.visibility import is_context_free, is_published
+from app.modules.social.visibility import is_context_free, is_published, visible_posts
 from app.modules.users.models import Profile, User
 from app.modules.wallet import rewards
 
@@ -48,6 +54,30 @@ async def profile_stats(session: AsyncSession, user_id: uuid.UUID) -> tuple[int,
         select(func.count()).select_from(Follow).where(Follow.follower_id == user_id)
     )
     return posts or 0, following or 0
+
+
+async def comment_counts(
+    session: AsyncSession, work_ids: Sequence[uuid.UUID], viewer: User | None
+) -> dict[uuid.UUID, int]:
+    """How many comments each work has: those the viewer may read, and the replies to them."""
+    comments = (
+        visible_posts(viewer)
+        .where(Post.work_id.in_(work_ids), Post.parent_id.is_(None), is_context_free())
+        .with_only_columns(Post.id, Post.work_id, maintain_column_froms=True)
+        .subquery()
+    )
+    rows = await session.execute(select(comments.c.work_id, func.count()).group_by(comments.c.work_id))
+    found = {work_id: count for work_id, count in rows.all()}
+    replies = await session.execute(
+        select(comments.c.work_id, func.count())
+        .select_from(comments)
+        .join(Post, Post.parent_id == comments.c.id)
+        .where(is_published())
+        .group_by(comments.c.work_id)
+    )
+    for work_id, count in replies.all():
+        found[work_id] = found.get(work_id, 0) + count
+    return found
 
 
 # ---------------------------------------------------------------- notifications
@@ -132,7 +162,7 @@ async def conversations(session: AsyncSession, user: User) -> list[ConversationO
             ConversationOut(
                 id=conversation.id,
                 with_=AuthorOut.of(profile),
-                last_message=last.body[:160] if last else None,
+                last_message=_summary(last, await _attachment_kind(session, last)) if last else None,
                 last_message_at=conversation.last_message_at,
                 last_mine=bool(last and last.sender_id == user.id),
                 unread=(await session.scalar(unread_query)) or 0,
@@ -193,6 +223,46 @@ async def conversation_head(session: AsyncSession, user: User, conversation_id: 
     )
 
 
+def _kind(content_type: str) -> Literal["image", "audio"]:
+    return "audio" if content_type.startswith("audio/") else "image"
+
+
+def _summary(message: Message, kind: str | None) -> str:
+    """The words of a message, or what it carries when it has none. For quotes and the list."""
+    if message.body or kind is None:
+        return message.body[:160]
+    return "🎤 Голосове повідомлення" if kind == "audio" else "📷 Фото"
+
+
+async def _attachment_kind(session: AsyncSession, message: Message) -> str | None:
+    if message.attachment_id is None:
+        return None
+    found = await media_service.find(session, [message.attachment_id])
+    return _kind(found[0].content_type) if found else None
+
+
+async def upload_attachment(
+    session: AsyncSession, user: User, conversation_id: uuid.UUID, declared: str, data: bytes
+) -> MediaOut:
+    await _member(session, user, conversation_id)
+    return await media_service.upload(session, user, declared, data, MediaPurpose.MESSAGE)
+
+
+async def _may_read_attachment(session: AsyncSession, viewer: User | None, media_id: uuid.UUID) -> bool:
+    """A file of a private message is for the two people of the conversation alone."""
+    if viewer is None:
+        return False
+    found = await session.scalar(
+        select(Message.id)
+        .join(ConversationMember, ConversationMember.conversation_id == Message.conversation_id)
+        .where(Message.attachment_id == media_id, ConversationMember.user_id == viewer.id)
+    )
+    return found is not None
+
+
+media_service.register_reader(MediaPurpose.MESSAGE, _may_read_attachment)
+
+
 async def _outs(session: AsyncSession, user: User, rows: list[Message]) -> list[MessageOut]:
     """The messages of one conversation as `user` sees them."""
     if not rows:
@@ -205,6 +275,25 @@ async def _outs(session: AsyncSession, user: User, rows: list[Message]) -> list[
     )
     quoted_ids = {m.reply_to_id for m in rows if m.reply_to_id}
     quoted = {m.id: m for m in await session.scalars(select(Message).where(Message.id.in_(quoted_ids)))}
+    attached = [m.attachment_id for m in [*rows, *quoted.values()] if m.attachment_id]
+    files: dict[uuid.UUID, Media] = {f.id: f for f in await media_service.find(session, attached)}
+
+    def kind_of(message: Message) -> Literal["image", "audio"] | None:
+        found = files.get(message.attachment_id) if message.attachment_id else None
+        return _kind(found.content_type) if found else None
+
+    def attachment(message: Message) -> AttachmentOut | None:
+        found = files.get(message.attachment_id) if message.attachment_id else None
+        if found is None:
+            return None
+        return AttachmentOut(
+            kind=_kind(found.content_type),
+            url=media_url(found.id),
+            width=found.width,
+            height=found.height,
+            seconds=message.attachment_seconds,
+        )
+
     reactions: dict[uuid.UUID, dict[str, list[uuid.UUID]]] = {}
     for reaction in await session.scalars(
         select(MessageReaction)
@@ -226,9 +315,12 @@ async def _outs(session: AsyncSession, user: User, rows: list[Message]) -> list[
                 mine=mine,
                 edited=m.edited_at is not None,
                 read=mine and other_read is not None and other_read >= m.created_at,
-                reply_to=QuoteOut(id=quote.id, body=quote.body[:160], mine=quote.sender_id == user.id)
+                reply_to=QuoteOut(
+                    id=quote.id, body=_summary(quote, kind_of(quote)), mine=quote.sender_id == user.id
+                )
                 if quote
                 else None,
+                attachment=attachment(m),
                 reactions=[
                     MessageReactionOut(
                         kind=MessageReactionKind(kind), count=len(people), mine=user.id in people
@@ -272,11 +364,23 @@ async def send(
     conversation_id: uuid.UUID,
     body: str,
     reply_to: uuid.UUID | None = None,
+    attachment_id: uuid.UUID | None = None,
+    seconds: int | None = None,
 ) -> MessageOut:
     member = await _member(session, user, conversation_id)
     text = body.strip()
-    if not text:
+    if not text and attachment_id is None:
         raise Invalid("Повідомлення не може бути порожнім.", "empty")
+    if attachment_id is not None:
+        # One's own upload, made for a message and not sent yet: nothing else can be passed on here.
+        found = await media_service.find(session, [attachment_id])
+        used = await session.scalar(select(Message.id).where(Message.attachment_id == attachment_id))
+        if not found or found[0].owner_id != user.id or found[0].purpose != MediaPurpose.MESSAGE or used:
+            raise Invalid("Цей файл не можна надіслати.", "bad_attachment")
+        if _kind(found[0].content_type) != "audio":
+            seconds = None
+    else:
+        seconds = None
     if reply_to is not None:
         await _message(session, user, conversation_id, reply_to)
     now = datetime.now(UTC)
@@ -286,6 +390,8 @@ async def send(
         body=text,
         created_at=now,
         reply_to_id=reply_to,
+        attachment_id=attachment_id,
+        attachment_seconds=seconds,
     )
     session.add(message)
     await session.execute(
@@ -319,7 +425,11 @@ async def delete_message(
     message = await _message(session, user, conversation_id, message_id)
     if message.sender_id != user.id:
         raise Forbidden("Можна видаляти лише власні повідомлення.")
+    attachment_id = message.attachment_id
     await session.execute(delete(Message).where(Message.id == message_id))
+    # A removed picture or recording does not wait for the clean-up.
+    if attachment_id is not None:
+        await media_service.discard(session, await media_service.find(session, [attachment_id]))
     latest = await session.scalar(
         select(func.max(Message.created_at)).where(Message.conversation_id == conversation_id)
     )

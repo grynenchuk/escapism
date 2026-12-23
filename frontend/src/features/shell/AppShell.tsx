@@ -58,6 +58,7 @@ export function Avatar({
 }) {
   const className = `feed-avatar feed-avatar-${size}`;
   const style = { '--h': hue(name) } as CSSProperties;
+  const photo = appearance?.['photo'];
   if (
     appearance?.['avatar'] ||
     appearance?.['frame'] ||
@@ -67,9 +68,14 @@ export function Avatar({
     return <DressedAvatar className={className} style={style} name={name} worn={appearance} />;
   return (
     <span aria-hidden="true" className={className} style={style}>
-      {initials(name)}
+      {photo ? <Photo id={photo} /> : initials(name)}
     </span>
   );
+}
+
+/** The person's own picture, over the colour of their initials. */
+function Photo({ id }: { id: string }) {
+  return <img className="feed-avatar-photo" src={`/api/v1/media/${id}`} alt="" loading="lazy" />;
 }
 
 /** Apart from the plain avatar, so that only dressed ones need to know how items look. */
@@ -91,7 +97,9 @@ function DressedAvatar({
       className={`${className} ${look.className}`}
       style={{ ...style, ...look.style }}
     >
-      {look.glyph ? (
+      {worn['photo'] ? (
+        <Photo id={worn['photo']} />
+      ) : look.glyph ? (
         <span className="cos-glyph">{look.glyph}</span>
       ) : look.Icon ? (
         <look.Icon size="55%" />

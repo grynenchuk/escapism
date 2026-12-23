@@ -231,6 +231,50 @@
   border-radius: var(--radius-sm);
 }
 
+/* ---- What the talks are about: a quieter second choice ---- */
+.dp-kinds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  padding-block: 0.75rem 0.25rem;
+}
+.dp-kinds button {
+  min-height: 2.25rem;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-pill);
+  background: none;
+  padding-inline: 0.9rem;
+  color: var(--ink-quiet);
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  transition:
+    border-color var(--motion-fast),
+    color var(--motion-fast);
+}
+.dp-kinds button:hover {
+  color: var(--ink);
+}
+.dp-kinds button[aria-pressed='true'] {
+  border-color: var(--margin);
+  color: var(--margin);
+}
+.dp-kinds button:focus-visible {
+  outline: 2px solid var(--margin);
+  outline-offset: 2px;
+}
+.dp-panel {
+  scroll-margin-top: var(--sp-sticky-top, 0px);
+}
+/* The previous list, while the chosen one is on its way. */
+.dp-feed {
+  transition: opacity var(--motion-fast);
+}
+.dp-feed[aria-busy='true'] {
+  opacity: 0.5;
+}
+
 /* ---- Guide beside the feed ---- */
 .dp-aside {
   display: none;
@@ -409,9 +453,6 @@
   box-shadow: none;
 }
 
-.dp-filter[hidden] {
-  display: none;
-}
 .dp-tag {
   display: flex;
   flex-wrap: wrap;

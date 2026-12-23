@@ -34,6 +34,7 @@ PERSONAL = (
     "/people",
     "/posts/",
     "/reader",
+    "/shelf",
     "/rewards",
     "/shop",
     "/wallet",

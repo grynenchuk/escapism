@@ -12,6 +12,7 @@ import {
   Megaphone,
   MessageCircle,
   PenLine,
+  Repeat2,
   Reply,
   Settings,
   Swords,
@@ -40,13 +41,16 @@ import { ApiError } from '@/shared/api/errors';
 import { ErrorState } from '@/shared/components/ErrorState';
 import { Loader } from '@/shared/components/Loader';
 import { plural } from '@/shared/lib/plural';
+import { shareLink } from '@/shared/lib/shareLink';
 
+import { AuthorReposts } from './AuthorReposts';
 import { AuthorWorks } from './AuthorWorks';
 
-type Tab = 'works' | 'honours' | 'discussions' | 'replies';
+type Tab = 'works' | 'reposts' | 'honours' | 'discussions' | 'replies';
 
 const TABS: [Tab, string, LucideIcon][] = [
   ['works', 'Твори', BookOpen],
+  ['reposts', 'Поширене', Repeat2],
   ['honours', 'Відзнаки', Medal],
   ['discussions', 'Обговорення', MessageCircle],
   ['replies', 'Відповіді', Reply],
@@ -130,6 +134,10 @@ export function AuthorPage() {
   }
 
   const author = query.data;
+  // Nobody needs a door to an empty room, except the one who may fill it.
+  const tabs = TABS.filter(
+    ([id]) => id !== 'reposts' || isOwnPage || tab === id || author.repost_count > 0,
+  );
   const setTab = (next: Tab) => {
     const copy = new URLSearchParams(params);
     if (next === 'works') copy.delete('tab');
@@ -147,18 +155,11 @@ export function AuthorPage() {
   };
   const share = async () => {
     const url = `${window.location.origin}/authors/${slug}`;
-    try {
-      if (matchMedia('(pointer: coarse)').matches) await navigator.share({ url });
-      else {
-        await navigator.clipboard.writeText(url);
-        setCopied(true);
-        window.setTimeout(() => {
-          setCopied(false);
-        }, 1600);
-      }
-    } catch {
-      /* Closing the share sheet is not an error. */
-    }
+    if (!(await shareLink(url))) return;
+    setCopied(true);
+    window.setTimeout(() => {
+      setCopied(false);
+    }, 1600);
   };
 
   const dressed = dress(designs, author.appearance);
@@ -325,7 +326,7 @@ export function AuthorPage() {
 
       <section className="ap-main" aria-label="Творчість">
         <nav className="sp-tabs ap-tabs" aria-label="Розділи сторінки автора">
-          {TABS.map(([id, label, Icon]) => (
+          {tabs.map(([id, label, Icon]) => (
             <button
               key={id}
               type="button"
@@ -343,6 +344,8 @@ export function AuthorPage() {
 
         {tab === 'works' ? (
           <AuthorWorks slug={slug} categories={author.categories} initial={author.works} />
+        ) : tab === 'reposts' ? (
+          <AuthorReposts slug={slug} mine={isOwnPage} />
         ) : tab === 'honours' ? (
           <HonoursSections slug={slug} />
         ) : (

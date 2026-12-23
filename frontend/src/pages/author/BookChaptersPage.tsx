@@ -13,6 +13,8 @@ import { Notice } from '@/shared/components/Notice';
 import { FormatBar } from '@/shared/components/FormatBar';
 import { askConfirm } from '@/shared/popups/popups';
 
+import { BookTools } from './BookTools';
+
 type Chapter = components['schemas']['ChapterDraft'];
 
 export function BookChaptersPage() {
@@ -74,6 +76,7 @@ export function BookChaptersPage() {
         </button>
       </header>
       {create.isError ? <Notice tone="error" title={create.error.message} /> : null}
+      <BookTools workId={workId} />
 
       {current ? (
         <div className="draft-layout">
@@ -99,7 +102,19 @@ export function BookChaptersPage() {
           </aside>
         </div>
       ) : (
-        <p>У книжці ще немає розділів. Почни з першого.</p>
+        <div className="draft-chapter-cta">
+          <p>У книжці ще немає розділів.</p>
+          <button
+            type="button"
+            className="feed-pill"
+            disabled={create.isPending}
+            onClick={() => {
+              create.mutate();
+            }}
+          >
+            <Plus aria-hidden="true" size={16} /> Почати перший розділ
+          </button>
+        </div>
       )}
     </div>
   );
@@ -219,6 +234,8 @@ function ChapterEditor({
       <FormatBar
         field={bodyField}
         always
+        links
+        ornaments
         onChange={(next) => {
           if (save.isError) save.reset();
           setBody(next);

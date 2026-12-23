@@ -13,9 +13,10 @@ from app.core.errors import Invalid, NotFound
 from app.modules.analytics.collect import visitor_of
 from app.modules.follows import service as follows
 from app.modules.publications import chapters, covers, marks, service
-from app.modules.publications.models import WorkFormat, WorkLike, WorkSave
+from app.modules.publications.models import WorkFormat, WorkLike, WorkRepost, WorkSave
 from app.modules.publications.schemas import (
     AuthorPage,
+    AuthorWorkCard,
     CategoryOut,
     ChapterCreate,
     ChapterDraft,
@@ -91,8 +92,7 @@ async def work(
 
 @router.get("/works/{slug}/marks", tags=["publishing"])
 async def work_marks(slug: str, user: UserDep, session: SessionDep) -> WorkMarks:
-    liked, saved = await marks.marks(session, user, slug)
-    return WorkMarks(liked=liked, saved=saved)
+    return await marks.marks(session, user, slug)
 
 
 @router.put("/works/{slug}/like", status_code=status.HTTP_204_NO_CONTENT, tags=["publishing"])
@@ -117,6 +117,31 @@ async def add_work_save(slug: str, user: UserDep, session: SessionDep) -> Respon
 async def remove_work_save(slug: str, user: UserDep, session: SessionDep) -> Response:
     await marks.set_mark(session, user, slug, WorkSave, False)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.put("/works/{slug}/repost", status_code=status.HTTP_204_NO_CONTENT, tags=["publishing"])
+async def add_work_repost(slug: str, user: UserDep, session: SessionDep) -> Response:
+    await marks.set_mark(session, user, slug, WorkRepost, True)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.delete("/works/{slug}/repost", status_code=status.HTTP_204_NO_CONTENT, tags=["publishing"])
+async def remove_work_repost(slug: str, user: UserDep, session: SessionDep) -> Response:
+    await marks.set_mark(session, user, slug, WorkRepost, False)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.get("/authors/{slug}/reposts", tags=["publishing"])
+async def author_reposts(
+    slug: str,
+    session: SessionDep,
+    viewer: OptionalUserDep,
+    limit: Annotated[int, Query(ge=1, le=100)] = 24,
+    offset: Annotated[int, Query(ge=0)] = 0,
+) -> Page[AuthorWorkCard]:
+    """Works by others that the person shares on their page."""
+    found, total = await service.reposts(session, slug, limit, offset)
+    return Page(items=await marks.cards(session, found, viewer), total=total)
 
 
 @router.get("/authors/{slug}", tags=["publishing"])
@@ -157,8 +182,21 @@ async def author(
         post_count=post_count,
         mine=viewer is not None and viewer.id == profile.user_id,
         categories=[CategoryOut.of(category, works) for category, works in rubrics],
-        works=Page(items=[WorkCard.of(item) for item in found], total=total),
+        works=Page(items=await marks.cards(session, found, viewer), total=total),
+        repost_count=await service.count_reposts(session, profile.user_id),
     )
+
+
+@router.get("/me/shelf", tags=["publishing"])
+async def shelf(
+    user: UserDep,
+    session: SessionDep,
+    limit: Annotated[int, Query(ge=1, le=100)] = 24,
+    offset: Annotated[int, Query(ge=0)] = 0,
+) -> Page[AuthorWorkCard]:
+    """Works the reader saved. Private: nobody else can ask for them."""
+    found, total = await service.saved(session, user.id, limit, offset)
+    return Page(items=await marks.cards(session, found, user), total=total)
 
 
 @router.get("/me/works", tags=["publishing"])
@@ -188,6 +226,8 @@ async def update_draft(work_id: uuid.UUID, body: WorkUpdate, user: UserDep, sess
             body=body.body,
             category_id=body.category_id,
             tags=body.tags,
+            feedback_wanted=body.feedback_wanted,
+            edition=body.edition.model_dump() if body.edition else None,
         )
     )
 

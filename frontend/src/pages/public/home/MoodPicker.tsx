@@ -3,6 +3,7 @@ import { ArrowRight, Bookmark, RefreshCw } from 'lucide-react';
 import { type CSSProperties, useState } from 'react';
 import { Link } from 'react-router';
 
+import { RichPreview } from '@/shared/components/RichText';
 import { api, unwrap } from '@/shared/api/client';
 import type { components } from '@/shared/api/schema';
 import { Loader } from '@/shared/components/Loader';
@@ -59,7 +60,11 @@ function forMood(works: Work[], mood: (typeof MOODS)[number]): Passage[] {
       work,
       score:
         work.tags.filter((tag) => mood.tags.includes(tag)).length * 2 +
-        Number(Boolean(work.category && mood.categories.includes(work.category.id))),
+        Number(
+          Boolean(
+            work.category && mood.categories.includes(work.category.parent_id ?? work.category.id),
+          ),
+        ),
     }))
     .filter(({ score }) => score > 0)
     .sort((x, y) => y.score - x.score);
@@ -132,7 +137,9 @@ export function MoodPicker() {
             <span aria-hidden="true" className="mood-quote">
               «
             </span>
-            <p className="mood-text font-reading">{passage.text}</p>
+            <p className="mood-text font-reading">
+              <RichPreview text={passage.text} />
+            </p>
             <p className="mood-meta">
               <Link to={`/works/${passage.slug}`} className="mood-title">
                 {passage.title}

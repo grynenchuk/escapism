@@ -6,7 +6,7 @@ start with `PREMIUM_PREFIX` (the shop enforces it), so this needs no query.
 
 from datetime import UTC, datetime
 
-PUBLIC_SLOTS = frozenset({"avatar", "badge", "frame", "icon", "cover", "effect"})
+PUBLIC_SLOTS = frozenset({"avatar", "badge", "frame", "icon", "cover", "effect", "photo"})
 PREMIUM_PREFIX = "premium-"
 
 

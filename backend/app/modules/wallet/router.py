@@ -12,6 +12,8 @@ from app.modules.wallet.models import TransactionKind
 from app.modules.wallet.schemas import (
     Adjustment,
     BalanceOut,
+    LetterIn,
+    LetterOut,
     PaidOut,
     RewardsOut,
     SpinIn,
@@ -63,6 +65,11 @@ async def claim_achievement(code: str, user: UserDep, session: SessionDep) -> Pa
 @router.post("/me/rewards/lottery", tags=["economy"])
 async def play_lottery(user: UserDep, session: SessionDep) -> WinOut:
     return await rewards.play_lottery(session, user)
+
+
+@router.post("/me/rewards/letter", tags=["economy"])
+async def open_letter(body: LetterIn, user: UserDep, session: SessionDep) -> LetterOut:
+    return await rewards.open_letter(session, user, body.envelope)
 
 
 @router.post("/me/rewards/wheel", tags=["economy"])

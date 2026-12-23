@@ -4,6 +4,7 @@ import { matchRoutes, type RouteObject } from 'react-router';
 const SECTIONS = [
   '/reader',
   '/read',
+  '/shelf',
   '/works/x',
   '/authors/x',
   '/discussions',

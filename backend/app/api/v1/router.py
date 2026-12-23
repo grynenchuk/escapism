@@ -12,6 +12,7 @@ from app.modules.audit.router import router as audit
 from app.modules.auth.router import router as auth
 from app.modules.awards.router import router as awards
 from app.modules.certificates.router import router as certificates
+from app.modules.chatroom.router import router as chatroom
 from app.modules.communities.chat_router import me_router as my_group_chats
 from app.modules.communities.chat_router import router as community_chat
 from app.modules.communities.router import router as communities
@@ -27,6 +28,7 @@ from app.modules.publications.note_router import router as notes
 from app.modules.publications.outline_router import router as outline
 from app.modules.publications.router import router as publications
 from app.modules.shop.router import router as shop
+from app.modules.showcase.router import router as showcase
 from app.modules.simulator.router import router as simulator
 from app.modules.social.router import router as social
 from app.modules.stories.router import router as stories
@@ -39,6 +41,7 @@ router = APIRouter(
     prefix="/api/v1", responses={"default": {"model": ErrorResponse}}, dependencies=[Depends(check_origin)]
 )
 router.include_router(auth)
+router.include_router(chatroom)
 router.include_router(community_chat)
 router.include_router(my_group_chats)
 router.include_router(users)
@@ -55,6 +58,7 @@ router.include_router(wallet)
 router.include_router(shop)
 router.include_router(premium)
 router.include_router(auction)
+router.include_router(showcase)
 router.include_router(communities)
 router.include_router(events)
 router.include_router(contests)

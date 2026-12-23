@@ -17,6 +17,7 @@ from app.api import rate_limit
 from app.api.dependencies import OptionalUserDep, RedisDep, SessionDep, SettingsDep
 from app.core.config import Settings
 from app.core.errors import NotFound
+from app.modules.achievements import service as honours
 from app.modules.analytics import diagnostics, tracking
 from app.modules.publications import service as publications
 from app.modules.users.models import Role, User
@@ -206,5 +207,10 @@ async def reading(
     if work is None:
         raise NotFound("Твір не знайдено.")
     work_id: uuid.UUID = work.id
+    reader = visitor.user_id
+    before = await tracking.finished_works(session, reader) if reader else 0
     await tracking.record_reading(session, work_id, visitor, body.depth, body.seconds)
+    # Most reports finish nothing, and then there is nothing to count again.
+    if reader and await tracking.finished_works(session, reader) > before:
+        await honours.refresh(session, reader)
     await session.commit()

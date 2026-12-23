@@ -23,6 +23,11 @@ async def count(session: AsyncSession, user_id: uuid.UUID) -> int:
     return await ContestRepository(session).participation_count(user_id, datetime.now(UTC))
 
 
+async def judging_counts(session: AsyncSession, user_id: uuid.UUID) -> tuple[int, int]:
+    """Ballots cast as a reader, and entries marked as a judge."""
+    return await ContestRepository(session).judging_counts(user_id)
+
+
 async def member_left(
     session: AsyncSession, community_id: uuid.UUID, user_id: uuid.UUID, *, forced: bool
 ) -> None:

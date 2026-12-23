@@ -7,6 +7,7 @@ from typing import Literal
 from pydantic import AwareDatetime, ConfigDict, Field
 
 from app.api.schemas import In
+from app.core.sounds import MAX_SECONDS
 from app.modules.contests.schemas import ContestSummary
 from app.modules.events.schemas import WebAddress
 from app.modules.media.schemas import MediaOut
@@ -69,6 +70,18 @@ class PostEvent(In):
     title: str
 
 
+class FriendTouch(In):
+    author: AuthorOut
+    action: Literal["replied", "liked"]
+
+
+class PostFriends(In):
+    """People the viewer follows who answered or reacted: the first few, and how many in all."""
+
+    people: list[FriendTouch]
+    count: int
+
+
 class PostOut(In):
     id: uuid.UUID
     kind: PostKind
@@ -105,6 +118,8 @@ class PostOut(In):
     mine: bool
     can_delete: bool
     can_pin: bool
+    # Told only in the list of what friends discuss.
+    friends: PostFriends | None = None
 
 
 class FeedPage(In):
@@ -194,6 +209,25 @@ class MessageCreate(In):
     reply_to: uuid.UUID | None = None
 
 
+class DirectMessageCreate(In):
+    """A private message: words, a file uploaded for this conversation, or both."""
+
+    body: str = Field(default="", max_length=2000)
+    attachment_id: uuid.UUID | None = None
+    # The length of a voice recording.
+    seconds: int | None = Field(default=None, ge=1, le=MAX_SECONDS)
+    # The message being answered; it has to be from the same conversation.
+    reply_to: uuid.UUID | None = None
+
+
+class AttachmentOut(In):
+    kind: Literal["image", "audio"]
+    url: str
+    width: int | None = None
+    height: int | None = None
+    seconds: int | None = None
+
+
 class MessageReactionIn(In):
     # Leave empty to take one's reaction back.
     kind: MessageReactionKind | None = None
@@ -223,3 +257,5 @@ class MessageOut(In):
     read: bool = False
     reply_to: QuoteOut | None = None
     reactions: list[MessageReactionOut] = Field(default_factory=list)
+    # Private messages only; chats of many people have none.
+    attachment: AttachmentOut | None = None

@@ -37,6 +37,8 @@ interface Menu {
 export interface MessageShellProps {
   id: string;
   text: string;
+  /** False when `text` only names what the message carries. */
+  copyable?: boolean;
   /** Reactions this person has already put. */
   chosen: ReactionKind[];
   canEdit: boolean;
@@ -240,6 +242,7 @@ export function MessageShell(props: MessageShellProps) {
         <ActionsMenu
           menu={menu}
           text={text}
+          copyable={props.copyable ?? true}
           chosen={chosen}
           canEdit={canEdit}
           canDelete={canDelete}
@@ -270,6 +273,7 @@ export function MessageShell(props: MessageShellProps) {
 function ActionsMenu({
   menu,
   text,
+  copyable,
   chosen,
   canEdit,
   canDelete,
@@ -284,6 +288,7 @@ function ActionsMenu({
 }: {
   menu: Menu;
   text: string;
+  copyable: boolean;
   chosen: ReactionKind[];
   canEdit: boolean;
   canDelete: boolean;
@@ -385,9 +390,11 @@ function ActionsMenu({
             <button type="button" className="mx-item" onClick={onReply}>
               <Reply aria-hidden="true" size={18} /> Відповісти <kbd>R</kbd>
             </button>
-            <button type="button" className="mx-item" onClick={onCopy}>
-              <Copy aria-hidden="true" size={18} /> Копіювати текст
-            </button>
+            {copyable ? (
+              <button type="button" className="mx-item" onClick={onCopy}>
+                <Copy aria-hidden="true" size={18} /> Копіювати текст
+              </button>
+            ) : null}
             {canEdit ? (
               <button type="button" className="mx-item" onClick={onEdit}>
                 <Pencil aria-hidden="true" size={18} /> Редагувати <kbd>E</kbd>

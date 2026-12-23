@@ -206,6 +206,36 @@ async def test_the_lottery_is_drawn_once_a_day(world: World, monkeypatch: pytest
     assert state["lottery"]["available"] is False and state["lottery"]["won"] == first
 
 
+def test_the_letter_odds_add_up_and_every_letter_pays() -> None:
+    assert sum(prize.weight for prize in rewards.LETTERS) == 1000
+    assert all(prize.amount > 0 for prize in rewards.LETTERS)
+    assert rewards.letter_prize(0).code == "letter2"
+    assert rewards.letter_prize(999).code == "letter_gold"
+
+
+async def test_one_letter_is_opened_a_day_whichever_envelope_is_asked_for(
+    world: World, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    await world.register("lesia@example.com")
+    before = (await world.client.get(f"{API}/me/rewards")).json()["letters"]
+    assert before["available"] is True and before["opened"] is None
+    start = await balance(world.client)
+    url = f"{API}/me/rewards/letter"
+    assert (await world.client.post(url, json={"envelope": 9})).status_code == 422
+
+    monkeypatch.setattr("secrets.randbelow", lambda limit: 999 if limit == 1000 else 0)
+    first = (await world.client.post(url, json={"envelope": 4})).json()
+    assert first["envelope"] == 4 and first["code"] == "letter_gold" and first["amount"] == 200
+    assert first["item_name"] is not None
+    # Another envelope the same day: the same letter, nothing paid twice.
+    monkeypatch.setattr("secrets.randbelow", lambda _: 0)
+    assert (await world.client.post(url, json={"envelope": 7})).json() == first
+    paid = await balance(world.client) - start
+    after = (await world.client.get(f"{API}/me/rewards")).json()["letters"]
+    assert after["available"] is False and after["opened"] == first
+    assert paid >= 200
+
+
 def test_the_wheel_odds_add_up_and_give_back_less_than_a_spin_costs_on_average() -> None:
     assert sum(prize.weight for prize in rewards.WHEEL) == 1000
     assert sum(prize.weight * prize.amount for prize in rewards.WHEEL) / 1000 <= rewards.WHEEL_COST

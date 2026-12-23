@@ -1,0 +1,85 @@
+/* The tools of a book: a row of buttons at the text, and the panel they open beside it. */
+.book-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.book-tools :is(button, a) {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2.4rem;
+  padding: 0 0.9rem;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  color: var(--ink-quiet);
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+.book-tools :is(button, a):hover,
+.book-tools button[aria-expanded='true'] {
+  border-color: var(--margin);
+  color: var(--margin);
+}
+
+.book-panel {
+  /* The panel stands outside the page that names these, so it names them itself. */
+  --f-bg: var(--paper);
+  --f-card: var(--paper);
+  --f-card-2: var(--raised);
+  --f-line: var(--rule);
+  --f-ink: var(--ink);
+  --f-quiet: var(--ink-quiet);
+  --f-gold: var(--margin);
+  --f-gold-soft: color-mix(in srgb, var(--margin) 12%, var(--paper));
+  --f-on-gold: var(--on-margin);
+  --f-glow: color-mix(in srgb, var(--margin) 14%, transparent);
+  --f-radius: var(--radius-md);
+
+  position: fixed;
+  z-index: 60;
+  inset-block: 0;
+  inset-inline-end: 0;
+  width: min(34rem, 100%);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 1rem 2rem;
+  border-inline-start: 1px solid var(--rule);
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: -1.5rem 0 3rem -2rem rgb(0 0 0 / 0.45);
+}
+.book-panel > header {
+  position: sticky;
+  z-index: 6;
+  top: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 0;
+  background: var(--paper);
+}
+.book-panel > header h2 {
+  flex: 1;
+  margin: 0;
+  font-size: 1.05rem;
+}
+.book-panel > header a {
+  color: var(--ink-quiet);
+  font-size: 0.82rem;
+}
+.book-panel > header button {
+  display: inline-grid;
+  place-items: center;
+  width: 2.4rem;
+  height: 2.4rem;
+  border-radius: 999px;
+  cursor: pointer;
+}
+/* The window may be wide while the panel is not: one column whatever the window says. */
+.book-panel .people-layout {
+  grid-template-columns: minmax(0, 1fr);
+}
+.book-panel .people-panel {
+  position: static;
+}

@@ -1,11 +1,14 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useRef } from 'react';
 
 import { fieldError, Form, FormError, formValues } from '@/features/auth/AuthForm';
 import { type Me, ME } from '@/features/auth/session';
+import { Avatar } from '@/features/shell/AppShell';
 import { api, unwrap } from '@/shared/api/client';
 import { Button } from '@/shared/components/Button';
 import { Notice } from '@/shared/components/Notice';
 import { TextField } from '@/shared/components/TextField';
+import { IMAGE_TYPES, shrinkImage } from '@/shared/lib/shrinkImage';
 
 import { Section } from './Section';
 
@@ -25,6 +28,7 @@ export function ProfileSection({ me, onDraft }: { me: Me; onDraft: (draft: Draft
   });
   return (
     <Section title="Профіль">
+      <PhotoField me={me} />
       <Form
         label="Профіль"
         onValues={onDraft}
@@ -89,5 +93,65 @@ export function ProfileSection({ me, onDraft }: { me: Me; onDraft: (draft: Draft
         </div>
       </Form>
     </Section>
+  );
+}
+
+function PhotoField({ me }: { me: Me }) {
+  const client = useQueryClient();
+  const input = useRef<HTMLInputElement>(null);
+  const saved = (updated: Me) => {
+    client.setQueryData(ME, updated);
+  };
+  const upload = useMutation({
+    mutationFn: async (file: File) => {
+      const picture = await shrinkImage(file);
+      return unwrap(
+        api.PUT('/api/v1/me/photo', {
+          body: picture as unknown as string,
+          bodySerializer: (body: unknown) => body as BodyInit,
+          headers: { 'Content-Type': picture.type },
+        }),
+      );
+    },
+    onSuccess: saved,
+  });
+  const remove = useMutation({
+    mutationFn: () => unwrap(api.DELETE('/api/v1/me/photo')),
+    onSuccess: saved,
+  });
+  const busy = upload.isPending || remove.isPending;
+  const error = upload.error ?? remove.error;
+  const has = Boolean(me.appearance['photo']);
+  return (
+    <div className="flex flex-wrap items-center gap-3">
+      <Avatar name={me.alias} size="lg" appearance={me.appearance} />
+      <input
+        ref={input}
+        type="file"
+        accept={IMAGE_TYPES.join(',')}
+        aria-label="Фото профілю"
+        hidden
+        onChange={(event) => {
+          const file = event.target.files?.[0];
+          event.target.value = '';
+          if (file) upload.mutate(file);
+        }}
+      />
+      <Button type="button" disabled={busy} onClick={() => input.current?.click()}>
+        {has ? 'Змінити фото' : 'Додати фото'}
+      </Button>
+      {has ? (
+        <Button
+          type="button"
+          disabled={busy}
+          onClick={() => {
+            remove.mutate();
+          }}
+        >
+          Прибрати
+        </Button>
+      ) : null}
+      {error ? <p role="alert">{error.message}</p> : null}
+    </div>
   );
 }

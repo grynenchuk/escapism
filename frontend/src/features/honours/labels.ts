@@ -42,6 +42,8 @@ export const CATEGORIES: Record<string, string> = {
   poetry: 'Поезія',
   prose: 'Проза',
   regularity: 'Регулярність',
+  reading: 'Читання й відгуки',
+  judging: 'Суддівство',
   community: 'Участь у спільноті',
   journey: 'Розвиток автора',
 };

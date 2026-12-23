@@ -18,9 +18,8 @@ import {
   Send,
   Share2,
   Type,
-  X,
 } from 'lucide-react';
-import { type CSSProperties, useEffect, useRef, useState } from 'react';
+import { type CSSProperties, useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, useLocation } from 'react-router';
 
@@ -33,6 +32,7 @@ import '@/features/social/social.css';
 import { useWorkDiscussion } from '@/features/social/social';
 import { ShareToStory } from '@/features/stories/ShareToStory';
 import { WorkDiscussion } from '@/features/social/WorkDiscussion';
+import { JoinDialog } from '@/features/works/JoinDialog';
 import { useWorkMarks } from '@/features/works/marks';
 import { PromoteButton } from '@/features/premium/PromoteButton';
 import { useReadingReport } from '@/features/tracking/useReadingReport';
@@ -40,9 +40,11 @@ import { api, unwrap } from '@/shared/api/client';
 import { ErrorState } from '@/shared/components/ErrorState';
 import { Loader } from '@/shared/components/Loader';
 import { coverImage } from '@/shared/lib/coverImage';
+import { shareLink } from '@/shared/lib/shareLink';
 import { smooth } from '@/shared/lib/smooth';
+import { type Edition, FEEDBACK, PUBLICATION_MODES } from '@/shared/lib/workDetails';
 import { usePersisted } from '@/shared/lib/usePersisted';
-import { RichText } from '@/shared/components/RichText';
+import { RichPreview, RichText } from '@/shared/components/RichText';
 
 /*
  * Reading a work. Likes and saves belong to the reader's account. Under the text is the discussion:
@@ -51,48 +53,6 @@ import { RichText } from '@/shared/components/RichText';
 
 /** Runs an action for a signed-in reader; a guest is asked to join instead. `why` finishes "Зареєструйся, щоб …". */
 type Gate = (why: string, run: () => void) => void;
-
-function JoinDialog({ why, onClose }: { why: string | null; onClose: () => void }) {
-  const ref = useRef<HTMLDialogElement>(null);
-  const location = useLocation();
-  const next = new URLSearchParams({ next: `${location.pathname}${location.search}` }).toString();
-  useEffect(() => {
-    const dialog = ref.current;
-    if (!dialog) return;
-    if (why && !dialog.open) dialog.showModal();
-    if (!why && dialog.open) dialog.close();
-  }, [why]);
-  return (
-    // Esc closes it natively; the click only adds closing by the backdrop for pointer users.
-    // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions
-    <dialog
-      ref={ref}
-      className="wk-join"
-      aria-labelledby="join-title"
-      onClose={onClose}
-      onClick={(event) => {
-        // A click on the backdrop lands on the dialog itself.
-        if (event.target === event.currentTarget) onClose();
-      }}
-    >
-      <button type="button" className="wk-join-close" aria-label="Закрити" onClick={onClose}>
-        <X aria-hidden="true" size={18} />
-      </button>
-      <h2 id="join-title">Зареєструйся, щоб {why}</h2>
-      <p>
-        Читати можна й так. Профіль потрібен, щоб твої вподобання, полиця й коментарі не губились.
-      </p>
-      <div className="wk-join-actions">
-        <Link to={`/register?${next}`} className="feed-pill">
-          Зареєструватися
-        </Link>
-        <Link to={`/sign-in?${next}`} className="feed-ghost">
-          Увійти
-        </Link>
-      </div>
-    </dialog>
-  );
-}
 
 /** How far through the work's text the reader is, 0…1. */
 function useProgress(active: boolean) {
@@ -210,16 +170,16 @@ export function WorkReading({
 
   const share = () => {
     const url = `${window.location.origin}/works/${work.slug}`;
-    if (typeof navigator.share === 'function') void navigator.share({ title: work.title, url });
-    else
-      void navigator.clipboard.writeText(url).then(() => {
-        setCopied(true);
-        window.setTimeout(() => {
-          setCopied(false);
-        }, 1800);
-      });
+    void shareLink(url, work.title).then((done) => {
+      if (!done) return;
+      setCopied(true);
+      window.setTimeout(() => {
+        setCopied(false);
+      }, 1800);
+    });
   };
 
+  const wanted = FEEDBACK.find((one) => one.id === work.feedback_wanted);
   return (
     <div
       className="wk"
@@ -266,7 +226,11 @@ export function WorkReading({
           </p>
           <h1>{work.title}</h1>
           <AuthorLine author={work.author} date={date} gate={gate} />
-          {work.summary ? <p className="wk-summary">{work.summary}</p> : null}
+          {work.summary ? (
+            <p className="wk-summary">
+              <RichPreview text={work.summary} />
+            </p>
+          ) : null}
           {work.tags.length ? (
             <ul className="wk-tags">
               {work.tags.map((tag) => (
@@ -274,8 +238,11 @@ export function WorkReading({
               ))}
             </ul>
           ) : null}
+          {wanted ? <p className="wk-wanted">{wanted.tell}</p> : null}
         </div>
       </header>
+
+      {work.format === 'book' ? <EditionFacts edition={work.edition} /> : null}
 
       <div className="wk-bar" role="toolbar" aria-label="Дії з твором">
         <button
@@ -508,5 +475,41 @@ function Follow({ slug, gate, compact }: { slug: string; gate: Gate; compact?: b
             }
       }
     />
+  );
+}
+
+/** The publisher, the ISBN and where to get the book; nothing when none of it is known. */
+function EditionFacts({ edition }: { edition: Edition }) {
+  const facts = [
+    ['Видавництво', edition.publisher],
+    ['Видання', edition.edition_info],
+    ['ISBN', edition.isbn],
+  ].filter(([, value]) => value);
+  const links = [
+    ['Придбати', edition.purchase_url],
+    ['Читати', edition.reading_url],
+  ].filter(([, address]) => address);
+  if (edition.publication_mode === 'online' && !facts.length && !links.length) return null;
+  return (
+    <section className="wk-edition" aria-label="Видання">
+      <p className="wk-edition-mode">
+        {PUBLICATION_MODES.find((mode) => mode.id === edition.publication_mode)?.label}
+      </p>
+      {facts.length ? (
+        <dl>
+          {facts.map(([name, value]) => (
+            <div key={name}>
+              <dt>{name}</dt>
+              <dd>{value}</dd>
+            </div>
+          ))}
+        </dl>
+      ) : null}
+      {links.map(([name, address]) => (
+        <a key={name} href={address} target="_blank" rel="noopener noreferrer nofollow">
+          {name}
+        </a>
+      ))}
+    </section>
   );
 }

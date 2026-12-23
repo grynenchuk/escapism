@@ -6,11 +6,12 @@
   --whl-olive: #a29c7f;
   position: relative;
   isolation: isolate;
-  display: grid;
-  justify-items: center;
-  gap: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.5rem;
   overflow: hidden;
-  padding: clamp(1.25rem, 4vw, 2.5rem) 1rem;
+  padding: clamp(1.1rem, 3vw, 1.75rem);
   border: 1px solid var(--rule);
   border-radius: var(--radius-md);
   background: linear-gradient(
@@ -22,6 +23,19 @@
   color: var(--ink);
 }
 
+.whl-head {
+  align-self: stretch;
+}
+.whl-head h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+}
+.whl-head p {
+  margin: 0.25rem 0 0;
+  color: var(--ink-quiet);
+}
+
 .wheel-page .whl-button {
   background: #827b60;
   color: #fffdf7;
@@ -29,8 +43,10 @@
 
 .whl-wrap {
   position: relative;
-  width: min(100%, 26rem);
+  width: min(100%, 34rem);
   aspect-ratio: 1;
+  /* The wheel and its controls share the height the letters give the panel. */
+  margin-block: auto 0;
   user-select: none;
 }
 /* While the wheel can be spun by hand, a finger on it turns it instead of scrolling the page. */
@@ -95,7 +111,8 @@
 .whl-controls {
   display: grid;
   justify-items: center;
-  gap: 0.5rem;
+  gap: 0.75rem;
+  margin-block: 0 auto;
   text-align: center;
 }
 .whl-controls a {
@@ -126,32 +143,50 @@
 .whl-button:disabled {
   opacity: 0.55;
 }
+.whl-outcome {
+  display: grid;
+  place-items: center;
+  min-height: 5.5rem;
+  max-width: 28rem;
+}
+.whl-pips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.35rem;
+}
+.whl-pips i {
+  width: 0.55rem;
+  height: 0.55rem;
+  border: 1px solid var(--field);
+  border-radius: 50%;
+}
+.whl-pips i.is-left {
+  border-color: var(--margin);
+  background: var(--margin);
+}
 .whl-left {
   margin: 0;
   color: var(--ink-quiet);
   font-size: 0.9rem;
 }
 
-/* The prize, over the wheel. */
-.whl-prize {
-  position: absolute;
-  z-index: 3;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  pointer-events: none;
-}
+/* The prize, between the wheel and the button. */
 .whl-prize-card {
-  display: grid;
-  justify-items: center;
-  gap: 0.2rem;
-  min-width: 11rem;
-  padding: 1rem 1.4rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.2rem 0.9rem;
+  padding: 0.75rem 1.4rem;
   border: 1px solid color-mix(in srgb, #a29c7f 55%, var(--rule));
   border-radius: var(--radius-md);
   background: var(--paper);
   box-shadow: 0 16px 36px -18px rgb(0 0 0 / 0.45);
   text-align: center;
+}
+.whl-prize-card.is-jackpot .whl-prize-title {
+  flex-basis: 100%;
 }
 .whl-prize-title {
   color: var(--ink);
@@ -175,12 +210,14 @@
   color: var(--ink-quiet);
   font-size: 1.8rem;
 }
-.whl-prize small {
+.whl-prize-card small {
   color: var(--ink-quiet);
 }
 .whl-confetti {
   position: absolute;
+  z-index: 3;
   inset: 50% auto auto 50%;
+  pointer-events: none;
 }
 .whl-confetti i {
   position: absolute;
@@ -205,9 +242,6 @@
     animation: whl-tick 0.12s ease-in-out infinite alternate;
   }
   .whl-prize-card {
-    animation: whl-pop 0.45s var(--motion-base);
-  }
-  .whl-prize.is-jackpot .whl-prize-card {
     animation: whl-pop 0.45s var(--motion-base);
   }
   .whl-confetti i {

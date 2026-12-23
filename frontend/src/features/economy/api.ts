@@ -16,6 +16,8 @@ export type Rewards = components['schemas']['RewardsOut'];
 export type Transaction = components['schemas']['TransactionOut'];
 export type Win = components['schemas']['WinOut'];
 export type Spin = components['schemas']['SpinOut'];
+export type LetterWin = components['schemas']['LetterOut'];
+export type LetterDraw = components['schemas']['LettersOut'];
 export type Wheel = components['schemas']['WheelOut'];
 /** Category to item slug. */
 export type Appearance = Record<string, string>;
@@ -161,6 +163,14 @@ export function useSpin() {
   return useMutation({
     mutationFn: (requestId: string) =>
       unwrap(api.POST('/api/v1/me/rewards/wheel', { body: { request_id: requestId } })),
+  });
+}
+
+/** Today's free letter. The page refreshes balances once the letter has been read. */
+export function useOpenLetter() {
+  return useMutation({
+    mutationFn: (envelope: number) =>
+      unwrap(api.POST('/api/v1/me/rewards/letter', { body: { envelope } })),
   });
 }
 

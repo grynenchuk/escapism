@@ -9,6 +9,7 @@ import { useCommunities } from '@/features/communities/api';
 import { useIsPremium } from '@/features/premium/api';
 import { api, unwrap } from '@/shared/api/client';
 import { Loader } from '@/shared/components/Loader';
+import { shareLink } from '@/shared/lib/shareLink';
 
 import { type Post, useCreatePost } from './social';
 
@@ -64,15 +65,7 @@ export function SharePost({ post, onClose }: { post: Post; onClose: () => void }
     else publish.mutate({ community, body: caption.trim(), link_url: url });
   };
   const copy = async () => {
-    try {
-      if (matchMedia('(pointer: coarse)').matches) await navigator.share({ url });
-      else {
-        await navigator.clipboard.writeText(url);
-        setCopied(true);
-      }
-    } catch {
-      /* Closing the system share sheet is not an error. */
-    }
+    if (await shareLink(url)) setCopied(true);
   };
 
   return (

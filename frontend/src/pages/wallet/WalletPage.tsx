@@ -32,6 +32,10 @@ export function describe(row: Transaction): string {
     const item = row.note.split('|')[1];
     return item ? `Щаслива іскра і «${item}»` : 'Щаслива іскра';
   }
+  if (row.reason === 'letter') {
+    const item = row.note.split('|')[2];
+    return item ? `Лист без адреси і «${item}»` : 'Лист без адреси';
+  }
   return row.note || row.reason;
 }
 

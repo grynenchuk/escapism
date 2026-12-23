@@ -12,6 +12,7 @@ import {
   Hash,
   HeartHandshake,
   Home,
+  Library,
   Lightbulb,
   Medal,
   type LucideIcon,
@@ -96,6 +97,13 @@ export const NAVIGATION: NavItem[] = [
     public: true,
   },
   {
+    id: 'shelf',
+    to: '/shelf',
+    label: 'Моя полиця',
+    icon: Library,
+    group: 'primary',
+  },
+  {
     id: 'discussions',
     to: '/discussions',
     label: 'Обговорення',
@@ -117,7 +125,7 @@ export const NAVIGATION: NavItem[] = [
   {
     id: 'discover',
     to: '/discover',
-    label: 'Відкриття',
+    label: 'Літературний тіндер',
     icon: Telescope,
     group: 'primary',
   },

@@ -821,6 +821,16 @@
   position: absolute;
   inset: 0;
 }
+/* Buttons of the row stay above its stretched link. */
+.adm-table td:not(:first-child) :is(button, form) {
+  position: relative;
+  z-index: 1;
+}
+/* The reason takes a line of its own, wide enough to read back. */
+.adm-table td form > :first-child {
+  min-width: min(15rem, 100%);
+  flex: 1 1 100%;
+}
 .adm .adm-table td:first-child a:focus-visible {
   outline: none;
 }

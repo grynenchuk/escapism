@@ -1,6 +1,8 @@
 """Posts, replies and likes, the notifications they cause, and private conversations."""
 
+from app.core.sounds import MAX_SOUND
 from tests.api.conftest import World
+from tests.api.test_communities import PNG
 from tests.api.test_follows import publish_profile
 
 API = "/api/v1"
@@ -201,3 +203,69 @@ async def test_group_chats_gather_unread_and_tell_those_who_are_mentioned(world:
         assert [p["alias"] for p in suggestions.json()] == ["Марта"]
         assert (await outsider.get(f"{topics}/mentionable")).status_code == 403
         assert (await outsider.get(f"{API}/me/group-chats")).json() == []
+
+
+WEBM = b"\x1a\x45\xdf\xa3\x9f\x42\x86\x81\x01\x42\x82\x84webm" + b"\x00" * 40
+
+
+async def test_pictures_and_voice_messages_are_for_the_two_people_alone(world: World) -> None:
+    author = await publish_profile(world, "Марта Вітер", "marta@example.com")
+    async with world.other_client() as reader, world.other_client() as stranger:
+        await world.register("lesia@example.com", alias="Леся", client=reader)
+        await world.register("boian@example.com", alias="Боян", client=stranger)
+        chat = (await reader.post(f"{API}/conversations", json={"slug": author})).json()
+        files = f"{API}/conversations/{chat['id']}/attachments"
+        messages = f"{API}/conversations/{chat['id']}/messages"
+        png = {"Content-Type": "image/png"}
+        sound = {"Content-Type": "audio/webm;codecs=opus"}
+
+        assert (await stranger.post(files, content=PNG, headers=png)).status_code == 404
+        lying = await reader.post(files, content=b"<svg/>", headers=png)
+        assert lying.status_code == 422
+        video = await reader.post(files, content=WEBM, headers={"Content-Type": "video/webm"})
+        assert video.status_code == 422
+        large = await reader.post(files, content=PNG + b"0" * 925_000, headers=png)
+        assert large.status_code == 422
+        long = await reader.post(files, content=WEBM + b"0" * MAX_SOUND, headers=sound)
+        assert long.status_code == 422
+
+        picture = (await reader.post(files, content=PNG, headers=png)).json()
+        voice = (await reader.post(files, content=WEBM, headers=sound)).json()
+        assert voice["content_type"] == "audio/webm"
+        # Not sent yet: nobody reads it.
+        assert (await world.client.get(picture["url"])).status_code == 404
+
+        # Only one's own upload can be sent.
+        borrowed = await world.client.post(messages, json={"attachment_id": picture["id"]})
+        assert borrowed.status_code == 422
+        assert (await reader.post(messages, json={"body": "  "})).status_code == 422
+
+        shown = (await reader.post(messages, json={"attachment_id": picture["id"], "seconds": 7})).json()
+        assert shown["body"] == ""
+        assert shown["attachment"]["kind"] == "image" and shown["attachment"]["seconds"] is None
+        spoken = (
+            await reader.post(
+                messages, json={"attachment_id": voice["id"], "seconds": 7, "reply_to": shown["id"]}
+            )
+        ).json()
+        assert spoken["attachment"]["kind"] == "audio" and spoken["attachment"]["seconds"] == 7
+        assert spoken["reply_to"]["body"] == "📷 Фото"
+        twice = await reader.post(messages, json={"attachment_id": voice["id"]})
+        assert twice.status_code == 422
+
+        listed = (await world.client.get(f"{API}/conversations")).json()
+        assert listed[0]["last_message"] == "🎤 Голосове повідомлення"
+        for client in (reader, world.client):
+            served = await client.get(spoken["attachment"]["url"])
+            assert served.content == WEBM and served.headers["content-type"] == "audio/webm"
+        assert (await stranger.get(spoken["attachment"]["url"])).status_code == 404
+        async with world.other_client() as visitor:
+            assert (await visitor.get(spoken["attachment"]["url"])).status_code == 404
+        # A private file cannot be put into a public post.
+        leaked = await reader.post(
+            f"{API}/posts", json={"body": "Дивіться", "topic": "Верлібр", "media_ids": [picture["id"]]}
+        )
+        assert leaked.status_code != 201
+
+        assert (await reader.delete(f"{messages}/{shown['id']}")).status_code == 204
+        assert (await reader.get(shown["attachment"]["url"])).status_code == 404

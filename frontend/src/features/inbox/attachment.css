@@ -1,0 +1,138 @@
+/* A picture or a voice recording inside a message, and the same before it is sent. */
+
+.msg-picture {
+  display: block;
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  background: none;
+  cursor: zoom-in;
+  -webkit-touch-callout: none;
+}
+.msg-picture img {
+  display: block;
+  width: auto;
+  max-width: min(18rem, 100%);
+  height: auto;
+  max-height: 20rem;
+}
+.msg-bubble .msg-picture + p {
+  margin-top: 0.4rem;
+}
+.msg-gone {
+  font-style: italic;
+  opacity: 0.75;
+}
+
+.msg-voice {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 15rem;
+  max-width: 100%;
+}
+.msg-voice button {
+  display: grid;
+  width: 2.75rem;
+  height: 2.75rem;
+  flex: none;
+  place-items: center;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.msg-voice input {
+  min-width: 0;
+  flex: 1;
+  accent-color: currentColor;
+}
+.msg-voice span {
+  flex: none;
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.msg-viewer {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: rgb(0 0 0 / 0.9);
+  cursor: zoom-out;
+}
+.msg-viewer img {
+  max-width: 100%;
+  max-height: calc(100dvh - 2rem);
+  object-fit: contain;
+}
+.msg-viewer button {
+  position: absolute;
+  top: max(0.75rem, env(safe-area-inset-top));
+  right: 0.75rem;
+  display: grid;
+  width: 2.75rem;
+  height: 2.75rem;
+  place-items: center;
+  border: 0;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.16);
+  color: #fff;
+  cursor: pointer;
+}
+
+/* The foot of the chat: the chosen picture and the running recording. */
+.msg-chosen {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.5rem 0.75rem 0;
+  color: var(--ink-quiet);
+  font-size: 0.85rem;
+}
+.msg-chosen img {
+  width: 3.5rem;
+  height: 3.5rem;
+  border-radius: var(--radius-sm);
+  object-fit: cover;
+}
+.msg-chosen span {
+  flex: 1;
+}
+.msg-recording {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 2.75rem;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.msg-recording i {
+  width: 0.65rem;
+  height: 0.65rem;
+  border-radius: 999px;
+  background: var(--margin);
+  animation: msg-recording 1.2s ease-in-out infinite;
+}
+@keyframes msg-recording {
+  50% {
+    opacity: 0.2;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .msg-recording i {
+    animation: none;
+  }
+}
+.msg-failed {
+  margin: 0;
+  padding: 0.35rem 0.75rem 0;
+  color: var(--margin);
+  font-size: 0.85rem;
+}

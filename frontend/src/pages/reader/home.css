@@ -29,10 +29,17 @@
   line-height: 1.08;
   overflow-wrap: anywhere;
 }
-/* The lines of the day stand to the right of the greeting, where a book keeps its epigraph. */
+/*
+ * The greeting opens the page with the stories right under it; the lines of the day stand beside both,
+ * where a book keeps its epigraph. On a phone they follow one another.
+ */
 .rh-greeting {
   display: grid;
-  gap: 1rem 2rem;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem 2rem;
+}
+.rh-stories {
+  min-width: 0;
 }
 .rh-greeting p {
   margin: 0.5rem 0 0;
@@ -61,7 +68,15 @@
 @media (min-width: 48rem) {
   .rh-greeting {
     grid-template-columns: minmax(0, 1fr) minmax(0, 17rem);
-    align-items: end;
+    grid-template-rows: auto 1fr;
+    align-items: start;
+  }
+  .rh-welcome,
+  .rh-stories {
+    grid-column: 1;
+  }
+  .rh-epigraph {
+    grid-area: 1 / 2 / span 2;
   }
 }
 .rh-doors {

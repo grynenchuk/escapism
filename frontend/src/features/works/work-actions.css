@@ -1,0 +1,39 @@
+/* A row of quiet icons: what a reader can do with a work, the numbers beside them. */
+.work-actions {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  color: var(--ink-quiet);
+}
+.work-actions > :is(button, .work-actions-fact) {
+  display: inline-flex;
+  min-width: 2.5rem;
+  min-height: 2.75rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  border-radius: var(--radius-pill);
+  padding-inline: 0.55rem;
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+/* The first icon stands on the line of the text above it. */
+.work-actions > button:first-child {
+  margin-inline-start: -0.55rem;
+}
+.work-actions > button:hover {
+  background: color-mix(in srgb, var(--margin) 9%, transparent);
+  color: var(--margin);
+}
+.work-actions > button[aria-pressed='true'] {
+  color: var(--margin);
+}
+.work-actions > .is-like[aria-pressed='true'] {
+  color: var(--like);
+}
+.work-actions-gap {
+  flex: 1;
+}
+.qv-foot > .work-actions {
+  flex: 1 1 17rem;
+}

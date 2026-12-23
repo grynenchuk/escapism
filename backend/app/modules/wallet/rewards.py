@@ -22,6 +22,8 @@ from app.modules.wallet.models import TransactionKind
 from app.modules.wallet.repository import WalletRepository
 from app.modules.wallet.schemas import (
     AchievementOut,
+    LetterOut,
+    LettersOut,
     LotteryOut,
     LotteryPrizeOut,
     RewardsOut,
@@ -145,6 +147,19 @@ WHEEL = (
 )
 
 
+# One sealed letter a day, free, picked from the envelopes beside the wheel. Every letter pays something;
+# the odds shown to players are these, and they are the same for every envelope.
+LETTERS = (
+    Prize("letter2", 2, 300),
+    Prize("letter4", 4, 280),
+    Prize("letter8", 8, 220),
+    Prize("letter15", 15, 120),
+    Prize("letter40", 40, 60),
+    Prize("letter100", 100, 18),
+    Prize("letter_gold", 200, 2, item=True),
+)
+
+
 def today() -> date:
     return datetime.now(ZONE).date()
 
@@ -227,6 +242,7 @@ async def overview(session: AsyncSession, user: User) -> RewardsOut:
     ]
 
     draw = await repository.by_key(user.id, f"lottery:{day.isoformat()}")
+    letter = await repository.by_key(user.id, f"letter:{day.isoformat()}")
     jackpot = await shop.unlockable(session, "lottery")
     return RewardsOut(
         balance=await repository.balance(user.id),
@@ -259,6 +275,16 @@ async def overview(session: AsyncSession, user: User) -> RewardsOut:
                     code=prize.code, amount=prize.amount, chance=prize.weight / 10, item=prize.item
                 )
                 for prize in WHEEL
+            ],
+        ),
+        letters=LettersOut(
+            available=letter is None,
+            opened=_letter(letter.amount, letter.note) if letter else None,
+            prizes=[
+                WheelSegmentOut(
+                    code=prize.code, amount=prize.amount, chance=prize.weight / 10, item=prize.item
+                )
+                for prize in LETTERS
             ],
         ),
         next_reset=_midnight(day + timedelta(days=1)),
@@ -327,6 +353,37 @@ async def play_lottery(session: AsyncSession, user: User) -> WinOut:
     await wallet.apply(session, user.id, prize.amount, TransactionKind.REWARD, "lottery", key, note)
     await session.commit()
     return _win(prize.amount, note)
+
+
+def letter_prize(roll: int) -> Prize:
+    """What a letter pays for a number from 0 to 999."""
+    for prize in LETTERS:
+        roll -= prize.weight
+        if roll < 0:
+            return prize
+    raise ValueError("the weights must add up to 1000")
+
+
+def _letter(amount: int, note: str) -> LetterOut:
+    """The note of a letter row is the prize code, the envelope, then the name of the item won, if any."""
+    code, envelope, item = note.split("|", 2)
+    return LetterOut(envelope=int(envelope), code=code, amount=amount, item_name=item or None)
+
+
+async def open_letter(session: AsyncSession, user: User, envelope: int) -> LetterOut:
+    """One free letter a day, decided here. Asking again the same day returns the letter already open."""
+    repository = WalletRepository(session)
+    await repository.lock(user.id)
+    key = f"letter:{today().isoformat()}"
+    if existing := await repository.by_key(user.id, key):
+        return _letter(existing.amount, existing.note)
+    prize = letter_prize(secrets.randbelow(1000))
+    # Its item comes from the same collection as the wheel's jackpot.
+    item = await shop.unlock_one(session, user.id, "wheel") if prize.item else None
+    note = f"{prize.code}|{envelope}|{item or ''}"
+    await wallet.apply(session, user.id, prize.amount, TransactionKind.REWARD, "letter", key, note)
+    await session.commit()
+    return _letter(prize.amount, note)
 
 
 def wheel_segment(roll: int) -> int:

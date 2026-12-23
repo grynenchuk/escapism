@@ -250,6 +250,8 @@ export function Composer({
             field={field}
             always
             links
+            // A new post or a new discussion, never a comment or a reply.
+            ornaments={Boolean(space) || withTopic}
             onChange={(next) => {
               setText(next);
               grow();

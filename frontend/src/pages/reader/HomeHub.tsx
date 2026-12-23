@@ -6,7 +6,7 @@ import { type CSSProperties, type SyntheticEvent, useState } from 'react';
 import { Link } from 'react-router';
 
 import { UserBadge } from '@/features/economy/Cosmetics';
-import { clock, ONLINE, send, useChat } from '@/features/chat/chat';
+import { clock, useChat, useChatActions } from '@/features/chat/chat';
 import type { components } from '@/shared/api/schema';
 
 type Work = components['schemas']['WorkCard'];
@@ -15,11 +15,11 @@ type Work = components['schemas']['WorkCard'];
  * Beside the feed on the home page: a door to the literary Tinder, and a corner of the common chat.
  */
 
-export function HomeHub({ works, me }: { works: Work[]; me: string }) {
+export function HomeHub({ works }: { works: Work[] }) {
   return (
     <section className="hub" aria-label="Чим зайнятись зараз">
       <TinderDoor works={works} />
-      <ChatCorner me={me} />
+      <ChatCorner />
     </section>
   );
 }
@@ -56,31 +56,35 @@ function TinderDoor({ works }: { works: Work[] }) {
   );
 }
 
-function ChatCorner({ me }: { me: string }) {
-  const chat = useChat(me);
+function ChatCorner() {
+  const chat = useChat();
+  const { send } = useChatActions();
   const [draft, setDraft] = useState('');
   const last = chat.inChannel('general').slice(-3);
   const submit = (event: SyntheticEvent) => {
     event.preventDefault();
-    send('general', me, draft);
-    setDraft('');
+    send.mutate(
+      { channel: 'general', body: draft },
+      {
+        onSuccess: () => {
+          setDraft('');
+        },
+      },
+    );
   };
   return (
     <section className="hub-card" aria-labelledby="hub-chat-title">
       <p className="hub-kicker">
         <span>Загальний чат</span>
-        <span className="hub-online">
-          <span className="chat-dot" aria-hidden="true" /> {ONLINE.length + 1} тут
-        </span>
       </p>
       <h2 id="hub-chat-title">Про що зараз говорять</h2>
       <ol className="hub-chat-list">
         {last.map((message) => (
           <li key={message.id}>
             <p>
-              <b>{message.mine ? 'Ти' : message.who}</b>
-              <time>{clock(message.at)}</time>
-              <span>{message.text}</span>
+              <b>{message.mine ? 'Ти' : message.author.alias}</b>
+              <time>{clock(Date.parse(message.created_at))}</time>
+              <span>{message.body}</span>
             </p>
           </li>
         ))}
@@ -98,7 +102,7 @@ function ChatCorner({ me }: { me: string }) {
             setDraft(event.target.value);
           }}
         />
-        <button type="submit" aria-label="Надіслати" disabled={!draft.trim()}>
+        <button type="submit" aria-label="Надіслати" disabled={!draft.trim() || send.isPending}>
           <Send aria-hidden="true" size={16} />
         </button>
       </form>

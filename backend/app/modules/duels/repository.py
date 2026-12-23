@@ -99,6 +99,12 @@ class DuelRepository:
         )
         return result.first() is not None
 
+    async def votes_cast(self, voter_id: uuid.UUID) -> int:
+        found = await self.session.scalar(
+            select(func.count()).select_from(DuelVote).where(DuelVote.voter_id == voter_id)
+        )
+        return found or 0
+
     async def totals(self, user_id: uuid.UUID) -> tuple[int, int]:
         """Duels in which both wrote and that are over, and how many of them this person won."""
         both = select(DuelText.duel_id).group_by(DuelText.duel_id).having(func.count() == 2)

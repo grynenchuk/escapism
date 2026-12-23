@@ -584,6 +584,232 @@
         }
       }
     },
+    "/api/v1/chat/messages": {
+      "get": {
+        "tags": [
+          "chat"
+        ],
+        "summary": "Chat Messages",
+        "operationId": "chat_messages_api_v1_chat_messages_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ChatroomMessageOut"
+                  },
+                  "type": "array",
+                  "title": "Response Chat Messages Api V1 Chat Messages Get"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/chat/channels/{channel}/messages": {
+      "post": {
+        "tags": [
+          "chat"
+        ],
+        "summary": "Send Chat Message",
+        "operationId": "send_chat_message_api_v1_chat_channels__channel__messages_post",
+        "parameters": [
+          {
+            "name": "channel",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Channel"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MessageCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatroomMessageOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        }
+      }
+    },
+    "/api/v1/chat/messages/{message_id}": {
+      "patch": {
+        "tags": [
+          "chat"
+        ],
+        "summary": "Edit Chat Message",
+        "operationId": "edit_chat_message_api_v1_chat_messages__message_id__patch",
+        "parameters": [
+          {
+            "name": "message_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Message Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MessageCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatroomMessageOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "chat"
+        ],
+        "summary": "Delete Chat Message",
+        "operationId": "delete_chat_message_api_v1_chat_messages__message_id__delete",
+        "parameters": [
+          {
+            "name": "message_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Message Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        }
+      }
+    },
+    "/api/v1/chat/messages/{message_id}/reaction": {
+      "put": {
+        "tags": [
+          "chat"
+        ],
+        "summary": "React To Chat Message",
+        "operationId": "react_to_chat_message_api_v1_chat_messages__message_id__reaction_put",
+        "parameters": [
+          {
+            "name": "message_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Message Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MessageReactionIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatroomMessageOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        }
+      }
+    },
     "/api/v1/communities/{slug}/topics": {
       "get": {
         "tags": [
@@ -1268,6 +1494,90 @@
           },
           "required": true
         },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Me"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/photo": {
+      "put": {
+        "tags": [
+          "account"
+        ],
+        "summary": "Set Photo",
+        "description": "The body is the picture itself: JPEG, PNG or WEBP up to 900 KB. It replaces the old one.",
+        "operationId": "set_photo_api_v1_me_photo_put",
+        "requestBody": {
+          "content": {
+            "image/jpeg": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            },
+            "image/png": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            },
+            "image/webp": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Me"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "account"
+        ],
+        "summary": "Remove Photo",
+        "operationId": "remove_photo_api_v1_me_photo_delete",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -2404,6 +2714,140 @@
         }
       }
     },
+    "/api/v1/works/{slug}/repost": {
+      "put": {
+        "tags": [
+          "publishing"
+        ],
+        "summary": "Add Work Repost",
+        "operationId": "add_work_repost_api_v1_works__slug__repost_put",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "publishing"
+        ],
+        "summary": "Remove Work Repost",
+        "operationId": "remove_work_repost_api_v1_works__slug__repost_delete",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        }
+      }
+    },
+    "/api/v1/authors/{slug}/reposts": {
+      "get": {
+        "tags": [
+          "publishing"
+        ],
+        "summary": "Author Reposts",
+        "description": "Works by others that the person shares on their page.",
+        "operationId": "author_reposts_api_v1_authors__slug__reposts_get",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 24,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_AuthorWorkCard_"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        }
+      }
+    },
     "/api/v1/authors/{slug}": {
       "get": {
         "tags": [
@@ -2491,6 +2935,63 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/AuthorPage"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        }
+      }
+    },
+    "/api/v1/me/shelf": {
+      "get": {
+        "tags": [
+          "publishing"
+        ],
+        "summary": "Shelf",
+        "description": "Works the reader saved. Private: nobody else can ask for them.",
+        "operationId": "shelf_api_v1_me_shelf_get",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 24,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_AuthorWorkCard_"
                 }
               }
             }
@@ -4918,6 +5419,7 @@
           "social"
         ],
         "summary": "Discussions",
+        "description": "Newest first, what gathers attention now, or only what people the reader follows took part in.\nWith a tag, `view` and `about` do not apply.",
         "operationId": "discussions_api_v1_discussions_get",
         "parameters": [
           {
@@ -4964,6 +5466,41 @@
                 }
               ],
               "title": "Tag"
+            }
+          },
+          {
+            "name": "view",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "new",
+                "trending",
+                "friends"
+              ],
+              "type": "string",
+              "default": "new",
+              "title": "View"
+            }
+          },
+          {
+            "name": "about",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "works",
+                    "topics"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "About"
             }
           }
         ],
@@ -6185,7 +6722,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/MessageCreate"
+                "$ref": "#/components/schemas/DirectMessageCreate"
               }
             }
           }
@@ -6210,6 +6747,91 @@
               }
             },
             "description": "Default Response"
+          }
+        }
+      }
+    },
+    "/api/v1/conversations/{conversation_id}/attachments": {
+      "post": {
+        "tags": [
+          "social"
+        ],
+        "summary": "Upload Attachment",
+        "description": "The body is the file itself: a picture up to 900 KB or a voice recording up to 5 MB. Nobody can\nread it until a message of the conversation carries it.",
+        "operationId": "upload_attachment_api_v1_conversations__conversation_id__attachments_post",
+        "parameters": [
+          {
+            "name": "conversation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Conversation Id"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "image/jpeg": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            },
+            "image/png": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            },
+            "image/webp": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            },
+            "audio/webm": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            },
+            "audio/ogg": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            },
+            "audio/mp4": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
           }
         }
       }
@@ -6912,6 +7534,47 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/WinOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/rewards/letter": {
+      "post": {
+        "tags": [
+          "economy"
+        ],
+        "summary": "Open Letter",
+        "operationId": "open_letter_api_v1_me_rewards_letter_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LetterIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LetterOut"
                 }
               }
             }
@@ -7978,6 +8641,405 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/api/v1/showcase": {
+      "get": {
+        "tags": [
+          "showcase"
+        ],
+        "summary": "Showcase",
+        "description": "Public: the work of the day, the work of the week and a few recognised works.",
+        "operationId": "showcase_api_v1_showcase_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShowcaseOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/showcase": {
+      "get": {
+        "tags": [
+          "administration"
+        ],
+        "summary": "Showcase Overview",
+        "operationId": "showcase_overview_api_v1_admin_showcase_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShowcaseAdmin"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/showcase/candidates": {
+      "get": {
+        "tags": [
+          "administration"
+        ],
+        "summary": "Showcase Candidates",
+        "operationId": "showcase_candidates_api_v1_admin_showcase_candidates_get",
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/PickKind"
+            }
+          },
+          {
+            "name": "starts",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Starts"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Candidate"
+                  },
+                  "title": "Response Showcase Candidates Api V1 Admin Showcase Candidates Get"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/showcase/history": {
+      "get": {
+        "tags": [
+          "administration"
+        ],
+        "summary": "Showcase History",
+        "operationId": "showcase_history_api_v1_admin_showcase_history_get",
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/PickKind"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 15,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_PickOut_"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/showcase/picks/{kind}/{starts}": {
+      "put": {
+        "tags": [
+          "administration"
+        ],
+        "summary": "Set Showcase Pick",
+        "operationId": "set_showcase_pick_api_v1_admin_showcase_picks__kind___starts__put",
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/PickKind"
+            }
+          },
+          {
+            "name": "starts",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Starts"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetPick"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "administration"
+        ],
+        "summary": "Reset Showcase Pick",
+        "operationId": "reset_showcase_pick_api_v1_admin_showcase_picks__kind___starts__delete",
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/PickKind"
+            }
+          },
+          {
+            "name": "starts",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Starts"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/showcase/marks/{work_id}": {
+      "get": {
+        "tags": [
+          "administration"
+        ],
+        "summary": "Showcase Mark",
+        "operationId": "showcase_mark_api_v1_admin_showcase_marks__work_id__get",
+        "parameters": [
+          {
+            "name": "work_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Work Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkMarkOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "administration"
+        ],
+        "summary": "Set Showcase Mark",
+        "operationId": "set_showcase_mark_api_v1_admin_showcase_marks__work_id__put",
+        "parameters": [
+          {
+            "name": "work_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Work Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetMark"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "administration"
+        ],
+        "summary": "Clear Showcase Mark",
+        "operationId": "clear_showcase_mark_api_v1_admin_showcase_marks__work_id__delete",
+        "parameters": [
+          {
+            "name": "work_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Work Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
           }
         }
       }
@@ -17328,6 +18390,62 @@
         ],
         "title": "AssignedEntry"
       },
+      "AttachmentOut": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "image",
+              "audio"
+            ],
+            "title": "Kind"
+          },
+          "url": {
+            "type": "string",
+            "title": "Url"
+          },
+          "width": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Width"
+          },
+          "height": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Height"
+          },
+          "seconds": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seconds"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "url"
+        ],
+        "title": "AttachmentOut"
+      },
       "AuctionOut": {
         "properties": {
           "week": {
@@ -17609,7 +18727,11 @@
             "title": "Categories"
           },
           "works": {
-            "$ref": "#/components/schemas/Page_WorkCard_"
+            "$ref": "#/components/schemas/Page_AuthorWorkCard_"
+          },
+          "repost_count": {
+            "type": "integer",
+            "title": "Repost Count"
           }
         },
         "additionalProperties": false,
@@ -17625,7 +18747,8 @@
           "post_count",
           "mine",
           "categories",
-          "works"
+          "works",
+          "repost_count"
         ],
         "title": "AuthorPage"
       },
@@ -17748,6 +18871,137 @@
           "views"
         ],
         "title": "AuthorSummary"
+      },
+      "AuthorWorkCard": {
+        "properties": {
+          "liked": {
+            "type": "boolean",
+            "title": "Liked"
+          },
+          "saved": {
+            "type": "boolean",
+            "title": "Saved"
+          },
+          "reposted": {
+            "type": "boolean",
+            "title": "Reposted"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "format": {
+            "$ref": "#/components/schemas/WorkFormat"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "summary": {
+            "type": "string",
+            "title": "Summary"
+          },
+          "excerpt": {
+            "type": "string",
+            "title": "Excerpt"
+          },
+          "cover_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cover Url"
+          },
+          "pinned": {
+            "type": "boolean",
+            "title": "Pinned"
+          },
+          "category": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CategoryOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Tags"
+          },
+          "author": {
+            "$ref": "#/components/schemas/AuthorOut"
+          },
+          "published_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Published At"
+          },
+          "word_count": {
+            "type": "integer",
+            "title": "Word Count"
+          },
+          "minutes": {
+            "type": "integer",
+            "title": "Minutes"
+          },
+          "view_count": {
+            "type": "integer",
+            "title": "View Count"
+          },
+          "like_count": {
+            "type": "integer",
+            "title": "Like Count"
+          },
+          "comment_count": {
+            "type": "integer",
+            "title": "Comment Count"
+          },
+          "repost_count": {
+            "type": "integer",
+            "title": "Repost Count"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "liked",
+          "saved",
+          "reposted",
+          "id",
+          "slug",
+          "format",
+          "title",
+          "summary",
+          "excerpt",
+          "cover_url",
+          "pinned",
+          "category",
+          "tags",
+          "author",
+          "published_at",
+          "word_count",
+          "minutes",
+          "view_count",
+          "like_count",
+          "comment_count",
+          "repost_count"
+        ],
+        "title": "AuthorWorkCard",
+        "description": "A work on a person's page: also what readers made of it and the viewer's own marks."
       },
       "Authors": {
         "properties": {
@@ -18213,6 +19467,71 @@
         ],
         "title": "BuyPremium"
       },
+      "Candidate": {
+        "properties": {
+          "people": {
+            "type": "integer",
+            "title": "People"
+          },
+          "likes": {
+            "type": "integer",
+            "title": "Likes"
+          },
+          "comments": {
+            "type": "integer",
+            "title": "Comments"
+          },
+          "saves": {
+            "type": "integer",
+            "title": "Saves"
+          },
+          "reposts": {
+            "type": "integer",
+            "title": "Reposts"
+          },
+          "score": {
+            "type": "number",
+            "title": "Score"
+          },
+          "work_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Work Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "author": {
+            "type": "string",
+            "title": "Author"
+          },
+          "published_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Published At"
+          },
+          "enough": {
+            "type": "boolean",
+            "title": "Enough"
+          }
+        },
+        "type": "object",
+        "required": [
+          "people",
+          "likes",
+          "comments",
+          "saves",
+          "reposts",
+          "score",
+          "work_id",
+          "title",
+          "author",
+          "published_at",
+          "enough"
+        ],
+        "title": "Candidate"
+      },
       "Category": {
         "type": "string",
         "enum": [
@@ -18545,6 +19864,16 @@
           "theme"
         ],
         "title": "ChallengeIn"
+      },
+      "Channel": {
+        "type": "string",
+        "enum": [
+          "general",
+          "reading",
+          "writing",
+          "offtop"
+        ],
+        "title": "Channel"
       },
       "ChapterCreate": {
         "properties": {
@@ -18936,6 +20265,16 @@
             "type": "array",
             "title": "Reactions"
           },
+          "attachment": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AttachmentOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "author": {
             "$ref": "#/components/schemas/AuthorOut"
           },
@@ -18955,6 +20294,87 @@
           "can_delete"
         ],
         "title": "ChatMessageOut"
+      },
+      "ChatroomMessageOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "body": {
+            "type": "string",
+            "title": "Body"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "mine": {
+            "type": "boolean",
+            "title": "Mine"
+          },
+          "edited": {
+            "type": "boolean",
+            "title": "Edited",
+            "default": false
+          },
+          "read": {
+            "type": "boolean",
+            "title": "Read",
+            "default": false
+          },
+          "reply_to": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/QuoteOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reactions": {
+            "items": {
+              "$ref": "#/components/schemas/MessageReactionOut"
+            },
+            "type": "array",
+            "title": "Reactions"
+          },
+          "attachment": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AttachmentOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "channel": {
+            "$ref": "#/components/schemas/Channel"
+          },
+          "author": {
+            "$ref": "#/components/schemas/AuthorOut"
+          },
+          "can_delete": {
+            "type": "boolean",
+            "title": "Can Delete"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "body",
+          "created_at",
+          "mine",
+          "channel",
+          "author",
+          "can_delete"
+        ],
+        "title": "ChatroomMessageOut"
       },
       "CohostStatus": {
         "type": "string",
@@ -21121,6 +22541,57 @@
         ],
         "title": "DesignOut"
       },
+      "DirectMessageCreate": {
+        "properties": {
+          "body": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Body",
+            "default": ""
+          },
+          "attachment_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Attachment Id"
+          },
+          "seconds": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 300.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seconds"
+          },
+          "reply_to": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reply To"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "DirectMessageCreate",
+        "description": "A private message: words, a file uploaded for this conversation, or both."
+      },
       "Direction": {
         "type": "string",
         "enum": [
@@ -21418,6 +22889,56 @@
         ],
         "title": "Economy",
         "description": "Sparks moved in the period, all as positive numbers, and what people hold now."
+      },
+      "Edition": {
+        "properties": {
+          "publication_mode": {
+            "type": "string",
+            "enum": [
+              "online",
+              "external",
+              "both"
+            ],
+            "title": "Publication Mode",
+            "default": "online"
+          },
+          "publisher": {
+            "type": "string",
+            "maxLength": 180,
+            "title": "Publisher",
+            "default": ""
+          },
+          "edition_info": {
+            "type": "string",
+            "maxLength": 1000,
+            "title": "Edition Info",
+            "default": ""
+          },
+          "isbn": {
+            "type": "string",
+            "maxLength": 32,
+            "title": "Isbn",
+            "default": ""
+          },
+          "purchase_url": {
+            "type": "string",
+            "maxLength": 500,
+            "pattern": "^(https?://\\S+)?$",
+            "title": "Purchase Url",
+            "default": ""
+          },
+          "reading_url": {
+            "type": "string",
+            "maxLength": 500,
+            "pattern": "^(https?://\\S+)?$",
+            "title": "Reading Url",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "Edition",
+        "description": "What is known about a book beyond its text."
       },
       "EmailOnly": {
         "properties": {
@@ -22835,6 +24356,28 @@
         ],
         "title": "FeedPage"
       },
+      "FriendTouch": {
+        "properties": {
+          "author": {
+            "$ref": "#/components/schemas/AuthorOut"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "replied",
+              "liked"
+            ],
+            "title": "Action"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "author",
+          "action"
+        ],
+        "title": "FriendTouch"
+      },
       "Funnel": {
         "properties": {
           "guest_visits": {
@@ -23731,6 +25274,91 @@
         ],
         "title": "Judging"
       },
+      "LetterIn": {
+        "properties": {
+          "envelope": {
+            "type": "integer",
+            "maximum": 8.0,
+            "minimum": 0.0,
+            "title": "Envelope"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "envelope"
+        ],
+        "title": "LetterIn"
+      },
+      "LetterOut": {
+        "properties": {
+          "envelope": {
+            "type": "integer",
+            "title": "Envelope"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "amount": {
+            "type": "integer",
+            "title": "Amount"
+          },
+          "item_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Item Name"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "envelope",
+          "code",
+          "amount",
+          "item_name"
+        ],
+        "title": "LetterOut"
+      },
+      "LettersOut": {
+        "properties": {
+          "available": {
+            "type": "boolean",
+            "title": "Available"
+          },
+          "opened": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LetterOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "prizes": {
+            "items": {
+              "$ref": "#/components/schemas/WheelSegmentOut"
+            },
+            "type": "array",
+            "title": "Prizes"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "available",
+          "opened",
+          "prizes"
+        ],
+        "title": "LettersOut"
+      },
       "Live": {
         "properties": {
           "status": {
@@ -23813,6 +25441,53 @@
           "item_name"
         ],
         "title": "LotteryPrizeOut"
+      },
+      "MarkKind": {
+        "type": "string",
+        "enum": [
+          "chosen",
+          "excluded"
+        ],
+        "title": "MarkKind"
+      },
+      "MarkOut": {
+        "properties": {
+          "work_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Work Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "author": {
+            "type": "string",
+            "title": "Author"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/MarkKind"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "work_id",
+          "title",
+          "author",
+          "kind",
+          "reason",
+          "created_at"
+        ],
+        "title": "MarkOut"
       },
       "Me": {
         "properties": {
@@ -24141,6 +25816,16 @@
             },
             "type": "array",
             "title": "Reactions"
+          },
+          "attachment": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AttachmentOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "additionalProperties": false,
@@ -25224,6 +26909,27 @@
         ],
         "title": "Page[AuthorOut]"
       },
+      "Page_AuthorWorkCard_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AuthorWorkCard"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total"
+        ],
+        "title": "Page[AuthorWorkCard]"
+      },
       "Page_AwardAdminOut_": {
         "properties": {
           "items": {
@@ -25433,6 +27139,27 @@
           "total"
         ],
         "title": "Page[ParticipantOut]"
+      },
+      "Page_PickOut_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PickOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total"
+        ],
+        "title": "Page[PickOut]"
       },
       "Page_QualificationOut_": {
         "properties": {
@@ -25879,6 +27606,107 @@
         ],
         "title": "PersonOut"
       },
+      "PickKind": {
+        "type": "string",
+        "enum": [
+          "day",
+          "week"
+        ],
+        "title": "PickKind"
+      },
+      "PickOut": {
+        "properties": {
+          "people": {
+            "type": "integer",
+            "title": "People"
+          },
+          "likes": {
+            "type": "integer",
+            "title": "Likes"
+          },
+          "comments": {
+            "type": "integer",
+            "title": "Comments"
+          },
+          "saves": {
+            "type": "integer",
+            "title": "Saves"
+          },
+          "reposts": {
+            "type": "integer",
+            "title": "Reposts"
+          },
+          "score": {
+            "type": "number",
+            "title": "Score"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/PickKind"
+          },
+          "starts": {
+            "type": "string",
+            "format": "date",
+            "title": "Starts"
+          },
+          "work_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Work Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "author": {
+            "type": "string",
+            "title": "Author"
+          },
+          "source": {
+            "$ref": "#/components/schemas/PickSource"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "visible": {
+            "type": "boolean",
+            "title": "Visible"
+          }
+        },
+        "type": "object",
+        "required": [
+          "people",
+          "likes",
+          "comments",
+          "saves",
+          "reposts",
+          "score",
+          "kind",
+          "starts",
+          "work_id",
+          "title",
+          "author",
+          "source",
+          "reason",
+          "visible"
+        ],
+        "title": "PickOut"
+      },
+      "PickSource": {
+        "type": "string",
+        "enum": [
+          "readers",
+          "editor"
+        ],
+        "title": "PickSource"
+      },
       "PlanCode": {
         "type": "string",
         "enum": [
@@ -26132,6 +27960,29 @@
         ],
         "title": "PostEvent"
       },
+      "PostFriends": {
+        "properties": {
+          "people": {
+            "items": {
+              "$ref": "#/components/schemas/FriendTouch"
+            },
+            "type": "array",
+            "title": "People"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "people",
+          "count"
+        ],
+        "title": "PostFriends",
+        "description": "People the viewer follows who answered or reacted: the first few, and how many in all."
+      },
       "PostKind": {
         "type": "string",
         "enum": [
@@ -26375,6 +28226,16 @@
           "can_pin": {
             "type": "boolean",
             "title": "Can Pin"
+          },
+          "friends": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PostFriends"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "additionalProperties": false,
@@ -27664,6 +29525,28 @@
         ],
         "title": "RecentWork"
       },
+      "RecognisedWork": {
+        "properties": {
+          "work": {
+            "$ref": "#/components/schemas/WorkCard"
+          },
+          "likes": {
+            "type": "integer",
+            "title": "Likes"
+          },
+          "chosen": {
+            "type": "boolean",
+            "title": "Chosen"
+          }
+        },
+        "type": "object",
+        "required": [
+          "work",
+          "likes",
+          "chosen"
+        ],
+        "title": "RecognisedWork"
+      },
       "Registration": {
         "properties": {
           "email": {
@@ -27882,6 +29765,9 @@
           "wheel": {
             "$ref": "#/components/schemas/WheelOut"
           },
+          "letters": {
+            "$ref": "#/components/schemas/LettersOut"
+          },
           "next_reset": {
             "type": "string",
             "format": "date-time",
@@ -27901,6 +29787,7 @@
           "achievements",
           "lottery",
           "wheel",
+          "letters",
           "next_reset"
         ],
         "title": "RewardsOut"
@@ -28208,6 +30095,48 @@
         ],
         "title": "SessionOut"
       },
+      "SetMark": {
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/MarkKind"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 3,
+            "title": "Reason"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "reason"
+        ],
+        "title": "SetMark"
+      },
+      "SetPick": {
+        "properties": {
+          "work_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Work Id"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 3,
+            "title": "Reason"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "work_id",
+          "reason"
+        ],
+        "title": "SetPick"
+      },
       "Sheet": {
         "type": "string",
         "enum": [
@@ -28295,6 +30224,94 @@
           "items"
         ],
         "title": "ShopOut"
+      },
+      "ShowcaseAdmin": {
+        "properties": {
+          "day": {
+            "$ref": "#/components/schemas/PickOut"
+          },
+          "week": {
+            "$ref": "#/components/schemas/PickOut"
+          },
+          "upcoming": {
+            "items": {
+              "$ref": "#/components/schemas/PickOut"
+            },
+            "type": "array",
+            "title": "Upcoming"
+          },
+          "chosen": {
+            "items": {
+              "$ref": "#/components/schemas/MarkOut"
+            },
+            "type": "array",
+            "title": "Chosen"
+          },
+          "excluded": {
+            "items": {
+              "$ref": "#/components/schemas/MarkOut"
+            },
+            "type": "array",
+            "title": "Excluded"
+          },
+          "min_people": {
+            "type": "integer",
+            "title": "Min People"
+          },
+          "min_likes": {
+            "type": "integer",
+            "title": "Min Likes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "day",
+          "week",
+          "upcoming",
+          "chosen",
+          "excluded",
+          "min_people",
+          "min_likes"
+        ],
+        "title": "ShowcaseAdmin"
+      },
+      "ShowcaseOut": {
+        "properties": {
+          "day": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WorkCard"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "week": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WorkCard"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "recognised": {
+            "items": {
+              "$ref": "#/components/schemas/RecognisedWork"
+            },
+            "type": "array",
+            "title": "Recognised"
+          }
+        },
+        "type": "object",
+        "required": [
+          "day",
+          "week",
+          "recognised"
+        ],
+        "title": "ShowcaseOut"
       },
       "SimActionOut": {
         "properties": {
@@ -31725,6 +33742,20 @@
             "type": "array",
             "title": "Tags"
           },
+          "feedback_wanted": {
+            "type": "string",
+            "enum": [
+              "",
+              "critique",
+              "support",
+              "ideas",
+              "inspiration"
+            ],
+            "title": "Feedback Wanted"
+          },
+          "edition": {
+            "$ref": "#/components/schemas/Edition"
+          },
           "cover_url": {
             "anyOf": [
               {
@@ -31774,6 +33805,8 @@
           "body",
           "category_id",
           "tags",
+          "feedback_wanted",
+          "edition",
           "cover_url",
           "pinned",
           "hidden_reason",
@@ -31791,6 +33824,30 @@
         ],
         "title": "WorkFormat"
       },
+      "WorkMarkOut": {
+        "properties": {
+          "kind": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MarkKind"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "reason"
+        ],
+        "title": "WorkMarkOut"
+      },
       "WorkMarks": {
         "properties": {
           "liked": {
@@ -31800,13 +33857,18 @@
           "saved": {
             "type": "boolean",
             "title": "Saved"
+          },
+          "reposted": {
+            "type": "boolean",
+            "title": "Reposted"
           }
         },
         "additionalProperties": false,
         "type": "object",
         "required": [
           "liked",
-          "saved"
+          "saved",
+          "reposted"
         ],
         "title": "WorkMarks"
       },
@@ -31892,6 +33954,13 @@
             "type": "string",
             "title": "Body"
           },
+          "feedback_wanted": {
+            "type": "string",
+            "title": "Feedback Wanted"
+          },
+          "edition": {
+            "$ref": "#/components/schemas/Edition"
+          },
           "chapters": {
             "items": {
               "$ref": "#/components/schemas/ChapterHead"
@@ -31919,6 +33988,8 @@
           "minutes",
           "view_count",
           "body",
+          "feedback_wanted",
+          "edition",
           "chapters"
         ],
         "title": "WorkPage"
@@ -32101,6 +34172,34 @@
               }
             ],
             "title": "Tags"
+          },
+          "feedback_wanted": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "",
+                  "critique",
+                  "support",
+                  "ideas",
+                  "inspiration"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Feedback Wanted"
+          },
+          "edition": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Edition"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "additionalProperties": false,

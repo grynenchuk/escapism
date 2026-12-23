@@ -40,6 +40,7 @@ describe('navigation', () => {
     const admin = navigationFor(person(['work.create', 'analytics.view']));
     expect(admin.tabs.map((entry) => entry.id)).toEqual(['home', 'read', 'write', 'discussions']);
     expect(admin.more.map((entry) => entry.id)).toEqual([
+      'shelf',
       'discover',
       'community',
       'events',

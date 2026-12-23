@@ -6,6 +6,7 @@ import type { components } from '@/shared/api/schema';
 import { RichText } from '@/shared/components/RichText';
 import { plain } from '@/shared/lib/rich';
 
+import { type Attached, Attachment, attachedName } from './Attachment';
 import { MessageShell } from './MessageShell';
 import { type ReactionKind, REACTIONS } from './reactions';
 import { jumpTo } from './useChatScroll';
@@ -19,6 +20,7 @@ export interface ShownMessage {
   read?: boolean;
   reply_to?: components['schemas']['QuoteOut'] | null;
   reactions?: components['schemas']['MessageReactionOut'][];
+  attachment?: Attached | null;
 }
 
 export interface MessageActions {
@@ -54,14 +56,16 @@ export function MessageItem({
     actions.react(chosen.includes(kind) ? null : kind);
   };
   const quote = message.reply_to;
+  const attached = message.attachment;
 
   return (
     <div className="msg-one">
       <MessageShell
         id={message.id}
-        text={message.body}
+        text={message.body || (attached ? attachedName(attached) : '')}
+        copyable={message.body !== ''}
         chosen={chosen}
-        canEdit={message.mine}
+        canEdit={message.mine && message.body !== ''}
         canDelete={canDelete}
         busy={actions.busy}
         tabbable={tabbable}
@@ -85,9 +89,12 @@ export function MessageItem({
               <span>{plain(quote.body)}</span>
             </button>
           ) : null}
-          <p>
-            <RichText text={message.body} mentions />
-          </p>
+          {attached ? <Attachment attachment={attached} /> : null}
+          {message.body ? (
+            <p>
+              <RichText text={message.body} mentions />
+            </p>
+          ) : null}
         </div>
       </MessageShell>
       {reactions.length ? (

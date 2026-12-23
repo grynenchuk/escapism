@@ -268,13 +268,24 @@
 .chat-msg.is-grouped:hover .chat-stamp {
   opacity: 1;
 }
-.chat-bubble strong {
-  font-family: var(--font-display);
-  font-size: 1.05rem;
-  font-weight: 500;
+/* The name is a label over the words, not their first line: its own face, size and ink. */
+.chat-bubble header {
+  margin-bottom: 0.15rem;
 }
-.chat-msg.is-mine .chat-bubble strong {
-  color: var(--margin);
+.chat-bubble strong {
+  /* The accent, deepened with ink: apart from the paper and from the words under it, in any theme. */
+  color: color-mix(in srgb, var(--margin) 75%, var(--ink));
+  font-family: var(--font-sans);
+  font-size: 0.92rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+/* The name leads to the person's page, and says so under the pointer. */
+.chat-bubble strong a {
+  text-underline-offset: 0.2em;
+}
+.chat-bubble strong a:is(:hover, :focus-visible) {
+  text-decoration: underline;
 }
 .chat-bubble p {
   font-family: var(--font-reading);

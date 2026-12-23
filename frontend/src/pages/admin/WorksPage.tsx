@@ -1,5 +1,6 @@
 import { Link } from 'react-router';
 
+import { rubricOptions } from '@/shared/lib/rubrics';
 import { useAdminData } from '@/features/admin/api';
 import { count, longDay } from '@/features/admin/format';
 import { useFilters, useSettled } from '@/features/admin/hooks';
@@ -82,10 +83,7 @@ export function WorksPage() {
             <Choice
               label="Категорія"
               value={get('category')}
-              options={[
-                ['', 'Усі'],
-                ...(categories.data ?? []).map((one) => [one.id, one.label] as const),
-              ]}
+              options={[['', 'Усі'], ...rubricOptions(categories.data ?? [])]}
               onChange={filter('category')}
             />
             <TextField

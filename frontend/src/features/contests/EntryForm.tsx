@@ -8,7 +8,9 @@ import { ApiError } from '@/shared/api/errors';
 import { Button } from '@/shared/components/Button';
 import { TextArea } from '@/shared/components/Field';
 import { Notice } from '@/shared/components/Notice';
+import { OrnamentPicker } from '@/shared/components/OrnamentPicker';
 import { TextField } from '@/shared/components/TextField';
+import { withoutOrnaments } from '@/shared/lib/ornaments';
 import { plural } from '@/shared/lib/plural';
 
 import { useSaveEntry } from './api';
@@ -37,8 +39,9 @@ export function EntryForm({
 
   const titleError = local.title ?? fields['title'];
   const bodyError = local.body ?? fields['body'];
-  const lines = body.split('\n').filter((line) => line.trim()).length;
-  const stanzas = body.split(/\n\s*\n/).filter((part) => part.trim()).length;
+  const verses = withoutOrnaments(body);
+  const lines = verses.split('\n').filter((line) => line.trim()).length;
+  const stanzas = verses.split(/\n\s*\n/).filter((part) => part.trim()).length;
   const field = useRef<HTMLTextAreaElement>(null);
   const heading = useId();
 
@@ -89,6 +92,7 @@ export function EntryForm({
             field.current?.focus();
           }}
         />
+        <OrnamentPicker field={field} onChange={setBody} />
         <TextArea
           label="Текст"
           ref={field}

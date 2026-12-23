@@ -4,7 +4,18 @@ import uuid
 from datetime import datetime
 from enum import StrEnum
 
-from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, Integer, String, Text, func, text
+from sqlalchemy import (
+    CheckConstraint,
+    DateTime,
+    ForeignKey,
+    Index,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+    func,
+    text,
+)
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.infrastructure.database import Base, one_of
@@ -396,9 +407,16 @@ class Message(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     edited_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     reply_to_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("messages.id", ondelete="SET NULL"))
+    # A picture or a voice recording; `body` may then be empty.
+    attachment_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("media.id"))
+    # How long a voice recording lasts, as the sender's browser measured it: the files often do not say.
+    attachment_seconds: Mapped[int | None] = mapped_column(Integer)
 
     __table_args__ = (
-        CheckConstraint("char_length(body) between 1 and 2000", name="body_length"),
+        CheckConstraint(
+            "char_length(body) <= 2000 and (body <> '' or attachment_id is not null)", name="body_length"
+        ),
+        UniqueConstraint("attachment_id"),
         Index("ix_messages_conversation_created", "conversation_id", "created_at"),
         Index("ix_messages_reply_to_id", "reply_to_id"),
     )

@@ -235,6 +235,7 @@ describe('rewards', () => {
           achievements: [],
           lottery: { available: true, won: null, prizes: [] },
           wheel: { cost: 30, daily_limit: 10, spins_today: 0, segments: [] },
+          letters: { available: true, opened: null, prizes: [] },
           next_reset: '2026-12-17T00:00:00+02:00',
         }),
       'POST /api/v1/me/rewards/daily': () => json(200, { paid: 10 }),

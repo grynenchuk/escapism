@@ -4,17 +4,22 @@ import uuid
 from datetime import datetime
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Query, Response, status
+from fastapi import APIRouter, Query, Request, Response, status
 from pydantic import Field
 
+from app.api.body import ATTACHMENT_BODY, read_body
 from app.api.dependencies import OptionalUserDep, SessionDep, UserDep
 from app.api.schemas import In
+from app.core.images import MAX_IMAGE
+from app.core.sounds import MAX_SOUND
+from app.modules.media.schemas import MediaOut
 from app.modules.social import inbox, posts, service
 from app.modules.social.models import PostKind, PostStatus
 from app.modules.social.schemas import (
     ConversationOpen,
     ConversationOut,
     CountsOut,
+    DirectMessageCreate,
     FeedPage,
     MessageCreate,
     MessageOut,
@@ -63,8 +68,18 @@ async def discussions(
     before: Before = None,
     limit: Limit = 20,
     tag: Annotated[str | None, Query(max_length=50)] = None,
+    view: Literal["new", "trending", "friends"] = "new",
+    about: Literal["works", "topics"] | None = None,
 ) -> FeedPage:
-    return await posts.discussions(session, user, before, limit, tag)
+    """Newest first, what gathers attention now, or only what people the reader follows took part in.
+    With a tag, `view` and `about` do not apply."""
+    if tag or view == "new":
+        return await posts.discussions(session, user, before, limit, tag, about)
+    if view == "trending":
+        return await posts.trending_discussions(session, user, about)
+    if user is None:
+        return FeedPage(items=[], next=None)
+    return await posts.friends_discussions(session, user, before, limit, about)
 
 
 @router.get("/works/{slug}/discussion", tags=["social"])
@@ -250,9 +265,27 @@ async def messages(
     "/conversations/{conversation_id}/messages", status_code=status.HTTP_201_CREATED, tags=["social"]
 )
 async def send(
-    conversation_id: uuid.UUID, body: MessageCreate, user: UserDep, session: SessionDep
+    conversation_id: uuid.UUID, body: DirectMessageCreate, user: UserDep, session: SessionDep
 ) -> MessageOut:
-    return await service.send(session, user, conversation_id, body.body, body.reply_to)
+    return await service.send(
+        session, user, conversation_id, body.body, body.reply_to, body.attachment_id, body.seconds
+    )
+
+
+@router.post(
+    "/conversations/{conversation_id}/attachments",
+    status_code=status.HTTP_201_CREATED,
+    tags=["social"],
+    openapi_extra=ATTACHMENT_BODY,
+)
+async def upload_attachment(
+    conversation_id: uuid.UUID, request: Request, user: UserDep, session: SessionDep
+) -> MediaOut:
+    """The body is the file itself: a picture up to 900 KB or a voice recording up to 5 MB. Nobody can
+    read it until a message of the conversation carries it."""
+    declared = request.headers.get("content-type", "")
+    data = await read_body(request, MAX_SOUND if declared.startswith("audio/") else MAX_IMAGE)
+    return await service.upload_attachment(session, user, conversation_id, declared, data)
 
 
 @router.patch("/conversations/{conversation_id}/messages/{message_id}", tags=["social"])

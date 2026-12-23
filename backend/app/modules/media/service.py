@@ -15,6 +15,7 @@ from sqlalchemy.orm import InstrumentedAttribute
 
 from app.core.errors import Conflict, NotFound
 from app.core.images import check_image, image_size
+from app.core.sounds import check_sound
 from app.core.videos import check_video
 from app.modules.jobs.service import enqueue
 from app.modules.media.models import Media, MediaPurpose
@@ -28,6 +29,7 @@ CLEANUP_JOB = "media.cleanup"
 GRACE = timedelta(hours=24)
 DAILY_UPLOADS = 60
 DAILY_VIDEOS = 10
+DAILY_MESSAGE_FILES = 100
 CLEANUP_BATCH = 500
 
 Reader = Callable[[AsyncSession, User | None, uuid.UUID], Awaitable[bool]]
@@ -41,11 +43,14 @@ def register_reader(purpose: MediaPurpose, reader: Reader) -> None:
 async def store(
     session: AsyncSession, owner: uuid.UUID, purpose: MediaPurpose, declared: str, data: bytes
 ) -> Media:
-    """Checks and keeps a picture (a story may also keep a video), in the caller's transaction."""
+    """Checks and keeps a picture (a story may also keep a video, a message a voice recording),
+    in the caller's transaction."""
     video = purpose == MediaPurpose.STORY and declared.startswith("video/")
-    content_type = check_video(data, declared) if video else check_image(data, declared)
+    sound = purpose == MediaPurpose.MESSAGE and declared.startswith("audio/")
+    check = check_video if video else check_sound if sound else check_image
+    content_type = check(data, declared)
     media_id = uuid.uuid4()
-    width, height = (None, None) if video else image_size(data) or (None, None)
+    width, height = (None, None) if video or sound else image_size(data) or (None, None)
     media = Media(
         id=media_id,
         owner_id=owner,
@@ -86,10 +91,14 @@ async def upload(
     data: bytes,
     purpose: MediaPurpose = MediaPurpose.POST,
 ) -> MediaOut:
-    """A picture for a post, or a picture or video for a story, not yet shown anywhere."""
+    """A file for a post, a story or a message, not yet shown anywhere."""
     repository = MediaRepository(session)
     now = datetime.now(UTC)
-    if await repository.uploads_since(user.id, now - timedelta(days=1)) >= DAILY_UPLOADS:
+    messages = purpose == MediaPurpose.MESSAGE
+    sent_today = await repository.uploads_since(user.id, now - timedelta(days=1), messages=messages)
+    if messages and sent_today >= DAILY_MESSAGE_FILES:
+        raise Conflict("Забагато файлів у повідомленнях за добу. Спробуй завтра.", "limit_reached")
+    if not messages and sent_today >= DAILY_UPLOADS:
         raise Conflict("Забагато зображень за добу. Спробуй завтра.", "limit_reached")
     if (
         declared.startswith("video/")

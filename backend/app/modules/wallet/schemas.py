@@ -114,6 +114,25 @@ class SpinOut(In):
     balance: int
 
 
+class LetterIn(In):
+    # Which of the envelopes on the page was picked. It does not change the odds.
+    envelope: int = Field(ge=0, le=8)
+
+
+class LetterOut(In):
+    envelope: int
+    code: str
+    amount: int
+    item_name: str | None
+
+
+class LettersOut(In):
+    available: bool
+    # Today's letter, once it is open.
+    opened: LetterOut | None
+    prizes: list[WheelSegmentOut]
+
+
 class RewardsOut(In):
     balance: int
     daily_available: bool
@@ -125,6 +144,7 @@ class RewardsOut(In):
     achievements: list[AchievementOut]
     lottery: LotteryOut
     wheel: WheelOut
+    letters: LettersOut
     next_reset: datetime
 
 

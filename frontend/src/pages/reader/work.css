@@ -669,73 +669,44 @@
 .wk-compose-guest:hover {
   border-color: var(--margin);
 }
-.wk-join {
-  width: min(26rem, calc(100vw - 2rem));
-  margin: auto;
-  padding: 1.6rem 1.5rem 1.4rem;
-  border: 1px solid var(--rule);
-  border-radius: var(--radius-md);
-  background: var(--raised);
-  color: var(--ink);
-  box-shadow: 0 24px 60px rgb(0 0 0 / 0.35);
-}
-.wk-join[open] {
-  animation: wk-join-in var(--motion-window);
-}
-.wk-join::backdrop {
-  background: rgb(10 14 24 / 0.64);
-}
-.wk-join h2 {
-  padding-right: 1.5rem;
-  font-family: var(--font-display);
-  font-size: 1.4rem;
-  font-weight: 500;
-  line-height: 1.2;
-}
-.wk-join p {
-  margin-top: 0.6rem;
-  color: var(--ink-quiet);
-  font-size: 0.92rem;
-}
-.wk-join-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.6rem;
-  margin-top: 1.2rem;
-}
-.wk-join-actions a {
-  margin-top: 0;
-  text-decoration: none;
-}
-.wk-join-close {
-  position: absolute;
-  top: 0.8rem;
-  right: 0.8rem;
-  display: grid;
-  place-items: center;
-  width: 2rem;
-  height: 2rem;
-  border-radius: var(--radius-sm);
-  color: var(--ink-quiet);
-}
-.wk-join-close:hover {
-  background: var(--paper);
-}
-@keyframes wk-join-in {
-  from {
-    opacity: 0;
-    transform: translateY(8px) scale(0.98);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .wk-join[open] {
-    animation: none;
-  }
-}
-
 /* Phones have the tab bar and the reading bar: the "up" button would only cover the comments. */
 @media (max-width: 47.99rem) {
   .wk-top {
     display: none;
   }
+}
+
+/* What the author hopes to hear, and a book's edition. */
+.wk-wanted {
+  margin: 0;
+  color: var(--ink-quiet);
+  font-size: 0.9rem;
+  font-style: italic;
+}
+.wk-edition {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.4rem 1.2rem;
+  padding: 0.8rem 0;
+  border-bottom: 1px solid var(--rule);
+  font-size: 0.9rem;
+}
+.wk-edition p,
+.wk-edition dl,
+.wk-edition dd {
+  margin: 0;
+}
+.wk-edition dl,
+.wk-edition dl div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 1.2rem;
+}
+.wk-edition dl div {
+  gap: 0.35rem;
+}
+.wk-edition dt,
+.wk-edition-mode {
+  color: var(--ink-quiet);
 }

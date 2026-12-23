@@ -21,6 +21,7 @@ import { type GroupChat, useGroupChats } from '@/features/communities/chat';
 import { GroupChatPane } from '@/features/communities/GroupChat';
 import { ConversationRow, GroupRow, KIND, NoteRow } from '@/features/inbox/InboxParts';
 import { useMe } from '@/features/auth/session';
+import { attachedName } from '@/features/inbox/Attachment';
 import { ChatComposer } from '@/features/inbox/ChatComposer';
 import { FolderEditor } from '@/features/inbox/FolderEditor';
 import { type Folder, MOST_FOLDERS, useFolders } from '@/features/inbox/folders';
@@ -741,9 +742,11 @@ function ChatView({ id }: { id: string }) {
           if (editing) edit.mutate({ messageId: editing.id, body }, { onSuccess: done });
         }}
         onEditLast={() => {
-          startEditing(messages.data?.findLast((message) => message.mine));
+          startEditing(messages.data?.findLast((message) => message.mine && message.body));
         }}
-        answering={replyTo?.body}
+        answering={
+          replyTo?.attachment && !replyTo.body ? attachedName(replyTo.attachment) : replyTo?.body
+        }
         onStopAnswering={() => {
           setReplyTo(null);
         }}
@@ -751,6 +754,17 @@ function ChatView({ id }: { id: string }) {
         onSend={(body, done) => {
           send.mutate(
             { body, replyTo: replyTo?.id },
+            {
+              onSuccess: () => {
+                setReplyTo(null);
+                done();
+              },
+            },
+          );
+        }}
+        onSendFile={(file, body, seconds, done) => {
+          send.mutate(
+            { body, file, seconds, replyTo: replyTo?.id },
             {
               onSuccess: () => {
                 setReplyTo(null);

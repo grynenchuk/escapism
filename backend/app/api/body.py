@@ -4,6 +4,7 @@ from typing import Any
 
 from fastapi import Request
 
+from app.core import sounds
 from app.core.images import TYPES
 
 # Tells the API description that the body is the picture itself.
@@ -11,6 +12,16 @@ IMAGE_BODY: dict[str, Any] = {
     "requestBody": {
         "required": True,
         "content": {name: {"schema": {"type": "string", "format": "binary"}} for name in TYPES},
+    }
+}
+
+# A picture or a voice recording.
+ATTACHMENT_BODY: dict[str, Any] = {
+    "requestBody": {
+        "required": True,
+        "content": {
+            name: {"schema": {"type": "string", "format": "binary"}} for name in (*TYPES, *sounds.TYPES)
+        },
     }
 }
 

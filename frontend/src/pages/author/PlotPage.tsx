@@ -87,7 +87,7 @@ export function PlotPage() {
   );
 }
 
-function Plot({ workId }: { workId: string }) {
+export function Plot({ workId }: { workId: string }) {
   const client = useQueryClient();
   const [open, setOpen] = useState<Open>(null);
   const key = ['outline', workId];

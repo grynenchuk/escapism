@@ -1,0 +1,199 @@
+/*
+ * A work on its author's page. The same card stands in both views: side by side in `.author-tiles`,
+ * one under another between hairlines in `.author-feed`.
+ */
+.author-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 28rem), 1fr));
+  gap: 1rem;
+}
+.author-feed {
+  display: grid;
+  min-width: 0;
+  border-top: 1px solid var(--rule);
+}
+
+.author-work {
+  position: relative;
+  display: grid;
+  min-width: 0;
+  grid-template-columns: clamp(6rem, 24vw, 9.5rem) minmax(0, 1fr);
+  gap: 0.6rem clamp(0.9rem, 2vw, 1.5rem);
+  transition:
+    border-color var(--motion-base),
+    background-color var(--motion-base);
+}
+.author-work-tile {
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-md);
+  background: var(--paper);
+  padding: clamp(0.8rem, 1.5vw, 1.1rem);
+  padding-bottom: 0.35rem;
+}
+.author-work-tile:is(:hover, :focus-within) {
+  border-color: color-mix(in srgb, var(--margin) 55%, var(--rule));
+}
+/* A row is as tall as its words, so the cover beside them is smaller. */
+.author-feed > .author-work {
+  grid-template-columns: clamp(5.5rem, 20vw, 7rem) minmax(0, 1fr);
+  border-bottom: 1px solid var(--rule);
+  padding-block: 1.25rem 0.35rem;
+}
+.author-work:has(.author-work-link:focus-visible) {
+  outline: 2px solid var(--margin);
+  outline-offset: 2px;
+}
+
+/* ---- The cover ---- */
+.author-work > .author-work-face {
+  align-self: start;
+  aspect-ratio: 3 / 4;
+  border-radius: calc(var(--radius-md) * 0.6);
+}
+.author-work > .leaf .leaf-lines {
+  padding: 0.75rem;
+}
+.author-work > .leaf .leaf-lines::before {
+  font-size: 5rem;
+}
+.author-work > .leaf .leaf-lines > span {
+  font-size: clamp(0.9rem, 12cqw, 1.2rem);
+  line-height: 1.2;
+}
+
+/* ---- The words ---- */
+.author-work-text {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+}
+.author-work-kicker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.15rem 0.5rem;
+  margin: 0;
+  color: var(--ink-quiet);
+  font-size: 0.82rem;
+  line-height: 1.4;
+}
+.author-work-kicker > span + span::before {
+  margin-inline-end: 0.5rem;
+  content: '·';
+}
+.author-work-pin {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  color: var(--margin);
+  font-weight: 600;
+}
+.author-work h3 {
+  margin: 0.25rem 0 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.25rem, 1.1rem + 0.6vw, 1.6rem);
+  font-weight: 500;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+.author-work .author-work-link {
+  color: var(--ink);
+  text-decoration: none;
+}
+.author-work:hover h3 > .author-work-link {
+  color: var(--margin);
+}
+.author-work-link:focus-visible {
+  outline: none;
+}
+/* The title covers the card, so a click anywhere on it looks inside. */
+.author-work-link::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+}
+.author-work-opening {
+  display: -webkit-box;
+  overflow: hidden;
+  max-width: 44rem;
+  margin: 0.5rem 0 0;
+  color: color-mix(in srgb, var(--ink) 80%, var(--paper));
+  font-family: var(--font-reading);
+  font-size: 0.98rem;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+.author-feed .author-work-opening {
+  -webkit-line-clamp: 4;
+}
+.author-work-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.15rem 0.7rem;
+  margin: 0.5rem 0 0;
+  padding: 0;
+  color: var(--ink-quiet);
+  font-size: 0.82rem;
+  list-style: none;
+  overflow-wrap: anywhere;
+}
+
+/* ---- The facts and the way in ---- */
+.author-work footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 0.9rem;
+  margin-top: auto;
+  padding-top: 0.6rem;
+  color: var(--ink-quiet);
+  font-size: 0.82rem;
+}
+.author-work-fact {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-variant-numeric: tabular-nums;
+}
+/* These stand above the title's link, which covers the card. */
+.author-work :is(.author-work-by, .author-work-read, .work-actions) {
+  position: relative;
+  z-index: 1;
+}
+.author-work > .work-actions {
+  grid-column: 1 / -1;
+  border-top: 1px solid var(--rule);
+  padding-top: 0.35rem;
+}
+.author-work .author-work-by {
+  align-self: flex-start;
+  color: var(--ink-quiet);
+  font-size: 0.92rem;
+  text-decoration: none;
+}
+.author-work .author-work-by:hover {
+  color: var(--margin);
+  text-decoration: underline;
+}
+.author-work .author-work-read {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  gap: 0.35rem;
+  margin-inline-start: auto;
+  color: var(--margin);
+  font-weight: 600;
+  text-decoration: none;
+}
+.author-work .author-work-read:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+@media (prefers-reduced-motion: reduce) {
+  .author-work {
+    transition: none;
+  }
+}
