@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useIsPremium } from '@/features/premium/api';
 import { api, unwrap } from '@/shared/api/client';
 import { SearchField } from '@/shared/components/SearchField';
+import { searchTerm } from '@/shared/lib/search';
 
 import {
   type Story,
@@ -361,7 +362,7 @@ function WorkPicker({
     queryFn: () =>
       unwrap(api.GET('/api/v1/works', { params: { query: { q: q.trim(), limit: 6 } } })),
     placeholderData: keepPreviousData,
-    enabled: q.trim().length > 1,
+    enabled: searchTerm(q) !== '',
   });
   if (work)
     return (
@@ -386,7 +387,7 @@ function WorkPicker({
         value={q}
         onChange={setQ}
       />
-      {q.trim().length > 1 ? (
+      {searchTerm(q) !== '' ? (
         <ul>
           {found.data?.items.map((item) => (
             <li key={item.id}>

@@ -53,20 +53,19 @@ async def categories(session: SessionDep) -> list[CategoryOut]:
 @router.get("/works", tags=["publishing"])
 async def works(
     session: SessionDep,
+    viewer: OptionalUserDep,
     q: Annotated[str, Query(max_length=100)] = "",
     category_id: Annotated[str | None, Query(max_length=90)] = None,
     format: WorkFormat | None = None,
     sort: Annotated[str, Query(pattern="^(newest|oldest)$")] = "newest",
     limit: Annotated[int, Query(ge=1, le=100)] = 24,
     offset: Annotated[int, Query(ge=0)] = 0,
-) -> Page[WorkCard]:
+) -> Page[AuthorWorkCard]:
     found, total = await service.catalogue(
         session, q=q, category_id=category_id, format=format, sort=sort, limit=limit, offset=offset
     )
     _, counts = await service.categories(session)
-    return Page(
-        items=[WorkCard.of(work, counts.get(work.category_id or "", 0)) for work in found], total=total
-    )
+    return Page(items=await marks.cards(session, found, viewer, counts), total=total)
 
 
 @router.get("/works/{slug}/chapters/{position}", tags=["publishing"])
@@ -87,7 +86,9 @@ async def work(
     slug: str, request: Request, session: SessionDep, settings: SettingsDep, viewer: OptionalUserDep
 ) -> WorkPage:
     visitor = visitor_of(request, settings, viewer)
-    return WorkPage.from_work(await service.get_public(session, slug, visitor))
+    found = await service.get_public(session, slug, visitor)
+    like_count, liked = await marks.likes(session, found.id, viewer)
+    return WorkPage.from_work(found, like_count, liked)
 
 
 @router.get("/works/{slug}/marks", tags=["publishing"])

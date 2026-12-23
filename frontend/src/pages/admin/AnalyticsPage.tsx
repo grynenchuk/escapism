@@ -18,6 +18,7 @@ import { api, unwrap } from '@/shared/api/client';
 import type { components, operations } from '@/shared/api/schema';
 import { SearchField } from '@/shared/components/SearchField';
 import { Tabs } from '@/shared/components/Tabs';
+import { searchTerm } from '@/shared/lib/search';
 
 import { Health } from './HealthTab';
 import { Traffic } from './TrafficTab';
@@ -155,7 +156,7 @@ function Authors() {
   const me = useMe();
   const { range } = usePeriod();
   const { get, set, offset } = useFilters();
-  const q = useSettled(get('q'));
+  const q = searchTerm(useSettled(get('q')));
   const sort = (get('sort') || 'publications') as NonNullable<AuthorsQuery['sort']>;
   const params: AuthorsQuery = { ...range, q, sort, limit: LIMIT, offset };
   const query = useAdminData(['authors', params], () =>

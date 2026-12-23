@@ -1,11 +1,12 @@
 import { type RefObject, useState } from 'react';
 
+import type { RichFieldElement } from '@/shared/components/RichField';
 import { OrnamentArt } from '@/shared/components/Ornament';
 import { ORNAMENTS, placeOrnament } from '@/shared/lib/ornaments';
 
 /** Puts the chosen ornament where the cursor is; `false` if the field has no room for it. */
 function insert(
-  field: RefObject<HTMLTextAreaElement | null>,
+  field: RefObject<HTMLTextAreaElement | RichFieldElement | null>,
   onChange: (value: string) => void,
   sign: string,
 ): boolean {
@@ -27,7 +28,7 @@ export function OrnamentDrawer({
   onChange,
   onDone,
 }: {
-  field: RefObject<HTMLTextAreaElement | null>;
+  field: RefObject<HTMLTextAreaElement | RichFieldElement | null>;
   onChange: (value: string) => void;
   onDone: () => void;
 }) {
@@ -91,7 +92,7 @@ export function OrnamentPicker({
   field,
   onChange,
 }: {
-  field: RefObject<HTMLTextAreaElement | null>;
+  field: RefObject<HTMLTextAreaElement | RichFieldElement | null>;
   onChange: (value: string) => void;
 }) {
   const [open, setOpen] = useState(false);

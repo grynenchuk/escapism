@@ -27,20 +27,20 @@ export type Node =
 
 const OF_SIGN = Object.fromEntries(Object.entries(MARKS).map(([mark, sign]) => [sign, mark]));
 // A mark must hug its words: «2 ** 3 ** 4» and «C++ та C++» stay as they were typed.
-const PAIR = /(\*\*|__|\+\+|~~|\|\||`)(?=\S)([\s\S]*?\S)\1/;
+export const PAIR = /(\*\*|__|\+\+|~~|\|\||`)(?=\S)([\s\S]*?\S)\1/;
 
 // A web address as people type it, with or without the scheme.
-const ADDRESS = /(?<![\w@/.-])(?:https?:\/\/|www\.)[^\s<>«»"`|]+/i;
+export const ADDRESS = /(?<![\w@/.-])(?:https?:\/\/|www\.)[^\s<>«»"`|]+/i;
 
 // [words](address): the web, a page of this site or a person. Never `//host`, `javascript:` and the like.
 // The server reads the same (app/core/text.py).
-const LABELLED =
+export const LABELLED =
   /\[([^[\]\n]+)\]\((@[\w-]{1,90}|(?:https?:\/\/|\/(?![/\\]))(?:[^\s()<>"\\]|\([^\s()<>"\\]*\))*)\)/i;
 const EVERY_LABELLED = new RegExp(LABELLED.source, 'gi');
 const EVERY_ADDRESS = new RegExp(ADDRESS.source, 'gi');
 
 /** The address without the stop, bracket or mark that closes the sentence around it. */
-function trimmed(address: string): string {
+export function trimmed(address: string): string {
   let out = address;
   for (;;) {
     const next = out.replace(/(?:[.,;:!?…'’”\]}]|\*\*|__|~~|\+\+)$/, '');
@@ -58,7 +58,7 @@ export function hrefOf(address: string): string {
 }
 
 /** The text with every link blotted out: no mark begins or ends inside an address. */
-function masked(text: string): string {
+export function masked(text: string): string {
   return text
     .replace(EVERY_LABELLED, (link) => 'x'.repeat(link.length))
     .replace(EVERY_ADDRESS, (address) => {

@@ -18,6 +18,7 @@ import { ChatComposer } from '@/features/inbox/ChatComposer';
 import { MessageShell } from '@/features/inbox/MessageShell';
 import { type ReactionKind, REACTIONS } from '@/features/inbox/reactions';
 import { jumpTo, useChatScroll } from '@/features/inbox/useChatScroll';
+import type { RichFieldElement } from '@/shared/components/RichField';
 import { RichText } from '@/shared/components/RichText';
 import { plain } from '@/shared/lib/rich';
 
@@ -35,7 +36,7 @@ export function ChatPage() {
   const [reply, setReply] = useState<Message | null>(null);
   const [editing, setEditing] = useState<Message | null>(null);
   const list = useRef<HTMLOListElement>(null);
-  const input = useRef<HTMLTextAreaElement>(null);
+  const input = useRef<RichFieldElement>(null);
   const messages = chat.inChannel(channel);
   const current = CHANNELS.find((item) => item.id === channel) ?? CHANNELS[0];
 

@@ -47,11 +47,13 @@ import {
   type Notification,
   useCounts,
 } from '@/features/social/social';
+import type { RichFieldElement } from '@/shared/components/RichField';
 import { MoreOnScroll } from '@/shared/components/MoreOnScroll';
 import { api, unwrap } from '@/shared/api/client';
 import { ErrorState } from '@/shared/components/ErrorState';
 import { SearchField } from '@/shared/components/SearchField';
 import { Skeleton } from '@/shared/components/Loader';
+import { searchTerm } from '@/shared/lib/search';
 import { useBack } from '@/shared/lib/useBack';
 import { useFullScreenChat } from '@/shared/lib/useFullScreenChat';
 import { Masthead } from '@/shared/components/Masthead';
@@ -317,11 +319,11 @@ function ConversationList({ activeId, activeGroup }: { activeId: string; activeG
   // A folder that has been removed leaves the list on «Усі».
   const folder = folders.find((item) => item.id === chosen);
   const filter = folder || FILTERS.some(([id]) => id === chosen) ? chosen : 'all';
-  const text = term.trim().replace(/^@/, '').toLowerCase();
+  const text = searchTerm(term.trim().replace(/^@/, '')).toLowerCase();
   const people = useQuery({
     queryKey: ['people', text],
     queryFn: () => unwrap(api.GET('/api/v1/people', { params: { query: { q: text } } })),
-    enabled: text.length >= 2 && filter !== 'groups',
+    enabled: text !== '' && filter !== 'groups',
   });
 
   const entries: Entry[] = [
@@ -593,7 +595,7 @@ function ChatView({ id }: { id: string }) {
   const remove = useDeleteMessage(id);
   const [replyTo, setReplyTo] = useState<ChatMessage | null>(null);
   const scroller = useRef<HTMLDivElement>(null);
-  const field = useRef<HTMLTextAreaElement>(null);
+  const field = useRef<RichFieldElement>(null);
   const [editing, setEditing] = useState<ChatMessage | null>(null);
   const lastId = messages.data?.at(-1)?.id;
   const scroll = useChatScroll(scroller, lastId, messages.data?.at(-1)?.mine ?? false);

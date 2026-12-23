@@ -10,6 +10,7 @@ import { api, unwrap } from '@/shared/api/client';
 import type { components, operations } from '@/shared/api/schema';
 import { SearchField } from '@/shared/components/SearchField';
 import { TextField } from '@/shared/components/TextField';
+import { searchTerm } from '@/shared/lib/search';
 
 type Work = components['schemas']['AdminWork'];
 type WorksQuery = NonNullable<operations['works_api_v1_admin_works_get']['parameters']['query']>;
@@ -18,7 +19,7 @@ const LIMIT = 30;
 
 export function WorksPage() {
   const { get, set, offset } = useFilters();
-  const q = useSettled(get('q'));
+  const q = searchTerm(useSettled(get('q')));
   const state = get('state') as Work['state'] | '';
   const format = get('format') as Work['format'] | '';
   const sort = (get('sort') || 'newest') as NonNullable<WorksQuery['sort']>;

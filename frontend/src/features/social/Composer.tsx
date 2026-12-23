@@ -9,6 +9,7 @@ import { hrefOf, readLength } from '@/shared/lib/rich';
 import { IMAGE_TYPES, shrinkImage } from '@/shared/lib/shrinkImage';
 import { MentionList, useMentions } from '@/features/inbox/mentions';
 import { FormatBar } from '@/shared/components/FormatBar';
+import { RichField, type RichFieldElement } from '@/shared/components/RichField';
 import { RichText } from '@/shared/components/RichText';
 
 import {
@@ -92,7 +93,7 @@ export function Composer({
   const [sending, setSending] = useState(false);
   const upload = useUploadMedia();
   const drop = useDeleteMedia();
-  const field = useRef<HTMLTextAreaElement>(null);
+  const field = useRef<RichFieldElement>(null);
   const id = useId();
   const mentions = useMentions({ field, value: text, write: setText });
   const limit = space || long ? LONG_LIMIT : LIMIT;
@@ -140,13 +141,6 @@ export function Composer({
         }
       : {};
 
-  const grow = () => {
-    const el = field.current;
-    if (!el) return;
-    el.style.height = 'auto';
-    el.style.height = `${String(Math.min(el.scrollHeight, 420))}px`;
-  };
-
   const submit = () => {
     if (!ready) return;
     create.mutate(
@@ -171,7 +165,6 @@ export function Composer({
           setPictures([]);
           setPreviewing(false);
           onClearQuote?.();
-          requestAnimationFrame(grow);
           onDone?.();
         },
       },
@@ -242,27 +235,19 @@ export function Composer({
             }}
           />
         ) : null}
-        <label htmlFor={id} className="sr-only">
-          {replyTo ? `Відповідь для ${replyTo}` : space ? 'Допис' : 'Коментар'}
-        </label>
         {previewing ? null : (
           <FormatBar
             field={field}
-            always
             links
             // A new post or a new discussion, never a comment or a reply.
             ornaments={Boolean(space) || withTopic}
-            onChange={(next) => {
-              setText(next);
-              grow();
-            }}
+            onChange={setText}
           />
         )}
-        <textarea
-          id={id}
-          ref={field}
-          rows={space ? 2 : 1}
+        <RichField
+          field={field}
           value={text}
+          aria-label={replyTo ? `Відповідь для ${replyTo}` : space ? 'Допис' : 'Коментар'}
           // eslint-disable-next-line jsx-a11y/no-autofocus
           autoFocus={autoFocus}
           maxLength={STORED_LIMIT + 200}
@@ -270,13 +255,12 @@ export function Composer({
           placeholder={
             placeholder ?? (replyTo ? `Відповісти ${replyTo}…` : 'Твоє враження від тексту…')
           }
-          onChange={(event) => {
-            setText(event.target.value);
-            mentions.track(event.target);
-            grow();
+          onChange={(next, el) => {
+            setText(next);
+            mentions.track(el);
           }}
-          onSelect={(event) => {
-            mentions.track(event.currentTarget);
+          onSelect={() => {
+            if (field.current) mentions.track(field.current);
           }}
           onKeyDown={(event) => {
             if (mentions.onKeyDown(event)) return;

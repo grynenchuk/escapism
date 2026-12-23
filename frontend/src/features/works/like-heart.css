@@ -1,0 +1,86 @@
+.like-heart {
+  position: relative;
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  line-height: 0;
+}
+.like-heart.is-on {
+  color: var(--like);
+}
+
+/* The moment of liking: the heart beats once, a ring opens around it and a few sparks fly off. */
+.like-heart.is-burst svg {
+  animation: like-beat 0.6s cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+.like-heart.is-burst::before,
+.like-heart.is-burst::after {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  border-radius: 50%;
+  content: '';
+  opacity: 0;
+  pointer-events: none;
+}
+.like-heart.is-burst::before {
+  width: 2rem;
+  height: 2rem;
+  margin: -1rem;
+  border: 1.5px solid currentColor;
+  animation: like-ring 0.6s ease-out;
+}
+.like-heart.is-burst::after {
+  width: 4px;
+  height: 4px;
+  margin: -2px;
+  box-shadow:
+    0 -17px currentColor,
+    15px -9px currentColor,
+    15px 9px currentColor,
+    0 17px currentColor,
+    -15px 9px currentColor,
+    -15px -9px currentColor;
+  animation: like-sparks 0.65s ease-out 0.08s;
+}
+@keyframes like-beat {
+  0% {
+    transform: scale(0.6);
+  }
+  45% {
+    transform: scale(1.3);
+  }
+  70% {
+    transform: scale(0.92);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@keyframes like-ring {
+  from {
+    opacity: 0.7;
+    transform: scale(0.3);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.15);
+  }
+}
+@keyframes like-sparks {
+  from {
+    opacity: 1;
+    transform: scale(0.45);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.25);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .like-heart.is-burst svg,
+  .like-heart.is-burst::before,
+  .like-heart.is-burst::after {
+    animation: none;
+  }
+}

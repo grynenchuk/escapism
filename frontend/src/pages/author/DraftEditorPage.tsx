@@ -33,6 +33,7 @@ import { plural } from '@/shared/lib/plural';
 import { genresOf, rubricOf, topRubrics } from '@/shared/lib/rubrics';
 import { FEEDBACK, type FeedbackWanted, PUBLICATION_MODES } from '@/shared/lib/workDetails';
 import { FormatBar } from '@/shared/components/FormatBar';
+import { RichField, type RichFieldElement } from '@/shared/components/RichField';
 import { askConfirm } from '@/shared/popups/popups';
 
 import { BookTools } from './BookTools';
@@ -268,7 +269,7 @@ function DraftEditor({ work, categories }: { work: WorkDraft; categories: Catego
 
   // Leaving within the autosave delay must not lose the last words of a draft.
   const unsaved = useRef<typeof snapshot | null>(null);
-  const bodyField = useRef<HTMLTextAreaElement>(null);
+  const bodyField = useRef<RichFieldElement>(null);
   useEffect(() => {
     unsaved.current =
       work.status === 'draft' && dirty && !remove.isPending && !remove.isSuccess
@@ -495,12 +496,8 @@ function DraftEditor({ work, categories }: { work: WorkDraft; categories: Catego
                 ) : null}
               </div>
             ) : null}
-            <label htmlFor="work-body" className="sr-only">
-              Текст
-            </label>
             <FormatBar
               field={bodyField}
-              always
               links
               ornaments
               onChange={(next) => {
@@ -508,8 +505,9 @@ function DraftEditor({ work, categories }: { work: WorkDraft; categories: Catego
                 setBody(next);
               }}
             />
-            <textarea
-              ref={bodyField}
+            <RichField
+              field={bodyField}
+              aria-label="Текст"
               id="work-body"
               className="draft-body"
               value={body}
@@ -519,9 +517,9 @@ function DraftEditor({ work, categories }: { work: WorkDraft; categories: Catego
                   ? 'Вступ до книжки, якщо він потрібен. Розділи пишуться окремо…'
                   : 'Почни з першого речення. Решта прийде сама…'
               }
-              onChange={(event) => {
+              onChange={(next) => {
                 if (save.isError) save.reset();
-                setBody(event.target.value);
+                setBody(next);
               }}
             />
             <footer className="draft-count">

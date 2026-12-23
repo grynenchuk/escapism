@@ -8240,13 +8240,6 @@ export interface components {
             /** Total */
             total: number;
         };
-        /** Page[WorkCard] */
-        Page_WorkCard_: {
-            /** Items */
-            items: components["schemas"]["WorkCard"][];
-            /** Total */
-            total: number;
-        };
         /** PaidOut */
         PaidOut: {
             /** Paid */
@@ -10595,6 +10588,10 @@ export interface components {
             edition: components["schemas"]["Edition"];
             /** Chapters */
             chapters: components["schemas"]["ChapterHead"][];
+            /** Like Count */
+            like_count: number;
+            /** Liked */
+            liked: boolean;
         };
         /** WorkRow */
         WorkRow: {
@@ -12246,7 +12243,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Page_WorkCard_"];
+                    "application/json": components["schemas"]["Page_AuthorWorkCard_"];
                 };
             };
             /** @description Default Response */

@@ -2,8 +2,9 @@ import './message-item.css';
 import './attachment.css';
 
 import { Check, ImagePlus, Mic, Pencil, Reply, Send, Smile, Trash2, X } from 'lucide-react';
-import { type RefObject, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { type RefObject, useEffect, useRef, useState } from 'react';
 import { FormatBar } from '@/shared/components/FormatBar';
+import { RichField, type RichFieldElement } from '@/shared/components/RichField';
 import { plain } from '@/shared/lib/rich';
 import { IMAGE_TYPES, shrinkImage } from '@/shared/lib/shrinkImage';
 
@@ -30,12 +31,6 @@ const EMOJI = [
   '✍️',
 ];
 
-/** The field grows with its text, up to a few lines. */
-function grow(el: HTMLTextAreaElement, filled: boolean) {
-  el.style.height = 'auto';
-  if (filled) el.style.height = `${String(Math.min(el.scrollHeight + 2, 160))}px`;
-}
-
 /** Taps on the buttons around the field must not close the phone's keyboard. */
 const keepFocus = (event: { preventDefault: () => void }) => {
   event.preventDefault();
@@ -56,7 +51,7 @@ export function ChatComposer({
   onSend,
   onSendFile,
 }: {
-  field: RefObject<HTMLTextAreaElement | null>;
+  field: RefObject<RichFieldElement | null>;
   answering: string | undefined;
   onStopAnswering: () => void;
   /** The message being changed; the field holds its text until it is saved or left. */
@@ -74,7 +69,6 @@ export function ChatComposer({
   /** Where pictures and voice messages can be sent; `seconds` is the length of a recording. */
   onSendFile?: (file: File, body: string, seconds: number | undefined, done: () => void) => void;
 }) {
-  const id = useId();
   const [text, setText] = useState('');
   const [change, setChange] = useState<{ id: string; text: string } | null>(null);
   const [emoji, setEmoji] = useState(false);
@@ -121,10 +115,6 @@ export function ChatComposer({
   };
 
   const mentions = useMentions({ field, value, write, community });
-
-  useLayoutEffect(() => {
-    if (field.current) grow(field.current, value !== '');
-  }, [field, value]);
 
   const editingId = editing?.id;
   useEffect(() => {
@@ -297,25 +287,21 @@ export function ChatComposer({
                 />
               </>
             ) : null}
-            <label htmlFor={id} className="sr-only">
-              {editing ? 'Редагувати повідомлення' : 'Повідомлення'}
-            </label>
-            <textarea
-              id={id}
-              ref={field}
-              rows={1}
+            <RichField
+              field={field}
               value={value}
+              aria-label={editing ? 'Редагувати повідомлення' : 'Повідомлення'}
               maxLength={2000}
               enterKeyHint="send"
               placeholder={placeholder}
-              onChange={(event) => {
-                write(event.target.value);
-                mentions.track(event.target);
+              onChange={(next, el) => {
+                write(next);
+                mentions.track(el);
               }}
-              onSelect={(event) => {
-                mentions.track(event.currentTarget);
+              onSelect={() => {
+                if (field.current) mentions.track(field.current);
               }}
-              onKeyDown={(event) => {
+              onKeyDownCapture={(event) => {
                 if (event.nativeEvent.isComposing) return;
                 if (mentions.onKeyDown(event)) return;
                 if (event.key === 'Escape') {

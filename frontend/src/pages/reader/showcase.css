@@ -84,6 +84,11 @@
   font-size: 0.8rem;
   font-weight: 600;
 }
+.rh-known li .rh-known-likes {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
 .rh-week:has(.rh-cover-link:hover),
 .rh-known li:has(a:hover) {
   border-color: var(--margin);

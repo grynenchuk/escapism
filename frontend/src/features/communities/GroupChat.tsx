@@ -19,6 +19,7 @@ import { GroupFace } from '@/features/inbox/InboxParts';
 import { MessageItem } from '@/features/inbox/MessageItem';
 import { useChatScroll } from '@/features/inbox/useChatScroll';
 import { clock, dayLabel } from '@/features/social/social';
+import type { RichFieldElement } from '@/shared/components/RichField';
 import { ErrorState } from '@/shared/components/ErrorState';
 import { Skeleton } from '@/shared/components/Loader';
 import { askConfirm } from '@/shared/popups/popups';
@@ -173,7 +174,7 @@ function Thread({ slug, topic }: { slug: string; topic: Topic }) {
   const [replyTo, setReplyTo] = useState<ChatPost | null>(null);
   const [editing, setEditing] = useState<ChatPost | null>(null);
   const scroller = useRef<HTMLDivElement>(null);
-  const field = useRef<HTMLTextAreaElement>(null);
+  const field = useRef<RichFieldElement>(null);
   const list = messages.data ?? [];
   const lastId = list.at(-1)?.id;
   const scroll = useChatScroll(scroller, lastId, list.at(-1)?.mine ?? false);

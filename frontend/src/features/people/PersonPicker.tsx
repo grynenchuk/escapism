@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { api, unwrap } from '@/shared/api/client';
 import { Button } from '@/shared/components/Button';
 import { SearchField } from '@/shared/components/SearchField';
+import { searchTerm } from '@/shared/lib/search';
 
 /** Finds a person by name, for invitations. */
 export function PersonPicker({
@@ -16,10 +17,10 @@ export function PersonPicker({
   onPick: (slug: string) => void;
 }) {
   const [text, setText] = useState('');
-  const q = text.trim();
+  const q = searchTerm(text);
   const people = useQuery({
     queryKey: ['people', q],
-    enabled: q.length >= 2,
+    enabled: q !== '',
     queryFn: () => unwrap(api.GET('/api/v1/people', { params: { query: { q } } })),
   });
   return (

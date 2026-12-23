@@ -7,6 +7,7 @@ import { useNavigate } from 'react-router';
 import { Button } from '@/shared/components/Button';
 import { Notice } from '@/shared/components/Notice';
 import { FormatBar } from '@/shared/components/FormatBar';
+import { RichField, type RichFieldElement } from '@/shared/components/RichField';
 import { plain } from '@/shared/lib/rich';
 import { askConfirm } from '@/shared/popups/popups';
 
@@ -112,7 +113,7 @@ function Draft({ post }: { post: Post }) {
   const remove = useDeletePost();
   const navigate = useNavigate();
   const [text, setText] = useState<string | null>(null);
-  const field = useRef<HTMLTextAreaElement>(null);
+  const field = useRef<RichFieldElement>(null);
   const failed = edit.error ?? remove.error;
   return (
     <li>
@@ -121,15 +122,12 @@ function Draft({ post }: { post: Post }) {
       ) : (
         <>
           <FormatBar field={field} onChange={setText} links ornaments />
-          <textarea
-            ref={field}
+          <RichField
+            field={field}
             className="writing-paper"
             aria-label="Текст чернетки"
-            rows={4}
             value={text}
-            onChange={(event) => {
-              setText(event.target.value);
-            }}
+            onChange={setText}
           />
         </>
       )}

@@ -5,6 +5,7 @@ import { type RefObject, useState } from 'react';
 
 import { UserBadge } from '@/features/economy/Cosmetics';
 import { Avatar } from '@/features/shell/AppShell';
+import type { RichFieldElement } from '@/shared/components/RichField';
 import { api, unwrap } from '@/shared/api/client';
 
 export interface Person {
@@ -24,7 +25,7 @@ export function useMentions({
   write,
   community,
 }: {
-  field: RefObject<HTMLTextAreaElement | null>;
+  field: RefObject<HTMLTextAreaElement | RichFieldElement | null>;
   value: string;
   write: (next: string) => void;
   /** In a community's chat the suggestions are its members. */
@@ -76,7 +77,7 @@ export function useMentions({
     index,
     open: list.length > 0,
     /** Call from the field's change and select events. */
-    track: (el: HTMLTextAreaElement) => {
+    track: (el: { selectionStart: number }) => {
       setCaret(el.selectionStart);
     },
     hover: (at: number) => {
@@ -84,7 +85,7 @@ export function useMentions({
     },
     pick,
     /** Returns true when the key was meant for the list, so the field leaves it alone. */
-    onKeyDown: (event: React.KeyboardEvent<HTMLTextAreaElement>): boolean => {
+    onKeyDown: (event: React.KeyboardEvent<HTMLElement>): boolean => {
       if (!list.length || event.nativeEvent.isComposing) return false;
       const move = (to: number) => {
         event.preventDefault();

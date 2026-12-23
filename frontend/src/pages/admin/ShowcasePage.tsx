@@ -21,6 +21,7 @@ import type { components } from '@/shared/api/schema';
 import { Notice } from '@/shared/components/Notice';
 import { SearchField } from '@/shared/components/SearchField';
 import { TextField } from '@/shared/components/TextField';
+import { searchTerm } from '@/shared/lib/search';
 
 type Schemas = components['schemas'];
 type Kind = Schemas['PickKind'];
@@ -182,7 +183,7 @@ function Choose({ data }: { data: Overview }) {
   const [kind, setKind] = useState<Kind>('day');
   const [chosen, setChosen] = useState('');
   const [q, setQ] = useState('');
-  const search = useSettled(q.trim());
+  const search = useSettled(searchTerm(q));
   // A changed key closes the forms with reasons once their work is done.
   const [round, setRound] = useState(0);
   const now = data[kind].starts;

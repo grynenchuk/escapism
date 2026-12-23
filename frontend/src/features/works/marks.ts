@@ -89,6 +89,8 @@ export function useWorkMarks(slug: string, known?: Marks) {
     liked,
     saved,
     reposted,
+    /** False until the server has said what the reader marked. */
+    loaded: query.data !== undefined,
     toggleLike: () => {
       like.mutate(!liked);
     },

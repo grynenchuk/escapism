@@ -28,6 +28,7 @@ import { QuickView } from '@/pages/public/QuickView';
 import { Leaf } from '@/pages/reader/Leaf';
 import { WorkReading } from '@/pages/reader/WorkPage';
 import { genresOf, rubricOf, topRubrics } from '@/shared/lib/rubrics';
+import { searchTerm } from '@/shared/lib/search';
 
 type Work = components['schemas']['WorkCard'];
 
@@ -159,7 +160,7 @@ export function CataloguePage() {
   }, [opened]);
 
   const [term, setTerm] = useState(fromSearch);
-  const [queryText, setQueryText] = useState(fromSearch);
+  const [queryText, setQueryText] = useState(() => searchTerm(fromSearch));
   const [seen, setSeen] = useState(fromSearch);
   const syncQuery = useCallback(
     (q: string) => {
@@ -179,11 +180,11 @@ export function CataloguePage() {
   if (seen !== fromSearch) {
     setSeen(fromSearch);
     setTerm(fromSearch);
-    setQueryText(fromSearch);
+    setQueryText(searchTerm(fromSearch));
   }
   // Search as you type, after a short pause, so each keystroke is not a request.
   useEffect(() => {
-    const next = term.trim();
+    const next = searchTerm(term);
     if (next === queryText) return;
     const timer = window.setTimeout(() => {
       setQueryText(next);
@@ -299,8 +300,8 @@ export function CataloguePage() {
           role="search"
           onSubmit={(event) => {
             event.preventDefault();
-            setQueryText(term.trim());
-            syncQuery(term.trim());
+            setQueryText(searchTerm(term));
+            syncQuery(searchTerm(term));
             input.current?.blur();
           }}
         >

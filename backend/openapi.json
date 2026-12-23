@@ -2425,7 +2425,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Page_WorkCard_"
+                  "$ref": "#/components/schemas/Page_AuthorWorkCard_"
                 }
               }
             }
@@ -27308,27 +27308,6 @@
         ],
         "title": "Page[UserListItem]"
       },
-      "Page_WorkCard_": {
-        "properties": {
-          "items": {
-            "items": {
-              "$ref": "#/components/schemas/WorkCard"
-            },
-            "type": "array",
-            "title": "Items"
-          },
-          "total": {
-            "type": "integer",
-            "title": "Total"
-          }
-        },
-        "type": "object",
-        "required": [
-          "items",
-          "total"
-        ],
-        "title": "Page[WorkCard]"
-      },
       "PaidOut": {
         "properties": {
           "paid": {
@@ -33967,6 +33946,14 @@
             },
             "type": "array",
             "title": "Chapters"
+          },
+          "like_count": {
+            "type": "integer",
+            "title": "Like Count"
+          },
+          "liked": {
+            "type": "boolean",
+            "title": "Liked"
           }
         },
         "additionalProperties": false,
@@ -33990,7 +33977,9 @@
           "body",
           "feedback_wanted",
           "edition",
-          "chapters"
+          "chapters",
+          "like_count",
+          "liked"
         ],
         "title": "WorkPage"
       },

@@ -13,6 +13,7 @@ import { ErrorState } from '@/shared/components/ErrorState';
 import { Skeleton } from '@/shared/components/Loader';
 import { Notice } from '@/shared/components/Notice';
 import { TextField } from '@/shared/components/TextField';
+import { searchTerm } from '@/shared/lib/search';
 
 import { useJudges, useJuryChange, useScoreSheet } from './api';
 import type { Contest, Judge } from './types';
@@ -318,12 +319,14 @@ function PeopleSearch({
   const found = useQuery({
     queryKey: ['people', q],
     queryFn: () => unwrap(api.GET('/api/v1/people', { params: { query: { q } } })),
-    enabled: q.trim().length > 1,
+    enabled: searchTerm(q) !== '',
     // Each letter narrows the list shown, instead of emptying it for a moment.
     placeholderData: keepPreviousData,
   });
   const people =
-    q.trim().length > 1 ? found.data?.filter((person) => !hidden.includes(person.slug)) : undefined;
+    searchTerm(q) !== ''
+      ? found.data?.filter((person) => !hidden.includes(person.slug))
+      : undefined;
   return (
     <div className="grid max-w-xl gap-2">
       <TextField

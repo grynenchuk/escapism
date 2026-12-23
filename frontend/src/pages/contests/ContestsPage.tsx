@@ -14,6 +14,7 @@ import { ButtonLink } from '@/shared/components/Button';
 import { Empty, Listing } from '@/shared/components/Listing';
 import { Masthead } from '@/shared/components/Masthead';
 import { SearchField } from '@/shared/components/SearchField';
+import { searchTerm } from '@/shared/lib/search';
 
 const TABS: { id: ContestPhase | 'all' | 'mine' | 'judging'; label: string }[] = [
   { id: 'all', label: 'Усі' },
@@ -29,7 +30,8 @@ export function ContestsPage() {
   const signedIn = Boolean(useMe().data);
   const [params, setParams] = useSearchParams();
   const tab = TABS.find((entry) => entry.id === params.get('show'))?.id ?? 'all';
-  const q = params.get('q') ?? '';
+  const typed = params.get('q') ?? '';
+  const q = searchTerm(typed);
   const scope = params.get('scope') as ContestScope | null;
   const category = params.get('category') ?? '';
   const community = params.get('community') ?? '';
@@ -104,7 +106,7 @@ export function ContestsPage() {
           <SearchField
             label="Пошук за назвою"
             placeholder="Назва конкурсу"
-            value={q}
+            value={typed}
             onChange={(value) => {
               set('q', value);
             }}

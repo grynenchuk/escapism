@@ -24,6 +24,10 @@ async def test_marks_are_personal_and_repeatable(world: World) -> None:
         for _ in range(2):
             assert (await reader.put(f"{url}/like")).status_code == 204
         assert (await reader.get(f"{url}/marks")).json() == {"liked": True, "saved": False, "reposted": False}
+        # The page says how many like it, and whether the one reading is among them.
+        mine, theirs = (await reader.get(url)).json(), (await guest.get(url)).json()
+        assert (mine["like_count"], mine["liked"]) == (1, True)
+        assert (theirs["like_count"], theirs["liked"]) == (1, False)
         assert (await reader.put(f"{url}/save")).status_code == 204
         assert (await world.client.get(f"{url}/marks")).json() == {
             "liked": False,

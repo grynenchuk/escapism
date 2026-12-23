@@ -1,6 +1,6 @@
 import './showcase.css';
 
-import { Award, Star } from 'lucide-react';
+import { Award, Heart, Star } from 'lucide-react';
 import { Link } from 'react-router';
 
 import { UserBadge } from '@/features/economy/Cosmetics';
@@ -70,12 +70,6 @@ function Author({ work }: { work: Work }) {
   );
 }
 
-const PLURAL = new Intl.PluralRules('uk-UA');
-const LIKES: Partial<Record<Intl.LDMLPluralRule, string>> = {
-  one: 'вподобання',
-  few: 'вподобання',
-};
-
 /** Works many readers liked or the editors chose; the server shows others every day. */
 export function RecognisedShelf({ items }: { items: components['schemas']['RecognisedWork'][] }) {
   if (!items.length) return null;
@@ -95,11 +89,14 @@ export function RecognisedShelf({ items }: { items: components['schemas']['Recog
                 {work.title}
               </Link>
               <span>{work.author.alias}</span>
-              <small>
-                {chosen
-                  ? 'Вибір редакції'
-                  : `${String(likes)} ${LIKES[PLURAL.select(likes)] ?? 'вподобань'}`}
-              </small>
+              {chosen ? (
+                <small>Вибір редакції</small>
+              ) : (
+                <small className="rh-known-likes" aria-label={`Подобається: ${String(likes)}`}>
+                  <Heart aria-hidden="true" size={13} fill="currentColor" />
+                  {likes}
+                </small>
+              )}
             </div>
           </li>
         ))}

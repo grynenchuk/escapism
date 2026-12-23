@@ -6,7 +6,6 @@ import {
   ArrowRight,
   BookOpen,
   Bookmark,
-  Heart,
   Megaphone,
   type LucideIcon,
   MessageCircle,
@@ -24,6 +23,7 @@ import { ErrorState } from '@/shared/components/ErrorState';
 import { UserBadge } from '@/features/economy/Cosmetics';
 import { useMe } from '@/features/auth/session';
 import { ContestBlock } from '@/features/contests/ContestBlock';
+import { LikeHeart } from '@/features/works/LikeHeart';
 import { useWorkMarks } from '@/features/works/marks';
 import { canPromote, promotePath } from '@/features/premium/api';
 import { PromotedShelf } from '@/features/premium/PromotedShelf';
@@ -40,6 +40,7 @@ import { HomeHub } from './HomeHub';
 import { DayCard, RecognisedShelf, WeekCard } from './Showcase';
 
 type Work = components['schemas']['WorkCard'];
+type FeedWork = components['schemas']['AuthorWorkCard'];
 
 const PAGE = 8;
 
@@ -307,8 +308,15 @@ function Door({
 }
 
 /** A post in the feed. */
-const Post = memo(function Post({ work }: { work: Work }) {
-  const { liked, saved, toggleLike, toggleSave } = useWorkMarks(work.slug);
+const Post = memo(function Post({ work }: { work: FeedWork }) {
+  // The list brought the marks along, so the posts do not ask for them one by one.
+  const { liked, saved, toggleLike, toggleSave } = useWorkMarks(work.slug, {
+    liked: work.liked,
+    saved: work.saved,
+    reposted: work.reposted,
+  });
+  const likes = work.like_count - Number(work.liked) + Number(liked);
+  const [burst, setBurst] = useState(false);
   const [copied, setCopied] = useState(false);
   const text = work.excerpt || work.summary;
   return (
@@ -344,12 +352,16 @@ const Post = memo(function Post({ work }: { work: Work }) {
         <button
           type="button"
           aria-pressed={liked}
-          aria-label="Подобається"
-          onClick={toggleLike}
+          aria-label={`Подобається: ${String(likes)}`}
+          title="Подобається"
+          onClick={() => {
+            setBurst(!liked);
+            toggleLike();
+          }}
           className={liked ? 'is-on' : ''}
         >
-          <Heart aria-hidden="true" size={18} fill={liked ? 'currentColor' : 'none'} />{' '}
-          <span>Подобається</span>
+          <LikeHeart liked={liked} burst={burst} />
+          {likes ? <span className="like-count">{likes}</span> : null}
         </button>
         <Link to={`/works/${work.slug}`} aria-label="Обговорити">
           <MessageCircle aria-hidden="true" size={18} /> <span>Обговорити</span>

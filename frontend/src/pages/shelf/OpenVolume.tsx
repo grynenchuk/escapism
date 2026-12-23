@@ -21,7 +21,8 @@ import { Skeleton } from '@/shared/components/Loader';
 import { RichPreview, RichText } from '@/shared/components/RichText';
 import { plural } from '@/shared/lib/plural';
 
-import { look, spineOf, startsWithTitle, type Work } from './volumes';
+import { SpineFace } from './SpineFace';
+import { dress, look, spineOf, startsWithTitle, type Work } from './volumes';
 
 const published = new Intl.DateTimeFormat('uk-UA', {
   day: 'numeric',
@@ -35,16 +36,32 @@ interface Leaf {
   position: number;
 }
 
+/** How long the volume that landed melts into its spine on the shelf: the transition of `.tome.is-landed`. */
+const LAND_MS = 200;
+
 /** Tells the styles where on the screen the volume stands, so that it flies from there and back. */
-function aimAtShelf(dialog: HTMLDialogElement, id: string) {
-  const spine = spineOf(id)?.getBoundingClientRect();
-  if (!spine || spine.bottom < 0 || spine.top > window.innerHeight) return;
-  const set = (name: string, value: string) => {
+function aimAtShelf(dialog: HTMLDialogElement, slug: string) {
+  const spine = spineOf(slug);
+  // The place, not the spine: a spine under the cursor is already turned out of it.
+  const place = spine?.parentElement;
+  if (!spine || !place) return;
+  const height = spine.offsetHeight;
+  const slot = place.getBoundingClientRect();
+  const book = dialog.getBoundingClientRect();
+  const size = height / Math.max(book.height, 1);
+  const set = (name: string, value: string | null) => {
     dialog.style.setProperty(name, value);
   };
-  set('--from-x', `${String(spine.left + spine.width / 2 - window.innerWidth / 2)}px`);
-  set('--from-y', `${String(spine.top + spine.height / 2 - window.innerHeight / 2)}px`);
-  set('--from-size', String(spine.height / Math.max(dialog.offsetHeight, 1)));
+  set('--grow', String(1 / size));
+  set('--depth', `${String(spine.offsetWidth / size)}px`);
+  const seen = slot.bottom > 0 && slot.top < window.innerHeight;
+  const middle = slot.bottom - parseFloat(getComputedStyle(place).paddingBottom) - height / 2;
+  set(
+    '--from-x',
+    seen ? `${String(slot.right - spine.offsetWidth / 2 - book.left - book.width / 2)}px` : null,
+  );
+  set('--from-y', seen ? `${String(middle - book.top - book.height / 2)}px` : null);
+  set('--from-size', seen ? String(size) : null);
 }
 
 /**
@@ -104,9 +121,16 @@ export function OpenVolume({
     }
     aimAtShelf(dialog, work.slug);
     dialog.classList.add('is-leaving');
-    window.setTimeout(() => {
-      dialog.close();
-    }, 380);
+    // The spine shows up under the volume before the volume is gone, or the place blinks empty.
+    const land = () => {
+      dialog.classList.add('is-landed');
+      window.setTimeout(() => {
+        dialog.close();
+      }, LAND_MS);
+    };
+    // The flight itself says when it is over: on a busy computer a timer runs ahead of it.
+    const flight = dialog.querySelector('.tome-book')?.getAnimations() ?? [];
+    void Promise.allSettled(flight.map(({ finished }) => finished)).then(land);
   }, [work.slug]);
 
   useLayoutEffect(() => {
@@ -300,6 +324,11 @@ export function OpenVolume({
             aria-hidden="true"
           />
         ) : null}
+        <span className="tome-spine" aria-hidden="true">
+          <span {...dress(work)}>
+            <SpineFace work={work} />
+          </span>
+        </span>
         <span className="tome-cover" aria-hidden="true">
           <strong>{work.title}</strong>
           <em>{work.author.alias}</em>

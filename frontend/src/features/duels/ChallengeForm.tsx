@@ -10,6 +10,7 @@ import { Button } from '@/shared/components/Button';
 import { FormFoot, FormSection, TextArea } from '@/shared/components/Field';
 import { Notice } from '@/shared/components/Notice';
 import { TextField } from '@/shared/components/TextField';
+import { searchTerm } from '@/shared/lib/search';
 
 import { useChallenge } from './api';
 
@@ -115,7 +116,7 @@ function Rival({ slug, onChange }: { slug: string; onChange: (slug: string) => v
   const q = slug.trim().replace(/^@/, '');
   const people = useQuery({
     queryKey: ['people', q],
-    enabled: q.length >= 2,
+    enabled: searchTerm(q) !== '',
     queryFn: () => unwrap(api.GET('/api/v1/people', { params: { query: { q } } })),
   });
   const found = people.data?.filter((person) => person.slug !== q).slice(0, 5) ?? [];

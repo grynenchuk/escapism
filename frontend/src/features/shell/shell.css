@@ -233,7 +233,7 @@
   transform: translateY(110%);
 }
 @media (pointer: coarse) {
-  .shell:has(:is(input:not([type='radio'], [type='checkbox']), textarea, select):focus)
+  .shell:has(:is(input:not([type='radio'], [type='checkbox']), textarea, select, .rt-field):focus)
     .shell-tabs {
     transform: translateY(110%);
   }

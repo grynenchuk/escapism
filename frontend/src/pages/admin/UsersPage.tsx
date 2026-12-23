@@ -11,6 +11,7 @@ import { api, unwrap } from '@/shared/api/client';
 import type { components, operations } from '@/shared/api/schema';
 import { SearchField } from '@/shared/components/SearchField';
 import { TextField } from '@/shared/components/TextField';
+import { searchTerm } from '@/shared/lib/search';
 
 type User = components['schemas']['UserListItem'];
 type UsersQuery = NonNullable<operations['users_api_v1_admin_users_get']['parameters']['query']>;
@@ -19,7 +20,7 @@ const LIMIT = 30;
 
 export function UsersPage() {
   const { get, set, offset } = useFilters();
-  const q = useSettled(get('q'));
+  const q = searchTerm(useSettled(get('q')));
   const role = get('role') as keyof typeof ROLE_NAMES | '';
   const status = get('status') as components['schemas']['UserStatus'] | '';
   const sort = (get('sort') || 'newest') as NonNullable<UsersQuery['sort']>;

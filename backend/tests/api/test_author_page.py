@@ -3,6 +3,8 @@
 import uuid
 from datetime import UTC, datetime, timedelta
 
+from sqlalchemy import select
+
 from app.modules.publications.models import Category, Work, WorkStatus
 from tests.api.conftest import World
 
@@ -74,3 +76,23 @@ async def test_filters_search_sort_and_paging_work_on_the_whole_list(world: Worl
     second_page = (await world.client.get(base, params={"limit": 1, "offset": 1})).json()
     assert [item["title"] for item in second_page["works"]["items"]] == ["Море"]
     assert second_page["works"]["total"] == 3
+
+
+async def test_several_words_are_found_together_and_a_named_work_comes_first(world: World) -> None:
+    slug, _ = await seed_author(world)
+    base = f"{API}/authors/{slug}"
+    async with world.database.session() as session:
+        works = {work.title: work for work in await session.scalars(select(Work))}
+        works["Море"].body = "Коли ти поруч, простір губить тло."
+        works["Між рядками тиші"].body = "Коли мовчиш, поруч тиша, і ти далеко."
+        await session.commit()
+
+    async def found(q: str) -> list[str]:
+        page = (await world.client.get(base, params={"q": q})).json()
+        return [item["title"] for item in page["works"]["items"]]
+
+    # The words scattered over the other text are no match.
+    assert await found("коли ти поруч") == ["Море"]
+    # A word of the title comes before a newer work that only has it in the text.
+    assert await found("тиша") == ["Між рядками тиші"]
+    assert await found("трамваї") == ["Вечірній трамвай"]

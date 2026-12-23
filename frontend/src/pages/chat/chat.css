@@ -448,14 +448,14 @@
   gap: 0.5rem;
   padding: 0.6rem 0 calc(0.6rem + env(safe-area-inset-bottom));
 }
-.chat .msg-compose textarea {
+.chat .msg-compose :is(textarea, :where(.rt-field)) {
   font-family: var(--font-reading);
 }
-.chat .msg-compose textarea::placeholder {
+.chat .msg-compose :is(textarea, :where(.rt-field))::placeholder {
   color: var(--ink-quiet);
   font-style: italic;
 }
-.chat .msg-compose textarea:focus {
+.chat .msg-compose :is(textarea, :where(.rt-field)):focus {
   border-color: var(--margin);
 }
 .chat .msg-keys {
@@ -540,10 +540,10 @@
 }
 /* While one writes on a phone, the tab bar gives its place to the words. */
 @media (max-width: 47.99rem) and (hover: none) {
-  html:has(.chat textarea:focus) .feed-tabs {
+  html:has(.chat :is(textarea, :where(.rt-field)):focus) .feed-tabs {
     display: none;
   }
-  .feed.shell:has(.chat textarea:focus) .feed-main {
+  .feed.shell:has(.chat :is(textarea, :where(.rt-field)):focus) .feed-main {
     padding-bottom: 0;
   }
 }

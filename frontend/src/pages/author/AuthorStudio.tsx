@@ -33,6 +33,7 @@ import { Skeleton } from '@/shared/components/Loader';
 import { SearchField } from '@/shared/components/SearchField';
 import { Notice } from '@/shared/components/Notice';
 import { Guide, type GuideItem } from '@/shared/components/Guide';
+import { searchTerm } from '@/shared/lib/search';
 import { askConfirm } from '@/shared/popups/popups';
 
 import { AUTHOR_TOOLS } from './authorTools';
@@ -173,7 +174,7 @@ export function AuthorStudio() {
 
   const shown = all
     .filter((work) => filter === 'all' || work.status === filter)
-    .filter((work) => (work.title || '').toLowerCase().includes(query.trim().toLowerCase()))
+    .filter((work) => (work.title || '').toLowerCase().includes(searchTerm(query).toLowerCase()))
     .sort((a, b) => b.updated_at.localeCompare(a.updated_at));
 
   // The text to go back to: the draft touched last, or the last work when no draft is left.

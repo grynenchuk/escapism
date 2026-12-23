@@ -5,7 +5,7 @@ import uuid
 from collections.abc import Sequence
 from typing import Any
 
-from sqlalchemy import Select, func, or_, select, update
+from sqlalchemy import Select, case, func, or_, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import InstrumentedAttribute, defer, selectinload, undefer
@@ -73,22 +73,26 @@ class PublicationRepository:
         author_id: uuid.UUID | None = None,
     ) -> tuple[list[Work], int]:
         query = self.public_query()
+        relevance: tuple[ColumnElement[Any], ...] = ()
         if q:
-            terms = []
-            for word in re.findall(r"\w+", q.lower())[:8]:
-                keep = max(2, len(word) - (0 if len(word) < 4 else 1 if len(word) == 4 else 2))
-                terms.append(f"{word[:keep]}:*")
-            if terms:
-                tsquery = func.to_tsquery("simple", " & ".join(terms))
-                query = query.where(
-                    or_(
-                        Work.search.op("@@")(tsquery),
-                        Work.title.icontains(q, autoescape=True),
-                        Work.author.has(Profile.alias.icontains(q, autoescape=True)),
-                    )
-                )
-            else:
-                query = query.where(Work.title.icontains(q, autoescape=True))
+            title = Work.title.icontains(q, autoescape=True)
+            alias = Work.author.has(Profile.alias.icontains(q, autoescape=True))
+            matches = [title, alias]
+            words = re.findall(r"\w+", q.lower())[:8]
+            if words:
+                # An ending may differ ("трамваї" finds "трамвай"), but a long word keeps four letters.
+                stems = [word if len(word) <= 4 else word[: max(4, len(word) - 2)] for word in words]
+                # Several words are found where they stand together in the text, as they were typed,
+                # or in any order in the title. Scattered over a long text they say nothing.
+                phrase = " <-> ".join(f"{stem}:*" for stem in stems)
+                named = " & ".join(f"{stem}:*A" for stem in stems)
+                matches += [
+                    Work.search.op("@@")(func.to_tsquery("simple", phrase)),
+                    Work.search.op("@@")(func.to_tsquery("simple", named)),
+                ]
+            query = query.where(or_(*matches))
+            # What was named comes before what only has the words somewhere in its text.
+            relevance = (case((title, 0), (alias, 1), else_=2),)
         if category_id:
             children = select(Category.id).where(Category.parent_id == category_id)
             query = query.where(or_(Work.category_id == category_id, Work.category_id.in_(children)))
@@ -108,7 +112,7 @@ class PublicationRepository:
         if author_id:
             # On the author's own page the pinned works come first, the latest pinned on top.
             ordering = (Work.pinned_at.desc().nulls_last(), *ordering)
-        rows = await self.session.scalars(query.order_by(*ordering).limit(limit).offset(offset))
+        rows = await self.session.scalars(query.order_by(*relevance, *ordering).limit(limit).offset(offset))
         return list(rows.unique()), total
 
     async def reposts(self, user_id: uuid.UUID, limit: int, offset: int) -> tuple[list[Work], int]:

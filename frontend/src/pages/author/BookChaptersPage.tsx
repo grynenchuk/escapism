@@ -11,6 +11,7 @@ import type { components } from '@/shared/api/schema';
 import { Loader } from '@/shared/components/Loader';
 import { Notice } from '@/shared/components/Notice';
 import { FormatBar } from '@/shared/components/FormatBar';
+import { RichField, type RichFieldElement } from '@/shared/components/RichField';
 import { askConfirm } from '@/shared/popups/popups';
 
 import { BookTools } from './BookTools';
@@ -132,7 +133,7 @@ function ChapterEditor({
   const client = useQueryClient();
   const [title, setTitle] = useState(chapter.title);
   const [body, setBody] = useState(chapter.body);
-  const bodyField = useRef<HTMLTextAreaElement>(null);
+  const bodyField = useRef<RichFieldElement>(null);
   const [saved, setSaved] = useState({ title: chapter.title, body: chapter.body });
   const published = chapter.status === 'published';
   const dirty = title !== saved.title || body !== saved.body;
@@ -228,12 +229,8 @@ function ChapterEditor({
           setTitle(event.target.value);
         }}
       />
-      <label htmlFor="chapter-body" className="sr-only">
-        Текст розділу
-      </label>
       <FormatBar
         field={bodyField}
-        always
         links
         ornaments
         onChange={(next) => {
@@ -241,16 +238,17 @@ function ChapterEditor({
           setBody(next);
         }}
       />
-      <textarea
-        ref={bodyField}
+      <RichField
+        field={bodyField}
+        aria-label="Текст розділу"
         id="chapter-body"
         className="draft-body"
         value={body}
         maxLength={200_000}
         placeholder="Почни розділ…"
-        onChange={(event) => {
+        onChange={(next) => {
           if (save.isError) save.reset();
-          setBody(event.target.value);
+          setBody(next);
         }}
       />
       {error ? <Notice tone="error" title={error.message} /> : null}

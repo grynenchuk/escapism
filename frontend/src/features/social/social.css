@@ -73,7 +73,7 @@
   font-weight: 650;
   font-size: 0.95rem;
 }
-.sp-composer textarea {
+.sp-composer :is(textarea, :where(.rt-field)) {
   width: 100%;
   min-height: 1.6rem;
   resize: none;
@@ -87,7 +87,7 @@
   outline: 0;
   padding: 0;
 }
-.sp-composer textarea::placeholder {
+.sp-composer :is(textarea, :where(.rt-field))::placeholder {
   color: var(--ink-quiet);
 }
 .sp-composer-bar {
@@ -925,7 +925,8 @@
 .sp-composer-main:focus-within {
   border-color: var(--ink-quiet);
 }
-.sp-composer textarea {
+.sp-composer :is(textarea, :where(.rt-field)) {
+  max-height: 26rem;
   min-height: 1.5rem;
   scrollbar-width: none;
 }
@@ -934,7 +935,7 @@
   display: none;
 }
 .sp-composer:focus-within .sp-composer-bar,
-.sp-composer:has(textarea:not(:placeholder-shown)) .sp-composer-bar,
+.sp-composer:has(textarea:not(:placeholder-shown), .rt-field:not([data-empty])) .sp-composer-bar,
 .sp-composer:has(.sp-composer-quote, .sp-composer-topic) .sp-composer-bar {
   display: flex;
   padding-top: 0.35rem;
@@ -1343,7 +1344,7 @@
   overflow-wrap: anywhere;
   white-space: pre-line;
 }
-.sp-drafts textarea {
+.sp-drafts :is(textarea, :where(.rt-field)) {
   width: 100%;
   border: 1px solid var(--field);
   border-radius: var(--radius-sm);
@@ -1377,13 +1378,13 @@
   border-color: var(--margin);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--margin) 18%, transparent);
 }
-.sp-composer.is-space textarea {
+.sp-composer.is-space :is(textarea, :where(.rt-field)) {
   min-height: 5rem;
   font-size: 1.05rem;
   line-height: 1.6;
 }
 /* The frame around the whole sheet already shows where the focus is. */
-.shell .sp-composer.is-space textarea:focus-visible {
+.shell .sp-composer.is-space :is(textarea, :where(.rt-field)):focus-visible {
   outline: 0;
 }
 .sp-composer.is-space .rt-bar {
@@ -1442,14 +1443,6 @@
   white-space: nowrap;
 }
 
-/* The bar of marks comes with the writing, as the rest of the field's tools do. */
-.sp-composer:not(.is-space) .rt-bar {
-  display: none;
-}
-.sp-composer:not(.is-space):focus-within .rt-bar,
-.sp-composer:not(.is-space):has(textarea:not(:placeholder-shown)) .rt-bar {
-  display: flex;
-}
 .sp-composer-look {
   margin-inline-end: auto;
 }

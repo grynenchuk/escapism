@@ -13,6 +13,7 @@ import type { components, operations } from '@/shared/api/schema';
 import { ButtonLink } from '@/shared/components/Button';
 import { SearchField } from '@/shared/components/SearchField';
 import { Notice } from '@/shared/components/Notice';
+import { searchTerm } from '@/shared/lib/search';
 
 type Post = components['schemas']['AdminPost'];
 type PostsQuery = NonNullable<operations['posts_api_v1_admin_posts_get']['parameters']['query']>;
@@ -22,7 +23,7 @@ const LIMIT = 30;
 export function CommentsPage() {
   const me = useMe();
   const { get, set, offset } = useFilters();
-  const q = useSettled(get('q'));
+  const q = searchTerm(useSettled(get('q')));
   const kind = get('kind') as Post['kind'] | '';
   const params: PostsQuery = {
     q,

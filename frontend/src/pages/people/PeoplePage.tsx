@@ -13,6 +13,7 @@ import { ErrorState } from '@/shared/components/ErrorState';
 import { SearchField } from '@/shared/components/SearchField';
 import { Loader } from '@/shared/components/Loader';
 import { Masthead } from '@/shared/components/Masthead';
+import { searchTerm } from '@/shared/lib/search';
 
 type Tab = 'find' | 'following' | 'followers';
 const TABS: [Tab, string][] = [
@@ -56,12 +57,12 @@ function FindPeople() {
   // The query is kept in the address: back from a profile shows the same results.
   const [params, setParams] = useSearchParams();
   const [text, setText] = useState(() => params.get('q') ?? '');
-  const [q, setQ] = useState(() => params.get('q') ?? '');
+  const [q, setQ] = useState(() => searchTerm(params.get('q') ?? ''));
   // The search waits for a short pause in typing, so that each letter does not send a request.
   useEffect(() => {
     const timer = window.setTimeout(() => {
       // The address of a person is often copied with its @.
-      const next = text.trim().replace(/^@/, '');
+      const next = searchTerm(text.trim().replace(/^@/, ''));
       setQ(next);
       setParams(
         (current) => {

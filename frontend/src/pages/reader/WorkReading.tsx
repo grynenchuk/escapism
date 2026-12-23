@@ -11,7 +11,6 @@ import {
   Flag,
   Clock,
   Eye,
-  Heart,
   MessageCircle,
   Minus,
   Plus,
@@ -33,6 +32,7 @@ import { useWorkDiscussion } from '@/features/social/social';
 import { ShareToStory } from '@/features/stories/ShareToStory';
 import { WorkDiscussion } from '@/features/social/WorkDiscussion';
 import { JoinDialog } from '@/features/works/JoinDialog';
+import { LikeHeart } from '@/features/works/LikeHeart';
 import { useWorkMarks } from '@/features/works/marks';
 import { PromoteButton } from '@/features/premium/PromoteButton';
 import { useReadingReport } from '@/features/tracking/useReadingReport';
@@ -107,8 +107,9 @@ export function WorkReading({
   const progress = useProgress(Boolean(query.data));
   useReadingReport(slug, '.wk-prose', Boolean(query.data));
   const [size, setSize] = usePersisted('escapism.reading-size', 1.15);
-  const { liked, saved, toggleLike, toggleSave } = useWorkMarks(slug);
+  const { liked, saved, loaded, toggleLike, toggleSave } = useWorkMarks(slug);
   const [copied, setCopied] = useState(false);
+  const [burst, setBurst] = useState(false);
   const me = useMe().data;
   const guest = me === null;
   const [asking, setAsking] = useState<string | null>(null);
@@ -162,6 +163,8 @@ export function WorkReading({
       />
     );
   const work = query.data;
+  // The page came with its own count; a like made or taken back since then is added on top.
+  const likes = work.like_count + (loaded ? Number(liked) - Number(work.liked) : 0);
   const date = new Intl.DateTimeFormat('uk-UA', {
     day: 'numeric',
     month: 'long',
@@ -249,12 +252,17 @@ export function WorkReading({
           type="button"
           aria-pressed={liked}
           className={`wk-like ${liked ? 'is-on is-love' : ''}`}
+          aria-label={`Подобається: ${String(likes)}`}
+          title="Подобається"
           onClick={() => {
-            gate('вподобати твір', toggleLike);
+            gate('вподобати твір', () => {
+              setBurst(!liked);
+              toggleLike();
+            });
           }}
         >
-          <Heart aria-hidden="true" size={18} fill={liked ? 'currentColor' : 'none'} />
-          <span>{liked ? 'Подобається' : 'Вподобати'}</span>
+          <LikeHeart liked={liked} burst={burst} />
+          {likes ? <span className="like-count">{likes}</span> : null}
         </button>
         <button
           type="button"

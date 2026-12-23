@@ -3,6 +3,8 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { createRef } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
+import type { RichFieldElement } from '@/shared/components/RichField';
+
 import { ChatComposer } from './ChatComposer';
 import { MessageItem } from './MessageItem';
 
@@ -10,7 +12,7 @@ const composer = (onSendFile?: Parameters<typeof ChatComposer>[0]['onSendFile'])
   render(
     <QueryClientProvider client={new QueryClient()}>
       <ChatComposer
-        field={createRef<HTMLTextAreaElement>()}
+        field={createRef<RichFieldElement>()}
         answering={undefined}
         onStopAnswering={vi.fn()}
         editing={null}
@@ -33,7 +35,9 @@ describe('files in messages', () => {
     const file = new File(['png'], 'a.png', { type: 'image/png' });
     fireEvent.change(screen.getByTestId('msg-file'), { target: { files: [file] } });
     expect(await screen.findByAltText('Вибране фото')).toBeVisible();
-    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Дивись' } });
+    const field = screen.getByRole('textbox');
+    field.textContent = 'Дивись';
+    fireEvent.input(field);
     fireEvent.click(screen.getByRole('button', { name: 'Надіслати' }));
     expect(send).toHaveBeenCalledWith(file, 'Дивись', undefined, expect.any(Function));
   });

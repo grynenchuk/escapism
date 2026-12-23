@@ -39,6 +39,103 @@ button.rt-spoiler > span {
   background: color-mix(in srgb, currentColor 10%, transparent);
 }
 
+/* The field that shows marks as they will be read. */
+.rt-field {
+  display: block;
+  min-height: 1.5em;
+  min-width: 0;
+  overflow-y: auto;
+  cursor: text;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.rt-field[hidden] {
+  display: none;
+}
+.rt-field[data-empty]::before {
+  content: attr(data-placeholder);
+  float: inline-start;
+  width: 100%;
+  margin-inline-end: -100%;
+  color: var(--ink-quiet);
+  pointer-events: none;
+}
+.rt-field [data-quote] {
+  border-inline-start: 3px solid var(--margin);
+  background: color-mix(in srgb, var(--margin) 8%, transparent);
+  padding-inline: 0.6rem;
+}
+.rt-field [data-marks~='bold'] {
+  font-weight: 700;
+}
+.rt-field [data-marks~='italic'] {
+  font-style: italic;
+}
+.rt-field [data-marks~='underline'] {
+  text-decoration-line: underline;
+}
+.rt-field [data-marks~='strike'] {
+  text-decoration-line: line-through;
+}
+.rt-field [data-marks~='underline'][data-marks~='strike'] {
+  text-decoration-line: underline line-through;
+}
+.rt-field [data-marks~='mono'] {
+  border-radius: 0.25rem;
+  background: color-mix(in srgb, currentColor 12%, transparent);
+  font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+}
+.rt-field [data-marks~='spoiler'] {
+  border-radius: 0.25rem;
+  background: color-mix(in srgb, currentColor 22%, transparent);
+}
+.rt-field [data-href] {
+  color: var(--margin);
+  text-decoration-line: underline;
+}
+
+/* The bar by the selected words takes no room of its own. */
+.rt-anchor:empty {
+  display: none;
+}
+.rt-anchor {
+  position: relative;
+  align-self: stretch;
+  width: 100%;
+  height: 0;
+}
+.rt-float {
+  position: absolute;
+  z-index: 30;
+  width: max-content;
+  max-width: min(100%, 24rem);
+  border: 1px solid var(--rule);
+  border-radius: 0.75rem;
+  background: var(--paper);
+  box-shadow: 0 6px 20px rgb(0 0 0 / 18%);
+  padding: 0.2rem;
+}
+
+/* Whatever a page does with its bars, the floating one stays small and whole. */
+.rt-anchor > .rt-float > .rt-bar.rt-bar {
+  display: flex;
+  flex-wrap: wrap;
+  overflow: visible;
+}
+.rt-hint .rt-bar {
+  align-items: center;
+}
+.rt-hint span {
+  padding-inline: 0.4rem;
+  color: var(--ink-quiet);
+  font-size: 0.8rem;
+}
+.rt-anchor > .rt-float > .rt-bar.rt-bar button {
+  width: 2rem;
+  height: 2rem;
+  flex: none;
+}
+
 .rt-bar {
   display: flex;
   flex-wrap: wrap;

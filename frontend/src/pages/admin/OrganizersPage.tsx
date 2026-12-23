@@ -16,6 +16,7 @@ import { Button } from '@/shared/components/Button';
 import { Notice } from '@/shared/components/Notice';
 import { Refusal } from '@/shared/components/Refusal';
 import { SearchField } from '@/shared/components/SearchField';
+import { searchTerm } from '@/shared/lib/search';
 
 type Person = components['schemas']['UserListItem'];
 
@@ -193,14 +194,14 @@ function Grant() {
   const [person, setPerson] = useState<Person | null>(null);
   const [what, setWhat] = useState<(typeof RIGHTS)[number]['id']>('basic');
   const [done, setDone] = useState('');
-  const q = useSettled(search.trim());
+  const q = useSettled(searchTerm(search));
   const found = useAdminData(
     ['users', 'pick', q],
     () =>
       unwrap(
         api.GET('/api/v1/admin/users', { params: { query: { q, status: 'active', limit: 6 } } }),
       ),
-    q.length > 1 && !person,
+    q !== '' && !person,
   );
   const grant = useAdminChange(async (to: Person) => {
     await unwrap(
@@ -263,7 +264,7 @@ function Grant() {
                   setDone('');
                 }}
               />
-              {q.length > 1 ? (
+              {q ? (
                 <Data query={found}>
                   {() =>
                     people.length ? (

@@ -16,6 +16,7 @@ import { Loader } from '@/shared/components/Loader';
 import { Notice } from '@/shared/components/Notice';
 import { SearchField } from '@/shared/components/SearchField';
 import { Masthead } from '@/shared/components/Masthead';
+import { searchTerm } from '@/shared/lib/search';
 
 import { CATEGORIES, RARITY, TAGS } from '../shop/labels';
 import { describe } from '../wallet/WalletPage';
@@ -555,7 +556,7 @@ async function upload(id: string, file: File) {
 function People() {
   const [text, setText] = useState('');
   const [chosen, setChosen] = useState<Person | null>(null);
-  const q = text.trim();
+  const q = searchTerm(text);
   const found = useQuery({
     queryKey: ['admin', 'people', q],
     queryFn: () => unwrap(api.GET('/api/v1/admin/users', { params: { query: { q, limit: 10 } } })),

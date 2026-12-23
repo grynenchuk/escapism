@@ -199,15 +199,15 @@
 .wk-bar .is-on {
   color: var(--margin) !important;
 }
+/* A like given is said by the heart and its colour alone: no plate behind the row. */
 .wk-bar .wk-like.is-on {
-  background: color-mix(in srgb, #e8c9c7 45%, var(--paper));
   color: var(--like) !important;
 }
-.wk-bar .is-on svg {
+.wk-bar > :not(.wk-like).is-on svg {
   animation: wk-pop 0.45s var(--motion-base);
 }
 @media (max-width: 34rem) {
-  .wk-bar > button span,
+  .wk-bar > button span:not(.like-count, .like-heart),
   .wk-bar > a span {
     display: none;
   }
@@ -230,6 +230,11 @@
     height: 2.75rem;
     justify-content: center;
     padding: 0;
+  }
+  .wk-bar > .wk-like {
+    flex-basis: auto;
+    width: auto;
+    padding-inline: 0.7rem;
   }
   .wk-bar .wk-size {
     flex-basis: auto;

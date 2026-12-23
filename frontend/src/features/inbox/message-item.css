@@ -377,7 +377,7 @@
   border-top: 1px solid var(--rule);
   padding: 0.6rem 0.75rem calc(0.6rem + env(safe-area-inset-bottom));
 }
-.msg-compose textarea {
+.msg-compose :is(textarea, :where(.rt-field)) {
   min-width: 0;
   min-height: 2.75rem;
   max-height: 10rem;
@@ -393,7 +393,7 @@
   line-height: 1.45;
   outline: 0;
 }
-.msg-compose textarea:focus {
+.msg-compose :is(textarea, :where(.rt-field)):focus {
   border-color: var(--ink-quiet);
   background: var(--paper);
 }

@@ -133,11 +133,15 @@ class WorkPage(WorkCard):
     feedback_wanted: str
     edition: Edition
     chapters: list[ChapterHead]
+    like_count: int
+    liked: bool
 
     @classmethod
-    def from_work(cls, work: Work) -> "WorkPage":
+    def from_work(cls, work: Work, like_count: int, liked: bool) -> "WorkPage":
         return cls(
             **WorkCard.of(work).model_dump(),
+            like_count=like_count,
+            liked=liked,
             body=work.body,
             feedback_wanted=work.feedback_wanted,
             edition=Edition(**work.edition),

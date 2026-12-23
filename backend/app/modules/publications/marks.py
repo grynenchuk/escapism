@@ -5,7 +5,7 @@ public: the work appears on the page of the person who shared it.
 """
 
 import uuid
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 
 from sqlalchemy import delete, exists, func, select
 from sqlalchemy.dialects.postgresql import insert
@@ -35,6 +35,12 @@ async def marks(session: AsyncSession, user: User, slug: str) -> WorkMarks:
         for mark in (WorkLike, WorkSave, WorkRepost)
     ]
     return WorkMarks(liked=liked, saved=saved, reposted=reposted)
+
+
+async def likes(session: AsyncSession, work_id: uuid.UUID, viewer: User | None) -> tuple[int, bool]:
+    """How many like the work, and whether the viewer is one of them."""
+    counts = await _counts(session, WorkLike, [work_id])
+    return counts.get(work_id, 0), work_id in await _marked(session, WorkLike, [work_id], viewer)
 
 
 async def set_mark(session: AsyncSession, user: User, slug: str, mark: Mark, on: bool) -> None:
@@ -85,7 +91,12 @@ async def _marked(
     )
 
 
-async def cards(session: AsyncSession, works: Sequence[Work], viewer: User | None) -> list[AuthorWorkCard]:
+async def cards(
+    session: AsyncSession,
+    works: Sequence[Work],
+    viewer: User | None,
+    category_counts: Mapping[str, int] | None = None,
+) -> list[AuthorWorkCard]:
     """Works with what readers made of them, in a fixed number of queries."""
     if not works:
         return []
@@ -100,7 +111,7 @@ async def cards(session: AsyncSession, works: Sequence[Work], viewer: User | Non
     reposted = await _marked(session, WorkRepost, ids, viewer)
     return [
         AuthorWorkCard(
-            **WorkCard.of(work).model_dump(),
+            **WorkCard.of(work, (category_counts or {}).get(work.category_id or "", 0)).model_dump(),
             like_count=likes.get(work.id, 0),
             comment_count=comments.get(work.id, 0),
             repost_count=reposts.get(work.id, 0),

@@ -11,6 +11,7 @@ import { api, unwrap } from '@/shared/api/client';
 import type { components } from '@/shared/api/schema';
 import { Loader } from '@/shared/components/Loader';
 import { Notice } from '@/shared/components/Notice';
+import { searchTerm } from '@/shared/lib/search';
 import { askConfirm } from '@/shared/popups/popups';
 
 import { ToolsNav } from './ToolsNav';
@@ -72,7 +73,7 @@ export function NotesPage() {
   );
   // A folder that lost its last page is gone, so show everything again.
   const inFolder = folder !== null && folders.includes(folder) ? folder : null;
-  const needle = query.trim().toLocaleLowerCase('uk-UA');
+  const needle = searchTerm(query).toLocaleLowerCase('uk-UA');
   const shown = all
     .filter((note) => inFolder === null || note.folder === inFolder)
     .filter((note) => `${note.title} ${note.body}`.toLocaleLowerCase('uk-UA').includes(needle));

@@ -9,6 +9,7 @@ import { api, unwrap } from '@/shared/api/client';
 import { ErrorState } from '@/shared/components/ErrorState';
 import { Skeleton } from '@/shared/components/Loader';
 import type { components } from '@/shared/api/schema';
+import { searchTerm } from '@/shared/lib/search';
 
 import { AuthorWork } from './AuthorWork';
 import { type Peek, WorkPeek } from './WorkPeek';
@@ -36,7 +37,7 @@ export function AuthorWorks({
   const location = useLocation();
   // A work opened from here leads back here, with the same filters and view.
   const origin = { from: location.pathname + location.search };
-  const q = params.get('q') ?? '';
+  const q = searchTerm(params.get('q') ?? '');
   const rubric = params.get('rubric') ?? '';
   const sort = params.get('sort') === 'oldest' ? 'oldest' : 'newest';
   const view = params.get('view') === 'feed' ? 'feed' : 'tiles';
@@ -48,7 +49,7 @@ export function AuthorWorks({
   // The address changed on its own ("back", or the filters were reset): the field follows it.
   if (seen !== q) {
     setSeen(q);
-    if (term.trim() !== q) setTerm(q);
+    if (searchTerm(term) !== q) setTerm(q);
   }
 
   const filtered = q !== '' || rubric !== '' || sort !== 'newest';
@@ -91,7 +92,7 @@ export function AuthorWorks({
     update({ q: next });
   });
   useEffect(() => {
-    const next = term.trim();
+    const next = searchTerm(term);
     if (next === q) return;
     const timer = window.setTimeout(
       () => {
@@ -188,7 +189,7 @@ export function AuthorWorks({
           role="search"
           onSubmit={(event) => {
             event.preventDefault();
-            update({ q: term.trim() });
+            update({ q: searchTerm(term) });
           }}
         >
           <SearchField

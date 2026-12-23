@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { describe, expect, it, vi } from 'vitest';
 
+import type { RichFieldElement } from '@/shared/components/RichField';
 import { createQueryClient } from '@/app/queryClient';
 import { routes } from '@/app/routes';
 import type { EventItem } from '@/features/events/types';
@@ -177,11 +178,11 @@ describe('posts of a community', () => {
     });
     open('/communities/verse');
     const user = userEvent.setup();
-    const field = await screen.findByRole<HTMLTextAreaElement>('textbox', { name: 'Допис' });
+    const field = await screen.findByRole<RichFieldElement>('textbox', { name: 'Допис' });
 
     await user.type(field, 'Підтримати #OWL ');
     field.setSelectionRange(0, 10);
-    await user.click(screen.getByRole('button', { name: 'Посилання в тексті' }));
+    await user.click(await screen.findByRole('button', { name: 'Посилання в тексті' }));
     await user.type(
       screen.getByRole('textbox', { name: 'Адреса посилання' }),
       'javascript:1{Enter}',

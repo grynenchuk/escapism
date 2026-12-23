@@ -1,6 +1,6 @@
 import './work-actions.css';
 
-import { Bookmark, Check, Heart, Link2, MessageCircle, Repeat2, Send } from 'lucide-react';
+import { Bookmark, Check, Link2, MessageCircle, Repeat2, Send } from 'lucide-react';
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
 
@@ -10,6 +10,7 @@ import type { components } from '@/shared/api/schema';
 import { shareLink } from '@/shared/lib/shareLink';
 
 import { JoinDialog } from './JoinDialog';
+import { LikeHeart } from './LikeHeart';
 import { useWorkMarks } from './marks';
 
 type Work = components['schemas']['AuthorWorkCard'];
@@ -34,6 +35,8 @@ export function WorkActions({ work, onDiscuss }: { work: Work; onDiscuss: () => 
   const likes = work.like_count - Number(work.liked) + Number(liked);
   const reposts = work.repost_count - Number(work.reposted) + Number(reposted);
 
+  const [burst, setBurst] = useState(false);
+
   const share = async () => {
     const url = `${window.location.origin}/works/${work.slug}`;
     if (!(await shareLink(url, work.title))) return;
@@ -52,10 +55,13 @@ export function WorkActions({ work, onDiscuss }: { work: Work; onDiscuss: () => 
         aria-label={`Подобається: ${String(likes)}`}
         title="Подобається"
         onClick={() => {
-          gate('вподобати твір', toggleLike);
+          gate('вподобати твір', () => {
+            setBurst(!liked);
+            toggleLike();
+          });
         }}
       >
-        <Heart aria-hidden="true" size={18} fill={liked ? 'currentColor' : 'none'} />
+        <LikeHeart liked={liked} burst={burst} />
         {likes ? <span>{COMPACT.format(likes)}</span> : null}
       </button>
       <button

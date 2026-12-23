@@ -7,6 +7,7 @@ import { api, unwrap } from '@/shared/api/client';
 import type { operations } from '@/shared/api/schema';
 import { SearchField } from '@/shared/components/SearchField';
 import { TextField } from '@/shared/components/TextField';
+import { searchTerm } from '@/shared/lib/search';
 
 type AuditQuery = NonNullable<
   operations['audit_log_api_v1_admin_audit_get']['parameters']['query']
@@ -16,7 +17,7 @@ const LIMIT = 50;
 
 export function AuditPage() {
   const { get, set, offset } = useFilters();
-  const q = useSettled(get('q'));
+  const q = searchTerm(useSettled(get('q')));
   const params: AuditQuery = {
     q,
     limit: LIMIT,

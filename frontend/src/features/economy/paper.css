@@ -40,20 +40,20 @@
 }
 
 /* ---- Small fields: comments, a poem for a contest ---- */
-:root[data-paper] textarea.writing-paper {
+:root[data-paper] :is(textarea, :where(.rt-field)).writing-paper {
   padding: 0.85rem 1.1rem;
   border: 1px solid color-mix(in srgb, var(--sheet-ink) 22%, var(--sheet-paper));
   border-radius: var(--radius-sm);
   background-image: var(--surface);
   line-height: 1.7;
 }
-:root[data-paper] textarea.writing-paper::placeholder {
+:root[data-paper] :is(textarea, :where(.rt-field)).writing-paper::placeholder {
   color: var(--ink-quiet);
 }
-:root[data-paper] textarea.writing-paper:focus {
+:root[data-paper] :is(textarea, :where(.rt-field)).writing-paper:focus {
   border-color: color-mix(in srgb, var(--sheet-ink) 60%, var(--sheet-paper));
 }
-:root[data-paper-texture='ruled'] textarea.writing-paper {
+:root[data-paper-texture='ruled'] :is(textarea, :where(.rt-field)).writing-paper {
   background-attachment: local;
   background-image: linear-gradient(
     transparent calc(100% - 1px),
@@ -262,10 +262,10 @@
   color: var(--ink);
   caret-color: var(--margin);
 }
-:root[data-theme='dark'] textarea.writing-paper {
+:root[data-theme='dark'] :is(textarea, :where(.rt-field)).writing-paper {
   border-color: color-mix(in srgb, var(--ink) 22%, transparent);
 }
-:root[data-theme='dark'] textarea.writing-paper:focus {
+:root[data-theme='dark'] :is(textarea, :where(.rt-field)).writing-paper:focus {
   border-color: color-mix(in srgb, var(--margin) 60%, transparent);
 }
 @media (prefers-color-scheme: dark) {
@@ -290,10 +290,10 @@
     color: var(--ink);
     caret-color: var(--margin);
   }
-  :root:not([data-theme='light']) textarea.writing-paper {
+  :root:not([data-theme='light']) :is(textarea, :where(.rt-field)).writing-paper {
     border-color: color-mix(in srgb, var(--ink) 22%, transparent);
   }
-  :root:not([data-theme='light']) textarea.writing-paper:focus {
+  :root:not([data-theme='light']) :is(textarea, :where(.rt-field)).writing-paper:focus {
     border-color: color-mix(in srgb, var(--margin) 60%, transparent);
   }
 }

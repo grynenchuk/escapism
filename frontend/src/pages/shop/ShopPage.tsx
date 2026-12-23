@@ -25,6 +25,7 @@ import { Loader } from '@/shared/components/Loader';
 import { Notice } from '@/shared/components/Notice';
 import { SearchField } from '@/shared/components/SearchField';
 import { Masthead } from '@/shared/components/Masthead';
+import { searchTerm } from '@/shared/lib/search';
 
 import { CATEGORIES, CHANGES, RARITY, RARITY_ORDER, RARITY_PLURAL, TAGS } from './labels';
 import { OutfitShelf } from './OutfitShelf';
@@ -88,7 +89,7 @@ export function ShopPage() {
   };
 
   const balance = shop.data?.balance ?? 0;
-  const needle = term.trim().toLocaleLowerCase('uk-UA');
+  const needle = searchTerm(term).toLocaleLowerCase('uk-UA');
   const filtered = Boolean(
     needle ||
     rarities.length ||

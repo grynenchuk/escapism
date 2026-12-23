@@ -269,13 +269,13 @@ describe('jury', () => {
     });
     open('/contests/autumn');
     const search = await screen.findByLabelText('Запросити суддю');
-    await userEvent.type(search, 'ір');
+    await userEvent.type(search, 'іри');
     const invite = await screen.findByRole('button', { name: 'Запросити: Ірина' });
     expect(screen.queryByRole('button', { name: 'Запросити: Ігор' })).not.toBeInTheDocument();
     expect(within(invite).getByRole('img', { name: 'Преміум' })).toBeInTheDocument();
     await userEvent.click(invite);
     expect(await screen.findByText('Цю людину вже запрошено.')).toBeVisible();
-    await userEvent.type(search, 'и');
+    await userEvent.type(search, 'н');
     await waitFor(() => {
       expect(screen.queryByText('Цю людину вже запрошено.')).not.toBeInTheDocument();
     });

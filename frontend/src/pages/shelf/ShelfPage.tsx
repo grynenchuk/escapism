@@ -18,10 +18,12 @@ import { ErrorState } from '@/shared/components/ErrorState';
 import { Loader } from '@/shared/components/Loader';
 import { SearchField } from '@/shared/components/SearchField';
 import { plural } from '@/shared/lib/plural';
+import { searchTerm } from '@/shared/lib/search';
 
 import { OpenVolume } from './OpenVolume';
+import { SpineFace } from './SpineFace';
 import { Trinkets } from './Trinkets';
-import { arrange, look, pairs, search, type Shelf, spineOf, type Work } from './volumes';
+import { arrange, dress, pairs, search, type Shelf, spineOf, type Work } from './volumes';
 
 /** The most the API gives at once. */
 const PART = 100;
@@ -142,7 +144,7 @@ export function ShelfPage() {
       ) : null}
 
       <p className="sr-only" aria-live="polite">
-        {shelves && term.trim()
+        {shelves && searchTerm(term)
           ? `${String(works.length)} ${plural(works.length, 'том', 'томи', 'томів')}`
           : ''}
       </p>
@@ -174,10 +176,10 @@ export function ShelfPage() {
             {shown.length ? null : (
               <div className="bc-shelf is-lit">
                 <div className="bc-plate">
-                  <span>{term.trim() ? 'Не знайшлося' : 'Поки порожньо'}</span>
+                  <span>{searchTerm(term) ? 'Не знайшлося' : 'Поки порожньо'}</span>
                 </div>
                 <div className="bc-none">
-                  {term.trim() ? (
+                  {searchTerm(term) ? (
                     <p>Такого твору на твоїй полиці немає.</p>
                   ) : (
                     <>
@@ -293,34 +295,25 @@ function Spine({
   out: boolean;
   onTake: () => void;
 }) {
-  const { cloth, foil, style, height, width } = look(work);
-  const { title, author, minutes } = work;
+  const { className, style } = dress(work);
+  const { title, author } = work;
   return (
     <li className="bc-slot" style={{ '--at': Math.min(index, 24) } as CSSProperties}>
       <button
         type="button"
         data-volume={work.slug}
-        className={`bc-spine is-${style} ${out ? 'is-out' : ''}`}
-        style={
-          {
-            '--cloth': cloth,
-            '--foil': foil,
-            '--tall': height,
-            '--thick': `${String(width)}rem`,
-            '--letters': Math.max(title.length, 6),
-          } as CSSProperties
-        }
+        className={`${className} ${out ? 'is-out' : ''}`}
+        style={style}
         aria-haspopup="dialog"
         aria-label={`${title}, ${author.alias}`}
         title={`${title} · ${author.alias}`}
         onClick={onTake}
       >
-        <span className="bc-name">
+        <SpineFace work={work} />
+        <span className="bc-side" aria-hidden="true">
           <strong>{title}</strong>
           <em>{author.alias}</em>
         </span>
-        <small>{work.format === 'book' ? '❦' : `${String(minutes)}′`}</small>
-        <span className="bc-side" aria-hidden="true" />
       </button>
     </li>
   );

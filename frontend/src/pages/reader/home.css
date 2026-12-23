@@ -396,7 +396,7 @@
 }
 /* On phones the actions are icons only, like any feed. */
 @media (max-width: 39.99rem) {
-  .rh-post-actions span {
+  .rh-post-actions span:not(.like-count, .like-heart) {
     display: none;
   }
 }

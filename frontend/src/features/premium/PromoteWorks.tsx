@@ -9,6 +9,7 @@ import { api, unwrap } from '@/shared/api/client';
 import { ErrorState } from '@/shared/components/ErrorState';
 import { Loader } from '@/shared/components/Loader';
 import { SearchField } from '@/shared/components/SearchField';
+import { searchTerm } from '@/shared/lib/search';
 
 import { type Promotions, usePromotions } from './api';
 import { PromotePlans } from './PromoteButton';
@@ -25,7 +26,7 @@ function left(endsAt: string): string {
 export function PromoteWorks({ slug, onClose }: { slug: string; onClose: () => void }) {
   const [term, setTerm] = useState('');
   const [chosen, setChosen] = useState<{ id: string; title: string } | null>(null);
-  const q = term.trim();
+  const q = searchTerm(term);
   const mine = usePromotions();
   const works = useQuery({
     queryKey: ['author-works', slug, 'promote', q],

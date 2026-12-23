@@ -1,5 +1,8 @@
+import type { CSSProperties } from 'react';
+
 import type { components } from '@/shared/api/schema';
 import { rubricOf } from '@/shared/lib/rubrics';
+import { searchTerm } from '@/shared/lib/search';
 
 /*
  * How the works a reader saved become volumes in the bookcase: a shelf for each rubric, a volume for
@@ -28,7 +31,7 @@ export function arrange(works: Work[], categories: Category[]): Shelf[] {
 
 /** The shelves with only the volumes that have the words in the title or the author's name. */
 export function search(shelves: Shelf[], words: string): Shelf[] {
-  const term = words.trim().toLocaleLowerCase('uk');
+  const term = searchTerm(words).toLocaleLowerCase('uk');
   if (!term) return shelves;
   const has = (text: string) => text.toLocaleLowerCase('uk').includes(term);
   return shelves
@@ -89,6 +92,21 @@ export function look({ slug, word_count }: Pick<Work, 'slug' | 'word_count'>): L
     height: 0.78 + ((seed >>> 12) % 9) * 0.0225,
     width:
       Math.round((2.5 + Math.min(Math.sqrt(Math.max(word_count, 0)) * 0.026, 2.3)) * 100) / 100,
+  };
+}
+
+/** The class and the variables a spine in shelf.css is drawn from. */
+export function dress(work: Work) {
+  const { cloth, foil, style, height, width } = look(work);
+  return {
+    className: `bc-spine is-${style}`,
+    style: {
+      '--cloth': cloth,
+      '--foil': foil,
+      '--tall': height,
+      '--thick': `${String(width)}rem`,
+      '--letters': Math.max(work.title.length, 6),
+    } as CSSProperties,
   };
 }
 

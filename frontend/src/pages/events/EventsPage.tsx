@@ -13,6 +13,7 @@ import { Guide, type GuideItem } from '@/shared/components/Guide';
 import { Empty, Listing } from '@/shared/components/Listing';
 import { Masthead } from '@/shared/components/Masthead';
 import { SearchField } from '@/shared/components/SearchField';
+import { searchTerm } from '@/shared/lib/search';
 
 const TABS: { id: Phase | 'all' | 'mine' | 'favourite'; label: string }[] = [
   { id: 'upcoming', label: 'Попереду' },
@@ -57,7 +58,8 @@ export function EventsPage() {
   const signedIn = Boolean(useMe().data);
   // The filters live in the address, so a list can be shared and "back" returns to it.
   const [params, setParams] = useSearchParams();
-  const q = params.get('q') ?? '';
+  const typed = params.get('q') ?? '';
+  const q = searchTerm(typed);
   const type = params.get('type') ?? '';
   const tab = TABS.find((entry) => entry.id === params.get('show'))?.id ?? 'upcoming';
   const set = (name: string, value: string) => {
@@ -72,7 +74,7 @@ export function EventsPage() {
     );
   };
   const events = useEvents({
-    ...(q.trim() ? { q: q.trim() } : {}),
+    ...(q ? { q } : {}),
     ...(type ? { type: type as EventType } : {}),
     ...(tab === 'mine'
       ? { mine: true }
@@ -104,7 +106,7 @@ export function EventsPage() {
         <SearchField
           label="Знайти подію"
           placeholder="Назва події"
-          value={q}
+          value={typed}
           onChange={(value) => {
             set('q', value);
           }}

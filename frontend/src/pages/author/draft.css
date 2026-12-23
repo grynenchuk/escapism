@@ -159,7 +159,7 @@
   background: color-mix(in srgb, var(--success) 10%, var(--f-card));
   color: var(--success);
 }
-.draft textarea {
+.draft :is(textarea, :where(.rt-field)) {
   width: 100%;
   resize: none;
   background: none;
@@ -185,7 +185,7 @@
   outline: none;
 }
 .draft-title::placeholder,
-.draft-body::placeholder {
+.draft-body[data-empty]::before {
   color: color-mix(in srgb, var(--ink-quiet) 70%, transparent);
 }
 .draft-count {

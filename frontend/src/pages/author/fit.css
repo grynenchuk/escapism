@@ -104,7 +104,13 @@
   .shell .shell-content :is(.studio, .people, .tool, .sim),
   .shell
     .shell-content
-    :is(.studio-start, .studio-main, .studio-aside, .draft-layout > *, .draft textarea) {
+    :is(
+      .studio-start,
+      .studio-main,
+      .studio-aside,
+      .draft-layout > *,
+      .draft :is(textarea, :where(.rt-field))
+    ) {
     scrollbar-width: thin;
     scrollbar-color: color-mix(in srgb, var(--ink) 18%, transparent) transparent;
   }
@@ -112,7 +118,13 @@
     .shell .shell-content :is(.studio, .people, .tool, .sim),
     .shell
       .shell-content
-      :is(.studio-start, .studio-main, .studio-aside, .draft-layout > *, .draft textarea) {
+      :is(
+        .studio-start,
+        .studio-main,
+        .studio-aside,
+        .draft-layout > *,
+        .draft :is(textarea, :where(.rt-field))
+      ) {
       scrollbar-width: auto;
       scrollbar-color: auto;
     }
