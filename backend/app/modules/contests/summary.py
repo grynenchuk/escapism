@@ -10,7 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.contests import service
 from app.modules.contests.access import announced
-from app.modules.contests.models import Contest, JudgeStatus, Judging, ResultsVisibility
+from app.modules.contests.models import Contest, JudgeStatus, Judging, ResultsVisibility, Standing
 from app.modules.contests.repository import ContestRepository
 from app.modules.contests.schemas import ContestSummary, Decision, EntryOut, SummaryWinner
 from app.modules.publications.schemas import AuthorOut
@@ -22,9 +22,7 @@ def tellable(contest: Contest) -> bool:
     return announced(contest) and contest.results_visibility == ResultsVisibility.PUBLIC
 
 
-async def _winners(
-    session: AsyncSession, contest: Contest, standings: list[service.Standing]
-) -> list[SummaryWinner]:
+async def _winners(session: AsyncSession, contest: Contest, standings: list[Standing]) -> list[SummaryWinner]:
     """What the organiser confirmed; until then, the first three places of the count."""
     scored = {entry.id: (entry, points, place) for entry, points, _, _, place in standings}
     history = await ContestRepository(session).decisions(contest.id)

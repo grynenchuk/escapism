@@ -188,6 +188,11 @@ class ContestEntry(Base):
     __table_args__ = (CheckConstraint(one_of("status", EntryStatus), name="status"),)
 
 
+# An entry with its points, first places, second places and place. It lives here, not in the service, because
+# `summary` needs it while the service is still being imported.
+Standing = tuple[ContestEntry, float, int, int, int | None]
+
+
 class ContestBallot(Base):
     """One per person and contest, final. Points are counted from the three columns, never stored."""
 
