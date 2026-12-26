@@ -39,19 +39,65 @@
   height: 1rem;
 }
 
-/* In the field the signs spread over the same width, the longest line of the text. */
+/*
+ * In the field a line of signs shows the same drawings as readers see: the signs stay there, unseen,
+ * as the text, and the drawing is laid over them across the longest line.
+ */
 .rt-field:not([hidden]):has([data-orn]) {
   display: grid;
   grid-template-columns: fit-content(100%);
   align-content: start;
 }
 .rt-field [data-orn] {
+  position: relative;
   width: 0;
-  min-width: 100%;
-  color: var(--margin);
-  text-align: center;
-  text-align-last: justify;
-  white-space: normal;
+  min-width: max(100%, 10.5rem);
+  height: 1.5rem;
+  overflow: hidden;
+  color: transparent;
+  caret-color: var(--ink);
+  white-space: nowrap;
+}
+.rt-field [data-orn]::after {
+  position: absolute;
+  inset: 0;
+  background: var(--margin);
+  content: '';
+  mask-image: var(--orn);
+  mask-position: center;
+  mask-repeat: space no-repeat;
+  mask-size: 5rem 1rem;
+  pointer-events: none;
+}
+.rt-field [data-orn='stars'] {
+  --orn: var(--orn-stars);
+}
+.rt-field [data-orn='asterism'] {
+  --orn: var(--orn-asterism);
+}
+.rt-field [data-orn='vine'] {
+  --orn: var(--orn-vine);
+}
+.rt-field [data-orn='heart'] {
+  --orn: var(--orn-heart);
+}
+.rt-field [data-orn='wave'] {
+  --orn: var(--orn-wave);
+}
+.rt-field [data-orn='curl'] {
+  --orn: var(--orn-curl);
+}
+.rt-field [data-orn='moon'] {
+  --orn: var(--orn-moon);
+}
+.rt-field [data-orn='bloom'] {
+  --orn: var(--orn-bloom);
+}
+.rt-field [data-orn='snow'] {
+  --orn: var(--orn-snow);
+}
+.rt-field [data-orn='spark'] {
+  --orn: var(--orn-spark);
 }
 
 .rt-bar button.orn-open {

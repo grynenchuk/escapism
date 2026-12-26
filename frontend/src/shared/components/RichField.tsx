@@ -13,7 +13,8 @@ import './rich-text.css';
 import { type HTMLAttributes, type RefObject, useEffect, useLayoutEffect, useRef } from 'react';
 
 import type { Mark } from '@/shared/lib/rich';
-import { splitOrnaments } from '@/shared/lib/ornaments';
+import { OrnamentArt } from '@/shared/components/Ornament';
+import { ORNAMENTS, splitOrnaments } from '@/shared/lib/ornaments';
 import {
   bit,
   decode,
@@ -78,7 +79,8 @@ function mark(root: HTMLElement, lines: Line[]) {
   root.toggleAttribute('data-empty', length(lines) === 0 && !lines.some((line) => line.quote));
   for (const row of root.children) {
     const [part, rest] = splitOrnaments(row.textContent);
-    row.toggleAttribute('data-orn', typeof part === 'object' && !rest);
+    if (typeof part === 'object' && !rest) row.setAttribute('data-orn', part.id);
+    else row.removeAttribute('data-orn');
   }
 }
 
@@ -159,6 +161,21 @@ function read(root: HTMLElement, points: Place[] = [], wanted: number[] = []) {
     indexes: indexes.map((index) => (index < 0 ? count : index)),
     places: places.map((place) => place ?? end),
   };
+}
+
+/* A drawing taken out of the page loses the page's styles, so it carries its own. */
+const INK =
+  '<style>*{fill:none;stroke:#000;stroke-width:1.3;stroke-linecap:round;stroke-linejoin:round}' +
+  '.orn-fill{fill:#000;stroke:none}</style>';
+
+/** Gives the field each ornament's drawing as a picture, for its lines that hold the signs. */
+function lend(el: HTMLElement, drawings: HTMLElement) {
+  ORNAMENTS.forEach(({ id }, at) => {
+    const art = drawings.children[at];
+    if (!art) return;
+    const svg = new XMLSerializer().serializeToString(art).replace('>', `>${INK}`);
+    el.style.setProperty(`--orn-${id}`, `url("data:image/svg+xml,${encodeURIComponent(svg)}")`);
+  });
 }
 
 /** Turns the element into a field. Returns what the component needs of it. */
@@ -524,6 +541,12 @@ export function RichField({
     if (document.activeElement === el) editor.current?.end();
   }, [field, value, maxLength]);
 
+  const drawings = useRef<HTMLDivElement>(null);
+  const ornamented = splitOrnaments(value).some((part) => typeof part === 'object');
+  useLayoutEffect(() => {
+    if (field.current && drawings.current) lend(field.current, drawings.current);
+  }, [field, ornamented]);
+
   useEffect(() => {
     if (!autoFocus) return;
     field.current?.focus();
@@ -531,17 +554,26 @@ export function RichField({
   }, [autoFocus, field]);
 
   return (
-    <div
-      {...rest}
-      ref={field}
-      className={`rt-field ${className}`}
-      contentEditable
-      suppressContentEditableWarning
-      role="textbox"
-      tabIndex={0}
-      aria-multiline="true"
-      aria-placeholder={placeholder}
-      data-placeholder={placeholder}
-    />
+    <>
+      <div
+        {...rest}
+        ref={field}
+        className={`rt-field ${className}`}
+        contentEditable
+        suppressContentEditableWarning
+        role="textbox"
+        tabIndex={0}
+        aria-multiline="true"
+        aria-placeholder={placeholder}
+        data-placeholder={placeholder}
+      />
+      {ornamented ? (
+        <div ref={drawings} hidden>
+          {ORNAMENTS.map(({ id }) => (
+            <OrnamentArt key={id} id={id} />
+          ))}
+        </div>
+      ) : null}
+    </>
   );
 }
