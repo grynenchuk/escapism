@@ -1,18 +1,21 @@
 import uuid
+from dataclasses import asdict
 from datetime import date
 from typing import Annotated
 
 from fastapi import APIRouter, Query, status
+from fastapi.responses import FileResponse
 
 from app.api.dependencies import DatabaseDep, DispatchDep, RedisDep, SessionDep, SettingsDep, UserDep
 from app.api.schemas import Page
 from app.modules.admin import schemas, service
+from app.modules.audit import service as audit
 from app.modules.jobs import service as jobs
 from app.modules.publications import moderation as works_moderation
 from app.modules.publications import taxonomy
 from app.modules.publications.models import Category, WorkFormat
 from app.modules.social import moderation as posts_moderation
-from app.modules.system import errorlog
+from app.modules.system import backups, errorlog
 from app.modules.users.permissions import Permission, permissions_of, require
 
 router = APIRouter(prefix="/admin", tags=["administration"])
@@ -164,6 +167,47 @@ async def delete_category(category_id: str, actor: UserDep, session: SessionDep)
 @router.get("/users/{user_id}/activity")
 async def user_activity(user_id: uuid.UUID, actor: UserDep, session: SessionDep) -> schemas.UserActivity:
     return await service.user_activity(session, actor, user_id)
+
+
+# Copies of the database
+
+
+def _may_back_up(actor: UserDep) -> None:
+    require(permissions_of(actor), Permission.BACKUPS_MANAGE)
+
+
+@router.get("/backups")
+async def list_backups(actor: UserDep, settings: SettingsDep) -> list[schemas.BackupRow]:
+    _may_back_up(actor)
+    return [schemas.BackupRow(**asdict(row)) for row in backups.listed(settings.backup_dir)]
+
+
+@router.post("/backups", status_code=status.HTTP_201_CREATED)
+async def create_backup(actor: UserDep, session: SessionDep, settings: SettingsDep) -> schemas.BackupRow:
+    _may_back_up(actor)
+    made = await backups.create(settings.database_url, settings.backup_dir)
+    audit.record(session, actor, "backup.create", "backup", actor.id, made.name)
+    await session.commit()
+    return schemas.BackupRow(**asdict(made))
+
+
+@router.get("/backups/{name}", response_class=FileResponse)
+async def download_backup(
+    name: str, actor: UserDep, session: SessionDep, settings: SettingsDep
+) -> FileResponse:
+    _may_back_up(actor)
+    path = backups.path_of(settings.backup_dir, name)
+    audit.record(session, actor, "backup.download", "backup", actor.id, name)
+    await session.commit()
+    return FileResponse(path, media_type="application/octet-stream", filename=name)
+
+
+@router.delete("/backups/{name}", status_code=NO_CONTENT)
+async def delete_backup(name: str, actor: UserDep, session: SessionDep, settings: SettingsDep) -> None:
+    _may_back_up(actor)
+    backups.remove(settings.backup_dir, name)
+    audit.record(session, actor, "backup.delete", "backup", actor.id, name)
+    await session.commit()
 
 
 # The system

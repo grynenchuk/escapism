@@ -29,4 +29,7 @@ deploy/certs/local.crt
 
 # Pictures uploaded during development.
 /backend/media/
+# Copies of the database hold personal data.
+/backend/backups/
+*.dump
 /media/

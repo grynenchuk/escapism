@@ -4646,6 +4646,42 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/backups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Backups */
+        get: operations["list_backups_api_v1_admin_backups_get"];
+        put?: never;
+        /** Create Backup */
+        post: operations["create_backup_api_v1_admin_backups_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/backups/{name}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download Backup */
+        get: operations["download_backup_api_v1_admin_backups__name__get"];
+        put?: never;
+        post?: never;
+        /** Delete Backup */
+        delete: operations["delete_backup_api_v1_admin_backups__name__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/system": {
         parameters: {
             query?: never;
@@ -5651,6 +5687,18 @@ export interface components {
          * @enum {string}
          */
         AwardStatus: "confirmed" | "revoked";
+        /** BackupRow */
+        BackupRow: {
+            /** Name */
+            name: string;
+            /** Size */
+            size: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
         /** BalanceOut */
         BalanceOut: {
             /** Balance */
@@ -8630,7 +8678,7 @@ export interface components {
          * Permission
          * @enum {string}
          */
-        Permission: "work.create" | "work.review" | "work.publish" | "work.feature" | "work.edit_any" | "work.delete_any" | "comment.moderate" | "media.manage" | "taxonomy.manage" | "user.view" | "user.suspend" | "role.assign" | "role.assign_admin" | "settings.manage" | "announce" | "audit.view" | "analytics.view" | "jobs.manage" | "economy.manage" | "event.manage_any" | "honours.manage" | "contest.official" | "organizers.manage" | "complaint.review" | "suggestion.review" | "support.manage";
+        Permission: "work.create" | "work.review" | "work.publish" | "work.feature" | "work.edit_any" | "work.delete_any" | "comment.moderate" | "media.manage" | "taxonomy.manage" | "user.view" | "user.suspend" | "role.assign" | "role.assign_admin" | "settings.manage" | "announce" | "audit.view" | "analytics.view" | "jobs.manage" | "backups.manage" | "economy.manage" | "event.manage_any" | "honours.manage" | "contest.official" | "organizers.manage" | "complaint.review" | "suggestion.review" | "support.manage";
         /** Person */
         Person: {
             /**
@@ -22063,6 +22111,122 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["UserActivity"];
                 };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_backups_api_v1_admin_backups_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BackupRow"][];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    create_backup_api_v1_admin_backups_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BackupRow"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    download_backup_api_v1_admin_backups__name__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    delete_backup_api_v1_admin_backups__name__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Default Response */
             default: {

@@ -2,10 +2,13 @@ import { useAdminChange, useAdminData } from '@/features/admin/api';
 import { Figure } from '@/features/admin/charts';
 import { count, moment } from '@/features/admin/format';
 import { Data, Panel, Table } from '@/features/admin/ui';
+import { useMe } from '@/features/auth/session';
 import { api, unwrap } from '@/shared/api/client';
 import type { components } from '@/shared/api/schema';
 import { Button } from '@/shared/components/Button';
 import { Notice } from '@/shared/components/Notice';
+
+import { BackupsPanel } from './BackupsPanel';
 
 type Job = components['schemas']['JobRow'];
 type Failure = components['schemas']['ServerError'];
@@ -15,6 +18,8 @@ const TONE = { ok: 'good', warn: 'bad', bad: 'bad' } as const;
 const STATE = { ok: 'Гаразд', warn: 'Увага', bad: 'Проблема' } as const;
 
 export function SystemPage() {
+  const me = useMe();
+  const mayBackUp = me.data?.permissions.includes('backups.manage');
   const system = useAdminData(['system'], () => unwrap(api.GET('/api/v1/admin/system')));
   const retry = useAdminChange((job_id: string) =>
     unwrap(api.POST('/api/v1/admin/jobs/{job_id}/retry', { params: { path: { job_id } } })),
@@ -70,6 +75,7 @@ export function SystemPage() {
               tone={data.failed_total ? 'bad' : 'good'}
             />
           </div>
+          {mayBackUp ? <BackupsPanel /> : null}
           <Panel
             title="Помилки сервера"
             hint="Однакові збої зібрані разом і зберігаються 14 днів. Адреси та ключі з тексту прибрані."

@@ -40,6 +40,8 @@ class Settings(BaseSettings):
 
     # Uploaded pictures. A directory that outlives the container and belongs in backups.
     media_dir: Path = Path("media")
+    # Copies of the database. Never inside a directory the web server hands out.
+    backup_dir: Path = Path("backups")
 
     access_minutes: int = 15
     refresh_days: int = 30

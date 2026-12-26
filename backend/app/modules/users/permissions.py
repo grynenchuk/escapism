@@ -31,6 +31,8 @@ class Permission(StrEnum):
     AUDIT_VIEW = "audit.view"
     ANALYTICS_VIEW = "analytics.view"
     JOBS_MANAGE = "jobs.manage"
+    # Given to no role below the highest: a copy of the database holds every person's data.
+    BACKUPS_MANAGE = "backups.manage"
     ECONOMY_MANAGE = "economy.manage"
     EVENT_MANAGE_ANY = "event.manage_any"
     HONOURS_MANAGE = "honours.manage"

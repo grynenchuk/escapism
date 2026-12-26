@@ -155,6 +155,12 @@ class ServerError(BaseModel):
     last: datetime
 
 
+class BackupRow(BaseModel):
+    name: str
+    size: int
+    created_at: datetime
+
+
 class System(BaseModel):
     checks: list[CheckRow]
     errors: list[ServerError]

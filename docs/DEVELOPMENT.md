@@ -107,3 +107,17 @@ the users repository. Permissions are checked in services with `require(permissi
 `modules/users/permissions.py`, which also holds `roles_of`, `rank_of` and `standing_of`.
 
 `backend/draft/` is old code waiting to be ported. Nothing imports it.
+
+## Резервні копії бази
+
+Супер-адміністратор створює, завантажує й видаляє копії в «Адміністрування → Система». Копії лежать у томі
+`backups`; завантажені картинки (том `media`) в них не входять. Зберігай хоча б одну копію поза сервером.
+
+Відновлення замінює все, що є в базі, тому спершу зроби свіжу копію й зупини `api`, `worker` та `scheduler`:
+
+```powershell
+docker compose cp .\escapism-РРРРММДД-ГГХХСС.dump db:/tmp/restore.dump
+docker compose exec db pg_restore -U escapism -d escapism --clean --if-exists --single-transaction /tmp/restore.dump
+```
+
+Потім знову запусти сайт: `python tools/stack.py up`.

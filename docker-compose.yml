@@ -82,7 +82,7 @@ services:
     command: ["uvicorn", "--factory", "app.main:create_app", "--host", "0.0.0.0", "--port", "8000", "--no-access-log", "--proxy-headers"]
     networks: [data, web]
     # Uploaded pictures. Back this up together with the database.
-    volumes: ["media:/srv/media"]
+    volumes: ["media:/srv/media", "backups:/srv/backups"]
     depends_on:
       migrate: { condition: service_completed_successfully }
       redis: { condition: service_healthy }
@@ -147,3 +147,5 @@ networks:
 volumes:
   db:
   media:
+  # Copies of the database made from the administration. Keep one somewhere else as well.
+  backups:
