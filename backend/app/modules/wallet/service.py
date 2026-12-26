@@ -63,6 +63,11 @@ async def apply(
     return row, True
 
 
+async def hold(session: AsyncSession, user_id: uuid.UUID) -> None:
+    """Locks the wallet until the transaction ends, for a caller that may pay after taking other locks."""
+    await WalletRepository(session).lock(user_id)
+
+
 async def balance(session: AsyncSession, user_id: uuid.UUID) -> int:
     return await WalletRepository(session).balance(user_id)
 

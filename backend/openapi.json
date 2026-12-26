@@ -1602,6 +1602,48 @@
         }
       }
     },
+    "/api/v1/me/tour": {
+      "post": {
+        "tags": [
+          "account"
+        ],
+        "summary": "End Tour",
+        "description": "The walk through the site is not offered again. Its end brings Sparks, once.",
+        "operationId": "end_tour_api_v1_me_tour_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TourEnd"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Me"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/me/deactivate": {
       "post": {
         "tags": [
@@ -11298,6 +11340,175 @@
         }
       }
     },
+    "/api/v1/event-highlights": {
+      "get": {
+        "tags": [
+          "events"
+        ],
+        "summary": "Event Highlights",
+        "description": "The events of today, of this week, of this month and of other periods running now.",
+        "operationId": "event_highlights_api_v1_event_highlights_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/HighlightOut"
+                  },
+                  "type": "array",
+                  "title": "Response Event Highlights Api V1 Event Highlights Get"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/event-highlights/{highlight_id}": {
+      "delete": {
+        "tags": [
+          "events"
+        ],
+        "summary": "Remove Event Highlight",
+        "operationId": "remove_event_highlight_api_v1_event_highlights__highlight_id__delete",
+        "parameters": [
+          {
+            "name": "highlight_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Highlight Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        }
+      }
+    },
+    "/api/v1/events/{slug}/highlights": {
+      "get": {
+        "tags": [
+          "events"
+        ],
+        "summary": "Highlights Of Event",
+        "operationId": "highlights_of_event_api_v1_events__slug__highlights_get",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/HighlightOut"
+                  },
+                  "title": "Response Highlights Of Event Api V1 Events  Slug  Highlights Get"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "events"
+        ],
+        "summary": "Highlight Event",
+        "description": "Takes the place of the event this day, week or month had before.",
+        "operationId": "highlight_event_api_v1_events__slug__highlights_post",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HighlightCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HighlightOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        }
+      }
+    },
     "/api/v1/contests": {
       "get": {
         "tags": [
@@ -17366,6 +17577,36 @@
             },
             "type": "array",
             "title": "Progress"
+          },
+          "reward": {
+            "type": "integer",
+            "title": "Reward"
+          },
+          "share": {
+            "type": "number",
+            "title": "Share"
+          },
+          "series": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Series"
+          },
+          "goal": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Goal"
           }
         },
         "additionalProperties": false,
@@ -17379,7 +17620,11 @@
           "icon",
           "rarity",
           "earned_at",
-          "progress"
+          "progress",
+          "reward",
+          "share",
+          "series",
+          "goal"
         ],
         "title": "AchievementItemOut",
         "description": "One achievement on an author's page, earned or still ahead."
@@ -24612,6 +24857,110 @@
         ],
         "title": "Health"
       },
+      "HighlightCreate": {
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/HighlightKind"
+          },
+          "starts": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Starts"
+          },
+          "ends": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ends"
+          },
+          "label": {
+            "type": "string",
+            "maxLength": 60,
+            "title": "Label",
+            "default": ""
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 240,
+            "title": "Note",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind"
+        ],
+        "title": "HighlightCreate"
+      },
+      "HighlightKind": {
+        "type": "string",
+        "enum": [
+          "day",
+          "week",
+          "month",
+          "custom"
+        ],
+        "title": "HighlightKind"
+      },
+      "HighlightOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/HighlightKind"
+          },
+          "starts": {
+            "type": "string",
+            "format": "date",
+            "title": "Starts"
+          },
+          "ends": {
+            "type": "string",
+            "format": "date",
+            "title": "Ends"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "note": {
+            "type": "string",
+            "title": "Note"
+          },
+          "event": {
+            "$ref": "#/components/schemas/EventOut"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "starts",
+          "ends",
+          "label",
+          "note",
+          "event"
+        ],
+        "title": "HighlightOut"
+      },
       "HomeOut": {
         "properties": {
           "latest": {
@@ -25564,6 +25913,10 @@
               }
             ],
             "title": "Premium Until"
+          },
+          "toured": {
+            "type": "boolean",
+            "title": "Toured"
           }
         },
         "type": "object",
@@ -25581,7 +25934,8 @@
           "permissions",
           "may_publish_directly",
           "appearance",
-          "premium_until"
+          "premium_until",
+          "toured"
         ],
         "title": "Me"
       },
@@ -32740,6 +33094,19 @@
           "active_contests"
         ],
         "title": "Totals"
+      },
+      "TourEnd": {
+        "properties": {
+          "finished": {
+            "type": "boolean",
+            "title": "Finished"
+          }
+        },
+        "type": "object",
+        "required": [
+          "finished"
+        ],
+        "title": "TourEnd"
       },
       "Traffic": {
         "properties": {

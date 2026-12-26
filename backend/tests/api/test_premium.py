@@ -115,7 +115,9 @@ async def test_a_post_and_a_work_are_promoted_and_charged_once(world: World) -> 
     author = await writer(world, world.client, "a@example.com", "Ада")
     post = await write(world.client, topic="Осінь")
     work = await publish(world.client, "Тихий вечір пада на старі дахи і мовчить")
-    await give(world, author["id"], 875)  # 1000 with the welcome gift and the 25 for publishing
+    await give(
+        world, author["id"], 855
+    )  # 1000 with the welcome gift, 25 for publishing, 20 for the first poem
 
     plans = (await promotions(world.client))["plans"]
     assert [(plan["hours"], plan["price"]) for plan in plans] == [(6, 200), (12, 500), (24, 1000)]
@@ -150,7 +152,7 @@ async def test_a_post_and_a_work_are_promoted_and_charged_once(world: World) -> 
 
 async def test_only_ones_own_public_things_can_be_promoted(world: World) -> None:
     author = await person(world, world.client, "a@example.com", "Ада")
-    await give(world, author["id"], 1900)
+    await give(world, author["id"], 1880)  # 2000 with the welcome gift and 20 for the first project
     made = await community(world.client, privacy="private")
     secret = await write(world.client, community=made["slug"])
     open_post = await write(world.client, topic="Осінь")

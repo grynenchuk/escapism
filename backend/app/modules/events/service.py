@@ -564,6 +564,11 @@ async def take_part(session: AsyncSession, user: User, slug: str) -> EventOut:
                 subject=f"заявка на участь у події «{event.title}»",
                 link=f"/events/{event.slug}",
             )
+    if event.starts_at:
+        # It counts once it has begun. Imported here: the honours count events, so they import this module.
+        from app.modules.achievements import service as honours
+
+        await honours.recount_later(session, user.id, event.starts_at, f"event:{event.id}")
     await session.commit()
     return await _view(session, slug, user)
 
@@ -818,3 +823,8 @@ async def discussion_rights(session: AsyncSession, user: User, event_id: uuid.UU
 async def names(session: AsyncSession, ids: set[uuid.UUID]) -> dict[uuid.UUID, tuple[str, str]]:
     """Slug and title. The caller shows them only beside something the viewer may already read."""
     return await EventRepository(session).names(ids)
+
+
+# For the other parts of this module.
+visible = _visible
+views = _views

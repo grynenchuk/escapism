@@ -8,7 +8,7 @@ from pydantic import Field
 
 from app.api.schemas import In
 from app.modules.achievements.models import Achievement, Rarity
-from app.modules.achievements.rules import METRICS, Progress
+from app.modules.achievements.rules import METRICS, REWARDS, Progress, series
 from app.modules.awards.schemas import AwardOut
 from app.modules.titles.schemas import Condition, UserTitleOut
 
@@ -42,6 +42,34 @@ class AchievementItemOut(In):
     earned_at: datetime | None
     # Empty once earned.
     progress: list[ProgressOut]
+    # Sparks paid when it is earned.
+    reward: int
+    # How many of the active users hold it, in percent.
+    share: float
+    # Rules about the same single number are steps of one ladder; null for the others.
+    series: str | None
+    goal: int | None
+
+    @classmethod
+    def of(
+        cls, row: Achievement, share: float, earned_at: datetime | None, progress: list[Progress]
+    ) -> "AchievementItemOut":
+        step = series(row.conditions)
+        return cls(
+            id=row.id,
+            title=row.title,
+            description=row.description,
+            meaning=row.meaning,
+            category=row.category,
+            icon=row.icon,
+            rarity=Rarity(row.rarity),
+            earned_at=earned_at,
+            progress=[ProgressOut.of(item) for item in progress],
+            reward=REWARDS[row.rarity],
+            share=share,
+            series=step[0] if step else None,
+            goal=step[1] if step else None,
+        )
 
 
 class NextRankOut(In):

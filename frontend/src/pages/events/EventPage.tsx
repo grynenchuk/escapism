@@ -13,6 +13,7 @@ import {
   useParticipation,
 } from '@/features/events/api';
 import { EventGone } from '@/features/events/EventGone';
+import { HighlightPanel } from '@/features/events/HighlightPanel';
 import {
   FORMAT_LABELS,
   formatPrice,
@@ -120,7 +121,12 @@ function Discussion({
 }
 
 function View({ event }: { event: EventItem }) {
-  const signedIn = Boolean(useMe().data);
+  const me = useMe().data;
+  const signedIn = Boolean(me);
+  const highlights =
+    me?.permissions.includes('event.manage_any') &&
+    event.status === 'published' &&
+    event.privacy === 'public';
   return (
     <article className="mx-auto grid w-full max-w-(--page-wide) min-w-0 gap-6 wrap-anywhere">
       <title>{`${event.title} — Escapism`}</title>
@@ -151,6 +157,7 @@ function View({ event }: { event: EventItem }) {
       ) ? (
         <Manage event={event} />
       ) : null}
+      {highlights ? <HighlightPanel slug={event.slug} /> : null}
       {event.status === 'archived' ? <Notice title="Подія в архіві" /> : null}
       {event.status === 'cancelled' ? <Notice tone="warning" title="Подію скасовано" /> : null}
 

@@ -23,6 +23,7 @@ import { ErrorState } from '@/shared/components/ErrorState';
 import { UserBadge } from '@/features/economy/Cosmetics';
 import { useMe } from '@/features/auth/session';
 import { ContestBlock } from '@/features/contests/ContestBlock';
+import { HighlightStrip } from '@/features/events/HighlightStrip';
 import { LikeHeart } from '@/features/works/LikeHeart';
 import { useWorkMarks } from '@/features/works/marks';
 import { canPromote, promotePath } from '@/features/premium/api';
@@ -162,6 +163,7 @@ export function ReaderPage() {
             />
           ) : null}
           {day && week && day.id !== week.id ? <WeekCard work={week} /> : null}
+          <HighlightStrip />
           <RecognisedShelf items={recognised} />
 
           <PromotedShelf />

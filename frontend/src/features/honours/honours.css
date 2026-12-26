@@ -404,6 +404,49 @@
   font-size: 0.88rem;
 }
 
+/* The steps of one ladder: earned ones are filled, the current goal is outlined. */
+.hn .hn-levels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+.hn-levels li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-pill);
+  padding: 0.05rem 0.55rem;
+  color: var(--ink-quiet);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+.hn-levels li[data-earned='true'] {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--margin) 16%, var(--paper));
+  color: var(--ink);
+}
+.hn-levels li[data-current='true'] {
+  border-color: var(--margin);
+  color: var(--ink);
+  font-weight: 600;
+}
+.hn-chapters {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+  scroll-margin-top: 7rem;
+}
+.hn-page section > .hn-more {
+  justify-self: center;
+}
+.hn-more[aria-pressed='true'] {
+  border-color: var(--margin);
+  background: var(--margin);
+  color: var(--on-margin);
+}
+
 .hn-numbers {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr));
@@ -595,7 +638,7 @@
   font-style: italic;
 }
 .hn-page .hn-grid {
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
   align-items: stretch;
   gap: 1rem;
 }

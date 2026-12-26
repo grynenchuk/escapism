@@ -44,6 +44,7 @@ export const CATEGORIES: Record<string, string> = {
   regularity: 'Регулярність',
   reading: 'Читання й відгуки',
   judging: 'Суддівство',
+  recognition: 'Визнання читачів',
   community: 'Участь у спільноті',
   journey: 'Розвиток автора',
 };
@@ -82,5 +83,9 @@ export const AWARD_MEANINGS: Record<Award['kind'], string> = {
 
 export const day = (value: string) =>
   new Date(value).toLocaleDateString('uk-UA', { day: 'numeric', month: 'long', year: 'numeric' });
+
+/** How rare it really is, by those who hold it. */
+export const holders = (share: number) =>
+  share > 0 ? `Є у ${share.toLocaleString('uk-UA')}% користувачів` : null;
 
 export const number = (value: number) => value.toLocaleString('uk-UA');

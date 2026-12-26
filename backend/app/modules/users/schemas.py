@@ -32,6 +32,8 @@ class Me(BaseModel):
     appearance: dict[str, str]
     # Null when there is no Premium now.
     premium_until: datetime | None
+    # False: the walk through the site is still to be offered.
+    toured: bool
 
     @classmethod
     def of(cls, user: User) -> "Me":
@@ -51,10 +53,16 @@ class Me(BaseModel):
             may_publish_directly=may_publish(standing_of(profile)),
             appearance=worn(profile.appearance, profile.premium_until),
             premium_until=profile.premium_until if is_premium(profile.premium_until) else None,
+            toured=profile.toured_at is not None,
         )
 
 
 # Requests
+
+
+class TourEnd(BaseModel):
+    # Walked to the end, not refused.
+    finished: bool
 
 
 class ProfileChange(In):

@@ -5,6 +5,7 @@ import { useSearchReport } from '@/features/tracking/useSearchReport';
 import { useMe } from '@/features/auth/session';
 import { useEvents } from '@/features/events/api';
 import { EVENT_GRID, EventCard } from '@/features/events/EventCard';
+import { HighlightStrip } from '@/features/events/HighlightStrip';
 import { TYPE_LABELS } from '@/features/events/labels';
 import type { EventType, Phase } from '@/features/events/types';
 import { ButtonLink } from '@/shared/components/Button';
@@ -112,6 +113,7 @@ export function EventsPage() {
           }}
         />
       </Masthead>
+      <HighlightStrip />
       <Guide items={GUIDE} />
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div role="group" aria-label="Які події показати" className="segmented flex flex-wrap">

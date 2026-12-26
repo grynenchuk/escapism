@@ -543,6 +543,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/tour": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * End Tour
+         * @description The walk through the site is not offered again. Its end brings Sparks, once.
+         */
+        post: operations["end_tour_api_v1_me_tour_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/deactivate": {
         parameters: {
             query?: never;
@@ -3071,6 +3091,64 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/event-highlights": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Event Highlights
+         * @description The events of today, of this week, of this month and of other periods running now.
+         */
+        get: operations["event_highlights_api_v1_event_highlights_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/event-highlights/{highlight_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove Event Highlight */
+        delete: operations["remove_event_highlight_api_v1_event_highlights__highlight_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/events/{slug}/highlights": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Highlights Of Event */
+        get: operations["highlights_of_event_api_v1_events__slug__highlights_get"];
+        put?: never;
+        /**
+         * Highlight Event
+         * @description Takes the place of the event this day, week or month had before.
+         */
+        post: operations["highlight_event_api_v1_events__slug__highlights_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/contests": {
         parameters: {
             query?: never;
@@ -4791,6 +4869,14 @@ export interface components {
             earned_at: string | null;
             /** Progress */
             progress: components["schemas"]["ProgressOut"][];
+            /** Reward */
+            reward: number;
+            /** Share */
+            share: number;
+            /** Series */
+            series: string | null;
+            /** Goal */
+            goal: number | null;
         };
         /** AchievementOut */
         AchievementOut: {
@@ -7303,6 +7389,53 @@ export interface components {
             /** Keep Days */
             keep_days: number;
         };
+        /** HighlightCreate */
+        HighlightCreate: {
+            kind: components["schemas"]["HighlightKind"];
+            /** Starts */
+            starts?: string | null;
+            /** Ends */
+            ends?: string | null;
+            /**
+             * Label
+             * @default
+             */
+            label: string;
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+        };
+        /**
+         * HighlightKind
+         * @enum {string}
+         */
+        HighlightKind: "day" | "week" | "month" | "custom";
+        /** HighlightOut */
+        HighlightOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            kind: components["schemas"]["HighlightKind"];
+            /**
+             * Starts
+             * Format: date
+             */
+            starts: string;
+            /**
+             * Ends
+             * Format: date
+             */
+            ends: string;
+            /** Label */
+            label: string;
+            /** Note */
+            note: string;
+            event: components["schemas"]["EventOut"];
+        };
         /** HomeOut */
         HomeOut: {
             /** Latest */
@@ -7613,6 +7746,8 @@ export interface components {
             };
             /** Premium Until */
             premium_until: string | null;
+            /** Toured */
+            toured: boolean;
         };
         /** MediaOut */
         MediaOut: {
@@ -10169,6 +10304,11 @@ export interface components {
             /** Active Contests */
             active_contests: number;
         };
+        /** TourEnd */
+        TourEnd: {
+            /** Finished */
+            finished: boolean;
+        };
         /** Traffic */
         Traffic: {
             period: components["schemas"]["PeriodOut"];
@@ -11838,6 +11978,39 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Me"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    end_tour_api_v1_me_tour_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TourEnd"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
@@ -18066,6 +18239,130 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EventOut"][];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    event_highlights_api_v1_event_highlights_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HighlightOut"][];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    remove_event_highlight_api_v1_event_highlights__highlight_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                highlight_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    highlights_of_event_api_v1_events__slug__highlights_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HighlightOut"][];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    highlight_event_api_v1_events__slug__highlights_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HighlightCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HighlightOut"];
                 };
             };
             /** @description Default Response */

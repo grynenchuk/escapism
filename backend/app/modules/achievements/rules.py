@@ -38,7 +38,12 @@ METRICS: dict[str, str] = {
     "quoted_works": "Чужі твори з відгуком на цитату",
     "votes": "Голосування в конкурсах і дуелях",
     "judged": "Оцінені в журі роботи",
+    "likes_received": "Вподобання твоїх творів",
+    "followers": "Підписники",
 }
+
+# Sparks paid once, when an achievement is earned, by its rarity.
+REWARDS: dict[str, int] = {"common": 20, "uncommon": 50, "rare": 120, "epic": 300, "legendary": 800}
 
 # Night is from midnight to this hour.
 NIGHT_ENDS = 5
@@ -67,6 +72,13 @@ def satisfied(conditions: Sequence[Mapping[str, Any]], metrics: Mapping[str, int
     """A rule with no condition, or with one that names no known number, is never met by itself."""
     found = progress(conditions, metrics)
     return bool(conditions) and len(found) == len(conditions) and all(item.met for item in found)
+
+
+def series(conditions: Sequence[Mapping[str, Any]]) -> tuple[str, int] | None:
+    """The number and the goal of a rule about one number: such rules are steps of one ladder."""
+    if len(conditions) != 1 or conditions[0]["metric"] not in METRICS:
+        return None
+    return conditions[0]["metric"], int(conditions[0]["threshold"])
 
 
 def longest_streak(days: Iterable[date]) -> int:

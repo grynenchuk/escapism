@@ -36,6 +36,7 @@ from app.modules.awards import service as awards
 from app.modules.contests import participation
 from app.modules.duels import service as duels
 from app.modules.events import service as events
+from app.modules.follows import service as follows
 from app.modules.jobs.service import enqueue
 from app.modules.publications import marks
 from app.modules.publications import service as publications
@@ -48,6 +49,8 @@ from app.modules.titles.schemas import Condition
 from app.modules.users import service as users
 from app.modules.users.models import User
 from app.modules.users.permissions import Permission, permissions_of, require
+from app.modules.wallet import service as wallet
+from app.modules.wallet.models import TransactionKind
 
 RECOUNT_JOB = "honours.recount"
 ZONE = ZoneInfo("Europe/Kyiv")
@@ -136,6 +139,8 @@ async def measure(session: AsyncSession, user: User) -> dict[str, int]:
         "quoted_works": quoted,
         "votes": ballots + await duels.votes_cast(session, user.id),
         "judged": judged,
+        "likes_received": await marks.likes_received(session, user.id),
+        "followers": (await follows.stats(session, user.id, None))[0],
     }
 
 
@@ -160,12 +165,15 @@ async def _tell(
 
 
 async def refresh(session: AsyncSession, user_id: uuid.UUID) -> None:
-    """Counts the totals, then gives whatever the rules now allow. Safe to repeat. The caller commits."""
+    """Counts the totals, then gives whatever the rules now allow, with its Sparks. Safe to repeat. The
+    caller commits."""
     user = await users.get(session, user_id)
     if user is None:
         return
     await session.flush()
     repository = AchievementRepository(session)
+    # The wallet first, as every action that pays before it is counted here: one order, no deadlock.
+    await wallet.hold(session, user_id)
     stats = await repository.locked_stats(user_id)
     if stats.counted_on is None:  # an account from before the honours: read its works once
         await _read_everything(session, user_id)
@@ -176,7 +184,15 @@ async def refresh(session: AsyncSession, user_id: uuid.UUID) -> None:
         if rules.satisfied(achievement.conditions, metrics) and await repository.grant_once(
             user_id, achievement.id
         ):
-            await _tell(session, user_id, NotificationKind.HONOUR_GRANTED, achievement.id, achievement.title)
+            reward = rules.REWARDS[achievement.rarity]
+            await wallet.apply(
+                session, user_id, reward, TransactionKind.REWARD, "honour", f"honour:{achievement.id}",
+                achievement.title,
+            )  # fmt: skip
+            await _tell(
+                session, user_id, NotificationKind.HONOUR_GRANTED, achievement.id, achievement.title,
+                f"Нараховано Іскорок: {reward}",
+            )  # fmt: skip
     await titles.evaluate(session, user_id, metrics)
     await session.flush()
 
@@ -199,11 +215,11 @@ async def rebuild(session: AsyncSession, user_id: uuid.UUID) -> None:
     await refresh(session, user_id)
 
 
-async def _current(session: AsyncSession, user_id: uuid.UUID) -> AuthorStats:
-    """Counted today: anniversaries happen without anyone doing anything."""
+async def _current(session: AsyncSession, user_id: uuid.UUID, mine: bool) -> AuthorStats:
+    """Counted today: anniversaries happen without anyone doing anything. One's own page is always fresh."""
     repository = AchievementRepository(session)
     stats = await repository.stats(user_id)
-    if stats is None or stats.counted_on != _today():
+    if mine or stats is None or stats.counted_on != _today():
         await refresh(session, user_id)
         await session.commit()
         stats = await repository.stats(user_id)
@@ -238,38 +254,21 @@ async def own(session: AsyncSession, user: User) -> HonoursOut:
 
 
 async def _honours_of(session: AsyncSession, user_id: uuid.UUID, mine: bool) -> HonoursOut:
-    stats = await _current(session, user_id)
+    stats = await _current(session, user_id, mine)
     repository = AchievementRepository(session)
     metrics = stats.metrics
     earned = {row.achievement_id: row for row in await repository.earned(user_id)}
+    shares = await repository.shares()
     got = [
-        AchievementItemOut(
-            id=row.achievement_id,
-            title=row.achievement.title,
-            description=row.achievement.description,
-            meaning=row.achievement.meaning,
-            category=row.achievement.category,
-            icon=row.achievement.icon,
-            rarity=row.achievement.rarity,
-            earned_at=row.earned_at,
-            progress=[],
-        )
+        AchievementItemOut.of(row.achievement, shares.get(row.achievement_id, 0), row.earned_at, [])
         for row in earned.values()
         if row.revoked_at is None
     ]
     ahead: list[AchievementItemOut] = []
     if mine or not stats.hide_locked:
         ahead = [
-            AchievementItemOut(
-                id=item.id,
-                title=item.title,
-                description=item.description,
-                meaning=item.meaning,
-                category=item.category,
-                icon=item.icon,
-                rarity=item.rarity,
-                earned_at=None,
-                progress=[ProgressOut.of(p) for p in rules.progress(item.conditions, metrics)],
+            AchievementItemOut.of(
+                item, shares.get(item.id, 0), None, rules.progress(item.conditions, metrics)
             )
             for item in await repository.definitions()
             if item.id not in earned
@@ -426,6 +425,12 @@ async def recount_author(session: AsyncSession, user: User, slug: str) -> None:
     await rebuild(session, profile.user_id)
     audit.record(session, user, "honours.recount", "user", profile.user_id, profile.alias)
     await session.commit()
+
+
+async def recount_later(session: AsyncSession, user_id: uuid.UUID, at: datetime, key: str) -> None:
+    """For what becomes true by itself, such as an event one signed up for having begun."""
+    delay = max(at - datetime.now(UTC), timedelta(0)) + timedelta(minutes=1)
+    await enqueue(session, RECOUNT_JOB, {"user": str(user_id)}, f"{RECOUNT_JOB}:{key}:{user_id}", delay)
 
 
 async def recount_everyone(session: AsyncSession, user: User) -> int:

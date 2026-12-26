@@ -18,12 +18,12 @@ export function useMyHonours() {
   });
 }
 
-export function useHonoursSettings(slug: string) {
+export function useHonoursSettings() {
   const client = useQueryClient();
   return useMutation({
     mutationFn: (body: components['schemas']['HonoursSettings']) =>
       unwrap(api.PATCH('/api/v1/me/honours', { body })),
-    onSuccess: () => client.invalidateQueries({ queryKey: ['honours', slug] }),
+    onSuccess: () => client.invalidateQueries({ queryKey: ['honours'] }),
   });
 }
 

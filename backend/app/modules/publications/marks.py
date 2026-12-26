@@ -12,7 +12,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import Invalid, NotFound
-from app.modules.publications.models import Work, WorkLike, WorkRepost, WorkSave
+from app.modules.publications.models import Work, WorkLike, WorkRepost, WorkSave, WorkStatus
 from app.modules.publications.repository import PublicationRepository
 from app.modules.publications.schemas import AuthorWorkCard, WorkCard, WorkMarks
 from app.modules.users.models import User
@@ -55,11 +55,12 @@ async def set_mark(session: AsyncSession, user: User, slug: str, mark: Mark, on:
             .on_conflict_do_nothing()
             .returning(mark.work_id)
         )
-        if added.first() is not None and mark is WorkRepost:
-            # Imported here: the honours count reposts, so they import this module.
+        counted = {WorkRepost: user.id, WorkLike: work.author_id}.get(mark)
+        if added.first() is not None and counted and not (mark is WorkLike and counted == user.id):
+            # Imported here: the honours count reposts and likes, so they import this module.
             from app.modules.achievements import service as honours
 
-            await honours.refresh(session, user.id)
+            await honours.refresh(session, counted)
     else:
         await session.execute(delete(mark).where(mark.work_id == work.id, mark.user_id == user.id))
     await session.commit()
@@ -69,6 +70,21 @@ async def repost_count(session: AsyncSession, user_id: uuid.UUID) -> int:
     return (
         await session.scalar(
             select(func.count()).select_from(WorkRepost).where(WorkRepost.user_id == user_id)
+        )
+        or 0
+    )
+
+
+async def likes_received(session: AsyncSession, user_id: uuid.UUID) -> int:
+    """Likes of others on this author's published works."""
+    return (
+        await session.scalar(
+            select(func.count())
+            .select_from(WorkLike)
+            .join(Work, Work.id == WorkLike.work_id)
+            .where(
+                Work.author_id == user_id, Work.status == WorkStatus.PUBLISHED, WorkLike.user_id != user_id
+            )
         )
         or 0
     )

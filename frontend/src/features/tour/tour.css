@@ -1,0 +1,124 @@
+/* The tour: the page goes dim, one thing stays lit, and a card beside it says what it is. */
+.tour-shade,
+.tour-spot,
+.tour-cover {
+  position: fixed;
+  z-index: 200;
+}
+.tour-shade {
+  inset: 0;
+  background: rgb(10 8 14 / 0.66);
+}
+.tour-spot {
+  border: 2px solid var(--margin);
+  border-radius: 0.8rem;
+  box-shadow:
+    0 0 0 4px color-mix(in srgb, var(--margin) 35%, transparent),
+    0 0 0 200vmax rgb(10 8 14 / 0.66);
+  pointer-events: none;
+}
+.tour-card {
+  position: fixed;
+  z-index: 201;
+  display: grid;
+  width: min(23rem, calc(100vw - 1.5rem));
+  max-height: calc(100dvh - 1.5rem);
+  gap: 0.7rem;
+  overflow-y: auto;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-lg);
+  background: var(--paper);
+  box-shadow: 0 1.2rem 3rem rgb(10 8 14 / 0.35);
+  padding: 1.25rem;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.tour-card.is-centred {
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+  text-align: center;
+}
+.tour-card :is(h2, p) {
+  margin: 0;
+}
+.tour-card h2 {
+  font-family: var(--font-display);
+  font-size: 1.55rem;
+  font-weight: 500;
+  line-height: 1.15;
+  outline: none;
+}
+.tour-count {
+  color: var(--ink-quiet);
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+}
+.tour-act {
+  color: var(--margin);
+  font-weight: 600;
+}
+.tour-bar {
+  height: 4px;
+  overflow: hidden;
+  border-radius: 99px;
+  background: var(--rule);
+}
+.tour-bar span {
+  display: block;
+  height: 100%;
+  background: var(--margin);
+}
+.tour-buttons,
+.tour-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+.tour-buttons > :first-child {
+  margin-inline-end: auto;
+}
+.tour-card.is-centred :is(.tour-buttons, .tour-links) {
+  justify-content: center;
+}
+.tour-card.is-centred .tour-buttons > :first-child {
+  margin-inline-end: 0;
+}
+.tour-gift {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .tour-spot {
+    transition:
+      top 0.3s ease,
+      left 0.3s ease,
+      width 0.3s ease,
+      height 0.3s ease;
+  }
+  .tour-spot.is-act {
+    animation: tour-call 1.6s ease-in-out infinite;
+  }
+  .tour-card {
+    animation: tour-in 0.25s ease-out;
+  }
+  .tour-bar span {
+    transition: width 0.3s ease;
+  }
+}
+@keyframes tour-call {
+  50% {
+    border-color: var(--paper);
+  }
+}
+@keyframes tour-in {
+  from {
+    opacity: 0;
+  }
+}

@@ -1,0 +1,55 @@
+.ev-highlights {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ev-highlight {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--margin);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--margin) 6%, var(--paper));
+}
+.ev-highlight-cover {
+  width: clamp(6rem, 30%, 12rem);
+  flex: none;
+}
+.ev-highlight-text {
+  display: grid;
+  min-width: 0;
+  flex: 1;
+  align-content: center;
+  gap: 0.4rem;
+  padding: 1rem 1.1rem;
+  overflow-wrap: anywhere;
+}
+.ev-highlight-text > * {
+  margin: 0;
+}
+.ev-highlight-kind {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--margin);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+.ev-highlight h2 {
+  font-size: 1.4rem;
+  font-weight: 500;
+  line-height: 1.15;
+}
+.ev-highlight h2 a::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+}
+.ev-highlight-note {
+  font-family: var(--font-reading);
+}

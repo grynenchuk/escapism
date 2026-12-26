@@ -10,7 +10,7 @@ import { routes } from '@/app/routes';
 import { ContestHonours } from './ContestHonours';
 import { HonoursSections } from './HonoursSections';
 import type { Achievement, Award, Certificate, Decisions, Honours } from './types';
-import { percentOf } from './progress';
+import { climb, percentOf } from './progress';
 
 const achievement = (id: string, title: string, earned: boolean): Achievement => ({
   id,
@@ -21,6 +21,10 @@ const achievement = (id: string, title: string, earned: boolean): Achievement =>
   rarity: 'common',
   earned_at: earned ? '2026-11-05T10:00:00Z' : null,
   meaning: 'Пояснення',
+  reward: 20,
+  share: 0,
+  series: null,
+  goal: null,
   progress: [{ metric: 'words', label: 'Слова', value: earned ? 10_000 : 7450, threshold: 10_000 }],
 });
 
@@ -241,6 +245,24 @@ describe('confirming contest results', () => {
 });
 
 describe('the way to a goal', () => {
+  it('gives a ladder one place: its next step, or the highest when all are earned', () => {
+    const step = (id: string, goal: number, earned: boolean, series = 'works') => ({
+      ...achievement(id, id, earned),
+      series,
+      goal,
+    });
+    const rungs = climb([
+      step('hundred', 100, false),
+      step('ten', 10, true),
+      step('fifty', 50, false),
+      achievement('alone', 'Окреме', false),
+      step('three', 3, true, 'streak'),
+      step('seven', 7, true, 'streak'),
+    ]);
+    expect(rungs.map(({ item }) => item.id)).toEqual(['fifty', 'alone', 'seven']);
+    expect(rungs[0]?.ladder.map((item) => item.id)).toEqual(['ten', 'fifty', 'hundred']);
+  });
+
   it('weighs every condition the same and counts nothing past its goal', () => {
     const step = (value: number, threshold: number) => ({
       metric: 'works',

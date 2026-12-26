@@ -1,11 +1,12 @@
 """Events, who takes part, who saved them, and their pictures."""
 
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 from enum import StrEnum
 
 from sqlalchemy import (
     CheckConstraint,
+    Date,
     DateTime,
     ForeignKey,
     Index,
@@ -95,6 +96,13 @@ class TeamStatus(StrEnum):
 class CohostStatus(StrEnum):
     INVITED = "invited"
     ACCEPTED = "accepted"
+
+
+class HighlightKind(StrEnum):
+    DAY = "day"
+    WEEK = "week"
+    MONTH = "month"
+    CUSTOM = "custom"  # any period, under its own heading
 
 
 class Feature(StrEnum):
@@ -266,4 +274,39 @@ class EventCommunityLink(Base):
     __table_args__ = (
         CheckConstraint(one_of("status", CohostStatus), name="status"),
         Index("ix_event_communities_community_id", "community_id"),
+    )
+
+
+class EventHighlight(Base):
+    """The event of a day, a week, a month or another period, chosen by an administrator."""
+
+    __tablename__ = "event_highlights"
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    event_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("events.id", ondelete="CASCADE"), index=True)
+    kind: Mapped[str] = mapped_column(String(8))
+    # Both days are included, in Kyiv.
+    starts: Mapped[date] = mapped_column(Date)
+    ends: Mapped[date] = mapped_column(Date)
+    # The heading of a custom period.
+    label: Mapped[str] = mapped_column(String(60), default="", server_default="")
+    note: Mapped[str] = mapped_column(String(240), default="", server_default="")
+    chosen_by: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"), index=True
+    )
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+    __table_args__ = (
+        CheckConstraint(one_of("kind", HighlightKind), name="kind"),
+        CheckConstraint("ends >= starts", name="period"),
+        CheckConstraint("(kind = 'custom') = (label <> '')", name="label"),
+        # One event of a day, of a week, of a month.
+        Index(
+            "uq_event_highlights_period",
+            "kind",
+            "starts",
+            unique=True,
+            postgresql_where=text("kind <> 'custom'"),
+        ),
+        Index("ix_event_highlights_ends", "ends"),
     )

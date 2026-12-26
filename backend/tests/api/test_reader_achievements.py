@@ -4,15 +4,18 @@ import uuid
 from typing import Any
 
 import httpx
-from sqlalchemy import select
+from sqlalchemy import func, select, update
 
 from app.modules.achievements.models import AuthorStats
+from app.modules.achievements.service import RECOUNT_JOB
+from app.modules.jobs.models import Job
 from app.modules.publications.models import Work
 from tests.api.conftest import World
 from tests.api.test_communities import API, person
 from tests.api.test_contest_jury import jury_contest
 from tests.api.test_contests import CONTESTS, contest, enter, move_to, someone, vote
 from tests.api.test_duels import DUELS, challenge, fight, pair, verify
+from tests.api.test_events import move, published
 from tests.api.test_honours import OTHER_POEM, POEM, earned, honours, publish, writer
 
 BROWSER = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0) Chrome/140.0"}
@@ -133,3 +136,50 @@ async def test_a_judge_is_credited_once_for_each_entry(world: World) -> None:
         await mark(entries[0], marks)
         await mark(entries[1], {"marks": [], "recused": True, "comment": "Знаю автора"})
         assert (await numbers(world, judge))["judged"] == 1
+
+
+async def test_an_achievement_pays_once_by_its_rarity(world: World) -> None:
+    me = await writer(world, world.client, "a@example.com", "Ада")
+    work = await publish(world.client, POEM)
+    for _ in range(2):
+        page = await honours(world.client, me["slug"])
+    first = next(a for a in page["achievements"] if a["title"] == "Перший вірш")
+    assert (first["reward"], first["share"], first["series"], first["goal"]) == (20, 100, "poems", 1)
+    history = (await world.client.get(f"{API}/me/wallet/transactions")).json()["items"]
+    paid = [(row["note"], row["amount"]) for row in history if row["reason"] == "honour"]
+    assert paid == [("Перший вірш", 20)]
+    assert (await world.client.post(f"{API}/manage/works/{work}/unpublish")).status_code == 200
+    assert (await world.client.post(f"{API}/manage/works/{work}/publish")).status_code == 200
+    again = (await world.client.get(f"{API}/me/wallet/transactions")).json()["items"]
+    assert len([row for row in again if row["reason"] == "honour"]) == 1
+
+
+async def test_likes_and_followers_count_for_the_author_at_once(world: World) -> None:
+    me = await writer(world, world.client, "a@example.com", "Ада")
+    slug = await work_slug(world, await publish(world.client, POEM))
+    assert (await world.client.put(f"{API}/works/{slug}/like")).status_code == 204
+    async with world.other_client() as reader:
+        await person(world, reader, "r@example.com", "Роман")
+        for _ in range(2):
+            assert (await reader.put(f"{API}/works/{slug}/like")).status_code == 204
+        followed = await reader.put(f"{API}/follows/{me['slug']}")
+        assert followed.status_code == 204, followed.text
+    saved = await numbers(world, world.client)
+    assert (saved["likes_received"], saved["followers"]) == (1, 1)  # one's own like is not counted
+
+
+async def test_an_event_counts_once_it_has_begun(world: World) -> None:
+    await person(world, world.client, "o@example.com", "Орест")
+    slug = await published(world.client)
+    async with world.other_client() as reader:
+        await person(world, reader, "r@example.com", "Роман")
+        joined = await reader.put(f"{API}/events/{slug}/participation")
+        assert joined.status_code == 200, joined.text
+        assert (await numbers(world, reader)).get("events_joined", 0) == 0
+        await move(world, slug, -0.1, 1)
+        async with world.database.session() as session:
+            due = update(Job).where(Job.kind == RECOUNT_JOB).values(run_after=func.now()).returning(Job.id)
+            world.announced.sent.extend(await session.scalars(due))
+            await session.commit()
+        await world.run_jobs()
+        assert (await numbers(world, reader))["events_joined"] == 1

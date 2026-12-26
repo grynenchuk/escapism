@@ -44,6 +44,9 @@ _ROLE_NAMES = {
 # The version of the terms and privacy policy a new account accepts.
 LEGAL_VERSION = "2026-11-03"
 # Same shape as legacy share links.
+# Sparks for walking through the site to the end.
+TOUR_REWARD = 50
+
 SLUG = re.compile(r"[a-z0-9][a-z0-9_-]{2,39}")
 
 
@@ -145,6 +148,20 @@ def link_google(user: User, sub: str) -> None:
 
 
 # The owner
+
+
+async def end_tour(session: AsyncSession, user: User, finished: bool) -> User:
+    if finished:
+        # Imported here: the wallet needs this module.
+        from app.modules.wallet import service as wallet
+        from app.modules.wallet.models import TransactionKind
+
+        await wallet.apply(
+            session, user.id, TOUR_REWARD, TransactionKind.REWARD, "tour", "tour", "Знайомство з Escapism"
+        )
+    user.profile.toured_at = user.profile.toured_at or datetime.now(UTC)
+    await session.commit()
+    return user
 
 
 async def update_profile(

@@ -192,6 +192,8 @@ export const ACTION_LABELS: Record<string, string> = {
   'duel.cancel': 'Скасовано дуель',
   'event.cancel': 'Скасовано подію',
   'event.delete': 'Видалено подію',
+  'event.highlight': 'Призначено подію періоду',
+  'event.highlight_remove': 'Знято подію періоду',
   'event.image_delete': 'Видалено зображення події',
   'honours.recount': 'Перераховано відзнаки автора',
   'honours.recount_all': 'Перераховано всі відзнаки',

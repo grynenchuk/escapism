@@ -18,6 +18,7 @@ from app.modules.users.schemas import (
     ProfileChange,
     RolesChange,
     Suspension,
+    TourEnd,
     UserListItem,
     UserSort,
     UserSummary,
@@ -48,6 +49,12 @@ async def set_photo(request: Request, user: UserDep, session: SessionDep) -> Me:
 @router.delete("/me/photo", tags=["account"])
 async def remove_photo(user: UserDep, session: SessionDep) -> Me:
     return Me.of(await service.remove_photo(session, user))
+
+
+@router.post("/me/tour", tags=["account"])
+async def end_tour(body: TourEnd, user: UserDep, session: SessionDep) -> Me:
+    """The walk through the site is not offered again. Its end brings Sparks, once."""
+    return Me.of(await service.end_tour(session, user, body.finished))
 
 
 @router.post("/me/deactivate", status_code=status.HTTP_204_NO_CONTENT, tags=["account"])

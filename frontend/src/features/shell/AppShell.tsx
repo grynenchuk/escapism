@@ -2,7 +2,7 @@ import '@/pages/reader/feed.css';
 import './shell.css';
 import './paper.css';
 
-import { LogOut, Menu, Search } from 'lucide-react';
+import { Compass, LogOut, Menu, Search } from 'lucide-react';
 import {
   type CSSProperties,
   type ReactNode,
@@ -22,6 +22,7 @@ import { PreviewBar } from '@/features/economy/PreviewBar';
 import { FooterLinks } from '@/features/feedback/FooterLinks';
 import { MessagesPopover, NotificationsPopover } from '@/features/inbox/InboxParts';
 import { useCounts } from '@/features/social/social';
+import { Tour } from '@/features/tour/Tour';
 import { SearchField } from '@/shared/components/SearchField';
 
 import { hue } from '@/shared/lib/hue';
@@ -172,7 +173,7 @@ function NavEntry({
 }
 
 /** Profile, secondary sections, theme and sign-out: the same contents on every screen size. */
-function PersonalMenu({ me }: { me: Me }) {
+function PersonalMenu({ me, onTour }: { me: Me; onTour: () => void }) {
   const nav = navigationFor(me);
   const signOut = useSignOut();
   const navigate = useNavigate();
@@ -225,6 +226,12 @@ function PersonalMenu({ me }: { me: Me }) {
         {nav.help.map((item) => (
           <NavEntry key={item.id} item={item} me={me} className="shell-menu-link" iconSize={19} />
         ))}
+        <button type="button" className="shell-menu-link" onClick={onTour}>
+          <span className="shell-icon">
+            <Compass aria-hidden="true" size={19} />
+          </span>
+          <span>Екскурсія сайтом</span>
+        </button>
       </nav>
 
       {nav.workspaces.length ? (
@@ -265,6 +272,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const closeMenu = useCallback(() => {
     setMenuOpen(false);
   }, []);
+  const [tourAsked, setTourAsked] = useState(false);
   const nav = navigationFor(me);
   const alias = me?.alias ?? 'Гість';
   const preview = usePreview();
@@ -412,8 +420,25 @@ export function AppShell({ children }: { children: ReactNode }) {
       <PreviewBar />
 
       <SystemPanel open={menuOpen} onClose={closeMenu} title="Мій простір">
-        {me ? <PersonalMenu me={me} /> : null}
+        {me ? (
+          <PersonalMenu
+            me={me}
+            onTour={() => {
+              closeMenu();
+              setTourAsked(true);
+            }}
+          />
+        ) : null}
       </SystemPanel>
+      {me ? (
+        <Tour
+          me={me}
+          asked={tourAsked}
+          onClose={() => {
+            setTourAsked(false);
+          }}
+        />
+      ) : null}
     </div>
   );
 }

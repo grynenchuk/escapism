@@ -22,7 +22,7 @@ export function describe(row: Transaction): string {
   if (row.reason === 'purchase') return `Придбано «${row.note}»`;
   if (row.reason === 'admin')
     return `${row.amount > 0 ? 'Нарахування' : 'Списання'} адміністрацією: ${row.note}`;
-  if (row.reason === 'achievement') return `Досягнення «${row.note}»`;
+  if (row.reason === 'achievement' || row.reason === 'honour') return `Досягнення «${row.note}»`;
   if (row.reason === 'wheel') return 'Оберт колеса фортуни';
   if (row.reason === 'wheel_prize') {
     const item = row.note.split('|')[1];

@@ -174,6 +174,18 @@ class AchievementRepository:
         )
         return {achievement_id: count for achievement_id, count in rows}
 
+    async def shares(self) -> dict[uuid.UUID, float]:
+        """What part of the active users holds each achievement, in percent."""
+        active = User.status == UserStatus.ACTIVE
+        everyone = await self.session.scalar(select(func.count()).select_from(User).where(active)) or 1
+        rows = await self.session.execute(
+            select(UserAchievement.achievement_id, func.count())
+            .join(User, User.id == UserAchievement.user_id)
+            .where(UserAchievement.revoked_at.is_(None), active)
+            .group_by(UserAchievement.achievement_id)
+        )
+        return {achievement_id: round(count * 100 / everyone, 1) for achievement_id, count in rows}
+
     async def revoke(self, user_id: uuid.UUID, achievement_id: uuid.UUID, reason: str) -> bool:
         done = await self.session.scalar(
             update(UserAchievement)

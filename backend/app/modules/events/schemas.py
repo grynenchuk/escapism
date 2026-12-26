@@ -2,7 +2,7 @@
 
 import uuid
 from collections.abc import Sequence
-from datetime import datetime
+from datetime import date, datetime
 from typing import Annotated, Any, Literal
 from urllib.parse import urlsplit
 from zoneinfo import available_timezones
@@ -24,6 +24,7 @@ from app.modules.events.models import (
     EventTeamMember,
     EventType,
     Feature,
+    HighlightKind,
     ImageKind,
     ParticipantStatus,
     RegistrationMode,
@@ -361,3 +362,23 @@ class ParticipantOut(In):
             status=ParticipantStatus(participant.status),
             joined_at=participant.joined_at,
         )
+
+
+class HighlightCreate(In):
+    kind: HighlightKind
+    # Any day of the week or the month will do. Left out: today.
+    starts: date | None = None
+    # The last day and the heading: for a custom period only.
+    ends: date | None = None
+    label: str = Field("", max_length=60)
+    note: str = Field("", max_length=240)
+
+
+class HighlightOut(In):
+    id: uuid.UUID
+    kind: HighlightKind
+    starts: date
+    ends: date
+    label: str
+    note: str
+    event: EventOut

@@ -11,6 +11,7 @@ import { Skeleton } from '@/shared/components/Loader';
 import { AchievementCard } from './AchievementCard';
 import { useHonours, useHonoursSettings } from './api';
 import { AwardShelf } from './AwardShelf';
+import { climb } from './progress';
 import { StatsSection } from './StatsSection';
 import { TitlesSection } from './TitlesSection';
 
@@ -21,7 +22,7 @@ const AHEAD = 6;
 export function HonoursSections({ slug }: { slug: string }) {
   const honours = useHonours(slug);
   const awards = useAwards(slug);
-  const settings = useHonoursSettings(slug);
+  const settings = useHonoursSettings();
   const [all, setAll] = useState(false);
 
   if (honours.isPending || awards.isPending) return <Skeleton count={3} />;
@@ -39,7 +40,8 @@ export function HonoursSections({ slug }: { slug: string }) {
 
   const data = honours.data;
   const earned = data.achievements.filter((item) => item.earned_at);
-  const ahead = data.achievements.filter((item) => !item.earned_at);
+  // Of every ladder only the next step: the later ones say nothing new yet.
+  const ahead = climb(data.achievements).filter(({ item }) => !item.earned_at);
 
   return (
     <div className="hn">
@@ -99,8 +101,8 @@ export function HonoursSections({ slug }: { slug: string }) {
           <>
             <h4 className="hn-subheading">Попереду</h4>
             <ul className="hn-grid" aria-label="Ще не отримані досягнення">
-              {(all ? ahead : ahead.slice(0, AHEAD)).map((item) => (
-                <AchievementCard key={item.id} item={item} />
+              {(all ? ahead : ahead.slice(0, AHEAD)).map(({ item, ladder }) => (
+                <AchievementCard key={item.id} item={item} ladder={ladder} />
               ))}
             </ul>
             {ahead.length > AHEAD ? (

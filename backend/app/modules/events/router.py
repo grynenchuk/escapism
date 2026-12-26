@@ -9,7 +9,7 @@ from app.api.body import IMAGE_BODY, read_body
 from app.api.dependencies import OptionalUserDep, SessionDep, UserDep
 from app.api.schemas import Page
 from app.core.images import MAX_IMAGE
-from app.modules.events import service, team
+from app.modules.events import highlights, service, team
 from app.modules.events.models import EventType, ImageKind, TeamRole
 from app.modules.events.repository import Filters
 from app.modules.events.schemas import (
@@ -18,6 +18,8 @@ from app.modules.events.schemas import (
     EventInvitation,
     EventOut,
     EventUpdate,
+    HighlightCreate,
+    HighlightOut,
     ParticipantOut,
     ParticipantUpdate,
     Phase,
@@ -245,3 +247,28 @@ async def community_event_invitations(
 ) -> list[EventOut]:
     """Events that ask this community to run them too."""
     return await team.invitations_for(session, user, slug, limit, offset)
+
+
+@router.get("/event-highlights")
+async def event_highlights(session: SessionDep, viewer: OptionalUserDep) -> list[HighlightOut]:
+    """The events of today, of this week, of this month and of other periods running now."""
+    return await highlights.shown(session, viewer)
+
+
+@router.delete("/event-highlights/{highlight_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def remove_event_highlight(highlight_id: uuid.UUID, user: UserDep, session: SessionDep) -> Response:
+    await highlights.remove(session, user, highlight_id)
+    return _no_content()
+
+
+@router.get("/events/{slug}/highlights")
+async def highlights_of_event(slug: str, user: UserDep, session: SessionDep) -> list[HighlightOut]:
+    return await highlights.of_event(session, user, slug)
+
+
+@router.post("/events/{slug}/highlights", status_code=status.HTTP_201_CREATED)
+async def highlight_event(
+    slug: str, body: HighlightCreate, user: UserDep, session: SessionDep
+) -> HighlightOut:
+    """Takes the place of the event this day, week or month had before."""
+    return await highlights.add(session, user, slug, body)

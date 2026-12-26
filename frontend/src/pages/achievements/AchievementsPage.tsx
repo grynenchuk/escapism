@@ -1,3 +1,4 @@
+import '@/features/economy/economy.css';
 import '@/features/honours/honours.css';
 
 import { useState } from 'react';
@@ -9,10 +10,11 @@ import {
   AWARD_KINDS,
   AWARD_MEANINGS,
   CATEGORIES,
+  day,
   RARITY,
   RARITY_MEANINGS,
 } from '@/features/honours/labels';
-import { percentOf } from '@/features/honours/progress';
+import { climb, percentOf, type Rung } from '@/features/honours/progress';
 import { ProgressBars } from '@/features/honours/ProgressBars';
 import type { Achievement, Honours } from '@/features/honours/types';
 import { ErrorState } from '@/shared/components/ErrorState';
@@ -53,18 +55,32 @@ export function AchievementsPage() {
 
 function Portfolio({ data }: { data: Honours }) {
   const [show, setShow] = useState<Show>('all');
+  const [chapter, setChapter] = useState<string | null>(null);
   const all = data.achievements;
   const earned = all.filter((item) => item.earned_at);
   const share = all.length ? Math.floor((earned.length / all.length) * 100) : 0;
-  const nearest = all
-    .filter((item) => !item.earned_at && percentOf(item.progress) > 0)
-    .sort((a, b) => percentOf(b.progress) - percentOf(a.progress))
+  const latest = earned.reduce<Achievement | null>(
+    (best, item) => ((item.earned_at ?? '') > (best?.earned_at ?? '') ? item : best),
+    null,
+  );
+  const ladders = climb(all);
+  const nearest = ladders
+    .filter(({ item }) => !item.earned_at && percentOf(item.progress) > 0)
+    .sort((a, b) => percentOf(b.item.progress) - percentOf(a.item.progress))
     .slice(0, 3);
-  const wanted = (item: Achievement) =>
-    show === 'all' || (show === 'earned') === (item.earned_at !== null);
-  const great = all.filter((item) => grand(item) && wanted(item));
-  const rest = all.filter((item) => !grand(item) && wanted(item));
-  const categories = [...new Set(rest.map((item) => item.category))];
+  // What is earned is shown one by one; what is ahead, one step of each ladder.
+  const chosen: Rung[] =
+    show === 'earned'
+      ? earned.map((item) => ({ item, ladder: [] }))
+      : ladders.filter(({ item }) => show === 'all' || !item.earned_at);
+  const chapters = Object.keys(CATEGORIES)
+    .concat(all.map((item) => item.category))
+    .filter((id, at, ids) => ids.indexOf(id) === at)
+    .filter((id) => all.some((item) => item.category === id));
+  const visible = chosen.filter(({ item }) => !chapter || item.category === chapter);
+  const great = visible.filter(({ item }) => grand(item));
+  const rest = visible.filter(({ item }) => !grand(item));
+  const categories = chapters.filter((id) => rest.some(({ item }) => item.category === id));
 
   return (
     <div className="hn">
@@ -81,6 +97,11 @@ function Portfolio({ data }: { data: Honours }) {
           <progress max={100} value={share} aria-label="Частка отриманих досягнень" />
           <strong>{share}%</strong>
         </div>
+        {latest?.earned_at ? (
+          <p className="hn-quiet">
+            Останнє: «{latest.title}», {day(latest.earned_at)}
+          </p>
+        ) : null}
         <ul className="hn-rarities">
           {(Object.keys(RARITY) as Achievement['rarity'][]).map((rarity) => {
             const of = all.filter((item) => item.rarity === rarity);
@@ -111,8 +132,8 @@ function Portfolio({ data }: { data: Honours }) {
                 </div>
               </li>
             ) : null}
-            {nearest.map((item) => (
-              <AchievementCard key={item.id} item={item} />
+            {nearest.map(({ item, ladder }) => (
+              <AchievementCard key={item.id} item={item} ladder={ladder} />
             ))}
           </ul>
         </section>
@@ -133,30 +154,41 @@ function Portfolio({ data }: { data: Honours }) {
         ))}
       </div>
 
+      <div className="hn-chapters" role="group" aria-label="Розділ досягнень">
+        {[null, ...chapters].map((id) => (
+          <button
+            key={id ?? 'all'}
+            type="button"
+            className="hn-more"
+            aria-pressed={chapter === id}
+            onClick={() => {
+              setChapter(id);
+            }}
+          >
+            {id ? (CATEGORIES[id] ?? id) : 'Усі розділи'}
+          </button>
+        ))}
+      </div>
+
       {great.length ? (
         <section className="hn-epic" aria-labelledby="hn-great">
           <h3 id="hn-great">Епічні та легендарні</h3>
           <p className="hn-quiet">
             Великі цілі з кількома умовами. Їх здобувають місяцями, а дехто роками.
           </p>
-          <ul className="hn-grid">
-            {great.map((item) => (
-              <AchievementCard key={item.id} item={item} />
-            ))}
-          </ul>
+          <Shelf key={show} name="Епічні та легендарні" rungs={great} full={chapter !== null} />
         </section>
       ) : null}
 
       {categories.map((category) => (
         <section key={category} aria-label={CATEGORIES[category] ?? category}>
           <h3>{CATEGORIES[category] ?? category}</h3>
-          <ul className="hn-grid">
-            {rest
-              .filter((item) => item.category === category)
-              .map((item) => (
-                <AchievementCard key={item.id} item={item} />
-              ))}
-          </ul>
+          <Shelf
+            key={show}
+            name={CATEGORIES[category] ?? category}
+            rungs={rest.filter(({ item }) => item.category === category)}
+            full={chapter !== null}
+          />
         </section>
       ))}
 
@@ -181,8 +213,9 @@ function Portfolio({ data }: { data: Honours }) {
       <section aria-labelledby="hn-legend">
         <h3 id="hn-legend">Що означають відзнаки</h3>
         <p className="hn-quiet">
-          Досягнення зʼявляються самі, щойно виконано умови. Нагороди дають за результатами
-          конкурсів або рішенням редакції. Титул показується біля імені.
+          Досягнення зʼявляються самі, щойно виконано умови, і одразу приносять Іскорки: що
+          рідкісніше, то більше. Нагороди дають за результатами конкурсів або рішенням редакції.
+          Титул показується біля імені.
         </p>
         <div className="hn-legend">
           <dl>
@@ -204,5 +237,35 @@ function Portfolio({ data }: { data: Honours }) {
         </div>
       </section>
     </div>
+  );
+}
+
+const FIRST = 4;
+
+/** One chapter: the goals within reach first, a few at once; the rest on request. */
+function Shelf({ name, rungs, full }: { name: string; rungs: Rung[]; full: boolean }) {
+  const [open, setOpen] = useState(false);
+  const near = [...rungs].sort((a, b) => percentOf(b.item.progress) - percentOf(a.item.progress));
+  const hidden = full || open ? 0 : Math.max(0, near.length - FIRST);
+  return (
+    <>
+      <ul className="hn-grid">
+        {(hidden ? near.slice(0, FIRST) : near).map(({ item, ladder }) => (
+          <AchievementCard key={item.id} item={item} ladder={ladder} />
+        ))}
+      </ul>
+      {hidden ? (
+        <button
+          type="button"
+          className="hn-more"
+          aria-label={`Показати ще ${String(hidden)}: ${name}`}
+          onClick={() => {
+            setOpen(true);
+          }}
+        >
+          Показати ще {hidden}
+        </button>
+      ) : null}
+    </>
   );
 }
