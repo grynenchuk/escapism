@@ -45,7 +45,7 @@ const encode = (body: string, box: string, fit: string) =>
   )}")`;
 
 const svg = (body: string) => encode(body, '0 0 800 600', 'xMidYMax slice');
-const tile = (body: string, width: number, height: number) =>
+export const tile = (body: string, width: number, height: number) =>
   encode(body, `0 0 ${String(width)} ${String(height)}`, 'none');
 
 /** Fixed positions, spread by the golden angle, so a sky looks the same every time. */
@@ -127,7 +127,59 @@ const windows = (() => {
   return blocks.join('');
 })();
 
+/** Four shelves of spines, a book leaning here and there. */
+const shelves = (() => {
+  const spines = ['#7a3b2e', '#2f4b6e', '#4f6b3a', '#a9762f', '#5b3a66', '#8c8377'];
+  const parts: string[] = [];
+  for (let shelf = 0; shelf < 4; shelf += 1) {
+    const floor = 140 + shelf * 150;
+    let x = 8;
+    for (let at = shelf * 5; x < 790; at += 1) {
+      const width = 16 + ((at * 7) % 5) * 4;
+      const height = 82 + ((at * 13) % 6) * 6;
+      const top = floor - height;
+      const lean = at % 9 === 4;
+      parts.push(
+        `<g${lean ? ` transform='rotate(9 ${String(x)} ${String(floor)})'` : ''}><rect x='${String(x)}' y='${String(top)}' width='${String(width)}' height='${String(height)}' rx='1.5' fill='${spines[(at * 5 + shelf) % spines.length] ?? ''}'/><path stroke='#f2d79b' stroke-width='1.6' opacity='.7' d='M${String(x + 3)} ${String(top + 12)}h${String(width - 6)}m0 6h-${String(width - 6)}'/></g>`,
+      );
+      x += width + (lean ? 18 : 2);
+    }
+    parts.push(
+      `<rect y='${String(floor)}' width='800' height='10' fill='#6b4a2f'/><rect y='${String(floor + 10)}' width='800' height='5' fill='#3d2817' opacity='.5'/>`,
+    );
+  }
+  return parts.join('');
+})();
+
 const ART: Record<string, string> = {
+  bookshelf: svg(
+    `<rect width='800' height='600' fill='#8a6a4a' opacity='.22'/><g opacity='.62'>${shelves}</g>`,
+  ),
+  lighthouse: svg(
+    `<defs><linearGradient id='v' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#14213d' stop-opacity='.62'/><stop offset='1' stop-color='#3d5a80' stop-opacity='.4'/></linearGradient><linearGradient id='l'><stop offset='0' stop-color='#ffe08a' stop-opacity='.8'/><stop offset='1' stop-color='#ffe08a' stop-opacity='0'/></linearGradient></defs><rect width='800' height='600' fill='url(#v)'/>${starDots(45, '#ffffff', 6, 330)}<path fill='url(#l)' d='M206 226L800 90V330z'/><path fill='#2b3a55' d='M0 600V500q110-60 220-46t190 146z'/><path fill='#f1ede4' d='M180 470l10-220h32l10 220z'/><path fill='#b23a48' d='M187 316h38l2 40h-42zm-4 88h46l2 40h-50z'/><path fill='#2b3a55' d='M184 240h44v10h-44zm4-34q18-22 36 0z'/><rect x='192' y='208' width='28' height='32' fill='#ffe08a'/><g fill='none' stroke='#a8c5e2' stroke-width='3' opacity='.4'><path d='M380 520q50-16 100 0t100 0 100 0 120 0M330 556q50-16 100 0t100 0 100 0 170 0'/></g>`,
+  ),
+  winter: svg(
+    `<defs><linearGradient id='v' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#1b2a4a' stop-opacity='.62'/><stop offset='1' stop-color='#7d9cc4' stop-opacity='.4'/></linearGradient>${blur('b', 16)}</defs><rect width='800' height='600' fill='url(#v)'/>${starDots(40, '#ffffff', 5, 260)}<circle cx='150' cy='110' r='38' fill='#fdf6d8' opacity='.8'/>${firs(490, 150, 80, '#2c4562', 0.5, 10)}<path fill='#e6eff8' opacity='.9' d='M0 600V480q200-70 400-20t400-10v150z'/><path fill='#4a3226' d='M540 440h110v70H540z'/><path fill='#f4f8fc' d='M524 446l71-56 71 56z'/><path fill='#4a3226' d='M620 384h14v34h-14z'/><path fill='#ffd37a' d='M560 462h26v24h-26zm44 0h26v24h-26z'/><circle cx='595' cy='474' r='60' fill='#ffd37a' opacity='.3' filter='url(#b)'/><path fill='#ffffff' opacity='.9' d='M0 600v-70q260-50 480-10t320-20v100z'/>`,
+  ),
+  fireflies: svg(
+    `<defs><linearGradient id='v' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#16302b' stop-opacity='.5'/><stop offset='1' stop-color='#3f6b3a' stop-opacity='.5'/></linearGradient>${blur('b', 9)}</defs><rect width='800' height='600' fill='url(#v)'/>${firs(430, 220, 90, '#1f3d33', 0.4, 30)}${firs(500, 170, 120, '#17302a', 0.5)}<g filter='url(#b)' fill='#e9f27a'>${scatter(
+      16,
+      760,
+      260,
+      8,
+    )
+      .map(
+        ({ x, y, size }) =>
+          `<circle cx='${(20 + x).toFixed(0)}' cy='${(290 + y).toFixed(0)}' r='${String(7 + size * 4)}' opacity='.6'/>`,
+      )
+      .join(
+        '',
+      )}</g><g fill='none' stroke='#2f5230' stroke-width='4' stroke-linecap='round' opacity='.7'>${Array.from(
+      { length: 54 },
+      (_, at) =>
+        `<path d='M${String(at * 15 + 4)} 604q${String(((at * 5) % 9) - 4)}-26 ${String(((at * 7) % 19) - 9)}-${String(40 + ((at * 11) % 34))}'/>`,
+    ).join('')}</g>`,
+  ),
   waves: svg(`<g fill='none' stroke='#4f7fb8' stroke-width='2'>${waves}</g>`),
   dawn: svg(
     `<defs><radialGradient id='s'><stop offset='0' stop-color='#ffcf6e' stop-opacity='.55'/><stop offset='1' stop-color='#f0a23c' stop-opacity='0'/></radialGradient></defs><circle cx='400' cy='600' r='330' fill='url(#s)'/><circle cx='400' cy='600' r='170' fill='#f0a23c' opacity='.22'/><g stroke='#f0a23c' stroke-width='3' opacity='.2'>${rays}</g>`,
@@ -176,6 +228,35 @@ const ART: Record<string, string> = {
 
 /** Small things over a picture, as a tile that the page moves. */
 const PARTICLES: Record<string, { image: string; size: string; motion: Motion }> = {
+  snow: {
+    // The same tile as the petals: the page moves both by whole tiles, so neither jumps.
+    image: tile(
+      scatter(16, 230, 250, 6)
+        .map(
+          ({ x, y, size }) =>
+            `<circle cx='${(5 + x).toFixed(0)}' cy='${(5 + y).toFixed(0)}' r='${(1.4 + size * 0.9).toFixed(1)}' fill='#ffffff' stroke='#9db8d6' stroke-width='.5' opacity='.85'/>`,
+        )
+        .join(''),
+      240,
+      260,
+    ),
+    size: '240px 260px',
+    motion: 'fall',
+  },
+  fireflies: {
+    image: tile(
+      scatter(9, 270, 250, 17)
+        .map(
+          ({ x, y, size }) =>
+            `<g transform='translate(${(15 + x).toFixed(0)} ${(15 + y).toFixed(0)})' fill='#eaff6b'><circle r='${String(7 + size * 2)}' opacity='.25'/><circle r='${String(2 + size * 0.5)}'/></g>`,
+        )
+        .join(''),
+      300,
+      280,
+    ),
+    size: '300px 280px',
+    motion: 'twinkle',
+  },
   petals: {
     image: tile(
       [
@@ -242,6 +323,8 @@ const PARTICLES: Record<string, { image: string; size: string; motion: Motion }>
 /** Which particles each moving drawing has; the others drift as a whole. */
 const ART_PARTICLES: Record<string, string> = {
   sakura: 'petals',
+  winter: 'snow',
+  fireflies: 'fireflies',
   rain: 'rain',
   ocean: 'bubbles',
   aurora: 'stars',
@@ -254,6 +337,91 @@ const tint = (colour: string, share: number) =>
 
 /** Patterns drawn in the item's own colours, as tiles. */
 const COLOURED: Record<string, (colours: string[]) => Omit<Backdrop, 'veil'>> = {
+  leaves: ([one = '', two = one]) => ({
+    image: tile(
+      [
+        [34, 40, 20, 1.1],
+        [112, 26, 140, 0.8],
+        [176, 74, 260, 1],
+        [70, 106, 75, 0.85],
+        [140, 146, 320, 1.15],
+        [30, 176, 200, 0.95],
+        [92, 196, 40, 0.75],
+      ]
+        .map(([x, y, turn, scale], at) => {
+          const [leaf, vein] = at % 2 ? [two, one] : [one, two];
+          return `<g transform='translate(${String(x)} ${String(y)}) rotate(${String(turn)}) scale(${String(scale)})' opacity='.5'><path fill='${leaf}' d='M0-15C9-9 10 4 0 13-10 4-9-9 0-15z'/><path fill='none' stroke='${vein}' stroke-width='1.2' d='M0-11V19M0-2l5-4M0-2l-5-4M0 5l5-4M0 5l-5-4'/></g>`;
+        })
+        .join(''),
+      210,
+      220,
+    ),
+    size: '210px 220px',
+  }),
+  snowflakes: ([one = '', two = one]) => ({
+    image: tile(
+      [
+        [34, 36, 1, one],
+        [104, 78, 0.65, two],
+        [46, 112, 0.5, two],
+        [112, 20, 0.4, one],
+      ]
+        .map(
+          ([x, y, scale, colour]) =>
+            `<g transform='translate(${String(x)} ${String(y)}) scale(${String(scale)})' fill='none' stroke='${String(colour)}' stroke-width='2' stroke-linecap='round' opacity='.5'>${[
+              0, 60, 120, 180, 240, 300,
+            ]
+              .map(
+                (turn) =>
+                  `<path transform='rotate(${String(turn)})' d='M0 0V-20M0-9l5-5M0-9l-5-5M0-15l4-4M0-15l-4-4'/>`,
+              )
+              .join('')}</g>`,
+        )
+        .join(''),
+      140,
+      140,
+    ),
+    size: '140px 140px',
+  }),
+  /* From new to full and back: the lit part is a half circle closed by an ellipse. */
+  moons: ([one = '']) => ({
+    image: tile(
+      [
+        'A6 12 0 0 0 0-12',
+        'V-12',
+        'A6 12 0 0 1 0-12',
+        'A12 12 0 0 1 0-12',
+        'A6 12 0 0 1 0-12',
+        'V-12',
+      ]
+        .map((side, at) => {
+          const [x, y] = [30 + (at % 3) * 60, 32 + Math.floor(at / 3) * 64];
+          return `<g transform='translate(${String(x)} ${String(y)})${at > 3 ? ' scale(-1 1)' : ''}'><circle r='12' fill='none' stroke='${one}' opacity='.4'/><path fill='${one}' opacity='.42' d='M0-12A12 12 0 0 1 0 12${side}z'/></g>`;
+        })
+        .join(''),
+      180,
+      128,
+    ),
+    size: '180px 128px',
+  }),
+  quills: ([one = '', two = one]) => ({
+    image: tile(
+      [
+        [44, 50, 28, 1, one],
+        [138, 40, -40, 0.8, two],
+        [90, 124, 75, 0.9, two],
+        [160, 140, 10, 0.7, one],
+      ]
+        .map(
+          ([x, y, turn, scale, colour]) =>
+            `<g transform='translate(${String(x)} ${String(y)}) rotate(${String(turn)}) scale(${String(scale)})' opacity='.45'><path fill='${String(colour)}' d='M0 16C-10 4-12-12 2-32 12-14 10 4 0 16zM-7 0l5 2-4 3z'/><path fill='none' stroke='${String(colour)}' stroke-width='1.6' stroke-linecap='round' d='M0 14l-2 16'/></g>`,
+        )
+        .join(''),
+      190,
+      190,
+    ),
+    size: '190px 190px',
+  }),
   confetti: (colours) => ({
     image: tile(
       scatter(22, 240, 240, 3)

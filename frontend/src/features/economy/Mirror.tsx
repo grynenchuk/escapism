@@ -5,7 +5,7 @@ import { Avatar } from '@/features/shell/AppShell';
 import { Button } from '@/shared/components/Button';
 
 import { useDesigns } from './api';
-import { coverStyle, UserBadge } from './Cosmetics';
+import { Bookplate, coverStyle, UserBadge } from './Cosmetics';
 import { type PaperValue, sheetStyle } from './paper';
 import { overlay, usePreview } from './preview';
 
@@ -23,6 +23,7 @@ export function Mirror() {
     const slug = shown[slot];
     return slug ? designs?.get(slug) : undefined;
   };
+  const plate = design('bookplate');
   const sheet = design('paper')?.value as PaperValue | undefined;
   return (
     <section className="mirror" aria-label="Дзеркало">
@@ -34,6 +35,7 @@ export function Mirror() {
           {me.alias}
           <UserBadge appearance={shown} size={18} />
         </strong>
+        {plate ? <Bookplate design={plate} name={me.alias} /> : null}
       </article>
       <article className="mirror-card mirror-page">
         <p className="mirror-note">Так ти читаєш</p>

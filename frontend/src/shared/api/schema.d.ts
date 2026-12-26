@@ -5634,7 +5634,7 @@ export interface components {
          * @description One thing of each category can be worn at a time.
          * @enum {string}
          */
-        Category: "theme" | "accent" | "font" | "style" | "background" | "badge" | "frame" | "icon" | "cover" | "effect" | "paper" | "avatar";
+        Category: "theme" | "accent" | "font" | "style" | "background" | "badge" | "frame" | "icon" | "cover" | "effect" | "paper" | "avatar" | "bookplate";
         /** CategoryChange */
         CategoryChange: {
             /** Category Id */

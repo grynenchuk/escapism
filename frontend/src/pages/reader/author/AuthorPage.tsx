@@ -30,7 +30,7 @@ import { HonoursSections } from '@/features/honours/HonoursSections';
 import { PromoteWorks } from '@/features/premium/PromoteWorks';
 import { ProfileSummary } from '@/features/honours/ProfileSummary';
 import { useDesigns } from '@/features/economy/api';
-import { coverStyle, dress, UserBadge } from '@/features/economy/Cosmetics';
+import { Bookplate, coverStyle, dress, UserBadge } from '@/features/economy/Cosmetics';
 import { hue, initials } from '@/features/shell/AppShell';
 import { useStories } from '@/features/stories/api';
 import { StoryViewer } from '@/features/stories/StoryViewer';
@@ -165,6 +165,7 @@ export function AuthorPage() {
   const dressed = dress(designs, author.appearance);
   const worn = author.appearance['cover'];
   const cover = coverStyle(worn ? designs?.get(worn) : undefined);
+  const plate = designs?.get(author.appearance['bookplate'] ?? '');
 
   const own = stories.data ?? [];
   const portrait = (
@@ -320,9 +321,15 @@ export function AuthorPage() {
         />
       ) : null}
 
-      <p className="ap-divider" aria-hidden="true">
-        ⁂
-      </p>
+      {plate ? (
+        <p className="ap-divider">
+          <Bookplate design={plate} name={author.alias} />
+        </p>
+      ) : (
+        <p className="ap-divider" aria-hidden="true">
+          ⁂
+        </p>
+      )}
 
       <section className="ap-main" aria-label="Творчість">
         <nav className="sp-tabs ap-tabs" aria-label="Розділи сторінки автора">

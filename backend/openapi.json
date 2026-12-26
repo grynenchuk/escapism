@@ -19791,7 +19791,8 @@
           "cover",
           "effect",
           "paper",
-          "avatar"
+          "avatar",
+          "bookplate"
         ],
         "title": "Category",
         "description": "One thing of each category can be worn at a time."

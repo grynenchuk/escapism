@@ -933,6 +933,8 @@
   height: auto;
   min-height: 12rem;
   border-radius: var(--radius-sm);
+  /* The list is long: pictures out of sight are neither drawn nor moved, and load no fonts. */
+  content-visibility: auto;
   transition: filter var(--motion-base);
 }
 
@@ -1211,10 +1213,10 @@
   scale: var(--stage-scale);
   /* Grows from the foot, so the shadow beneath keeps meeting it. */
   transform-origin: 50% 70%;
-  box-shadow: 0 8px 18px -6px rgb(0 0 0 / 0.55);
 }
-.eco-stage .feed-avatar.cos-frame {
-  box-shadow: none;
+/* Some frames are drawn with shadows of their own: those stay. */
+.eco-stage .feed-avatar:not(.cos-frame) {
+  box-shadow: 0 8px 18px -6px rgb(0 0 0 / 0.55);
 }
 .eco-slot .eco-stage {
   --stage-scale: 1.05;

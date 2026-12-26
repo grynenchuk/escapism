@@ -572,3 +572,158 @@
   letter-spacing: 0.6em;
   line-height: 1.2;
 }
+
+/* Cards from a library drawer: a coloured top edge, and the next two cards behind. */
+:root:root[data-style='index'] {
+  --radius-sm: 0.15rem;
+  --radius-md: 0.2rem;
+  --radius-lg: 0.25rem;
+  --radius-pill: 0.2rem;
+}
+
+:root:root[data-style='index']
+  :is(
+    .tile,
+    .cat-card,
+    .hub-card,
+    .hub-deck-card,
+    .author-work-tile,
+    .people-card,
+    .tool-card,
+    .duel-card,
+    .contest-card,
+    .draft-card,
+    .share-post,
+    .sp-post-work,
+    .sp-work-ctx,
+    .wk-author,
+    .wk-compose,
+    .rh-door,
+    .mood-card,
+    .system-panel,
+    .eco-preview-bar,
+    .mirror-card,
+    .style-card
+  ) {
+  border: 1px solid var(--rule);
+  border-top: 3px solid var(--margin);
+  border-radius: 0.2rem;
+  box-shadow:
+    0 4px 0 -1px var(--paper),
+    0 4px 0 0 var(--rule),
+    0 8px 0 -2px var(--paper),
+    0 8px 0 -1px var(--rule);
+}
+
+:root:root[data-style='index'] .masthead {
+  border-bottom: 1px solid var(--margin);
+  box-shadow:
+    0 4px 0 -1px var(--paper),
+    0 4px 0 0 color-mix(in srgb, var(--margin) 45%, var(--paper));
+}
+
+/* Windows of a gallery: round above, straight below. */
+:root:root[data-style='arch'] {
+  --radius-sm: 0.7rem 0.7rem 0.15rem 0.15rem;
+  --radius-md: 1.2rem 1.2rem 0.25rem 0.25rem;
+  --radius-lg: 1.6rem 1.6rem 0.3rem 0.3rem;
+  --radius-pill: 1rem 1rem 0.25rem 0.25rem;
+}
+
+:root:root[data-style='arch']
+  :is(
+    .tile,
+    .cat-card,
+    .hub-card,
+    .hub-deck-card,
+    .author-work-tile,
+    .people-card,
+    .tool-card,
+    .duel-card,
+    .contest-card,
+    .draft-card,
+    .share-post,
+    .sp-post-work,
+    .sp-work-ctx,
+    .wk-author,
+    .wk-compose,
+    .rh-door,
+    .mood-card,
+    .system-panel,
+    .eco-preview-bar,
+    .mirror-card,
+    .style-card
+  ) {
+  border: 1px solid color-mix(in srgb, var(--margin) 45%, var(--paper));
+  border-bottom: 4px solid color-mix(in srgb, var(--margin) 60%, var(--paper));
+  border-radius: 1.6rem 1.6rem 0.3rem 0.3rem;
+}
+
+:root:root[data-style='arch'] [data-look] {
+  border-radius: 1rem 1rem 0.25rem 0.25rem;
+}
+
+:root:root[data-style='arch'] .masthead {
+  padding-bottom: 1.75rem;
+  border-bottom: 2px solid var(--margin);
+  background: radial-gradient(
+      circle at 50% 100%,
+      transparent 9px,
+      var(--margin) 9.5px 10.5px,
+      transparent 11px
+    )
+    left bottom / 24px 12px repeat-x;
+}
+
+/* The striped edge of an airmail envelope, in the theme's own two colours. */
+:root:root[data-style='airmail'] {
+  --radius-sm: 0.15rem;
+  --radius-md: 0.2rem;
+  --radius-lg: 0.25rem;
+  --radius-pill: 0.2rem;
+  --airmail: repeating-linear-gradient(
+    135deg,
+    var(--margin) 0 12px,
+    var(--paper) 12px 20px,
+    var(--margin-2, var(--success)) 20px 32px,
+    var(--paper) 32px 40px
+  );
+}
+
+:root:root[data-style='airmail']
+  :is(
+    .tile,
+    .cat-card,
+    .hub-card,
+    .hub-deck-card,
+    .author-work-tile,
+    .people-card,
+    .tool-card,
+    .duel-card,
+    .contest-card,
+    .draft-card,
+    .share-post,
+    .sp-post-work,
+    .sp-work-ctx,
+    .wk-author,
+    .wk-compose,
+    .rh-door,
+    .mood-card,
+    .system-panel,
+    .eco-preview-bar,
+    .mirror-card,
+    .style-card
+  ) {
+  border: 5px solid;
+  border-image: var(--airmail) 5;
+  background: var(--raised);
+}
+
+:root:root[data-style='airmail'] .masthead {
+  border-bottom: 6px solid;
+  border-image: var(--airmail) 6;
+}
+
+:root:root[data-style='airmail'] [data-look='secondary'] {
+  border-style: dashed;
+}

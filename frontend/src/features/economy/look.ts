@@ -44,6 +44,7 @@ const VARIABLES = [...Object.values(THEME_VARS), '--face-sans', '--face-display'
 const STYLE_LINES: Record<string, Record<string, string>> = {
   classic: { '--rule': 'color-mix(in srgb, var(--ink) 34%, var(--paper))' },
   airy: { '--rule': 'transparent' },
+  index: { '--rule': 'color-mix(in srgb, var(--ink) 26%, var(--paper))' },
   comic: { '--rule': 'var(--ink)', '--field': 'var(--ink)' },
   vivid: { '--rule': 'color-mix(in srgb, var(--margin) 30%, var(--paper))' },
   neon: {

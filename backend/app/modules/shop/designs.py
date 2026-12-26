@@ -36,6 +36,13 @@ Face = Literal[
     "russo",
     "ruslan",
     "pixel",
+    "ebgaramond",
+    "philosopher",
+    "kurale",
+    "forum",
+    "neucha",
+    "badscript",
+    "lobster",
 ]
 Icon = Literal[
     "feather",
@@ -113,6 +120,18 @@ Glyph = Literal[
     "🔮",
     "🦢",
     "🐳",
+    "🦔",
+    "🐝",
+    "🐸",
+    "🐢",
+    "🦌",
+    "🦝",
+    "🐼",
+    "🍁",
+    "🍓",
+    "☕",
+    "📚",
+    "🌵",
 ]
 
 
@@ -187,7 +206,20 @@ class Font(_Design):
 class Style(_Design):
     """The shape of everything on the page: corners, lines, shadows and buttons (styles/shape.css)."""
 
-    shape: Literal["classic", "soft", "airy", "stitched", "comic", "vivid", "glass", "neon", "gilded"]
+    shape: Literal[
+        "classic",
+        "soft",
+        "airy",
+        "stitched",
+        "comic",
+        "vivid",
+        "glass",
+        "neon",
+        "gilded",
+        "index",
+        "airmail",
+        "arch",
+    ]
 
 
 class Background(_Design):
@@ -209,6 +241,10 @@ class Background(_Design):
             "letters",
             "embroidery",
             "damask",
+            "leaves",
+            "snowflakes",
+            "moons",
+            "quills",
         ]
         | None
     ) = None
@@ -226,6 +262,10 @@ class Background(_Design):
             "forest",
             "ocean",
             "galaxy",
+            "bookshelf",
+            "lighthouse",
+            "winter",
+            "fireflies",
         ]
         | None
     ) = None
@@ -252,7 +292,9 @@ class Badge(_Design):
 
 
 class Frame(_Design):
-    style: Literal["ring", "double", "dashed", "gradient", "glow", "neon", "holo", "gold", "aura", "orbit"]
+    style: Literal[
+        "ring", "double", "dashed", "gradient", "glow", "neon", "holo", "gold", "aura", "orbit", "pearls"
+    ]
     colours: list[Colour] = Field(min_length=1, max_length=3)
 
 
@@ -262,7 +304,18 @@ class ProfileIcon(_Design):
 
 class Cover(_Design):
     pattern: Literal[
-        "plain", "stripes", "stars", "waves", "arches", "aurora", "mesh", "petals", "grid", "rays"
+        "plain",
+        "stripes",
+        "stars",
+        "waves",
+        "arches",
+        "aurora",
+        "mesh",
+        "petals",
+        "grid",
+        "rays",
+        "books",
+        "scales",
     ]
     colours: list[Colour] = Field(min_length=2, max_length=3)
 
@@ -286,7 +339,23 @@ class Avatar(_Design):
 
 
 class Effect(_Design):
-    effect: Literal["sparkle", "pulse", "float", "halo", "orbit", "glint", "embers", "aurora"]
+    effect: Literal[
+        "sparkle", "pulse", "float", "halo", "orbit", "glint", "embers", "aurora", "snow", "petals", "ripple"
+    ]
+
+
+class Bookplate(_Design):
+    """An ex libris: the owner's mark, shown on their profile. The name on it is the person's own."""
+
+    icon: Icon
+    border: Literal["double", "arch", "stamp", "oval"]
+    paper: Colour
+    ink: Colour
+
+    @model_validator(mode="after")
+    def readable(self) -> "Bookplate":
+        _readable([("ink", self.ink, self.paper, 7)])
+        return self
 
 
 DESIGNS: dict[Category, type[_Design]] = {
@@ -302,6 +371,7 @@ DESIGNS: dict[Category, type[_Design]] = {
     Category.EFFECT: Effect,
     Category.PAPER: Paper,
     Category.AVATAR: Avatar,
+    Category.BOOKPLATE: Bookplate,
 }
 
 
