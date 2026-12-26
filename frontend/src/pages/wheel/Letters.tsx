@@ -21,7 +21,7 @@ import { type Letter, LETTERS } from './letter-texts';
 const BURST = 12;
 
 /**
- * Nine sealed letters beside the wheel: one a day may be opened for free. There is a verse in each and
+ * Nine sealed letters: one a day may be opened for free. There is a verse in each and
  * a win the server decides; which envelope is picked changes the verse, not the odds.
  */
 export function Letters({ draw }: { draw: LetterDraw }) {
@@ -34,7 +34,7 @@ export function Letters({ draw }: { draw: LetterDraw }) {
 
   return (
     <section className="ltr-panel" aria-labelledby="ltr-title">
-      <h2 id="ltr-title">Листи без адреси</h2>
+      <h2 id="ltr-title">Конверти</h2>
       <p className="ltr-lead">
         {opened
           ? 'Сьогоднішній лист уже твій, його можна перечитати. Решта чекає до завтра.'
@@ -79,7 +79,6 @@ export function Letters({ draw }: { draw: LetterDraw }) {
             </li>
           ))}
         </ul>
-        <p className="eco-quiet">Шанси однакові для всіх конвертів, виграш визначає сервер.</p>
       </details>
       {letter && reading ? (
         <OpenLetter

@@ -18,7 +18,8 @@ NO_CONTENT = status.HTTP_204_NO_CONTENT
 
 @router.get("/showcase", tags=["showcase"])
 async def showcase(session: SessionDep) -> schemas.ShowcaseOut:
-    """Public: the work of the day, the work of the week and a few recognised works."""
+    """Public: the work of the day, the work of the week, a few recognised works and the
+    best of all time."""
     return await service.shown(session)
 
 

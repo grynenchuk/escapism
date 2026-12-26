@@ -1,10 +1,14 @@
+import { useQuery } from '@tanstack/react-query';
 import { Pause, Play, SkipForward } from 'lucide-react';
 import { type CSSProperties, Fragment, useEffect, useId, useRef, useState } from 'react';
+import { Link } from 'react-router';
 
+import { authorLines, type Line } from '@/features/showcase/lines';
+import { api, unwrap } from '@/shared/api/client';
 import { InkedText, PenLine, schedule, timing } from '@/shared/components/Ink';
 import { SheetRow } from '@/shared/components/Sheet';
 
-import { EXCERPTS, type Excerpt, type Mood, MOODS } from '@/shared/content/excerpts';
+import { EXCERPTS, type Mood, MOODS } from '@/shared/content/excerpts';
 import { usePrefersReducedMotion, useInView } from '@/shared/motion';
 
 export { EXCERPTS, MOODS } from '@/shared/content/excerpts';
@@ -12,7 +16,15 @@ export { EXCERPTS, MOODS } from '@/shared/content/excerpts';
 const HOLD_MS = 6500;
 const LEAVE_MS = 700;
 
-function source(excerpt: Excerpt): string {
+/** A classic, one of ours, a classic again, while there are our own to show. */
+function mixed(ours: Line[]): Line[] {
+  return EXCERPTS.flatMap((classic, at) => {
+    const own = ours[at];
+    return own ? [classic, own] : [classic];
+  });
+}
+
+function source(excerpt: Line): string {
   return excerpt.year ? `«${excerpt.title}», ${String(excerpt.year)}` : `«${excerpt.title}»`;
 }
 
@@ -29,9 +41,15 @@ export function LiveSheet() {
   const [paused, setPaused] = useState(false);
   const [leaving, setLeaving] = useState(false);
 
-  const pool = mood ? EXCERPTS.filter((item) => item.mood === mood) : EXCERPTS;
+  // Our authors' works have no mood, so they come only under «будь-чого».
+  const showcase = useQuery({
+    queryKey: ['showcase'],
+    queryFn: () => unwrap(api.GET('/api/v1/showcase')),
+  });
+  const ours = authorLines(showcase.data?.top ?? []);
+  const pool: readonly Line[] = mood ? EXCERPTS.filter((item) => item.mood === mood) : mixed(ours);
   const position = index % pool.length;
-  const excerpt = pool[position] ?? EXCERPTS[0];
+  const excerpt: Line | undefined = pool[position] ?? EXCERPTS[0];
   const { total } = schedule(excerpt?.text ?? '');
   const animated = !reduced && shown;
   const cycle = total + HOLD_MS;
@@ -150,7 +168,13 @@ export function LiveSheet() {
                 — {excerpt?.author}
                 <PenLine />
               </span>
-              <span className="home-sign-source">{excerpt ? source(excerpt) : null}</span>
+              <span className="home-sign-source">
+                {excerpt?.slug ? (
+                  <Link to={`/works/${excerpt.slug}`}>{source(excerpt)}</Link>
+                ) : excerpt ? (
+                  source(excerpt)
+                ) : null}
+              </span>
             </figcaption>
           </figure>
           {animated ? (
@@ -192,7 +216,9 @@ export function LiveSheet() {
             Наступний уривок
           </button>
           <p className="text-sm text-quiet">
-            Поки тут класика. Згодом — уривки з творів наших авторів.
+            {ours.length
+              ? 'Під «будь-чого» поруч із класикою є найкращі твори наших авторів.'
+              : 'Поки тут класика. Згодом — уривки з творів наших авторів.'}
           </p>
         </div>
       </SheetRow>

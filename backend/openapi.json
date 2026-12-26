@@ -8693,7 +8693,7 @@
           "showcase"
         ],
         "summary": "Showcase",
-        "description": "Public: the work of the day, the work of the week and a few recognised works.",
+        "description": "Public: the work of the day, the work of the week, a few recognised works and the\nbest of all time.",
         "operationId": "showcase_api_v1_showcase_get",
         "responses": {
           "200": {
@@ -30637,13 +30637,21 @@
             },
             "type": "array",
             "title": "Recognised"
+          },
+          "top": {
+            "items": {
+              "$ref": "#/components/schemas/RecognisedWork"
+            },
+            "type": "array",
+            "title": "Top"
           }
         },
         "type": "object",
         "required": [
           "day",
           "week",
-          "recognised"
+          "recognised",
+          "top"
         ],
         "title": "ShowcaseOut"
       },

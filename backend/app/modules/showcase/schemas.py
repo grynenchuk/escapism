@@ -22,6 +22,8 @@ class ShowcaseOut(BaseModel):
     day: WorkCard | None
     week: WorkCard | None
     recognised: list[RecognisedWork]
+    # The works readers have responded to most, for all time, the best first.
+    top: list[RecognisedWork]
 
 
 class Votes(BaseModel):

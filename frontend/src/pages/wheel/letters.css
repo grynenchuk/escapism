@@ -1,23 +1,10 @@
-/* Sealed letters beside the wheel. The envelopes are drawn in Envelope.tsx. */
-
-.whl-row {
-  container-type: inline-size;
-}
-.whl-row-inner {
-  display: grid;
-  gap: 1.25rem;
-}
-.whl-row-inner > * {
-  min-width: 0;
-}
-@container (min-width: 56rem) {
-  .whl-row-inner {
-    grid-template-columns: minmax(0, 10fr) minmax(0, 11fr);
-  }
-}
+/* Sealed letters on their own page. The envelopes are drawn in Envelope.tsx. */
 
 .ltr-panel {
   container-type: inline-size;
+  width: 100%;
+  max-width: 56rem;
+  margin-inline: auto;
   display: flex;
   flex-direction: column;
   padding: clamp(1.1rem, 3vw, 1.75rem);

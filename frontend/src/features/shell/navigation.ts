@@ -6,6 +6,8 @@ import {
   Crown,
   Feather,
   FerrisWheel,
+  ScrollText,
+  Mail,
   Gavel,
   Flag,
   Gift,
@@ -223,6 +225,13 @@ export const NAVIGATION: NavItem[] = [
     group: 'primary',
   },
   {
+    id: 'letters',
+    to: '/letters',
+    label: 'Листи без адреси',
+    icon: Mail,
+    group: 'primary',
+  },
+  {
     id: 'administration',
     to: '/admin',
     label: 'Адміністрування',
@@ -245,6 +254,13 @@ export const NAVIGATION: NavItem[] = [
     icon: Medal,
     group: 'workspace',
     permission: 'honours.manage',
+  },
+  {
+    id: 'rules',
+    to: '/rules',
+    label: 'Правила',
+    icon: ScrollText,
+    group: 'help',
   },
   {
     id: 'support',

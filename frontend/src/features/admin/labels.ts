@@ -61,6 +61,8 @@ export const SECTION_LABELS: Record<string, string> = {
   wallet: 'Гаманець',
   rewards: 'Нагороди',
   wheel: 'Колесо фортуни',
+  letters: 'Листи без адреси',
+  rules: 'Правила',
   reader: 'Кабінет читача',
   account: 'Обліковий запис',
   achievements: 'Досягнення',

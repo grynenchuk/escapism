@@ -70,14 +70,35 @@ function Author({ work }: { work: Work }) {
   );
 }
 
+type Recognised = components['schemas']['RecognisedWork'][];
+
 /** Works many readers liked or the editors chose; the server shows others every day. */
-export function RecognisedShelf({ items }: { items: components['schemas']['RecognisedWork'][] }) {
+export function RecognisedShelf({ items }: { items: Recognised }) {
+  return <Shelf id="known-title" title="Визнані твори" note="читачами й редакцією" items={items} />;
+}
+
+/** What readers have responded to most since the beginning. */
+export function TopShelf({ items }: { items: Recognised }) {
+  return <Shelf id="top-title" title="Найкращі твори" note="за весь час" items={items} />;
+}
+
+function Shelf({
+  id,
+  title,
+  note,
+  items,
+}: {
+  id: string;
+  title: string;
+  note: string;
+  items: Recognised;
+}) {
   if (!items.length) return null;
   return (
-    <section className="rh-known" aria-labelledby="known-title">
+    <section className="rh-known" aria-labelledby={id}>
       <header className="rh-head">
-        <h2 id="known-title">
-          Визнані твори <em>читачами й редакцією</em>
+        <h2 id={id}>
+          {title} <em>{note}</em>
         </h2>
       </header>
       <ul>
@@ -91,7 +112,7 @@ export function RecognisedShelf({ items }: { items: components['schemas']['Recog
               <span>{work.author.alias}</span>
               {chosen ? (
                 <small>Вибір редакції</small>
-              ) : (
+              ) : likes === 0 ? null : (
                 <small className="rh-known-likes" aria-label={`Подобається: ${String(likes)}`}>
                   <Heart aria-hidden="true" size={13} fill="currentColor" />
                   {likes}

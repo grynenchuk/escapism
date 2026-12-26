@@ -2521,7 +2521,8 @@ export interface paths {
         };
         /**
          * Showcase
-         * @description Public: the work of the day, the work of the week and a few recognised works.
+         * @description Public: the work of the day, the work of the week, a few recognised works and the
+         *     best of all time.
          */
         get: operations["showcase_api_v1_showcase_get"];
         put?: never;
@@ -9456,6 +9457,8 @@ export interface components {
             week: components["schemas"]["WorkCard"] | null;
             /** Recognised */
             recognised: components["schemas"]["RecognisedWork"][];
+            /** Top */
+            top: components["schemas"]["RecognisedWork"][];
         };
         /** SimActionOut */
         SimActionOut: {

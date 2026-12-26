@@ -41,6 +41,7 @@ MIN_PEOPLE = 5
 # A work this many people liked is recognised.
 MIN_LIKES = 15
 SHOWN_RECOGNISED = 6
+SHOWN_TOP = 6
 CANDIDATES = 10
 MARKS = 100
 # How far ahead an editor may choose.
@@ -127,8 +128,10 @@ async def shown(session: AsyncSession) -> ShowcaseOut:
     """For everyone. What stopped being public since is silently left out."""
     day, week = await decide_due(session)
     picked = [row.work_id for row in (day, week) if row.work_id]
-    recognised = await ShowcaseRepository(session).recognised(MIN_LIKES, today(), picked, SHOWN_RECOGNISED)
-    ids = [*picked, *(row.id for row in recognised)]
+    repository = ShowcaseRepository(session)
+    recognised = await repository.recognised(MIN_LIKES, today(), picked, SHOWN_RECOGNISED)
+    top = await repository.top(SHOWN_TOP)
+    ids = list(dict.fromkeys([*picked, *(row.id for row in recognised), *(row.id for row in top)]))
     cards = {card.id: card for card in await publications.public_cards(session, ids)}
     return ShowcaseOut(
         day=cards.get(day.work_id) if day.work_id else None,
@@ -136,6 +139,11 @@ async def shown(session: AsyncSession) -> ShowcaseOut:
         recognised=[
             RecognisedWork(work=cards[row.id], likes=row.likes, chosen=row.chosen)
             for row in recognised
+            if row.id in cards
+        ],
+        top=[
+            RecognisedWork(work=cards[row.id], likes=row.likes, chosen=row.chosen)
+            for row in top
             if row.id in cards
         ],
     )

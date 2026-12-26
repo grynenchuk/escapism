@@ -33,6 +33,8 @@ from app.modules.users.models import Profile, User, UserStatus
 
 # What each act says about a work. A person's strongest act is their one vote.
 WEIGHTS = {"like": 1.0, "comment": 2.0, "save": 3.0, "repost": 3.0}
+# For all time, as for a week.
+TOP_FULL_VOTES = 10
 
 
 @dataclass(frozen=True)
@@ -122,18 +124,9 @@ class ShowcaseRepository:
             acts("comment", Post.work_id, Post.user_id, Post.published_at).where(is_published()),
         ).subquery()
 
-    async def standings(
-        self,
-        kind: PickKind,
-        starts: date,
-        window: Window,
-        rest: tuple[date, date] | None,
-        *,
-        min_people: int,
-        limit: int,
-    ) -> Sequence[Row[Any]]:
-        """The works that may win the period, the best first. `rest`: an author with a pick between these
-        two days gives way to others."""
+    def _totals(self, window: Window | None, full_votes: int) -> Any:
+        """Each work's score in the window, or for all time without one: one vote per person, their
+        strongest act, lighter for someone who responds to more than `full_votes` works."""
         acts = self._acts(window)
         voters = (
             select(acts.c.user_id, func.count(distinct(acts.c.work_id)).label("works"))
@@ -154,7 +147,7 @@ class ShowcaseRepository:
             .group_by(acts.c.work_id, acts.c.user_id)
             .subquery()
         )
-        share = func.least(1.0, func.sqrt(cast(window.full_votes, Float) / voters.c.works))
+        share = func.least(1.0, func.sqrt(cast(full_votes, Float) / voters.c.works))
         totals = (
             select(
                 votes.c.work_id,
@@ -169,6 +162,40 @@ class ShowcaseRepository:
             .group_by(votes.c.work_id)
             .subquery()
         )
+        return totals
+
+    async def top(self, limit: int) -> Sequence[Row[Any]]:
+        """The public works readers have responded to most, for all time."""
+        totals = self._totals(None, TOP_FULL_VOTES)
+        query = (
+            select(
+                Work.id,
+                totals.c.likes,
+                func.coalesce(ShowcaseMark.kind == MarkKind.CHOSEN, False).label("chosen"),
+            )
+            .join(totals, totals.c.work_id == Work.id)
+            .join(Profile, Profile.user_id == Work.author_id)
+            .join(User, User.id == Work.author_id)
+            .outerjoin(ShowcaseMark, ShowcaseMark.work_id == Work.id)
+            .where(public_work_filter(), func.coalesce(ShowcaseMark.kind, "") != MarkKind.EXCLUDED)
+            .order_by(totals.c.score.desc(), totals.c.people.desc(), Work.published_at, Work.id)
+            .limit(limit)
+        )
+        return (await self.session.execute(query)).all()
+
+    async def standings(
+        self,
+        kind: PickKind,
+        starts: date,
+        window: Window,
+        rest: tuple[date, date] | None,
+        *,
+        min_people: int,
+        limit: int,
+    ) -> Sequence[Row[Any]]:
+        """The works that may win the period, the best first. `rest`: an author with a pick between these
+        two days gives way to others."""
+        totals = self._totals(window, window.full_votes)
         other = (ShowcasePick.kind == kind, ShowcasePick.starts != starts, ShowcasePick.work_id.is_not(None))
         query = (
             select(

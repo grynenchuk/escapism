@@ -6,7 +6,6 @@ import { type CSSProperties, type PointerEvent, useEffect, useRef, useState } fr
 import { Link } from 'react-router';
 
 import {
-  type LetterDraw,
   plural,
   type Spin,
   sparks,
@@ -21,8 +20,6 @@ import { ErrorState } from '@/shared/components/ErrorState';
 import { Loader } from '@/shared/components/Loader';
 import { Notice } from '@/shared/components/Notice';
 import { Masthead } from '@/shared/components/Masthead';
-
-import { Letters } from './Letters';
 
 /** A spin by the button. */
 const BUTTON_SPIN = { turns: 6, ms: 5200 };
@@ -110,6 +107,9 @@ export function WheelPage() {
                 <Amount value={query.data.balance} />
               </ButtonLink>
             ) : null}
+            <ButtonLink to="/letters" look="secondary">
+              Листи без адреси
+            </ButtonLink>
             <ButtonLink to="/rewards" look="secondary">
               Безкоштовна лотерея
             </ButtonLink>
@@ -120,26 +120,12 @@ export function WheelPage() {
       {query.isError ? (
         <ErrorState title="Колесо не завантажилось" onRetry={() => void query.refetch()} />
       ) : null}
-      {query.data ? (
-        <Fortune
-          wheel={query.data.wheel}
-          letters={query.data.letters}
-          balance={query.data.balance}
-        />
-      ) : null}
+      {query.data ? <Fortune wheel={query.data.wheel} balance={query.data.balance} /> : null}
     </div>
   );
 }
 
-function Fortune({
-  wheel,
-  letters,
-  balance,
-}: {
-  wheel: Wheel;
-  letters: LetterDraw;
-  balance: number;
-}) {
+function Fortune({ wheel, balance }: { wheel: Wheel; balance: number }) {
   const spin = useSpin();
   const refresh = useRefresh();
   const [turned, setTurned] = useState(0);
@@ -269,223 +255,218 @@ function Fortune({
   const jackpot = result?.code === 'wheel_jackpot';
   return (
     <>
-      <div className="whl-row">
-        <div className="whl-row-inner">
-          <section className="whl-stage" aria-labelledby="whl-title">
-            <header className="whl-head">
-              <h2 id="whl-title">Колесо</h2>
-              <p>Один із секторів ховає джекпот. Оберт коштує {sparks(cost)}.</p>
-            </header>
-            <div
-              className={`whl-wrap ${spinning ? 'is-spinning' : ''} ${ready ? 'is-ready' : ''} ${drag === null ? '' : 'is-held'}`}
-              onPointerDown={grab}
-              onPointerMove={pull}
-              onPointerUp={release}
-              onPointerCancel={release}
-            >
-              <svg className="whl-pointer" viewBox="0 0 40 52" aria-hidden="true">
-                <defs>
-                  <linearGradient id="whl-pin" x1="0" y1="0" x2="1" y2="1">
-                    <stop offset="0" stopColor="#f8f5ed" />
-                    <stop offset=".5" stopColor="#a29c7f" />
-                    <stop offset="1" stopColor="#827b60" />
-                  </linearGradient>
-                </defs>
-                <path
-                  d="M20 50 4 14a17 17 0 1 1 32 0Z"
-                  fill="url(#whl-pin)"
-                  stroke="#5a3c0e"
-                  strokeOpacity=".4"
-                />
-                <circle
-                  cx="20"
-                  cy="15"
-                  r="6"
-                  style={{ fill: 'var(--margin)' }}
-                  stroke="#fff"
-                  strokeWidth="2"
-                />
-              </svg>
-              <svg
-                className="whl-wheel"
-                viewBox={`0 0 ${String(SIZE)} ${String(SIZE)}`}
-                role="img"
-                aria-label={`Колесо з ${String(segments.length)} секторів`}
-              >
-                <defs>
-                  {segments.map((segment) => {
-                    const [outer, inner] = PAINT[segment.code] ?? ['#64748b', '#334155'];
-                    return (
-                      <radialGradient
-                        key={segment.code}
-                        id={`whl-${segment.code}`}
-                        cx={CENTRE}
-                        cy={CENTRE}
-                        r={RADIUS}
-                        gradientUnits="userSpaceOnUse"
-                      >
-                        <stop offset="0.15" stopColor={inner} />
-                        <stop offset="1" stopColor={outer} />
-                      </radialGradient>
-                    );
-                  })}
-                  <linearGradient id="whl-rim" x1="0" y1="0" x2="1" y2="1">
-                    <stop offset="0" stopColor="#f8f5ed" />
-                    <stop offset=".3" stopColor="#a29c7f" />
-                    <stop offset=".55" stopColor="#e8c9c7" />
-                    <stop offset=".8" stopColor="#827b60" />
-                    <stop offset="1" stopColor="#c6d1df" />
-                  </linearGradient>
-                  <radialGradient id="whl-hub" cx="0.4" cy="0.35" r="0.7">
-                    <stop offset="0" stopColor="#f8f5ed" />
-                    <stop offset=".55" stopColor="#a29c7f" />
-                    <stop offset="1" stopColor="#827b60" />
+      <section className="whl-stage" aria-labelledby="whl-title">
+        <header className="whl-head">
+          <h2 id="whl-title">Колесо</h2>
+          <p>Один із секторів ховає джекпот. Оберт коштує {sparks(cost)}.</p>
+        </header>
+        <div
+          className={`whl-wrap ${spinning ? 'is-spinning' : ''} ${ready ? 'is-ready' : ''} ${drag === null ? '' : 'is-held'}`}
+          onPointerDown={grab}
+          onPointerMove={pull}
+          onPointerUp={release}
+          onPointerCancel={release}
+        >
+          <svg className="whl-pointer" viewBox="0 0 40 52" aria-hidden="true">
+            <defs>
+              <linearGradient id="whl-pin" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stopColor="#f8f5ed" />
+                <stop offset=".5" stopColor="#a29c7f" />
+                <stop offset="1" stopColor="#827b60" />
+              </linearGradient>
+            </defs>
+            <path
+              d="M20 50 4 14a17 17 0 1 1 32 0Z"
+              fill="url(#whl-pin)"
+              stroke="#5a3c0e"
+              strokeOpacity=".4"
+            />
+            <circle
+              cx="20"
+              cy="15"
+              r="6"
+              style={{ fill: 'var(--margin)' }}
+              stroke="#fff"
+              strokeWidth="2"
+            />
+          </svg>
+          <svg
+            className="whl-wheel"
+            viewBox={`0 0 ${String(SIZE)} ${String(SIZE)}`}
+            role="img"
+            aria-label={`Колесо з ${String(segments.length)} секторів`}
+          >
+            <defs>
+              {segments.map((segment) => {
+                const [outer, inner] = PAINT[segment.code] ?? ['#64748b', '#334155'];
+                return (
+                  <radialGradient
+                    key={segment.code}
+                    id={`whl-${segment.code}`}
+                    cx={CENTRE}
+                    cy={CENTRE}
+                    r={RADIUS}
+                    gradientUnits="userSpaceOnUse"
+                  >
+                    <stop offset="0.15" stopColor={inner} />
+                    <stop offset="1" stopColor={outer} />
                   </radialGradient>
-                </defs>
-                <circle cx={CENTRE} cy={CENTRE} r={RADIUS + 14} fill="url(#whl-rim)" />
-                <circle cx={CENTRE} cy={CENTRE} r={RADIUS + 4} fill="#827b60" />
-                <g
-                  className="whl-disc"
-                  style={{
-                    rotate: `${String(turned + (drag ?? 0))}deg`,
-                    transitionDuration:
-                      drag !== null || coasting || !canAnimate()
-                        ? '0ms'
-                        : `${String(spinning ? run.ms : 300)}ms`,
-                    transitionTimingFunction: spinning ? run.easing : undefined,
-                  }}
-                >
-                  {segments.map((segment, at) => {
-                    const start = at * step;
-                    const end = start + step;
-                    const label =
-                      segment.code === 'wheel_jackpot'
-                        ? 'ДЖЕКПОТ'
-                        : segment.amount
-                          ? segment.amount.toLocaleString('uk-UA')
-                          : 'Майже!';
-                    return (
-                      <g key={segment.code}>
-                        <path
-                          d={`M${String(CENTRE)} ${String(CENTRE)}L${point(start, RADIUS)}A${String(RADIUS)} ${String(RADIUS)} 0 0 1 ${point(end, RADIUS)}Z`}
-                          fill={`url(#whl-${segment.code})`}
-                          stroke="#f8f5ed"
-                          strokeOpacity=".85"
-                          strokeWidth="1.5"
-                        />
-                        <g
-                          transform={`rotate(${String(start + step / 2)} ${String(CENTRE)} ${String(CENTRE)})`}
-                        >
-                          <text
-                            x={CENTRE}
-                            y={CENTRE - RADIUS + 46}
-                            className={`whl-label ${segment.code === 'wheel_jackpot' ? 'is-jackpot' : ''}`}
-                            textAnchor="middle"
-                          >
-                            {label}
-                          </text>
-                          {segment.amount && segment.code !== 'wheel_jackpot' ? (
-                            <path
-                              transform={`translate(${String(CENTRE - 9)} ${String(CENTRE - RADIUS + 58)}) scale(0.75)`}
-                              d="M12 1c.9 6.2 4.8 10.1 11 11-6.2.9-10.1 4.8-11 11-.9-6.2-4.8-10.1-11-11C7.2 11.1 11.1 7.2 12 1Z"
-                              fill="#ffffff"
-                              opacity=".85"
-                            />
-                          ) : null}
-                          {segment.code === 'wheel_jackpot' ? (
-                            <text
-                              x={CENTRE}
-                              y={CENTRE - RADIUS + 70}
-                              className="whl-label is-small"
-                              textAnchor="middle"
-                            >
-                              500 + приз
-                            </text>
-                          ) : null}
-                        </g>
-                      </g>
-                    );
-                  })}
-                </g>
-                {Array.from({ length: BULBS }, (_, at) => {
-                  const [x, y] = point((at * 360) / BULBS, RADIUS + 9).split(' ');
-                  return (
-                    <circle
-                      key={at}
-                      className={`whl-bulb ${at % 2 ? 'is-odd' : ''}`}
-                      cx={x}
-                      cy={y}
-                      r="4"
+                );
+              })}
+              <linearGradient id="whl-rim" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stopColor="#f8f5ed" />
+                <stop offset=".3" stopColor="#a29c7f" />
+                <stop offset=".55" stopColor="#e8c9c7" />
+                <stop offset=".8" stopColor="#827b60" />
+                <stop offset="1" stopColor="#c6d1df" />
+              </linearGradient>
+              <radialGradient id="whl-hub" cx="0.4" cy="0.35" r="0.7">
+                <stop offset="0" stopColor="#f8f5ed" />
+                <stop offset=".55" stopColor="#a29c7f" />
+                <stop offset="1" stopColor="#827b60" />
+              </radialGradient>
+            </defs>
+            <circle cx={CENTRE} cy={CENTRE} r={RADIUS + 14} fill="url(#whl-rim)" />
+            <circle cx={CENTRE} cy={CENTRE} r={RADIUS + 4} fill="#827b60" />
+            <g
+              className="whl-disc"
+              style={{
+                rotate: `${String(turned + (drag ?? 0))}deg`,
+                transitionDuration:
+                  drag !== null || coasting || !canAnimate()
+                    ? '0ms'
+                    : `${String(spinning ? run.ms : 300)}ms`,
+                transitionTimingFunction: spinning ? run.easing : undefined,
+              }}
+            >
+              {segments.map((segment, at) => {
+                const start = at * step;
+                const end = start + step;
+                const label =
+                  segment.code === 'wheel_jackpot'
+                    ? 'ДЖЕКПОТ'
+                    : segment.amount
+                      ? segment.amount.toLocaleString('uk-UA')
+                      : 'Майже!';
+                return (
+                  <g key={segment.code}>
+                    <path
+                      d={`M${String(CENTRE)} ${String(CENTRE)}L${point(start, RADIUS)}A${String(RADIUS)} ${String(RADIUS)} 0 0 1 ${point(end, RADIUS)}Z`}
+                      fill={`url(#whl-${segment.code})`}
+                      stroke="#f8f5ed"
+                      strokeOpacity=".85"
+                      strokeWidth="1.5"
                     />
-                  );
-                })}
+                    <g
+                      transform={`rotate(${String(start + step / 2)} ${String(CENTRE)} ${String(CENTRE)})`}
+                    >
+                      <text
+                        x={CENTRE}
+                        y={CENTRE - RADIUS + 46}
+                        className={`whl-label ${segment.code === 'wheel_jackpot' ? 'is-jackpot' : ''}`}
+                        textAnchor="middle"
+                      >
+                        {label}
+                      </text>
+                      {segment.amount && segment.code !== 'wheel_jackpot' ? (
+                        <path
+                          transform={`translate(${String(CENTRE - 9)} ${String(CENTRE - RADIUS + 58)}) scale(0.75)`}
+                          d="M12 1c.9 6.2 4.8 10.1 11 11-6.2.9-10.1 4.8-11 11-.9-6.2-4.8-10.1-11-11C7.2 11.1 11.1 7.2 12 1Z"
+                          fill="#ffffff"
+                          opacity=".85"
+                        />
+                      ) : null}
+                      {segment.code === 'wheel_jackpot' ? (
+                        <text
+                          x={CENTRE}
+                          y={CENTRE - RADIUS + 70}
+                          className="whl-label is-small"
+                          textAnchor="middle"
+                        >
+                          500 + приз
+                        </text>
+                      ) : null}
+                    </g>
+                  </g>
+                );
+              })}
+            </g>
+            {Array.from({ length: BULBS }, (_, at) => {
+              const [x, y] = point((at * 360) / BULBS, RADIUS + 9).split(' ');
+              return (
                 <circle
-                  cx={CENTRE}
-                  cy={CENTRE}
-                  r="46"
-                  fill="url(#whl-hub)"
-                  stroke="#fbe7ad"
-                  strokeWidth="3"
+                  key={at}
+                  className={`whl-bulb ${at % 2 ? 'is-odd' : ''}`}
+                  cx={x}
+                  cy={y}
+                  r="4"
                 />
-                <path
-                  transform={`translate(${String(CENTRE - 24)} ${String(CENTRE - 24)}) scale(2)`}
-                  d="M12 1c.9 6.2 4.8 10.1 11 11-6.2.9-10.1 4.8-11 11-.9-6.2-4.8-10.1-11-11C7.2 11.1 11.1 7.2 12 1Z"
-                  fill="#fffaf0"
-                  opacity=".95"
-                />
-              </svg>
-              {result && !spinning ? <Confetti result={result} jackpot={jackpot} /> : null}
-            </div>
-
-            <div className="whl-controls">
-              <div className="whl-outcome">
-                {result && !spinning ? (
-                  <Prize result={result} jackpot={jackpot} />
-                ) : ready ? (
-                  <p className="whl-left">
-                    Тисни кнопку або розкрути колесо мишкою чи пальцем: воно полетить із тією силою,
-                    з якою ти його штовхнеш.
-                  </p>
-                ) : null}
-              </div>
-              <Button
-                className="whl-button"
-                busy={spin.isPending || spinning}
-                disabled={left === 0 || short > 0}
-                onClick={() => {
-                  go();
-                }}
-              >
-                <FerrisWheel aria-hidden="true" size={20} />
-                {left === 0 ? 'Оберти на сьогодні скінчились' : `Крутити за ${sparks(cost)}`}
-              </Button>
-              <span className="whl-pips" aria-hidden="true">
-                {Array.from({ length: wheel.daily_limit }, (_, at) => (
-                  <i key={at} className={at < left ? 'is-left' : ''} />
-                ))}
-              </span>
-              <p className="whl-left">
-                Сьогодні залишилось {left} {plural(left, 'оберт', 'оберти', 'обертів')} з{' '}
-                {wheel.daily_limit}
-              </p>
-              {short > 0 && left > 0 ? (
-                <p className="whl-left">
-                  Бракує {sparks(short)}. <Link to="/rewards">Заробити →</Link>
-                </p>
-              ) : null}
-              {spin.isError ? <Notice tone="error" title={spin.error.message} /> : null}
-              <p className="sr-only" role="status">
-                {result && !spinning
-                  ? result.amount
-                    ? `Виграш: ${sparks(result.amount)}${result.item_name ? ` і «${result.item_name}»` : ''}.`
-                    : 'Цього разу без виграшу.'
-                  : ''}
-              </p>
-            </div>
-          </section>
-          <Letters draw={letters} />
+              );
+            })}
+            <circle
+              cx={CENTRE}
+              cy={CENTRE}
+              r="46"
+              fill="url(#whl-hub)"
+              stroke="#fbe7ad"
+              strokeWidth="3"
+            />
+            <path
+              transform={`translate(${String(CENTRE - 24)} ${String(CENTRE - 24)}) scale(2)`}
+              d="M12 1c.9 6.2 4.8 10.1 11 11-6.2.9-10.1 4.8-11 11-.9-6.2-4.8-10.1-11-11C7.2 11.1 11.1 7.2 12 1Z"
+              fill="#fffaf0"
+              opacity=".95"
+            />
+          </svg>
+          {result && !spinning ? <Confetti result={result} jackpot={jackpot} /> : null}
         </div>
-      </div>
+
+        <div className="whl-controls">
+          <div className="whl-outcome">
+            {result && !spinning ? (
+              <Prize result={result} jackpot={jackpot} />
+            ) : ready ? (
+              <p className="whl-left">
+                Тисни кнопку або розкрути колесо мишкою чи пальцем: воно полетить із тією силою, з
+                якою ти його штовхнеш.
+              </p>
+            ) : null}
+          </div>
+          <Button
+            className="whl-button"
+            busy={spin.isPending || spinning}
+            disabled={left === 0 || short > 0}
+            onClick={() => {
+              go();
+            }}
+          >
+            <FerrisWheel aria-hidden="true" size={20} />
+            {left === 0 ? 'Оберти на сьогодні скінчились' : `Крутити за ${sparks(cost)}`}
+          </Button>
+          <span className="whl-pips" aria-hidden="true">
+            {Array.from({ length: wheel.daily_limit }, (_, at) => (
+              <i key={at} className={at < left ? 'is-left' : ''} />
+            ))}
+          </span>
+          <p className="whl-left">
+            Сьогодні залишилось {left} {plural(left, 'оберт', 'оберти', 'обертів')} з{' '}
+            {wheel.daily_limit}
+          </p>
+          {short > 0 && left > 0 ? (
+            <p className="whl-left">
+              Бракує {sparks(short)}. <Link to="/rewards">Заробити →</Link>
+            </p>
+          ) : null}
+          {spin.isError ? <Notice tone="error" title={spin.error.message} /> : null}
+          <p className="sr-only" role="status">
+            {result && !spinning
+              ? result.amount
+                ? `Виграш: ${sparks(result.amount)}${result.item_name ? ` і «${result.item_name}»` : ''}.`
+                : 'Цього разу без виграшу.'
+              : ''}
+          </p>
+        </div>
+      </section>
 
       <div className="eco-columns">
         <section className="eco-panel">

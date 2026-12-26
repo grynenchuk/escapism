@@ -196,3 +196,20 @@ async def test_only_editors_control_the_showcase(world: World) -> None:
         await world.client.delete(f"{ADMIN}/marks/{work['id']}"),
     ):
         assert answer.status_code == 403
+
+
+async def test_the_best_of_all_time_go_by_readers_responses(
+    world: World, readers: list[httpx.AsyncClient]
+) -> None:
+    async with world.other_client() as author:
+        await person(world, author, "best@example.com", "Ліна")
+        quiet = await publish(author, "Тихий")
+        loved = await publish(author, "Улюблений")
+        await publish(author, "Нечитаний")
+        await mark(readers[:1], quiet, "like")
+        await mark(readers[:2], loved, "like", "save")
+
+        top = (await world.client.get("/api/v1/showcase")).json()["top"]
+
+    assert [row["work"]["title"] for row in top] == ["Улюблений", "Тихий"]
+    assert top[0]["likes"] == 2

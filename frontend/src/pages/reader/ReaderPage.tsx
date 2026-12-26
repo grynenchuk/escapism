@@ -20,6 +20,7 @@ import { RichPreview } from '@/shared/components/RichText';
 import { MoreOnScroll } from '@/shared/components/MoreOnScroll';
 import { Loader } from '@/shared/components/Loader';
 import { ErrorState } from '@/shared/components/ErrorState';
+import { authorLines, type Line } from '@/features/showcase/lines';
 import { UserBadge } from '@/features/economy/Cosmetics';
 import { useMe } from '@/features/auth/session';
 import { ContestBlock } from '@/features/contests/ContestBlock';
@@ -38,7 +39,7 @@ import { EXCERPTS } from '@/shared/content/excerpts';
 import { shareLink } from '@/shared/lib/shareLink';
 
 import { HomeHub } from './HomeHub';
-import { DayCard, RecognisedShelf, WeekCard } from './Showcase';
+import { DayCard, RecognisedShelf, TopShelf, WeekCard } from './Showcase';
 
 type Work = components['schemas']['WorkCard'];
 type FeedWork = components['schemas']['AuthorWorkCard'];
@@ -80,7 +81,12 @@ export function ReaderPage() {
     queryKey: ['showcase'],
     queryFn: () => unwrap(api.GET('/api/v1/showcase')),
   });
-  const { day, week, recognised } = showcase.data ?? { day: null, week: null, recognised: [] };
+  const { day, week, recognised, top } = showcase.data ?? {
+    day: null,
+    week: null,
+    recognised: [],
+    top: [],
+  };
   // On a quiet day the work of the week takes the large place.
   const featured = day ?? week;
   // The work of the day is not repeated in the deck.
@@ -132,7 +138,7 @@ export function ReaderPage() {
                   ) : null}
                 </StoryStrip>
               </div>
-              <LineOfDay />
+              <LineOfDay authors={authorLines(top)} />
             </div>
             <nav className="rh-doors" aria-label="З чого почати">
               <Door to="/read" icon={BookOpen} title="Читати" hint="Усі твори за рубриками" />
@@ -165,6 +171,7 @@ export function ReaderPage() {
           {day && week && day.id !== week.id ? <WeekCard work={week} /> : null}
           <HighlightStrip />
           <RecognisedShelf items={recognised} />
+          <TopShelf items={top} />
 
           <PromotedShelf />
 
@@ -186,16 +193,18 @@ export function ReaderPage() {
   );
 }
 
-/** Classic lines, new every day: an epigraph to the page. */
-function LineOfDay() {
+/** New every day: a classic's lines one day, one of our best authors' the next. */
+function LineOfDay({ authors }: { authors: Line[] }) {
   const [day] = useState(() => Math.floor(Date.now() / 86_400_000));
-  const line = EXCERPTS[day % EXCERPTS.length];
+  const ours = day % 2 ? authors[Math.floor(day / 2) % authors.length] : undefined;
+  const line: Line | undefined = ours ?? EXCERPTS[day % EXCERPTS.length];
   if (!line) return null;
   return (
     <figure className="rh-epigraph" aria-label="Рядки дня">
       <blockquote>{line.text}</blockquote>
       <figcaption>
-        {line.author}, «{line.title}»
+        {line.author},{' '}
+        {line.slug ? <Link to={`/works/${line.slug}`}>«{line.title}»</Link> : `«${line.title}»`}
       </figcaption>
     </figure>
   );
