@@ -6,7 +6,7 @@ import { Avatar } from '@/features/shell/AppShell';
 
 import type { Design } from './api';
 import { backdrop } from './backgrounds';
-import { BadgeMark, coverStyle } from './Cosmetics';
+import { BadgeMark, Bookplate, coverStyle } from './Cosmetics';
 import { MiniPage } from './MiniPage';
 import { type PaperValue, sheetStyle } from './paper';
 import { family, loadFace } from './fonts';
@@ -82,6 +82,12 @@ export function ItemPreview({ item, name = 'Ти' }: { item: Design; name?: stri
     }
     case 'cover':
       return <span className="eco-preview" style={coverStyle(item)} />;
+    case 'bookplate':
+      return (
+        <span className="eco-preview">
+          <Bookplate design={item} name={name} />
+        </span>
+      );
     default:
       // Frames, emblems and effects are shown on an avatar, lit like an exhibit on a stage.
       return (

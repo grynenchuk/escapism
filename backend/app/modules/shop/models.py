@@ -37,6 +37,7 @@ class Category(StrEnum):
     EFFECT = "effect"
     PAPER = "paper"  # the sheet a person writes on, on their own screen
     AVATAR = "avatar"  # the picture shown instead of initials
+    BOOKPLATE = "bookplate"  # an ex libris with the person's name, on their profile
 
 
 class Access(StrEnum):

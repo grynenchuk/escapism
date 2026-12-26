@@ -55,6 +55,19 @@ async def test_every_item_of_the_starting_catalogue_is_a_valid_design(world: Wor
         designs.check(Category(item.category), item.value)
 
 
+async def test_a_bookplate_is_bought_worn_and_shown_to_others(world: World) -> None:
+    author = await publish_profile(world, "Марта Вітер", "marta@example.com")
+    me = (await world.client.get(f"{API}/me")).json()
+    await give(world, me["id"], 500)
+    plate = (await shop(world.client))["bookplate-quill"]
+    assert (await wear(world.client, bookplate="bookplate-quill")).status_code == 403
+    assert (await buy(world.client, plate)).json()["charged"] == plate["price"]
+    assert (await wear(world.client, bookplate="bookplate-quill")).status_code == 200
+    async with world.other_client() as visitor:
+        page = (await visitor.get(f"{API}/authors/{author}")).json()
+    assert page["appearance"] == {"bookplate": "bookplate-quill"}
+
+
 def test_a_second_colour_must_be_as_readable_as_the_first() -> None:
     accent = {"light": "#b3261e", "dark": "#ffb26b"}
     designs.check(Category.ACCENT, {**accent, "light_second": "#8e24aa", "dark_second": "#ff8fc0"})

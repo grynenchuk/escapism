@@ -172,3 +172,35 @@
 .mini-page[data-shape='gilded'] .mini-buttons > * {
   border: 1.5px solid #c2963a;
 }
+.mini-page[data-shape='index'] .mini-card {
+  border-top: 3px solid var(--margin);
+  border-radius: 0.2rem;
+  box-shadow:
+    0 4px 0 -1px var(--paper),
+    0 4px 0 0 var(--rule),
+    0 8px 0 -2px var(--paper),
+    0 8px 0 -1px var(--rule);
+}
+.mini-page[data-shape='arch'] .mini-card {
+  padding-top: 1.1rem;
+  border-color: color-mix(in srgb, var(--margin) 45%, var(--paper));
+  border-bottom: 4px solid color-mix(in srgb, var(--margin) 60%, var(--paper));
+  border-radius: 1.6rem 1.6rem 0.3rem 0.3rem;
+}
+.mini-page[data-shape='arch'] .mini-buttons > * {
+  border-radius: 0.8rem 0.8rem 0.2rem 0.2rem;
+}
+.mini-page[data-shape='airmail'] .mini-card {
+  border: 6px solid;
+  border-image: repeating-linear-gradient(
+      135deg,
+      var(--margin) 0 12px,
+      var(--paper) 12px 20px,
+      var(--margin-2, var(--success)) 20px 32px,
+      var(--paper) 32px 40px
+    )
+    6;
+}
+.mini-page[data-shape='airmail'] .mini-buttons i {
+  border-style: dashed;
+}

@@ -3,6 +3,7 @@ import './cosmetics.css';
 import { type CSSProperties, useId } from 'react';
 
 import { type Appearance, type Design, useDesigns } from './api';
+import { tile } from './backgrounds';
 import { ICONS } from './icons';
 
 /* How worn items look. Used next to names everywhere, and by the shop's previews. */
@@ -123,6 +124,56 @@ export function dress(
   };
 }
 
+interface PlateValue {
+  icon: string;
+  border: string;
+  paper: string;
+  ink: string;
+}
+
+/** An ex libris: the mark a reader puts in their books, here with their own name on it. */
+export function Bookplate({ design, name }: { design: Design; name: string }) {
+  const value = design.value as unknown as PlateValue;
+  const Icon = ICONS[value.icon];
+  return (
+    <span
+      className={`cos-plate is-${value.border}`}
+      style={{ '--plate-paper': value.paper, '--plate-ink': value.ink } as CSSProperties}
+      role="img"
+      aria-label={`Екслібрис: з книг, які читає ${name}`}
+    >
+      <span className="cos-plate-in" aria-hidden="true">
+        <i lang="la">Ex libris</i>
+        {Icon ? <Icon size={38} strokeWidth={1.25} /> : null}
+        <b>{name}</b>
+      </span>
+    </span>
+  );
+}
+
+/** Spines side by side on a shelf, each with its own gilt bands, as a tile as high as the cover. */
+function spines(one: string, two: string, gilt: string): string {
+  const books: [number, number, string][] = [
+    [30, 6, one],
+    [22, 18, two],
+    [36, 2, two],
+    [18, 24, gilt],
+    [28, 12, one],
+    [40, 8, two],
+    [20, 20, one],
+    [34, 4, one],
+    [24, 14, two],
+  ];
+  let x = 0;
+  const drawn = books.map(([width, top, colour], at) => {
+    const left = x;
+    x += width;
+    const band = colour === gilt ? one : gilt;
+    return `<path fill='${colour}' stroke='#000000' stroke-opacity='.4' d='M${String(left)} 121V${String(top)}h${String(width)}V121z'/><path stroke='${band}' stroke-width='2' d='M${String(left + 3)} ${String(top + 12 + (at % 3) * 4)}h${String(width - 6)}M${String(left + 3)} ${String(top + 18 + (at % 3) * 4)}h${String(width - 6)}M${String(left + 3)} ${String(104 - (at % 2) * 8)}h${String(width - 6)}'/>`;
+  });
+  return tile(`<rect width='${String(x)}' height='120' fill='#1d1512'/>${drawn.join('')}`, x, 120);
+}
+
 export function coverStyle(design: Design | undefined): CSSProperties | undefined {
   const value = design?.value as { pattern: string; colours: string[] } | undefined;
   if (!value) return undefined;
@@ -138,6 +189,8 @@ export function coverStyle(design: Design | undefined): CSSProperties | undefine
     mesh: `radial-gradient(60% 80% at 15% 20%, ${one}, transparent 70%), radial-gradient(60% 80% at 85% 30%, ${two}, transparent 70%), radial-gradient(70% 90% at 50% 110%, ${three}, transparent 70%), ${base}`,
     petals: `radial-gradient(ellipse 7px 4px, ${three}aa 60%, transparent 70%) 0 0 / 48px 40px, radial-gradient(ellipse 5px 3px, #ffffffcc 60%, transparent 70%) 24px 20px / 48px 40px, ${base}`,
     grid: `linear-gradient(${three}44 1px, transparent 1px) 0 0 / 22px 22px, linear-gradient(90deg, ${three}44 1px, transparent 1px) 0 0 / 22px 22px, ${base}`,
+    books: `${spines(one, two, three)} 0 0 / auto 100%, ${base}`,
+    scales: `radial-gradient(circle at 50% 0, transparent 14px, ${three}88 15px 16px, transparent 17px) 0 0 / 34px 20px, radial-gradient(circle at 50% 0, transparent 14px, ${three}88 15px 16px, transparent 17px) 17px 10px / 34px 20px, ${base}`,
     rays: `repeating-conic-gradient(from 0deg at 50% 120%, ${three}55 0 6deg, transparent 6deg 14deg), radial-gradient(circle at 50% 120%, ${one}, ${two})`,
   };
   return { background: patterns[value.pattern] ?? base };

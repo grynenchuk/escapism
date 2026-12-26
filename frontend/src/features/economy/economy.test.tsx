@@ -7,6 +7,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createQueryClient } from '@/app/queryClient';
 import { routes } from '@/app/routes';
 
+import { backdrop } from './backgrounds';
+import { ItemPreview } from './ItemPreview';
 import { marksFor, variablesFor } from './look';
 import { overlay, stopTrying } from './preview';
 
@@ -216,6 +218,39 @@ describe('what an item changes on the page', () => {
     expect(variablesFor({ theme }, 'light')['--margin-2']).toBe('#0b3aa8');
     const accent = design('accent', { light: '#1f2937', dark: '#dfe6f3' });
     expect(variablesFor({ theme, accent }, 'light')).not.toHaveProperty('--margin-2');
+  });
+});
+
+describe('a bookplate', () => {
+  it('carries the name of its owner', () => {
+    const design = piece(
+      'bookplate-quill',
+      'bookplate',
+      { icon: 'feather', border: 'double', paper: '#f7f0e1', ink: '#3a2412' },
+      true,
+    ) as never;
+    render(<ItemPreview item={design} name="Леся" />);
+    expect(screen.getByRole('img', { name: /Екслібрис.*Леся/ })).toHaveTextContent('Леся');
+  });
+});
+
+describe('backgrounds', () => {
+  it.each(['leaves', 'snowflakes', 'moons', 'quills'])('draws the pattern %s', (pattern) => {
+    const value = { kind: 'texture', pattern, colours: ['#7a78b8', '#a98a5c'] };
+    const drawn = decodeURIComponent(backdrop(value, null)?.image ?? '');
+    expect(drawn).toContain('#7a78b8');
+    expect(drawn).not.toMatch(/undefined|NaN/);
+  });
+
+  it.each([
+    ['bookshelf', false, undefined],
+    ['lighthouse', false, undefined],
+    ['winter', true, 'fall'],
+    ['fireflies', true, 'twinkle'],
+  ])('draws %s and moves it only when it should', (art, motion, how) => {
+    const drawn = backdrop({ kind: 'art', art, motion }, null);
+    expect(decodeURIComponent(drawn?.image ?? 'undefined')).not.toMatch(/undefined|NaN/);
+    expect(drawn?.motion).toBe(how);
   });
 });
 

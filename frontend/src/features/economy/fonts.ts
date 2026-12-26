@@ -106,6 +106,43 @@ export const FACES: Record<string, { family: string; load?: () => Promise<unknow
     family: `'Press Start 2P', ui-monospace, monospace`,
     load: () => import('@fontsource/press-start-2p/index.css'),
   },
+  ebgaramond: {
+    family: `'EB Garamond Variable', Georgia, serif`,
+    load: () =>
+      Promise.all([
+        import('@fontsource-variable/eb-garamond/index.css'),
+        import('@fontsource-variable/eb-garamond/wght-italic.css'),
+      ]),
+  },
+  philosopher: {
+    family: `'Philosopher', ${system}`,
+    load: () =>
+      Promise.all([
+        import('@fontsource/philosopher/400.css'),
+        import('@fontsource/philosopher/400-italic.css'),
+        import('@fontsource/philosopher/700.css'),
+      ]),
+  },
+  kurale: {
+    family: `'Kurale', Georgia, serif`,
+    load: () => import('@fontsource/kurale/index.css'),
+  },
+  forum: {
+    family: `'Forum', Georgia, serif`,
+    load: () => import('@fontsource/forum/index.css'),
+  },
+  neucha: {
+    family: `'Neucha', cursive`,
+    load: () => import('@fontsource/neucha/index.css'),
+  },
+  badscript: {
+    family: `'Bad Script', cursive`,
+    load: () => import('@fontsource/bad-script/index.css'),
+  },
+  lobster: {
+    family: `'Lobster', cursive`,
+    load: () => import('@fontsource/lobster/index.css'),
+  },
 };
 
 export function loadFace(key: string): void {
