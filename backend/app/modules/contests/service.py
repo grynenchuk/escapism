@@ -42,6 +42,7 @@ from app.modules.contests.models import (
     Judging,
     QualificationLevel,
     ResultsVisibility,
+    Standing,
 )
 from app.modules.contests.repository import ContestRepository
 from app.modules.contests.schemas import (
@@ -665,9 +666,6 @@ async def vote(session: AsyncSession, user: User, slug: str, body: Ballot) -> Co
     await honours.refresh(session, user.id)
     await session.commit()
     return await _view(session, slug, user)
-
-
-Standing = tuple[ContestEntry, float, int, int, int | None]
 
 
 async def _count(session: AsyncSession, contest: Contest) -> dict[str, Any]:
