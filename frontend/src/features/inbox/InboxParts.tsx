@@ -11,6 +11,7 @@ import {
   CircleCheck,
   CircleX,
   Eye,
+  Feather,
   EyeOff,
   Flag,
   Gavel,
@@ -19,6 +20,7 @@ import {
   Lightbulb,
   type LucideIcon,
   MessageCircle,
+  Server,
   Shield,
   Sparkles,
   Swords,
@@ -87,6 +89,10 @@ export const KIND: Record<Kind, { icon: LucideIcon; tone: string }> = {
   auction_won: { icon: Gavel, tone: 'hsl(35 70% 42%)' },
   complaint_decided: { icon: Flag, tone: 'hsl(215 60% 50%)' },
   suggestion_answered: { icon: Lightbulb, tone: 'hsl(35 70% 42%)' },
+  system_alert: { icon: Server, tone: 'hsl(350 65% 52%)' },
+  editorial_new: { icon: Feather, tone: 'hsl(265 45% 52%)' },
+  editorial_note: { icon: Feather, tone: 'hsl(35 70% 42%)' },
+  editorial_proposal: { icon: Feather, tone: 'hsl(35 70% 42%)' },
 };
 
 /** Decisions: what happened comes first, then what it was about. */
@@ -103,6 +109,10 @@ const HEADINGS = {
   auction_won: 'Аукціон',
   complaint_decided: 'Скаргу розглянуто',
   suggestion_answered: 'Відповідь на пропозицію',
+  editorial_new: 'Новий твір, який можна редагувати',
+  editorial_note: 'Редакція залишила помітку',
+  editorial_proposal: 'Редакція пропонує свій варіант',
+  system_alert: 'Сервер',
 } satisfies Partial<Record<Kind, string>>;
 type Decision = keyof typeof HEADINGS;
 const isDecision = (kind: Kind): kind is Decision => kind in HEADINGS;
@@ -233,7 +243,8 @@ export function NoteRow({ note, onOpen }: { note: Notification; onOpen?: () => v
               ? `«${note.note}»`
               : note.kind === 'honour_granted' ||
                   note.kind === 'complaint_decided' ||
-                  note.kind === 'suggestion_answered'
+                  note.kind === 'suggestion_answered' ||
+                  note.kind === 'system_alert'
                 ? note.note
                 : `Причина: ${note.note}`}
           </small>

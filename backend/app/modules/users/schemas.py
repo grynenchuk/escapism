@@ -34,6 +34,8 @@ class Me(BaseModel):
     premium_until: datetime | None
     # False: the walk through the site is still to be offered.
     toured: bool
+    # Whether the editors may work with their texts.
+    editorial_ok: bool
 
     @classmethod
     def of(cls, user: User) -> "Me":
@@ -54,6 +56,7 @@ class Me(BaseModel):
             appearance=worn(profile.appearance, profile.premium_until),
             premium_until=profile.premium_until if is_premium(profile.premium_until) else None,
             toured=profile.toured_at is not None,
+            editorial_ok=profile.editorial_ok,
         )
 
 
@@ -70,6 +73,7 @@ class ProfileChange(In):
     slug: str | None = Field(None, min_length=3, max_length=40)
     is_public: bool | None = None
     bio: str | None = Field(None, max_length=600)
+    editorial_ok: bool | None = None
 
 
 class DeleteAccount(In):

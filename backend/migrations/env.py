@@ -15,6 +15,7 @@ import app.modules.chatroom.models
 import app.modules.communities.models
 import app.modules.contests.models
 import app.modules.duels.models
+import app.modules.editorial.models
 import app.modules.events.models
 import app.modules.feedback.models
 import app.modules.follows.models

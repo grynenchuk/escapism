@@ -18,8 +18,13 @@ export type Draft = Record<string, string> | null;
 export function ProfileSection({ me, onDraft }: { me: Me; onDraft: (draft: Draft) => void }) {
   const client = useQueryClient();
   const save = useMutation({
-    mutationFn: (body: { alias: string; slug: string; is_public: boolean; bio: string }) =>
-      unwrap(api.PATCH('/api/v1/me', { body })),
+    mutationFn: (body: {
+      alias: string;
+      slug: string;
+      is_public: boolean;
+      bio: string;
+      editorial_ok: boolean;
+    }) => unwrap(api.PATCH('/api/v1/me', { body })),
     onSuccess: (updated) => {
       client.setQueryData(ME, updated);
       // The server may tidy what was typed; the cover shows what was saved.
@@ -38,6 +43,7 @@ export function ProfileSection({ me, onDraft }: { me: Me; onDraft: (draft: Draft
             alias: values['alias'] ?? '',
             slug: values['slug'] ?? '',
             is_public: values['is_public'] === 'yes',
+            editorial_ok: values['editorial_ok'] === 'yes',
             bio: values['bio'] ?? '',
           });
         }}
@@ -81,6 +87,23 @@ export function ProfileSection({ me, onDraft }: { me: Me; onDraft: (draft: Draft
             Відкритий профіль
             <span className="mt-1 block text-sm text-quiet">
               Тоді тебе бачать інші, а ти можеш публікувати твори й коментувати.
+            </span>
+          </span>
+        </label>
+        <label className="flex items-start gap-3">
+          <input
+            name="editorial_ok"
+            value="yes"
+            type="checkbox"
+            defaultChecked={me.editorial_ok}
+            className="account-switch"
+          />
+          <span>
+            Дозволити редакції редагувати мої твори
+            <span className="mt-1 block text-sm text-quiet">
+              Редактори дізнаються про твої нові твори, зможуть лишати під ними помітки, які бачать
+              читачі, і пропонувати свій варіант тексту. Сам текст зміниться, лише коли ти його
+              приймеш.
             </span>
           </span>
         </label>

@@ -5,12 +5,14 @@ import uuid
 from dataclasses import dataclass
 
 from celery.signals import worker_process_init, worker_process_shutdown
+from redis.asyncio import Redis
 
 from app.core.config import get_settings
 from app.infrastructure.database import Database
 from app.modules.analytics import diagnostics
 from app.modules.jobs.service import JobRunner
 from app.modules.showcase import service as showcase
+from app.modules.system import alerts
 from app.workers.celery_app import celery_app
 from app.workers.dispatch import dispatch
 from app.workers.handlers import HANDLERS
@@ -55,6 +57,25 @@ def run_job(job_id: str) -> None:
 def sweep_jobs() -> None:
     process = _current()
     process.loop.run(process.jobs.sweep())
+    process.loop.run(_beat())
+
+
+async def _beat() -> None:
+    # A client of its own: the sweep is rare enough, and nothing has to be closed at shutdown.
+    async with Redis.from_url(get_settings().redis_url) as redis:
+        await alerts.beat(redis)
+
+
+async def _watch(database: Database) -> None:
+    settings = get_settings()
+    async with Redis.from_url(settings.redis_url) as redis, database.session() as session:
+        await alerts.watch(session, redis, settings.media_dir)
+
+
+@celery_app.task(name="system.watch")
+def watch_system() -> None:
+    process = _current()
+    process.loop.run(_watch(process.jobs.database))
 
 
 async def _purge(database: Database) -> None:

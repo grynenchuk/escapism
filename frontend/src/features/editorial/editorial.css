@@ -1,0 +1,140 @@
+/* The editors' notes: a page of marginalia under the text. */
+
+::highlight(editorial) {
+  background: color-mix(in srgb, var(--margin) 18%, transparent);
+  text-decoration: underline wavy color-mix(in srgb, var(--margin) 60%, transparent);
+}
+
+.edi {
+  margin-block: 2.5rem;
+  padding: clamp(1rem, 3vw, 1.75rem);
+  border: 1px solid var(--rule);
+  border-left: 3px double var(--margin);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--margin) 4%, var(--paper));
+  color: var(--ink);
+}
+.edi-head {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  color: var(--margin);
+}
+.edi h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  color: var(--ink);
+}
+.edi h3 {
+  margin: 0;
+  font-weight: 600;
+}
+.edi h3 small {
+  font-weight: 400;
+  color: var(--ink-quiet);
+}
+.edi-notes {
+  display: grid;
+  gap: 1rem;
+  margin: 1.25rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.edi-notes li {
+  padding-top: 1rem;
+  border-top: 1px dashed var(--rule);
+}
+.edi-notes p {
+  margin: 0.35rem 0;
+  white-space: pre-line;
+}
+.edi-quote {
+  display: block;
+  margin: 0 0 0.35rem;
+  padding: 0 0 0 0.75rem;
+  border: 0;
+  border-left: 2px solid var(--margin);
+  background: none;
+  text-align: left;
+  font-family: var(--font-display);
+  font-style: italic;
+  color: var(--ink-quiet);
+  white-space: pre-line;
+}
+button.edi-quote {
+  cursor: pointer;
+}
+.edi-notes footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.85rem;
+  color: var(--ink-quiet);
+}
+.edi-remove,
+.edi-link {
+  border: 0;
+  background: none;
+  cursor: pointer;
+  color: var(--margin);
+}
+.edi-quiet {
+  color: var(--ink-quiet);
+  font-size: 0.9rem;
+}
+.edi-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-top: 1rem;
+}
+.edi-form {
+  display: grid;
+  justify-items: start;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+.edi-form label {
+  display: grid;
+  justify-self: stretch;
+  gap: 0.3rem;
+}
+.edi-form textarea {
+  width: 100%;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-sm);
+  background: var(--paper);
+  color: var(--ink);
+}
+.edi-form .edi-text {
+  font-family: var(--font-reading, serif);
+}
+.edi-version {
+  margin-top: 1.25rem;
+  padding: 1rem;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-sm);
+  background: var(--paper);
+}
+.edi-diff {
+  display: grid;
+  gap: 0.1rem;
+  max-height: 24rem;
+  margin-top: 0.75rem;
+  overflow: auto;
+  white-space: pre-wrap;
+}
+.edi-diff > * {
+  min-height: 1.4em;
+  margin: 0;
+  padding-inline: 0.5rem;
+}
+.edi-diff del {
+  background: color-mix(in srgb, #b3261e 14%, transparent);
+}
+.edi-diff ins {
+  background: color-mix(in srgb, #1f7a4d 16%, transparent);
+  text-decoration: none;
+}

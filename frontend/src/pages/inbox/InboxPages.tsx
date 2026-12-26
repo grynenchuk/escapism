@@ -106,6 +106,10 @@ const KIND_LABELS: Record<Kind, string> = {
   auction_won: 'Аукціон',
   complaint_decided: 'Скарги',
   suggestion_answered: 'Пропозиції',
+  editorial_new: 'Твори для редакції',
+  editorial_note: 'Помітки редакції',
+  editorial_proposal: 'Варіанти редакції',
+  system_alert: 'Сервер',
 };
 
 export function NotificationsPage() {

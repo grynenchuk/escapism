@@ -18,6 +18,7 @@ from app.modules.communities.chat_router import router as community_chat
 from app.modules.communities.router import router as communities
 from app.modules.contests.router import router as contests
 from app.modules.duels.router import router as duels
+from app.modules.editorial.router import router as editorial
 from app.modules.events.router import router as events
 from app.modules.feedback.router import router as feedback
 from app.modules.follows.router import router as follows
@@ -60,6 +61,7 @@ router.include_router(premium)
 router.include_router(auction)
 router.include_router(showcase)
 router.include_router(communities)
+router.include_router(editorial)
 router.include_router(events)
 router.include_router(contests)
 router.include_router(duels)

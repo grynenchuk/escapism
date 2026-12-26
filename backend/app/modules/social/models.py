@@ -224,6 +224,10 @@ class NotificationKind(StrEnum):
     AUCTION_WON = "auction_won"
     COMPLAINT_DECIDED = "complaint_decided"
     SUGGESTION_ANSWERED = "suggestion_answered"
+    EDITORIAL_NEW = "editorial_new"  # a new work the editors may work with
+    EDITORIAL_NOTE = "editorial_note"
+    EDITORIAL_PROPOSAL = "editorial_proposal"
+    SYSTEM_ALERT = "system_alert"  # to administrators: the server needs attention, or has recovered
 
 
 class NotificationCategory(StrEnum):
@@ -291,6 +295,10 @@ CATEGORY_OF = {
     NotificationKind.AUCTION_WON: NotificationCategory.DECISIONS,
     NotificationKind.COMPLAINT_DECIDED: NotificationCategory.DECISIONS,
     NotificationKind.SUGGESTION_ANSWERED: NotificationCategory.DECISIONS,
+    NotificationKind.EDITORIAL_NEW: NotificationCategory.REQUESTS,
+    NotificationKind.EDITORIAL_NOTE: NotificationCategory.DECISIONS,
+    NotificationKind.EDITORIAL_PROPOSAL: NotificationCategory.DECISIONS,
+    NotificationKind.SYSTEM_ALERT: NotificationCategory.DECISIONS,
 }
 
 

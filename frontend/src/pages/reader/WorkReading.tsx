@@ -22,6 +22,7 @@ import { createPortal } from 'react-dom';
 import { Link, useLocation } from 'react-router';
 
 import { UserBadge } from '@/features/economy/Cosmetics';
+import { WorkEditorial } from '@/features/editorial/Editorial';
 import { useMe } from '@/features/auth/session';
 import { ReportButton } from '@/features/feedback/ReportButton';
 import { FollowButton } from '@/features/follows/FollowButton';
@@ -359,6 +360,8 @@ export function WorkReading({
           </div>
         </article>
       ) : null}
+
+      <WorkEditorial slug={work.slug} body={work.body} book={work.format === 'book'} />
 
       <div className="wk-end" aria-hidden="true">
         <span>❦</span>

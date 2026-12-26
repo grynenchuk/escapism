@@ -3,7 +3,9 @@ data; here they are only read.
 """
 
 import uuid
+from dataclasses import asdict
 from datetime import date, timedelta
+from pathlib import Path
 
 from redis.asyncio import Redis
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -21,6 +23,7 @@ from app.modules.audit.schemas import AuditEntryOut
 from app.modules.awards import service as awards
 from app.modules.jobs import service as jobs
 from app.modules.publications.models import WorkStatus
+from app.modules.system import alerts, errorlog
 from app.modules.system import service as system
 from app.modules.titles import service as titles
 from app.modules.users import service as users
@@ -146,11 +149,20 @@ async def user_activity(session: AsyncSession, actor: User, user_id: uuid.UUID) 
     )
 
 
-async def system_state(session: AsyncSession, actor: User, database: Database, redis: Redis) -> out.System:
+async def system_state(
+    session: AsyncSession, actor: User, database: Database, redis: Redis, media_dir: Path
+) -> out.System:
     require(permissions_of(actor), Permission.JOBS_MANAGE)
     health = await system.health(database, redis)
     failed, total = await jobs.dead(session, 50)
+    found = await alerts.checks(session, redis, media_dir)
+    try:
+        errors = await errorlog.latest(redis)
+    except Exception:
+        errors = []  # Redis is down, which the checks already say.
     return out.System(
+        checks=[out.CheckRow(**asdict(check)) for check in found],
+        errors=[out.ServerError.model_validate(row) for row in errors],
         database=health.database,
         redis=health.redis,
         pending_jobs=await jobs.pending_count(session),

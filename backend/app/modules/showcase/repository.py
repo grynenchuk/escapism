@@ -3,7 +3,7 @@
 import uuid
 from collections.abc import Sequence
 from dataclasses import dataclass
-from datetime import date, datetime
+from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
 from sqlalchemy import (
@@ -35,6 +35,18 @@ from app.modules.users.models import Profile, User, UserStatus
 WEIGHTS = {"like": 1.0, "comment": 2.0, "save": 3.0, "repost": 3.0}
 # For all time, as for a week.
 TOP_FULL_VOTES = 10
+
+
+@dataclass(frozen=True)
+class Bar:
+    """What a work needs to be put forward."""
+
+    people: int
+    # Of them, those who did more than like: commented, saved or reposted.
+    deep: int
+    words: int = 20
+    # An account younger than this has no vote yet, so new ones cannot be made to push a work up.
+    voter_age: timedelta = timedelta(days=3)
 
 
 @dataclass(frozen=True)
@@ -98,7 +110,7 @@ class ShowcaseRepository:
 
     # Votes
 
-    def _acts(self, window: Window | None) -> Any:
+    def _acts(self, window: Window | None, voter_age: timedelta) -> Any:
         """Who did what to which work. The author's own acts and closed accounts do not count."""
 
         def within(at: Any) -> list[ColumnElement[bool]]:
@@ -114,7 +126,12 @@ class ShowcaseRepository:
                 )
                 .join(Work, Work.id == work_id)
                 .join(User, User.id == user_id)
-                .where(user_id != Work.author_id, User.status == UserStatus.ACTIVE, *within(at))
+                .where(
+                    user_id != Work.author_id,
+                    User.status == UserStatus.ACTIVE,
+                    User.created_at <= (window.until if window else datetime.now(UTC)) - voter_age,
+                    *within(at),
+                )
             )
 
         return union_all(
@@ -124,10 +141,10 @@ class ShowcaseRepository:
             acts("comment", Post.work_id, Post.user_id, Post.published_at).where(is_published()),
         ).subquery()
 
-    def _totals(self, window: Window | None, full_votes: int) -> Any:
+    def _totals(self, window: Window | None, full_votes: int, voter_age: timedelta) -> Any:
         """Each work's score in the window, or for all time without one: one vote per person, their
         strongest act, lighter for someone who responds to more than `full_votes` works."""
-        acts = self._acts(window)
+        acts = self._acts(window, voter_age)
         voters = (
             select(acts.c.user_id, func.count(distinct(acts.c.work_id)).label("works"))
             .group_by(acts.c.user_id)
@@ -153,6 +170,7 @@ class ShowcaseRepository:
                 votes.c.work_id,
                 func.count().label("people"),
                 func.sum(votes.c.weight * share).label("score"),
+                func.count().filter(votes.c.weight > WEIGHTS["like"]).label("deep"),
                 func.count().filter(votes.c.like).label("likes"),
                 func.count().filter(votes.c.comment).label("comments"),
                 func.count().filter(votes.c.save).label("saves"),
@@ -164,9 +182,9 @@ class ShowcaseRepository:
         )
         return totals
 
-    async def top(self, limit: int) -> Sequence[Row[Any]]:
+    async def top(self, bar: Bar, limit: int) -> Sequence[Row[Any]]:
         """The public works readers have responded to most, for all time."""
-        totals = self._totals(None, TOP_FULL_VOTES)
+        totals = self._totals(None, TOP_FULL_VOTES, bar.voter_age)
         query = (
             select(
                 Work.id,
@@ -177,7 +195,13 @@ class ShowcaseRepository:
             .join(Profile, Profile.user_id == Work.author_id)
             .join(User, User.id == Work.author_id)
             .outerjoin(ShowcaseMark, ShowcaseMark.work_id == Work.id)
-            .where(public_work_filter(), func.coalesce(ShowcaseMark.kind, "") != MarkKind.EXCLUDED)
+            .where(
+                public_work_filter(),
+                func.coalesce(ShowcaseMark.kind, "") != MarkKind.EXCLUDED,
+                totals.c.people >= bar.people,
+                totals.c.deep >= bar.deep,
+                Work.word_count >= bar.words,
+            )
             .order_by(totals.c.score.desc(), totals.c.people.desc(), Work.published_at, Work.id)
             .limit(limit)
         )
@@ -190,12 +214,13 @@ class ShowcaseRepository:
         window: Window,
         rest: tuple[date, date] | None,
         *,
-        min_people: int,
+        bar: Bar,
+        eligible: bool,
         limit: int,
     ) -> Sequence[Row[Any]]:
         """The works that may win the period, the best first. `rest`: an author with a pick between these
         two days gives way to others."""
-        totals = self._totals(window, window.full_votes)
+        totals = self._totals(window, window.full_votes, bar.voter_age)
         other = (ShowcasePick.kind == kind, ShowcasePick.starts != starts, ShowcasePick.work_id.is_not(None))
         query = (
             select(
@@ -209,13 +234,17 @@ class ShowcaseRepository:
                 totals.c.comments,
                 totals.c.saves,
                 totals.c.reposts,
+                totals.c.deep,
+                Work.word_count,
             )
             .join(totals, totals.c.work_id == Work.id)
             .join(Profile, Profile.user_id == Work.author_id)
             .join(User, User.id == Work.author_id)
             .where(
                 public_work_filter(),
-                totals.c.people >= min_people,
+                totals.c.people >= (bar.people if eligible else 1),
+                totals.c.deep >= (bar.deep if eligible else 0),
+                Work.word_count >= (bar.words if eligible else 0),
                 Work.published_at >= window.published_since,
                 Work.published_at < window.until,
                 Work.id.not_in(select(ShowcaseMark.work_id).where(ShowcaseMark.kind == MarkKind.EXCLUDED)),

@@ -35,7 +35,10 @@ async def me(user: UserDep) -> Me:
 @router.patch("/me", tags=["account"])
 async def change_profile(body: ProfileChange, user: UserDep, session: SessionDep) -> Me:
     """Opening the profile (`is_public`) also makes its owner an author."""
-    return Me.of(await service.update_profile(session, user, body.alias, body.slug, body.is_public, body.bio))
+    changed = await service.update_profile(
+        session, user, body.alias, body.slug, body.is_public, body.bio, body.editorial_ok
+    )
+    return Me.of(changed)
 
 
 @router.put("/me/photo", tags=["account"], openapi_extra=IMAGE_BODY)

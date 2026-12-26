@@ -227,6 +227,8 @@ export const ACTION_LABELS: Record<string, string> = {
   'showcase.choose': 'Додано до вибору редакції',
   'showcase.exclude': 'Виключено з добірок головної',
   'showcase.unmark': 'Знято позначку редакції',
+  'editorial.note': 'Залишено помітку редакції',
+  'editorial.propose': 'Запропоновано варіант тексту',
   'title.revoke': 'Відкликано титул',
   'title.update': 'Змінено титул',
   'user.deactivate': 'Деактивовано обліковий запис',

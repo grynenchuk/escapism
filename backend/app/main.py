@@ -17,6 +17,7 @@ from app.modules.jobs.service import Dispatch
 from app.modules.publications.router import files
 from app.modules.seo.router import router as seo
 from app.modules.seo.shell import Shell
+from app.modules.system import errorlog
 from app.modules.system.router import router as system
 
 
@@ -66,4 +67,5 @@ def create_app() -> ASGIApp:
     """What the server runs."""
     settings = get_settings()
     configure_logging(settings.log_level)
+    errorlog.install(settings.redis_url)
     return RequestContext(create_api(settings))

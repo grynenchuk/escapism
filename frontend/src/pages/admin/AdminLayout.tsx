@@ -2,13 +2,16 @@ import '@/features/admin/admin.css';
 
 import { ChevronDown } from 'lucide-react';
 import { useState } from 'react';
-import { Navigate, NavLink, Outlet, useLocation } from 'react-router';
+import { Link, Navigate, NavLink, Outlet, useLocation } from 'react-router';
 
+import { useAdminData } from '@/features/admin/api';
 import { ADMIN_GROUPS, ADMIN_SECTIONS } from '@/features/admin/sections';
 import { useMe } from '@/features/auth/session';
 import { useCounts } from '@/features/social/social';
+import { api, unwrap } from '@/shared/api/client';
 import { Loader } from '@/shared/components/Loader';
 import { Masthead } from '@/shared/components/Masthead';
+import { Notice } from '@/shared/components/Notice';
 
 /**
  * The frame of the administration: the menu of what this person may open, always in sight, and the
@@ -19,6 +22,12 @@ export function AdminLayout() {
   const { pathname } = useLocation();
   const counts = useCounts();
   const [open, setOpen] = useState(false);
+  // What is wrong with the server is said on every admin page to whoever looks after it.
+  const system = useAdminData(
+    ['system'],
+    () => unwrap(api.GET('/api/v1/admin/system')),
+    Boolean(me.data?.permissions.includes('jobs.manage')),
+  );
   if (me.isPending) return <Loader full label="Завантажуємо адміністрування…" />;
   const has = (permission: string) =>
     Boolean(me.data?.permissions.some((own) => own === permission));
@@ -35,6 +44,7 @@ export function AdminLayout() {
       ? here === '/admin'
       : here === section.to || here.startsWith(`${section.to}/`),
   );
+  const alerts = system.data?.checks.filter((check) => check.level !== 'ok') ?? [];
   // A moderator has no overview: the first section they may open stands in for it.
   if (current && !has(current.permission)) return <Navigate to={first.to} replace />;
   // What waits for a decision, by the section that decides it; only what this person may open.
@@ -42,6 +52,7 @@ export function AdminLayout() {
     '/admin/organizers': has('organizers.manage') ? counts.requests : 0,
     '/admin/complaints': counts.complaints,
     '/admin/suggestions': counts.suggestions,
+    '/admin/system': alerts.length,
   };
   const total = Object.values(waiting).reduce((sum, one) => sum + one, 0);
   // A card of one person or work names itself, and so do the older pages.
@@ -108,6 +119,15 @@ export function AdminLayout() {
       </div>
       <div className="adm-main">
         {titled ? <Masthead title={current.label} lead={current.lead} /> : null}
+        {alerts.length && here !== '/admin/system' ? (
+          <Notice
+            tone={alerts.some((check) => check.level === 'bad') ? 'error' : 'warning'}
+            title="Сервер потребує уваги"
+          >
+            {alerts.map((check) => `${check.title}. ${check.detail}`).join(' ')}{' '}
+            <Link to="/admin/system">Докладніше</Link>
+          </Notice>
+        ) : null}
         <Outlet />
       </div>
     </div>

@@ -27,6 +27,9 @@ from app.modules.publications.models import (
 from app.modules.publications.publishing import require_may_publish
 from app.modules.publications.repository import PublicationRepository
 from app.modules.publications.schemas import WorkCard
+from app.modules.social.models import NotificationKind
+from app.modules.social.notify import notify
+from app.modules.users import service as users
 from app.modules.users.appearance import is_premium
 from app.modules.users.models import Profile, User
 from app.modules.users.permissions import Permission, permissions_of, require, standing_of
@@ -234,6 +237,16 @@ async def publish_draft(session: AsyncSession, user: User, work_id: uuid.UUID) -
     from app.modules.wallet import rewards
 
     await rewards.award(session, user.id, "publication", str(work.id))
+    if user.profile.editorial_ok:
+        await notify(
+            session,
+            await users.ids_with(session, Permission.WORK_EDIT_ANY),
+            user.id,
+            NotificationKind.EDITORIAL_NEW,
+            group=f"editorial:{work.id}",
+            subject=work.title,
+            link=f"/works/{work.slug}",
+        )
     await honours.work_changed(session, work.id)
     await session.commit()
     await session.refresh(work)

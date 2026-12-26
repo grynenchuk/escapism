@@ -52,7 +52,7 @@ export function ShowcasePage() {
           <Rules data={data} />
           <div className="adm-grid">
             <Now pick={data.day} least={data.min_people} />
-            <Now pick={data.week} least={data.min_people} />
+            <Now pick={data.week} least={data.min_people_week} />
           </div>
           <Choose data={data} />
           <Upcoming picks={data.upcoming} />
@@ -93,7 +93,10 @@ function Rules({ data }: { data: Overview }) {
         <li>
           Хто відгукується на все підряд, має легший голос. Власні відгуки автора не рахуються.
         </li>
-        <li>Щоб перемогти, твору потрібні відгуки щонайменше {data.min_people} людей.</li>
+        <li>
+          Для твору дня потрібні відгуки щонайменше {data.min_people} людей, для твору тижня{' '}
+          {data.min_people_week}; частина з них має бути не лише вподобаннями.
+        </li>
         <li>
           Твір перемагає в кожній добірці один раз, а автор стає автором твору дня не частіше ніж
           раз на 7 днів.

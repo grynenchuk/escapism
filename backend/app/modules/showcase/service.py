@@ -20,7 +20,7 @@ from app.core.errors import Conflict, Invalid, NotFound
 from app.modules.audit import service as audit
 from app.modules.publications import service as publications
 from app.modules.showcase.models import MarkKind, PickKind, PickSource, ShowcaseMark, ShowcasePick
-from app.modules.showcase.repository import ShowcaseRepository, Window
+from app.modules.showcase.repository import Bar, ShowcaseRepository, Window
 from app.modules.showcase.schemas import (
     Candidate,
     MarkOut,
@@ -36,8 +36,9 @@ from app.modules.users.models import User
 from app.modules.users.permissions import Permission, permissions_of, require
 from app.modules.wallet.rewards import ZONE, today
 
-# Fewer people than this decide nothing.
-MIN_PEOPLE = 5
+# Less than this decides nothing.
+BARS = {PickKind.DAY: Bar(people=7, deep=2), PickKind.WEEK: Bar(people=12, deep=4)}
+TOP_BAR = Bar(people=20, deep=6)
 # A work this many people liked is recognised.
 MIN_LIKES = 15
 SHOWN_RECOGNISED = 6
@@ -72,11 +73,12 @@ def window(kind: PickKind, starts: date) -> Window:
 
 
 async def _standings(
-    repository: ShowcaseRepository, kind: PickKind, starts: date, *, min_people: int, limit: int
+    repository: ShowcaseRepository, kind: PickKind, starts: date, *, eligible: bool, limit: int
 ) -> list[Candidate]:
+    bar = BARS[kind]
     rest = (starts - REST, starts + REST) if kind is PickKind.DAY else None
     rows = await repository.standings(
-        kind, starts, window(kind, starts), rest, min_people=min_people, limit=limit
+        kind, starts, window(kind, starts), rest, bar=bar, eligible=eligible, limit=limit
     )
     return [
         Candidate(
@@ -90,7 +92,7 @@ async def _standings(
             saves=row.saves,
             reposts=row.reposts,
             score=round(row.score, 1),
-            enough=row.people >= MIN_PEOPLE,
+            enough=row.people >= bar.people and row.deep >= bar.deep and row.word_count >= bar.words,
         )
         for row in rows
     ]
@@ -102,7 +104,7 @@ async def _decide(repository: ShowcaseRepository, kind: PickKind) -> ShowcasePic
     if done := await repository.pick(kind, starts):
         return done
     row = ShowcasePick(kind=kind, starts=starts, source=PickSource.READERS)
-    for best in await _standings(repository, kind, starts, min_people=MIN_PEOPLE, limit=1):
+    for best in await _standings(repository, kind, starts, eligible=True, limit=1):
         row.work_id, row.work_title, row.author = best.work_id, best.title, best.author
         row.people, row.score = best.people, best.score
         row.likes, row.comments = best.likes, best.comments
@@ -130,7 +132,7 @@ async def shown(session: AsyncSession) -> ShowcaseOut:
     picked = [row.work_id for row in (day, week) if row.work_id]
     repository = ShowcaseRepository(session)
     recognised = await repository.recognised(MIN_LIKES, today(), picked, SHOWN_RECOGNISED)
-    top = await repository.top(SHOWN_TOP)
+    top = await repository.top(TOP_BAR, SHOWN_TOP)
     ids = list(dict.fromkeys([*picked, *(row.id for row in recognised), *(row.id for row in top)]))
     cards = {card.id: card for card in await publications.public_cards(session, ids)}
     return ShowcaseOut(
@@ -175,7 +177,8 @@ async def overview(session: AsyncSession, actor: User) -> ShowcaseAdmin:
         upcoming=upcoming,
         chosen=marks[MarkKind.CHOSEN],
         excluded=marks[MarkKind.EXCLUDED],
-        min_people=MIN_PEOPLE,
+        min_people=BARS[PickKind.DAY].people,
+        min_people_week=BARS[PickKind.WEEK].people,
         min_likes=MIN_LIKES,
     )
 
@@ -184,7 +187,7 @@ async def candidates(session: AsyncSession, actor: User, kind: PickKind, starts:
     """Who leads for a period; for one that has not begun, by the votes given so far."""
     require(permissions_of(actor), Permission.WORK_FEATURE)
     _check(kind, starts)
-    return await _standings(ShowcaseRepository(session), kind, starts, min_people=1, limit=CANDIDATES)
+    return await _standings(ShowcaseRepository(session), kind, starts, eligible=False, limit=CANDIDATES)
 
 
 async def history(

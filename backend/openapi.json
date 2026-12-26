@@ -9815,6 +9815,229 @@
         }
       }
     },
+    "/api/v1/works/{slug}/editorial": {
+      "get": {
+        "tags": [
+          "editorial"
+        ],
+        "summary": "Work Editorial",
+        "operationId": "work_editorial_api_v1_works__slug__editorial_get",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EditorialOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        }
+      }
+    },
+    "/api/v1/works/{slug}/editorial/notes": {
+      "post": {
+        "tags": [
+          "editorial"
+        ],
+        "summary": "Add Editorial Note",
+        "operationId": "add_editorial_note_api_v1_works__slug__editorial_notes_post",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EditorialNoteIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        }
+      }
+    },
+    "/api/v1/editorial/notes/{note_id}": {
+      "delete": {
+        "tags": [
+          "editorial"
+        ],
+        "summary": "Remove Editorial Note",
+        "operationId": "remove_editorial_note_api_v1_editorial_notes__note_id__delete",
+        "parameters": [
+          {
+            "name": "note_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Note Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        }
+      }
+    },
+    "/api/v1/works/{slug}/editorial/proposal": {
+      "put": {
+        "tags": [
+          "editorial"
+        ],
+        "summary": "Propose Version",
+        "operationId": "propose_version_api_v1_works__slug__editorial_proposal_put",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProposalIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        }
+      }
+    },
+    "/api/v1/works/{slug}/editorial/proposal/{proposal_id}": {
+      "post": {
+        "tags": [
+          "editorial"
+        ],
+        "summary": "Decide Version",
+        "operationId": "decide_version_api_v1_works__slug__editorial_proposal__proposal_id__post",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          },
+          {
+            "name": "proposal_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Proposal Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProposalDecision"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        }
+      }
+    },
     "/api/v1/events": {
       "get": {
         "tags": [
@@ -16751,6 +16974,30 @@
         }
       }
     },
+    "/api/v1/admin/system/errors": {
+      "delete": {
+        "tags": [
+          "administration"
+        ],
+        "summary": "Clear Server Errors",
+        "operationId": "clear_server_errors_api_v1_admin_system_errors_delete",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "default": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/jobs/{job_id}/retry": {
       "post": {
         "tags": [
@@ -20622,6 +20869,39 @@
         ],
         "title": "ChatroomMessageOut"
       },
+      "CheckRow": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "level": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "warn",
+              "bad"
+            ],
+            "title": "Level"
+          },
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "title",
+          "level",
+          "detail"
+        ],
+        "title": "CheckRow"
+      },
       "CohostStatus": {
         "type": "string",
         "enum": [
@@ -23185,6 +23465,105 @@
         "type": "object",
         "title": "Edition",
         "description": "What is known about a book beyond its text."
+      },
+      "EditorialNoteIn": {
+        "properties": {
+          "quote": {
+            "type": "string",
+            "maxLength": 500,
+            "title": "Quote",
+            "default": ""
+          },
+          "body": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Body"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "body"
+        ],
+        "title": "EditorialNoteIn"
+      },
+      "EditorialNoteOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "quote": {
+            "type": "string",
+            "title": "Quote"
+          },
+          "body": {
+            "type": "string",
+            "title": "Body"
+          },
+          "editor": {
+            "type": "string",
+            "title": "Editor"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "quote",
+          "body",
+          "editor",
+          "created_at"
+        ],
+        "title": "EditorialNoteOut"
+      },
+      "EditorialOut": {
+        "properties": {
+          "open": {
+            "type": "boolean",
+            "title": "Open"
+          },
+          "can_edit": {
+            "type": "boolean",
+            "title": "Can Edit"
+          },
+          "is_author": {
+            "type": "boolean",
+            "title": "Is Author"
+          },
+          "notes": {
+            "items": {
+              "$ref": "#/components/schemas/EditorialNoteOut"
+            },
+            "type": "array",
+            "title": "Notes"
+          },
+          "proposal": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProposalOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "open",
+          "can_edit",
+          "is_author",
+          "notes",
+          "proposal"
+        ],
+        "title": "EditorialOut"
       },
       "EmailOnly": {
         "properties": {
@@ -25918,6 +26297,10 @@
           "toured": {
             "type": "boolean",
             "title": "Toured"
+          },
+          "editorial_ok": {
+            "type": "boolean",
+            "title": "Editorial Ok"
           }
         },
         "type": "object",
@@ -25936,7 +26319,8 @@
           "may_publish_directly",
           "appearance",
           "premium_until",
-          "toured"
+          "toured",
+          "editorial_ok"
         ],
         "title": "Me"
       },
@@ -26743,7 +27127,11 @@
           "sparks_adjusted",
           "auction_won",
           "complaint_decided",
-          "suggestion_answered"
+          "suggestion_answered",
+          "editorial_new",
+          "editorial_note",
+          "editorial_proposal",
+          "system_alert"
         ],
         "title": "NotificationKind"
       },
@@ -29014,6 +29402,17 @@
               }
             ],
             "title": "Bio"
+          },
+          "editorial_ok": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Editorial Ok"
           }
         },
         "additionalProperties": false,
@@ -29262,6 +29661,80 @@
           "items"
         ],
         "title": "PromotionsOut"
+      },
+      "ProposalDecision": {
+        "properties": {
+          "accept": {
+            "type": "boolean",
+            "title": "Accept"
+          }
+        },
+        "type": "object",
+        "required": [
+          "accept"
+        ],
+        "title": "ProposalDecision"
+      },
+      "ProposalIn": {
+        "properties": {
+          "body": {
+            "type": "string",
+            "maxLength": 200000,
+            "minLength": 1,
+            "title": "Body"
+          },
+          "comment": {
+            "type": "string",
+            "maxLength": 1000,
+            "title": "Comment",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "body"
+        ],
+        "title": "ProposalIn"
+      },
+      "ProposalOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "body": {
+            "type": "string",
+            "title": "Body"
+          },
+          "comment": {
+            "type": "string",
+            "title": "Comment"
+          },
+          "editor": {
+            "type": "string",
+            "title": "Editor"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "stale": {
+            "type": "boolean",
+            "title": "Stale"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "body",
+          "comment",
+          "editor",
+          "created_at",
+          "stale"
+        ],
+        "title": "ProposalOut"
       },
       "Purchase": {
         "properties": {
@@ -30393,6 +30866,41 @@
         ],
         "title": "Sender"
       },
+      "ServerError": {
+        "properties": {
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "place": {
+            "type": "string",
+            "title": "Place"
+          },
+          "times": {
+            "type": "integer",
+            "title": "Times"
+          },
+          "first": {
+            "type": "string",
+            "format": "date-time",
+            "title": "First"
+          },
+          "last": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Last"
+          }
+        },
+        "type": "object",
+        "required": [
+          "message",
+          "place",
+          "times",
+          "first",
+          "last"
+        ],
+        "title": "ServerError"
+      },
       "SessionOut": {
         "properties": {
           "id": {
@@ -30592,6 +31100,10 @@
             "type": "integer",
             "title": "Min People"
           },
+          "min_people_week": {
+            "type": "integer",
+            "title": "Min People Week"
+          },
           "min_likes": {
             "type": "integer",
             "title": "Min Likes"
@@ -30605,6 +31117,7 @@
           "chosen",
           "excluded",
           "min_people",
+          "min_people_week",
           "min_likes"
         ],
         "title": "ShowcaseAdmin"
@@ -32203,6 +32716,20 @@
       },
       "System": {
         "properties": {
+          "checks": {
+            "items": {
+              "$ref": "#/components/schemas/CheckRow"
+            },
+            "type": "array",
+            "title": "Checks"
+          },
+          "errors": {
+            "items": {
+              "$ref": "#/components/schemas/ServerError"
+            },
+            "type": "array",
+            "title": "Errors"
+          },
           "database": {
             "type": "string",
             "title": "Database"
@@ -32229,6 +32756,8 @@
         },
         "type": "object",
         "required": [
+          "checks",
+          "errors",
           "database",
           "redis",
           "pending_jobs",

@@ -171,8 +171,11 @@ async def update_profile(
     slug: str | None,
     is_public: bool | None,
     bio: str | None = None,
+    editorial_ok: bool | None = None,
 ) -> User:
     profile, repository = user.profile, UserRepository(session)
+    if editorial_ok is not None:
+        profile.editorial_ok = editorial_ok
     if bio is not None:
         profile.bio = bio.strip()
     if alias is not None:

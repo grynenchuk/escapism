@@ -40,6 +40,7 @@ const ANSWERS: Record<string, unknown> = {
     chosen: [],
     excluded: [],
     min_people: 5,
+    min_people_week: 5,
     min_likes: 15,
   },
   '/api/v1/admin/showcase/candidates': [

@@ -110,7 +110,9 @@ class ShowcaseAdmin(BaseModel):
     upcoming: list[PickOut]
     chosen: list[MarkOut]
     excluded: list[MarkOut]
+    # For a day; a week asks for more.
     min_people: int
+    min_people_week: int
     min_likes: int
 
 

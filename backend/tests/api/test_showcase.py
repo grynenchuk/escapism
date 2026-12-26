@@ -8,6 +8,8 @@ from typing import Any
 import httpx
 import pytest
 
+from app.modules.showcase.models import PickKind
+from app.modules.showcase.repository import Bar
 from app.modules.users.models import Role
 from app.modules.wallet.rewards import today
 from tests.api.conftest import World
@@ -15,6 +17,16 @@ from tests.api.test_communities import API, person
 from tests.api.test_posts import code
 
 ADMIN = f"{API}/admin/showcase"
+
+
+@pytest.fixture(autouse=True)
+def low_bar(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The rules of choosing are tried with a handful of readers; the real bar has a test of its own."""
+    bar = Bar(people=5, deep=0, words=0, voter_age=timedelta(0))
+    monkeypatch.setattr("app.modules.showcase.service.BARS", dict.fromkeys(PickKind, bar))
+    monkeypatch.setattr(
+        "app.modules.showcase.service.TOP_BAR", Bar(people=1, deep=0, words=0, voter_age=timedelta(0))
+    )
 
 
 def move(monkeypatch: pytest.MonkeyPatch, day: date) -> None:
@@ -213,3 +225,24 @@ async def test_the_best_of_all_time_go_by_readers_responses(
 
     assert [row["work"]["title"] for row in top] == ["Улюблений", "Тихий"]
     assert top[0]["likes"] == 2
+
+
+async def test_the_real_bar_asks_for_deeper_responses_and_older_accounts(
+    world: World, readers: list[httpx.AsyncClient], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    async with world.other_client() as author:
+        await person(world, author, "strict@example.com", "Ліна")
+        work = await publish(author, "Вірш")
+        await mark(readers, work, "like")
+
+        async def top(**bar: Any) -> list[str]:
+            monkeypatch.setattr("app.modules.showcase.service.TOP_BAR", Bar(**bar))
+            body = (await world.client.get(f"{API}/showcase")).json()
+            return [row["work"]["title"] for row in body["top"]]
+
+        young = timedelta(0)
+        assert await top(people=6, deep=0, words=0, voter_age=young) == ["Вірш"]
+        assert await top(people=7, deep=0, words=0, voter_age=young) == []
+        assert await top(people=6, deep=1, words=0, voter_age=young) == []
+        assert await top(people=6, deep=0, words=20, voter_age=young) == []
+        assert await top(people=1, deep=0, words=0, voter_age=timedelta(days=3)) == []

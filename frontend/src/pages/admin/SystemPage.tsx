@@ -8,27 +8,50 @@ import { Button } from '@/shared/components/Button';
 import { Notice } from '@/shared/components/Notice';
 
 type Job = components['schemas']['JobRow'];
+type Failure = components['schemas']['ServerError'];
 
 const service = (state: string) => (state === 'ok' ? 'Працює' : 'Недоступна');
+const TONE = { ok: 'good', warn: 'bad', bad: 'bad' } as const;
+const STATE = { ok: 'Гаразд', warn: 'Увага', bad: 'Проблема' } as const;
 
 export function SystemPage() {
   const system = useAdminData(['system'], () => unwrap(api.GET('/api/v1/admin/system')));
   const retry = useAdminChange((job_id: string) =>
     unwrap(api.POST('/api/v1/admin/jobs/{job_id}/retry', { params: { path: { job_id } } })),
   );
+  const clear = useAdminChange(() => unwrap(api.DELETE('/api/v1/admin/system/errors')));
   return (
     <Data query={system}>
       {(data) => (
         <>
-          {data.database === 'ok' && data.redis === 'ok' && data.failed_total === 0 ? (
+          {data.checks.every((check) => check.level === 'ok') &&
+          data.database === 'ok' &&
+          data.redis === 'ok' ? (
             <Notice tone="success" title="Усе працює. Нічого робити не треба." />
           ) : (
-            <Notice tone="warning" title="Щось потребує уваги">
-              {data.failed_total
-                ? 'Нижче є завдання зі збоєм: натисни «Повторити» біля кожного.'
-                : 'Одна зі служб недоступна: повідом того, хто відповідає за сервер.'}
-            </Notice>
+            data.checks
+              .filter((check) => check.level !== 'ok')
+              .map((check) => (
+                <Notice
+                  key={check.code}
+                  tone={check.level === 'bad' ? 'error' : 'warning'}
+                  title={check.title}
+                >
+                  {check.detail}
+                </Notice>
+              ))
           )}
+          <div className="adm-tiles">
+            {data.checks.map((check) => (
+              <Figure
+                key={check.code}
+                label={check.title}
+                value={STATE[check.level]}
+                tone={TONE[check.level]}
+                hint={check.detail}
+              />
+            ))}
+          </div>
           <div className="adm-tiles">
             <Figure
               label="База даних"
@@ -47,6 +70,43 @@ export function SystemPage() {
               tone={data.failed_total ? 'bad' : 'good'}
             />
           </div>
+          <Panel
+            title="Помилки сервера"
+            hint="Однакові збої зібрані разом і зберігаються 14 днів. Адреси та ключі з тексту прибрані."
+          >
+            {clear.error ? <Notice tone="error" title={clear.error.message} /> : null}
+            <Table<Failure>
+              label="Помилки сервера"
+              rows={data.errors}
+              rowKey={(row) => `${row.place}|${row.message}`}
+              empty="Помилок не зафіксовано."
+              columns={[
+                {
+                  head: 'Помилка',
+                  cell: (row) => (
+                    <>
+                      {row.message}
+                      <span className="adm-sub">{row.place}</span>
+                    </>
+                  ),
+                },
+                { head: 'Разів', numeric: true, cell: (row) => count(row.times) },
+                { head: 'Уперше', numeric: true, cell: (row) => moment(row.first) },
+                { head: 'Востаннє', numeric: true, cell: (row) => moment(row.last) },
+              ]}
+            />
+            {data.errors.length ? (
+              <Button
+                look="secondary"
+                busy={clear.isPending}
+                onClick={() => {
+                  clear.mutate(undefined);
+                }}
+              >
+                Очистити список
+              </Button>
+            ) : null}
+          </Panel>
           <Panel
             title="Фонові завдання зі збоєм"
             hint="Ці завдання вичерпали спроби. Повтор ставить завдання в чергу знову."

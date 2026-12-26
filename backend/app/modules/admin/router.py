@@ -4,7 +4,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Query, status
 
-from app.api.dependencies import DatabaseDep, DispatchDep, RedisDep, SessionDep, UserDep
+from app.api.dependencies import DatabaseDep, DispatchDep, RedisDep, SessionDep, SettingsDep, UserDep
 from app.api.schemas import Page
 from app.modules.admin import schemas, service
 from app.modules.jobs import service as jobs
@@ -12,6 +12,7 @@ from app.modules.publications import moderation as works_moderation
 from app.modules.publications import taxonomy
 from app.modules.publications.models import Category, WorkFormat
 from app.modules.social import moderation as posts_moderation
+from app.modules.system import errorlog
 from app.modules.users.permissions import Permission, permissions_of, require
 
 router = APIRouter(prefix="/admin", tags=["administration"])
@@ -170,9 +171,15 @@ async def user_activity(user_id: uuid.UUID, actor: UserDep, session: SessionDep)
 
 @router.get("/system")
 async def system(
-    actor: UserDep, session: SessionDep, database: DatabaseDep, redis: RedisDep
+    actor: UserDep, session: SessionDep, database: DatabaseDep, redis: RedisDep, settings: SettingsDep
 ) -> schemas.System:
-    return await service.system_state(session, actor, database, redis)
+    return await service.system_state(session, actor, database, redis, settings.media_dir)
+
+
+@router.delete("/system/errors", status_code=NO_CONTENT)
+async def clear_server_errors(actor: UserDep, redis: RedisDep) -> None:
+    require(permissions_of(actor), Permission.JOBS_MANAGE)
+    await errorlog.clear(redis)
 
 
 @router.post("/jobs/{job_id}/retry", status_code=NO_CONTENT)

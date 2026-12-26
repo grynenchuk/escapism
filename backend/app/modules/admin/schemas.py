@@ -140,7 +140,24 @@ class JobRow(BaseModel):
     finished_at: datetime | None
 
 
+class CheckRow(BaseModel):
+    code: str
+    title: str
+    level: Literal["ok", "warn", "bad"]
+    detail: str
+
+
+class ServerError(BaseModel):
+    message: str
+    place: str
+    times: int
+    first: datetime
+    last: datetime
+
+
 class System(BaseModel):
+    checks: list[CheckRow]
+    errors: list[ServerError]
     database: str
     redis: str
     pending_jobs: int

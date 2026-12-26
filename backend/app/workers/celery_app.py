@@ -4,6 +4,7 @@ from celery.signals import setup_logging
 
 from app.core.config import get_settings
 from app.core.logging import configure_logging
+from app.modules.system import errorlog
 
 settings = get_settings()
 
@@ -21,6 +22,7 @@ celery_app.conf.update(
     # A sweep that waited longer than its own interval is replaced by the next one.
     beat_schedule={
         "sweep-jobs": {"task": "jobs.sweep", "schedule": 60.0, "options": {"expires": 55}},
+        "watch-system": {"task": "system.watch", "schedule": 300.0, "options": {"expires": 290}},
         "purge-diagnostics": {"task": "diagnostics.purge", "schedule": 86400.0},
         # Midnight in Kyiv is one of these two hours; the other run finds everything decided.
         "showcase-decide": {"task": "showcase.decide", "schedule": crontab(minute=1, hour="21,22")},
@@ -31,3 +33,4 @@ celery_app.conf.update(
 @setup_logging.connect
 def _configure(**_: object) -> None:
     configure_logging(settings.log_level)
+    errorlog.install(settings.redis_url)
