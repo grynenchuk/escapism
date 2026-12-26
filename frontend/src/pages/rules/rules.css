@@ -1,13 +1,13 @@
 .rules {
   max-width: 52rem;
 }
-.rules-toc {
+.rules ul.rules-toc {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem 1rem;
   margin: 0 0 1.5rem;
-  padding: 0;
   list-style: none;
+  padding-left: 0;
 }
 .rules section {
   margin-block: 2rem;
