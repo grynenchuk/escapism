@@ -1,5 +1,5 @@
 # Development only: source is mounted and reloaded, and the database password is not a secret.
-# Production has its own file, which arrives in Phase 9.
+# Production has its own file, docker-compose.yml.
 #
 #   docker compose -f docker-compose.dev.yml up --build
 #

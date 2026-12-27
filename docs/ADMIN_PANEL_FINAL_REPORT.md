@@ -97,4 +97,3 @@
   Варто згадати облік переглядів і активності в політиці конфіденційності.
 - Поля `comments_restricted_until`, `author_verified_at` та дозволи `media.manage`, `announce`, `settings.manage`
   досі без реалізації.
-- `frontend/tsconfig.tsbuildinfo` змінюється після кожної перевірки типів, хоча лежить у Git.
