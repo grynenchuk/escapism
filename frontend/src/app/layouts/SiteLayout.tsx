@@ -66,13 +66,13 @@ function GuestFrame() {
       <header className="sheet-row py-4 lg:py-6">
         <div className="sheet-body flex items-center justify-between gap-2">
           <Link to="/" className="flex min-h-11 items-center gap-2 sm:gap-3">
-            <Mark className="h-6 w-auto text-margin sm:h-7" />
-            {/* Narrow phones have room for the mark alone; the name stays for screen readers. */}
-            <span className="font-display text-xl leading-none font-medium max-[26rem]:sr-only sm:text-2xl">
+            <Mark className="h-6 w-auto text-margin max-[26rem]:hidden sm:h-7" />
+            {/* Narrow phones have room for one of the two: the name in full. */}
+            <span className="font-display text-xl leading-none font-medium max-[22rem]:text-base sm:text-2xl">
               Escapism
             </span>
           </Link>
-          <div className="flex items-center gap-1 sm:gap-3">
+          <div className="flex items-center gap-1 max-[22rem]:gap-0 sm:gap-3">
             <nav aria-label="Основна навігація" className="flex">
               {links.map(({ id, to, label, icon: Icon }) => (
                 <NavLink
