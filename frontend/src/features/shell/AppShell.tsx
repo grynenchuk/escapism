@@ -23,6 +23,7 @@ import { FooterLinks } from '@/features/feedback/FooterLinks';
 import { MessagesPopover, NotificationsPopover } from '@/features/inbox/InboxParts';
 import { useCounts } from '@/features/social/social';
 import { Tour } from '@/features/tour/Tour';
+import { LegalLinks } from '@/shared/components/LegalLinks';
 import { SearchField } from '@/shared/components/SearchField';
 
 import { hue } from '@/shared/lib/hue';
@@ -261,6 +262,7 @@ function PersonalMenu({ me, onTour }: { me: Me; onTour: () => void }) {
         </span>
         <span>{signOut.isPending ? 'Виходимо…' : 'Вийти'}</span>
       </button>
+      <LegalLinks className="px-3 pt-2" />
     </div>
   );
 }
@@ -382,6 +384,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         {/^\/(messages|chat)(\/|$)/.test(pathname) ? null : (
           <footer className="shell-footer">
             <FooterLinks />
+            <LegalLinks />
           </footer>
         )}
       </div>

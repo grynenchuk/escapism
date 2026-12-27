@@ -1,5 +1,5 @@
 import { useMutation } from '@tanstack/react-query';
-import { useNavigate } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 
 import { Form, FormError, formValues } from '@/features/auth/AuthForm';
 import { type Me, useSessionChange, useSignOut } from '@/features/auth/session';
@@ -60,7 +60,10 @@ export function LeaveSection({ me }: { me: Me }) {
       <h3 className="mt-10 font-medium">Видалити назавжди</h3>
       <p className="mt-2 max-w-prose text-quiet">
         Разом з обліковим записом зникнуть твої твори, коментарі й закладки. Повернути їх буде
-        неможливо.
+        неможливо.{' '}
+        <Link to="/delete-account" className="underline underline-offset-4">
+          Що саме буде видалено
+        </Link>
       </p>
       <Form
         label="Видалення облікового запису"

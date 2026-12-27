@@ -46,6 +46,8 @@
 /* Support, suggestions and complaints, quietly under the page. */
 .shell-footer {
   display: flex;
+  flex-wrap: wrap;
+  column-gap: 1.25rem;
   justify-content: center;
   border-top: 1px solid var(--rule);
   padding: 0.5rem 1rem;

@@ -42,7 +42,8 @@ _ROLE_NAMES = {
     Role.SUPER_ADMINISTRATOR: "головний адміністратор",
 }
 # The version of the terms and privacy policy a new account accepts.
-LEGAL_VERSION = "2026-11-03"
+# The same as in app/modules/seo/legal.json, which holds the text.
+LEGAL_VERSION = "2026-12-27"
 # Same shape as legacy share links.
 # Sparks for walking through the site to the end.
 TOUR_REWARD = 50

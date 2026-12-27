@@ -143,8 +143,16 @@ server {
         try_files /index.html =404;
     }
 
+    # Addresses of the previous site, which people and Google still hold.
+    location = /privacy.html {
+        return 301 https://$host${HTTPS_SUFFIX}/privacy;
+    }
+    location = /terms.html {
+        return 301 https://$host${HTTPS_SUFFIX}/terms;
+    }
+
     # Public pages and the files for crawlers: the API writes their text into the page (docs/SEO_AI.md).
-    location ~ "^/(|read|(works|authors|communities)/[^/]+|works/[^/]+/chapters/[0-9]+|(contests|events)(/[^/]+)?|sitemap(-[0-9]+)?\.xml|robots\.txt|llms\.txt)$" {
+    location ~ "^/(|read|privacy|terms|delete-account|(works|authors|communities)/[^/]+|works/[^/]+/chapters/[0-9]+|(contests|events)(/[^/]+)?|sitemap(-[0-9]+)?\.xml|robots\.txt|llms\.txt)$" {
         set $api http://api:8000;
         proxy_pass $api;
         include /etc/nginx/snippets/proxy.conf;

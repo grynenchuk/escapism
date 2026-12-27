@@ -10,10 +10,6 @@ import { TextField } from '@/shared/components/TextField';
 
 import { AuthSpread, GoogleLink, TitleSheet } from './AuthSheets';
 
-// The terms and privacy policy still live on the current site.
-const TERMS = 'https://escapism.top/terms.html';
-const PRIVACY = 'https://escapism.top/privacy.html';
-
 export function RegisterPage() {
   const register = useRegister();
   const navigate = useNavigate();
@@ -94,13 +90,13 @@ export function RegisterPage() {
               />
               <label htmlFor={terms}>
                 Я приймаю{' '}
-                <a href={TERMS} className="underline underline-offset-4">
+                <Link to="/terms" target="_blank" className="underline underline-offset-4">
                   умови користування
-                </a>{' '}
+                </Link>{' '}
                 і{' '}
-                <a href={PRIVACY} className="underline underline-offset-4">
+                <Link to="/privacy" target="_blank" className="underline underline-offset-4">
                   політику конфіденційності
-                </a>
+                </Link>
                 .
               </label>
             </div>

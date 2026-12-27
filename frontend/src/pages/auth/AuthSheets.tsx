@@ -2,6 +2,7 @@ import './auth.css';
 
 import { SkipForward } from 'lucide-react';
 import { type CSSProperties, type ReactNode, useState } from 'react';
+import { Link } from 'react-router';
 
 import { EXCERPTS } from '@/shared/content/excerpts';
 import { usePrefersReducedMotion } from '@/shared/motion';
@@ -14,6 +15,7 @@ export function AuthCard({ children }: { children: ReactNode }) {
   return <div className="auth-card">{children}</div>;
 }
 
+/** Signing in with Google may create an account, and that accepts the terms: said right here. */
 export function GoogleLink({ href, children }: { href: string; children: string }) {
   return (
     <>
@@ -23,6 +25,17 @@ export function GoogleLink({ href, children }: { href: string; children: string 
         </span>
         {children}
       </a>
+      <p className="mt-3 text-center text-sm text-quiet">
+        Продовжуючи через Google, ти приймаєш{' '}
+        <Link to="/terms" target="_blank" className="underline underline-offset-4">
+          умови
+        </Link>{' '}
+        і{' '}
+        <Link to="/privacy" target="_blank" className="underline underline-offset-4">
+          політику конфіденційності
+        </Link>
+        .
+      </p>
       <p className="auth-or">або поштою</p>
     </>
   );

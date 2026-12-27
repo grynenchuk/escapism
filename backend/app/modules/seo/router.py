@@ -95,6 +95,14 @@ async def community(slug: str, request: Request, session: SessionDep, settings: 
     return await _html(request, settings, service.community(session, settings.site_url.rstrip("/"), slug))
 
 
+@router.api_route("/privacy", methods=METHODS)
+@router.api_route("/terms", methods=METHODS)
+@router.api_route("/delete-account", methods=METHODS)
+async def legal(request: Request, settings: SettingsDep) -> Response:
+    name = request.url.path.strip("/")
+    return await _html(request, settings, service.legal(settings.site_url.rstrip("/"), name))
+
+
 @router.api_route("/sitemap.xml", methods=METHODS)
 async def sitemap(session: SessionDep, settings: SettingsDep) -> Response:
     return _file(await service.sitemap(session, settings.site_url.rstrip("/")), "application/xml")

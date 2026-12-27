@@ -11,6 +11,9 @@ describe('indexing', () => {
       '/works/a/chapters/2',
       '/events/e/',
       '/contests',
+      '/privacy',
+      '/terms',
+      '/delete-account',
     ]) {
       expect(isIndexable(path), path).toBe(true);
     }

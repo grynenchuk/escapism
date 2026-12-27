@@ -6,6 +6,7 @@ import { FooterLinks } from '@/features/feedback/FooterLinks';
 import { AppShell } from '@/features/shell/AppShell';
 import { isStandalone, navigationFor } from '@/features/shell/navigation';
 import { useRevealRoot } from '@/shared/motion';
+import { LegalLinks } from '@/shared/components/LegalLinks';
 import { Mark } from '@/shared/components/Mark';
 import { ScrollTop } from '@/shared/components/ScrollTop';
 import { PopupHost } from '@/shared/popups/PopupHost';
@@ -94,6 +95,7 @@ function GuestFrame() {
         <div className="sheet-body flex flex-wrap items-center justify-between gap-x-6">
           <p>Escapism, простір для авторів та їхніх історій</p>
           <FooterLinks />
+          <LegalLinks className="w-full" />
         </div>
       </footer>
       <ScrollRestoration />

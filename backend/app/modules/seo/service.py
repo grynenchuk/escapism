@@ -1,7 +1,9 @@
 """The public pages. Each one is read as a stranger would read it, through the same services as the API,
 so nothing appears here that a visitor could not open."""
 
+import json
 from datetime import datetime
+from pathlib import Path
 from typing import Any
 from xml.sax.saxutils import escape as xml_escape
 
@@ -17,7 +19,7 @@ from app.modules.events.repository import Filters
 from app.modules.publications import covers
 from app.modules.publications import service as publications
 from app.modules.publications.models import Work, WorkFormat
-from app.modules.seo.html import SITE_NAME, Page, link, listing, paragraphs, summary, tag, text
+from app.modules.seo.html import SITE_NAME, Page, link, linked, listing, paragraphs, summary, tag, text
 from app.modules.seo.repository import SeoRepository
 
 SITEMAP_LIMIT = 50_000
@@ -25,6 +27,9 @@ SITEMAP_LIMIT = 50_000
 LISTED = 100
 
 TAGLINE = "Український літературний простір: твори, автори, конкурси, події та спільноти."
+
+# The text of the legal pages. The application carries a copy: frontend/src/shared/content/legal.json.
+LEGAL: dict[str, Any] = json.loads(Path(__file__).with_name("legal.json").read_text(encoding="utf-8"))
 
 
 def _crumbs(site: str, *steps: tuple[str, str]) -> dict[str, Any]:
@@ -50,6 +55,30 @@ def _work_line(work: Work) -> str:
     return f"{link(f'/works/{work.slug}', work.title)} — {by}{tag('p', work.excerpt)}"
 
 
+def _legal_links() -> str:
+    return " ".join(link(page["path"], page["title"]) for page in LEGAL["documents"].values())
+
+
+async def legal(site: str, name: str) -> Page:
+    found = LEGAL["documents"][name]
+    sections = "".join(
+        tag("h2", section["title"])
+        + "".join(
+            f"<p>{linked(block)}</p>" if isinstance(block, str) else listing([linked(item) for item in block])
+            for block in section["blocks"]
+        )
+        for section in found["sections"]
+    )
+    return Page(
+        path=found["path"],
+        title=found["title"],
+        description=found["description"],
+        body=f"<main><article><h1>{text(found['title'])}</h1><p>Редакція від {text(LEGAL['date'])}</p>"
+        f"<p>{linked(found['intro'])}</p>{sections}</article><nav>{_legal_links()}</nav></main>",
+        data=[_crumbs(site, (SITE_NAME, "/"), (found["title"], found["path"]))],
+    )
+
+
 async def home(session: AsyncSession, site: str) -> Page:
     works, _, _ = await publications.home(session)
     return Page(
@@ -59,7 +88,7 @@ async def home(session: AsyncSession, site: str) -> Page:
         body=f"<main><h1>{SITE_NAME}</h1>{tag('p', TAGLINE)}<h2>Нові твори</h2>"
         f"{listing([_work_line(work) for work in works])}"
         f"<nav>{link('/read', 'Читати')} {link('/contests', 'Конкурси')} "
-        f"{link('/events', 'Події')}</nav></main>",
+        f"{link('/events', 'Події')} {_legal_links()}</nav></main>",
         data=[
             {"@type": "WebSite", "name": SITE_NAME, "url": f"{site}/", "inLanguage": "uk"},
             {"@type": "Organization", "name": SITE_NAME, "url": f"{site}/", "logo": f"{site}/mark.svg"},

@@ -7,7 +7,9 @@
 ## Backend (`backend/app/modules/seo`)
 
 - HTML для публічних сторінок: `/`, `/read`, `/works/{slug}` і глави, `/authors/{slug}`, `/contests`,
-  `/contests/{slug}`, `/events`, `/events/{slug}`, `/communities/{slug}`.
+  `/contests/{slug}`, `/events`, `/events/{slug}`, `/communities/{slug}`, `/privacy`, `/terms`, `/delete-account`.
+- Текст юридичних сторінок — у `legal.json`, з копією в `frontend/src/shared/content/legal.json` (тест звіряє їх).
+  Зміна тексту потребує нової `version` і такого самого `LEGAL_VERSION` в `users/service.py`.
 - У `<head>`: `title`, `description`, `canonical`, Open Graph і Twitter Card (з картинкою, де є), JSON-LD schema.org
   (`CreativeWork`/`Book`/`Chapter`, `Person`, `Event`, `Organization`, `BreadcrumbList`, `WebSite`).
 - У `#root`: семантичний HTML із заголовком, автором, датою й повним текстом. Увесь користувацький текст

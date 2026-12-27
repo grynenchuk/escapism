@@ -539,6 +539,24 @@ export const routes: RouteObject[] = [
               Component: (await import('@/pages/feedback/SupportPage')).SupportPage,
             }),
           },
+          {
+            path: 'privacy',
+            lazy: async () => ({
+              Component: (await import('@/pages/legal/LegalPage')).PrivacyPage,
+            }),
+          },
+          {
+            path: 'terms',
+            lazy: async () => ({
+              Component: (await import('@/pages/legal/LegalPage')).TermsPage,
+            }),
+          },
+          {
+            path: 'delete-account',
+            lazy: async () => ({
+              Component: (await import('@/pages/legal/LegalPage')).DeleteAccountPage,
+            }),
+          },
           ...authRoutes,
           ...developmentRoutes,
           { path: '*', element: <NotFoundPage /> },

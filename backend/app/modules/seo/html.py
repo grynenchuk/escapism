@@ -40,6 +40,11 @@ def link(href: str, label: str) -> str:
     return f'<a href="{text(href)}">{text(label)}</a>'
 
 
+def linked(value: str) -> str:
+    """Our own text, with links written as [label](address)."""
+    return re.sub(r"\[([^\]]+)\]\(([^)]+)\)", r'<a href="\2">\1</a>', text(value))
+
+
 def paragraphs(value: str) -> str:
     """Blank lines separate paragraphs; single line breaks are kept, as in verse."""
     blocks = re.split(r"\n\s*\n", value.replace("\r\n", "\n").strip())
