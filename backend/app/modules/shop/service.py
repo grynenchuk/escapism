@@ -32,13 +32,16 @@ from app.modules.wallet.models import TransactionKind
 
 MAX_PREVIEW = 512 * 1024
 # Categories no longer offered or shown. Items and what people own stay in the database.
-RETIRED = {Category.BADGE, Category.ICON}
+RETIRED = {Category.ICON}
+# Shown and worn by those who have them, but no longer sold, given or advertised.
+CLOSED = {Category.BADGE}
 
 
 def on_sale(item: ShopItem, now: datetime) -> bool:
     """Whether the item can be got today."""
     return (
         item.is_active
+        and item.category not in CLOSED
         and (item.available_from is None or item.available_from <= now)
         and (item.available_until is None or now < item.available_until)
     )
@@ -150,7 +153,7 @@ async def reset(session: AsyncSession, user: User) -> AppearanceOut:
 
 async def unlockable(session: AsyncSession, rule: str) -> list[str]:
     items = await ShopRepository(session).unlocked_by(rule)
-    return [item.name for item in items if item.category not in RETIRED]
+    return [item.name for item in items if item.category not in RETIRED | CLOSED]
 
 
 async def unlock(session: AsyncSession, user_id: uuid.UUID, rule: str) -> list[str]:

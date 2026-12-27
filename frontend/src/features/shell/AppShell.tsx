@@ -16,6 +16,7 @@ import { type Me, useMe, useSignOut } from '@/features/auth/session';
 import { type Appearance, useDesigns } from '@/features/economy/api';
 import { BalanceChip } from '@/features/economy/BalanceChip';
 import { dress, UserBadge } from '@/features/economy/Cosmetics';
+import { Emblem } from '@/features/economy/Emblem';
 import { ModeSwitch } from '@/features/economy/ModeSwitch';
 import { overlay, usePreview } from '@/features/economy/preview';
 import { PreviewBar } from '@/features/economy/PreviewBar';
@@ -102,8 +103,8 @@ function DressedAvatar({
     >
       {worn['photo'] ? (
         <Photo id={worn['photo']} />
-      ) : look.glyph ? (
-        <span className="cos-glyph">{look.glyph}</span>
+      ) : look.emblem ? (
+        <Emblem {...look.emblem} />
       ) : look.Icon ? (
         <look.Icon size="55%" />
       ) : (

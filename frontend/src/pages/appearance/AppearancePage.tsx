@@ -12,7 +12,7 @@ import { Loader } from '@/shared/components/Loader';
 import { Notice } from '@/shared/components/Notice';
 import { Masthead } from '@/shared/components/Masthead';
 
-import { CATEGORIES } from '../shop/labels';
+import { CATEGORIES, CLOSED } from '../shop/labels';
 
 /** Choosing from what is owned. A choice is only tried on until "Застосувати" in the bar below. */
 export function AppearancePage() {
@@ -62,7 +62,11 @@ export function AppearancePage() {
         <ErrorState title="Колекція не завантажилась" onRetry={() => void shop.refetch()} />
       ) : null}
       {shop.data
-        ? CATEGORIES.map(([category, label]) => (
+        ? CATEGORIES.filter(
+            ([category]) =>
+              category !== CLOSED ||
+              shop.data.items.some((item) => item.category === category && item.owned),
+          ).map(([category, label]) => (
             <Slot
               key={category}
               category={category}

@@ -81,6 +81,40 @@ Icon = Literal[
     "origami",
 ]
 
+# Badges of the old site also use these; icons.ts draws them.
+BadgeIcon = (
+    Icon
+    | Literal[
+        "flag",
+        "sparkle",
+        "keyboard",
+        "rose",
+        "clef",
+        "note",
+        "drama",
+        "frame",
+        "house",
+        "whale",
+        "mail",
+        "rabbit",
+        "bot",
+        "satellite",
+        "mushroom",
+        "dragon",
+        "swan",
+        "orbit",
+        "tv",
+        "notebook",
+        "trees",
+        "tree",
+        "sprout",
+        "butterfly",
+        "planet",
+        "eclipse",
+        "library",
+    ]
+)
+
 
 def luminance(colour: str) -> float:
     def channel(at: int) -> float:
@@ -283,7 +317,7 @@ class Background(_Design):
 
 
 class Badge(_Design):
-    icon: Icon
+    icon: BadgeIcon
     shape: Literal["circle", "shield", "diamond", "seal", "hexagon", "star", "heart", "squircle"]
     colours: list[Colour] = Field(min_length=1, max_length=3)
     shine: bool = False
@@ -334,6 +368,8 @@ class Paper(_Design):
 
 
 class Avatar(_Design):
+    """A medallion. The glyph names its emblem (emblems.ts), the colours its enamel."""
+
     glyph: Glyph
     colours: list[Colour] = Field(min_length=2, max_length=3)
 

@@ -212,6 +212,7 @@ export const ACTION_LABELS: Record<string, string> = {
   'qualification.revoke': 'Відкликано кваліфікацію',
   'shop.item_create': 'Додано товар',
   'shop.item_grant': 'Видано товар',
+  'premium.restore': 'Повернуто Преміум зі старого сайту',
   'shop.item_preview': 'Змінено прев’ю товару',
   'shop.item_update': 'Змінено товар',
   'story.community_delete': 'Видалено історію спільноти',

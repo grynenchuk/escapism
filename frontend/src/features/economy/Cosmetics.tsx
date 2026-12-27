@@ -4,7 +4,8 @@ import { type CSSProperties, useId } from 'react';
 
 import { type Appearance, type Design, useDesigns } from './api';
 import { tile } from './backgrounds';
-import { ICONS } from './icons';
+import { CutIcon } from './Emblem';
+import { CUT_ICONS, ICONS } from './icons';
 
 /* How worn items look. Used next to names everywhere, and by the shop's previews. */
 
@@ -19,6 +20,7 @@ interface BadgeValue {
 export function BadgeMark({ design, size = 16 }: { design: Design; size?: number }) {
   const value = design.value as unknown as BadgeValue;
   const Icon = ICONS[value.icon];
+  const cut = CUT_ICONS[value.icon];
   const [one = '#7b869c', two = one, three = two] = value.colours;
   const finish = value.finish && value.finish !== 'flat' ? `is-${value.finish}` : '';
   return (
@@ -38,6 +40,7 @@ export function BadgeMark({ design, size = 16 }: { design: Design; size?: number
       title={`Значок «${design.name}»`}
     >
       {Icon ? <Icon aria-hidden="true" size={Math.round(size * 0.62)} strokeWidth={2.4} /> : null}
+      {cut ? <CutIcon glyph={cut} size={Math.round(size * 0.74)} /> : null}
     </span>
   );
 }
@@ -114,13 +117,11 @@ export function dress(
     className: classes.filter(Boolean).join(' '),
     style: {
       ...(frame ? { '--frame-1': one, '--frame-2': two, '--frame-3': three } : {}),
-      // Over the padding box only, so that a frame stays visible around the picture.
-      ...(avatar
-        ? { backgroundImage: `linear-gradient(135deg, ${avatar.colours.join(', ')})` }
-        : {}),
     } as CSSProperties,
     Icon: icon ? ICONS[icon.icon] : undefined,
-    glyph: avatar?.glyph,
+    emblem: avatar
+      ? { ...avatar, premium: Boolean(appearance?.['avatar']?.startsWith('premium-')) }
+      : undefined,
   };
 }
 

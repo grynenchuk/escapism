@@ -27,7 +27,7 @@ import { SearchField } from '@/shared/components/SearchField';
 import { Masthead } from '@/shared/components/Masthead';
 import { searchTerm } from '@/shared/lib/search';
 
-import { CATEGORIES, CHANGES, RARITY, RARITY_ORDER, RARITY_PLURAL, TAGS } from './labels';
+import { CATEGORIES, CHANGES, CLOSED, RARITY, RARITY_ORDER, RARITY_PLURAL, TAGS } from './labels';
 import { OutfitShelf } from './OutfitShelf';
 
 type Sort = 'featured' | 'cheap' | 'dear' | 'new' | 'rare';
@@ -188,7 +188,7 @@ export function ShopPage() {
           >
             Усе <small>{all.length}</small>
           </button>
-          {CATEGORIES.map(([id, label]) => (
+          {CATEGORIES.filter(([id]) => id !== CLOSED || counts.has(id)).map(([id, label]) => (
             <button
               key={id}
               type="button"

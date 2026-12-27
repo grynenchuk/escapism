@@ -3,6 +3,7 @@
     python -m app.legacy_import <dump.gz>            count what would be written, change nothing
     python -m app.legacy_import <dump.gz> --apply    write
     python -m app.legacy_import <dump.gz> --only-duels [--apply]    duels and themes of the week alone
+    python -m app.legacy_import <dump.gz> --only-purchases [--apply]    Premium and badges alone
 
 The dump is only read: no PostgreSQL server for it is needed. Accounts keep their UUID and their Google
 identity, so people sign in as before. Weekly achievements become ordinary ones, earned once, on the date
@@ -25,7 +26,7 @@ from sqlalchemy import select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app import legacy_activities, legacy_content
+from app import legacy_activities, legacy_content, legacy_purchases
 from app.core.config import get_settings
 from app.core.text import slugify
 from app.infrastructure.database import Database
@@ -358,8 +359,24 @@ async def run_duels(path: str, apply: bool) -> None:
     print("Written." if apply else "Nothing written; add --apply to write.")
 
 
+async def run_purchases(path: str, apply: bool) -> None:
+    tables = read_tables(lines(path), legacy_purchases.TABLES)
+    if not tables["public.esc_premium_memberships"]:
+        raise SystemExit("This does not look like a dump of the old site: nobody has Premium in it.")
+    database = Database(get_settings().database_url, pool_size=1)
+    try:
+        async with database.session() as session:
+            count = await legacy_purchases.load(session, tables)
+            await (session.commit() if apply else session.rollback())
+    finally:
+        await database.close()
+    print("".join(f"{name}: {number}\n" for name, number in count.items()) or "Nothing is missing.\n", end="")
+    print("Written." if apply else "Nothing written; add --apply to write.")
+
+
 async def run(path: str, apply: bool) -> None:
-    tables = read_tables(lines(path), TABLES + legacy_content.TABLES + legacy_activities.TABLES)
+    names = TABLES + legacy_content.TABLES + legacy_activities.TABLES + legacy_purchases.TABLES
+    tables = read_tables(lines(path), names)
     missing = [name for name in TABLES if not tables[name]]
     missing += legacy_content.missing(tables)
     if "auth.users" in missing or "public.esc_achievement_defs" in missing:
@@ -373,6 +390,7 @@ async def run(path: str, apply: bool) -> None:
             media_dir = settings.media_dir if apply else Path("/tmp/legacy-media")
             content = await legacy_content.load(session, tables, media_dir)
             content += await legacy_activities.load(session, tables)
+            content += await legacy_purchases.load(session, tables)
             await (session.commit() if apply else session.rollback())
     finally:
         await database.close()
@@ -393,8 +411,10 @@ def main() -> None:
     parser.add_argument("dump", help="the .gz dump of the old database")
     parser.add_argument("--apply", action="store_true", help="write; without it only count")
     parser.add_argument("--only-duels", action="store_true", help="only duels and the themes of the week")
+    parser.add_argument("--only-purchases", action="store_true", help="only Premium and badges")
     arguments = parser.parse_args()
-    asyncio.run((run_duels if arguments.only_duels else run)(arguments.dump, arguments.apply))
+    chosen = run_duels if arguments.only_duels else run_purchases if arguments.only_purchases else run
+    asyncio.run(chosen(arguments.dump, arguments.apply))
 
 
 if __name__ == "__main__":

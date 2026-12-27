@@ -8,6 +8,7 @@ export const CATEGORIES: [Category, string][] = [
   ['background', 'Фони'],
   ['avatar', 'Аватарки'],
   ['frame', 'Рамки'],
+  ['badge', 'Значки'],
   ['cover', 'Обкладинки'],
   ['effect', 'Ефекти'],
   ['paper', 'Папір'],
@@ -23,11 +24,15 @@ export const CHANGES: Partial<Record<Category, string>> = {
   background: 'тло довкола сторінок',
   avatar: 'твій малюнок для всіх',
   frame: 'рамку твого аватара для всіх',
+  badge: 'значок біля твого імені для всіх',
   cover: 'шапку твого профілю для всіх',
   effect: 'рух довкола аватара для всіх',
   paper: 'аркуш, на якому ти пишеш',
   bookplate: 'твій книжковий знак у профілі для всіх',
 };
+
+/** No longer sold: listed only for those who have something there. */
+export const CLOSED: Category = 'badge';
 
 export const TAGS: Record<Item['access'], string> = {
   free: 'Безкоштовно',
