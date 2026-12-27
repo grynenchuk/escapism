@@ -17867,7 +17867,25 @@
               "users",
               "calendar",
               "star",
-              "crown"
+              "crown",
+              "bookmark",
+              "compass",
+              "dice",
+              "drama",
+              "eye",
+              "gem",
+              "gift",
+              "heart",
+              "mail",
+              "medal",
+              "megaphone",
+              "message",
+              "moon",
+              "party",
+              "quote",
+              "sparkles",
+              "sunrise",
+              "swords"
             ],
             "title": "Icon",
             "default": "feather"
@@ -17881,7 +17899,7 @@
               "$ref": "#/components/schemas/Condition"
             },
             "type": "array",
-            "maxItems": 5,
+            "maxItems": 8,
             "minItems": 1,
             "title": "Conditions"
           },
@@ -18118,7 +18136,25 @@
                   "users",
                   "calendar",
                   "star",
-                  "crown"
+                  "crown",
+                  "bookmark",
+                  "compass",
+                  "dice",
+                  "drama",
+                  "eye",
+                  "gem",
+                  "gift",
+                  "heart",
+                  "mail",
+                  "medal",
+                  "megaphone",
+                  "message",
+                  "moon",
+                  "party",
+                  "quote",
+                  "sparkles",
+                  "sunrise",
+                  "swords"
                 ]
               },
               {
@@ -18144,7 +18180,7 @@
                   "$ref": "#/components/schemas/Condition"
                 },
                 "type": "array",
-                "maxItems": 5,
+                "maxItems": 8,
                 "minItems": 1
               },
               {

@@ -8,6 +8,7 @@ from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import Forbidden, Invalid, NotFound
+from app.modules.achievements.signals import touched
 from app.modules.audit import service as audit
 from app.modules.chatroom.models import Channel, ChatroomMessage, ChatroomReaction
 from app.modules.chatroom.schemas import ChatroomMessageOut
@@ -112,6 +113,7 @@ async def send(
         created_at=datetime.now(UTC),
     )
     session.add(message)
+    await touched(session, user.id)
     await session.commit()
     return (await _outs(session, user, [message]))[0]
 

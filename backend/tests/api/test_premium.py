@@ -152,7 +152,7 @@ async def test_a_post_and_a_work_are_promoted_and_charged_once(world: World) -> 
 
 async def test_only_ones_own_public_things_can_be_promoted(world: World) -> None:
     author = await person(world, world.client, "a@example.com", "Ада")
-    await give(world, author["id"], 1880)  # 2000 with the welcome gift and 20 for the first project
+    await give(world, author["id"], 1860)  # 2000 with the welcome gift and two first achievements
     made = await community(world.client, privacy="private")
     secret = await write(world.client, community=made["slug"])
     open_post = await write(world.client, topic="Осінь")

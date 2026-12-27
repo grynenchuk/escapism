@@ -34,8 +34,10 @@ async def test_a_post_reply_and_like_reach_the_author_as_notifications(world: Wo
         assert [item["id"] for item in thread["replies"]] == [reply["id"]]
 
     notes = (await world.client.get(f"{API}/notifications")).json()
-    assert sorted(note["kind"] for note in notes) == ["follow", "like", "reply"]
-    assert (await world.client.get(f"{API}/me/counts")).json()["notifications"] == 3
+    # The first reader and the first reply also bring achievements.
+    kinds = [note["kind"] for note in notes]
+    assert sorted(kind for kind in kinds if kind != "honour_granted") == ["follow", "like", "reply"]
+    assert (await world.client.get(f"{API}/me/counts")).json()["notifications"] == len(notes)
     assert (await world.client.post(f"{API}/notifications/read", json={})).status_code == 204
     assert (await world.client.get(f"{API}/me/counts")).json()["notifications"] == 0
 

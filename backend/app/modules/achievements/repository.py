@@ -79,10 +79,15 @@ class AchievementRepository:
         names = ("works", "poems", "prose", "words", "longest_work")
         return {name: int(value) for name, value in zip(names, row, strict=True)}
 
-    async def first_published(self, user_id: uuid.UUID) -> list[datetime]:
-        """When each text that counts first came out; the same text published twice is one."""
-        rows = await self.session.scalars(
-            select(func.min(AuthorWork.first_published_at))
+    async def texts(self, user_id: uuid.UUID) -> list[tuple[str, int, datetime]]:
+        """The kind, the words and the first publication of each text that counts; the same text published
+        twice is one."""
+        rows = await self.session.execute(
+            select(
+                func.min(AuthorWork.kind),
+                func.max(AuthorWork.words),
+                func.min(AuthorWork.first_published_at),
+            )
             .where(
                 AuthorWork.user_id == user_id,
                 AuthorWork.state == LedgerState.PUBLISHED,
@@ -90,7 +95,7 @@ class AchievementRepository:
             )
             .group_by(AuthorWork.content_hash)
         )
-        return list(rows)
+        return [(kind, words, moment) for kind, words, moment in rows]
 
     async def add_day(self, user_id: uuid.UUID, day: date) -> None:
         await self.session.execute(

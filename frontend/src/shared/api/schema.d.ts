@@ -4967,7 +4967,7 @@ export interface components {
              * @default feather
              * @enum {string}
              */
-            icon: "feather" | "book" | "scroll" | "library" | "flame" | "trophy" | "users" | "calendar" | "star" | "crown";
+            icon: "feather" | "book" | "scroll" | "library" | "flame" | "trophy" | "users" | "calendar" | "star" | "crown" | "bookmark" | "compass" | "dice" | "drama" | "eye" | "gem" | "gift" | "heart" | "mail" | "medal" | "megaphone" | "message" | "moon" | "party" | "quote" | "sparkles" | "sunrise" | "swords";
             /** @default common */
             rarity: components["schemas"]["app__modules__achievements__models__Rarity"];
             /** Conditions */
@@ -5045,7 +5045,7 @@ export interface components {
             /** Category */
             category?: string | null;
             /** Icon */
-            icon?: ("feather" | "book" | "scroll" | "library" | "flame" | "trophy" | "users" | "calendar" | "star" | "crown") | null;
+            icon?: ("feather" | "book" | "scroll" | "library" | "flame" | "trophy" | "users" | "calendar" | "star" | "crown" | "bookmark" | "compass" | "dice" | "drama" | "eye" | "gem" | "gift" | "heart" | "mail" | "medal" | "megaphone" | "message" | "moon" | "party" | "quote" | "sparkles" | "sunrise" | "swords") | null;
             rarity?: components["schemas"]["app__modules__achievements__models__Rarity"] | null;
             /** Conditions */
             conditions?: components["schemas"]["Condition"][] | null;

@@ -14,6 +14,7 @@ from zoneinfo import ZoneInfo
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import Conflict, NotFound
+from app.modules.achievements.signals import touched
 from app.modules.shop import service as shop
 from app.modules.users.appearance import is_premium
 from app.modules.users.models import User
@@ -382,6 +383,7 @@ async def open_letter(session: AsyncSession, user: User, envelope: int) -> Lette
     item = await shop.unlock_one(session, user.id, "wheel") if prize.item else None
     note = f"{prize.code}|{envelope}|{item or ''}"
     await wallet.apply(session, user.id, prize.amount, TransactionKind.REWARD, "letter", key, note)
+    await touched(session, user.id)
     await session.commit()
     return _letter(prize.amount, note)
 
@@ -439,6 +441,7 @@ async def spin_wheel(session: AsyncSession, user: User, request_id: uuid.UUID) -
             f"wheel_prize:{request_id}",
             note,
         )
+    await touched(session, user.id)
     await session.commit()
     return SpinOut(
         code=prize.code,

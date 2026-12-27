@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
 
 from app.core.errors import Forbidden, Invalid, NotFound
+from app.modules.achievements.signals import touched
 from app.modules.communities import chat as community_chat
 from app.modules.contests import qualifications
 from app.modules.feedback import complaints, suggestions
@@ -398,6 +399,7 @@ async def send(
         update(Conversation).where(Conversation.id == conversation_id).values(last_message_at=now)
     )
     member.last_read_at = now
+    await touched(session, user.id)
     await session.commit()
     return (await _outs(session, user, [message]))[0]
 

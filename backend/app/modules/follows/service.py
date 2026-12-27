@@ -5,6 +5,7 @@ import uuid
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import Invalid, NotFound
+from app.modules.achievements.signals import touched
 from app.modules.follows.repository import FollowRepository
 from app.modules.publications import service as publications
 from app.modules.users.models import Profile, User
@@ -26,6 +27,7 @@ async def follow(session: AsyncSession, user: User, slug: str) -> None:
         from app.modules.achievements import service as honours
 
         await honours.refresh(session, author.user_id)
+        await touched(session, user.id)
     await session.commit()
 
 

@@ -10,6 +10,7 @@ from datetime import UTC, date, datetime, time, timedelta
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import Conflict, Forbidden
+from app.modules.achievements.signals import touched
 from app.modules.auction.models import AuctionBid, AuctionResult
 from app.modules.auction.repository import AuctionRepository
 from app.modules.auction.schemas import AuctionOut, Bid, WinnerOut
@@ -85,6 +86,8 @@ async def settle(session: AsyncSession, week: date) -> str:
             link="/auction",
         )
     await session.flush()
+    if winner:
+        await touched(session, winner.user_id)
     return "settled"
 
 

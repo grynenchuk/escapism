@@ -18,6 +18,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import Conflict, Forbidden, Invalid, NotFound
 from app.core.text import MENTION, without_addresses
+from app.modules.achievements.signals import touched
 from app.modules.audit import service as audit
 from app.modules.communities import service as communities
 from app.modules.contests import summary as contest_summary
@@ -767,6 +768,8 @@ async def create(session: AsyncSession, user: User, body: PostCreate) -> PostOut
     if post.status == PostStatus.PUBLISHED and len(text) >= rewards.COMMENT_MIN_LENGTH:
         await rewards.award(session, user.id, "comment", str(post.id))
     await _count(session, post)
+    if post.work is not None and post.work.author_id != user.id:
+        await touched(session, post.work.author_id)
     await session.commit()
     return await _one(session, user, post.id)
 
@@ -892,6 +895,7 @@ async def react(session: AsyncSession, user: User, post_id: uuid.UUID, kind: Rea
         )
         if post.user_id != user.id:
             await rewards.award(session, post.user_id, "like_received", f"{post.id}:{user.id}")
+            await touched(session, user.id)
     elif kind is not None:
         own = await session.get(PostLike, (post.id, user.id))
         if own is not None:

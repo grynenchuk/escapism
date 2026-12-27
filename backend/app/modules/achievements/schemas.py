@@ -13,7 +13,34 @@ from app.modules.awards.schemas import AwardOut
 from app.modules.titles.schemas import Condition, UserTitleOut
 
 Icon = Literal[
-    "feather", "book", "scroll", "library", "flame", "trophy", "users", "calendar", "star", "crown"
+    "feather",
+    "book",
+    "scroll",
+    "library",
+    "flame",
+    "trophy",
+    "users",
+    "calendar",
+    "star",
+    "crown",
+    "bookmark",
+    "compass",
+    "dice",
+    "drama",
+    "eye",
+    "gem",
+    "gift",
+    "heart",
+    "mail",
+    "medal",
+    "megaphone",
+    "message",
+    "moon",
+    "party",
+    "quote",
+    "sparkles",
+    "sunrise",
+    "swords",
 ]
 Text = Annotated[str, Field(min_length=1, max_length=120)]
 
@@ -124,7 +151,7 @@ class AchievementIn(In):
     category: str = Field(min_length=1, max_length=40)
     icon: Icon = "feather"
     rarity: Rarity = Rarity.COMMON
-    conditions: list[Condition] = Field(min_length=1, max_length=5)
+    conditions: list[Condition] = Field(min_length=1, max_length=8)
     position: int = Field(0, ge=0, le=10_000)
     is_active: bool = True
 
@@ -136,7 +163,7 @@ class AchievementUpdate(In):
     category: str | None = Field(None, min_length=1, max_length=40)
     icon: Icon | None = None
     rarity: Rarity | None = None
-    conditions: list[Condition] | None = Field(None, min_length=1, max_length=5)
+    conditions: list[Condition] | None = Field(None, min_length=1, max_length=8)
     position: int | None = Field(None, ge=0, le=10_000)
     is_active: bool | None = None
     archived: bool | None = None

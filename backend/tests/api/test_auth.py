@@ -42,7 +42,7 @@ async def test_registration_signs_in_and_asks_to_confirm_the_address(world: Worl
         consents = (await session.scalars(select(LegalConsent.document))).all()
         jobs = (await session.scalars(select(Job.kind))).all()
     assert sorted(consents) == ["privacy", "terms"]
-    assert jobs == ["email.link"]
+    assert sorted(jobs) == ["email.link", "honours.refresh"]
 
 
 async def test_session_cookies_cannot_be_read_by_scripts(world: World) -> None:

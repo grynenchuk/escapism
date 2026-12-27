@@ -8,6 +8,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import Conflict, Forbidden, Invalid, NotFound
+from app.modules.achievements.signals import touched
 from app.modules.audit import service as audit
 from app.modules.shop import designs
 from app.modules.shop.models import Access, Category, ItemSource, ShopItem, ShopMedia
@@ -105,6 +106,7 @@ async def purchase(session: AsyncSession, user: User, item_id: uuid.UUID, expect
     )
     # The wallet is now locked, so a parallel purchase of the same item has either finished or not begun.
     await repository.give(user.id, item.id, ItemSource.PURCHASE, item.price)
+    await touched(session, user.id)
     await session.commit()
     return PurchaseOut(balance=await wallet.balance(session, user.id), charged=item.price if new else 0)
 

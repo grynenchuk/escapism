@@ -12,6 +12,7 @@ from sqlalchemy import func, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.modules.achievements.signals import touched
 from app.modules.analytics.models import ActivityDay, PageVisit, WorkView
 from app.modules.publications.models import Work
 
@@ -44,7 +45,15 @@ class Visitor:
 
 
 async def mark_active(session: AsyncSession, user_id: uuid.UUID) -> None:
-    await session.execute(insert(ActivityDay).values(user_id=user_id, day=today()).on_conflict_do_nothing())
+    added = await session.execute(
+        insert(ActivityDay)
+        .values(user_id=user_id, day=today())
+        .on_conflict_do_nothing()
+        .returning(ActivityDay.user_id)
+    )
+    # The first visit of a day also brings up to date what changes without its owner: views, members, years.
+    if added.first() is not None:
+        await touched(session, user_id)
 
 
 async def record_view(

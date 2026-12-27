@@ -15,7 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import Conflict, Invalid, NotFound
 from app.core.text import fingerprint, meaningful_words
-from app.modules.achievements import rules
+from app.modules.achievements import rules, tallies
 from app.modules.achievements.models import Achievement, AuthorStats, AuthorWork, LedgerState, WorkKind
 from app.modules.achievements.repository import MIN_WORDS, AchievementRepository
 from app.modules.achievements.schemas import (
@@ -113,11 +113,15 @@ async def measure(session: AsyncSession, user: User) -> dict[str, int]:
     project_posts = await posts.project_post_count(session, user.id)
     events_joined = await events.joined_count(session, user.id)
     duel_count, duel_wins = await duels.totals(session, user.id)
-    moments = [moment.astimezone(ZONE) for moment in await repository.first_published(user.id)]
+    visits = await tallies.visited_days(session, user.id)
+    texts = [(kind, words, at.astimezone(ZONE)) for kind, words, at in await repository.texts(user.id)]
+    moments = [moment for _, _, moment in texts]
     reviewed, quoted = await posts.review_counts(session, user.id)
     ballots, judged = await participation.judging_counts(session, user.id)
     return {
         **await repository.work_totals(user.id),
+        **await tallies.tally(session, user.id),
+        **rules.by_kind(texts),
         "active_days": len(days),
         "streak": rules.longest_streak(days),
         "contests": await participation.count(session, user.id),
@@ -133,6 +137,14 @@ async def measure(session: AsyncSession, user: User) -> dict[str, int]:
         "best_day": rules.busiest_day(moments),
         "seasons": rules.seasons(days),
         "comeback": rules.longest_pause(days),
+        "dawn_works": rules.dawn_count(moments),
+        "weekdays": len({day.weekday() for day in days}),
+        "hours": len({moment.hour for moment in moments}),
+        "months": len({day.month for day in days}),
+        "week_streak": rules.longest_week_streak(days),
+        "festive_days": rules.feasts(days),
+        "visits": len(visits),
+        "visit_streak": rules.longest_streak(visits),
         "finished_works": await tracking.finished_works(session, user.id),
         "reposts": await marks.repost_count(session, user.id),
         "reviewed_works": reviewed,

@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import Conflict, Forbidden, Invalid, NotFound
 from app.core.text import mentioned_slugs
+from app.modules.achievements.signals import touched
 from app.modules.communities import service
 from app.modules.communities.chat_schemas import ChatMessageOut, GroupChatOut, TopicOut
 from app.modules.communities.models import (
@@ -248,6 +249,7 @@ async def send(
     await _tell_mentioned(session, community, user, message, "")
     # What one has just written is read by oneself.
     await _read(session, user, topic.id)
+    await touched(session, user.id)
     await session.commit()
     return (await _outs(session, user, mine, [message]))[0]
 

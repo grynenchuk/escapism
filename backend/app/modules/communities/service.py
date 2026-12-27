@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import Conflict, Forbidden, Invalid, NotFound
 from app.core.text import slugify
+from app.modules.achievements.signals import touched
 from app.modules.audit import service as audit
 from app.modules.communities.models import (
     Community,
@@ -175,6 +176,7 @@ async def create(session: AsyncSession, user: User, body: CommunityCreate) -> Co
     await repository.add(community)
     await repository.add_member_once(community.id, user.id, MemberRole.OWNER, MemberStatus.ACTIVE)
     session.add(CommunityTopic(community_id=community.id, title=FIRST_TOPIC))
+    await touched(session, user.id)
     await session.commit()
     return await get(session, user, slug)
 
@@ -235,6 +237,7 @@ async def join(session: AsyncSession, user: User, slug: str) -> CommunityOut:
         mine.status = MemberStatus.ACTIVE
     await session.flush()
     await contests.member_returned(session, community.id, user.id)
+    await touched(session, user.id)
     await session.commit()
     return await get(session, user, slug)
 
@@ -354,6 +357,7 @@ async def update_member(
         await contests.member_left(session, member.community_id, member.user_id, forced=True)
     elif body.status == "active":
         await contests.member_returned(session, member.community_id, member.user_id)
+        await touched(session, member.user_id)
     await session.commit()
     return MemberOut.of(member, profile)
 

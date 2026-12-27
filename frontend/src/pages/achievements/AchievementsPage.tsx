@@ -174,7 +174,7 @@ function Portfolio({ data }: { data: Honours }) {
         <section className="hn-epic" aria-labelledby="hn-great">
           <h3 id="hn-great">Епічні та легендарні</h3>
           <p className="hn-quiet">
-            Великі цілі з кількома умовами. Їх здобувають місяцями, а дехто роками.
+            Найбільші цілі, часом із кількома умовами. Їх здобувають місяцями, а дехто роками.
           </p>
           <Shelf key={show} name="Епічні та легендарні" rungs={great} full={chapter !== null} />
         </section>

@@ -111,8 +111,8 @@ async def test_a_private_communitys_posts_stay_inside_it(world: World) -> None:
         assert (await member.get(f"{API}/posts/{post['id']}")).status_code == 200
         assert (await member.get(f"{API}/media/{picture}")).status_code == 200
         assert SECRET in (await member.get(f"{API}/notifications")).text
-        # Accepted, answered, and an achievement for the first post in a community.
-        assert (await member.get(f"{API}/me/counts")).json()["notifications"] == 3
+        # Accepted, answered, and achievements: the first post in a community and what came with it.
+        assert (await member.get(f"{API}/me/counts")).json()["notifications"] == 5
 
         for reader, signed_in in ((outsider, True), (visitor, False)):
             assert (await reader.get(f"{API}/communities/{slug}/posts")).status_code == 404
@@ -127,8 +127,8 @@ async def test_a_private_communitys_posts_stay_inside_it(world: World) -> None:
             member, author=author, work=work, post=post["id"], media=picture, signed_in=True
         )
         assert (await member.get(f"{API}/posts/{answered['id']}")).status_code == 404
-        # "You were accepted" and the achievement are left; the answer is gone with the community.
-        assert (await member.get(f"{API}/me/counts")).json()["notifications"] == 2
+        # "You were accepted" and the achievements are left; the answer is gone with the community.
+        assert (await member.get(f"{API}/me/counts")).json()["notifications"] == 4
         # What one wrote oneself stays one's own.
         own = (await member.get(f"{API}/posts/{mine['id']}")).json()
         assert own["ancestors"] == [] and own["post"]["mine"] is True

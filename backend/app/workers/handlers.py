@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
 from app.modules.achievements import service as honours
+from app.modules.achievements import signals
 from app.modules.auction import service as auction
 from app.modules.auth import service as auth
 from app.modules.auth.models import TokenPurpose
@@ -33,6 +34,11 @@ async def email_link(session: AsyncSession, payload: dict[str, Any]) -> str:
 async def honours_recount(session: AsyncSession, payload: dict[str, Any]) -> str:
     await honours.rebuild(session, uuid.UUID(payload["user"]))
     return "recounted"
+
+
+async def honours_refresh(session: AsyncSession, payload: dict[str, Any]) -> str:
+    await honours.refresh(session, uuid.UUID(payload["user"]))
+    return "refreshed"
 
 
 async def contest_results(session: AsyncSession, payload: dict[str, Any]) -> str:
@@ -84,5 +90,6 @@ HANDLERS: dict[str, Handler] = {
     audience.JUDGING_JOB: contest_judging,
     duels.CLOSE_JOB: duel_results,
     honours.RECOUNT_JOB: honours_recount,
+    signals.REFRESH_JOB: honours_refresh,
     media.CLEANUP_JOB: media_cleanup,
 }
