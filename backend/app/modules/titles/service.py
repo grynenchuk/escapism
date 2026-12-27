@@ -12,7 +12,7 @@ from app.modules.audit import service as audit
 from app.modules.publications import service as publications
 from app.modules.social.models import NotificationKind
 from app.modules.social.notify import notify
-from app.modules.titles.models import Title, TitleKind, UserTitle
+from app.modules.titles.models import CREATOR, Title, TitleKind, UserTitle
 from app.modules.titles.repository import TitleRepository
 from app.modules.titles.schemas import (
     Condition,
@@ -23,6 +23,7 @@ from app.modules.titles.schemas import (
     TitleUpdate,
     UserTitleOut,
 )
+from app.modules.users import service as users
 from app.modules.users.models import User
 from app.modules.users.permissions import Permission, permissions_of, require
 
@@ -147,6 +148,8 @@ async def update(session: AsyncSession, user: User, title_id: uuid.UUID, body: T
     """Switching a title off stops new grants; those already made stay."""
     _require_admin(user)
     row = await _title(session, title_id)
+    if row.code == CREATOR and (body.duration_days or body.conditions):
+        raise Invalid("Цю відзнаку дають люди й назавжди: терміну та умов у неї немає.", "permanent_title")
     changes = body.model_dump(exclude_unset=True, exclude={"conditions"})
     for name, value in changes.items():
         if value is not None or name == "duration_days":
@@ -167,6 +170,8 @@ async def grant(session: AsyncSession, user: User, title_id: uuid.UUID, body: Ti
         raise Forbidden("Не можна присвоїти титул самому собі.", "self_award")
     repository = TitleRepository(session)
     now = datetime.now(UTC)
+    if title.code == CREATOR and body.expires_at:
+        raise Invalid("Ця відзнака дається назавжди.", "permanent_title")
     if body.expires_at and body.expires_at <= now:
         raise Invalid("Термін дії вже минув.", "past")
     if any(g.title_id == title.id and _active(g, now) for g in await repository.of_user(profile.user_id)):
@@ -186,6 +191,33 @@ async def grant(session: AsyncSession, user: User, title_id: uuid.UUID, body: Ti
     )
     await session.commit()
     return UserTitleOut.of(row, active=True)
+
+
+async def make_creator(session: AsyncSession, email: str, reason: str) -> bool:
+    """For the server's operator, who may be one of the creators. False if the account already has it."""
+    user = await users.by_email(session, email)
+    if user is None:
+        raise NotFound("Обліковий запис не знайдено.")
+    made = await give_creator_mark(session, user, reason)
+    await session.commit()
+    return made
+
+
+async def give_creator_mark(session: AsyncSession, user: User, reason: str, *, again: bool = True) -> bool:
+    """Leaves the commit to the caller. With `again` off, a mark that was taken away stays away."""
+    repository = TitleRepository(session)
+    title = await repository.by_code(CREATOR)
+    if title is None:
+        raise NotFound("Відзнаки немає в базі: спершу виконай міграції.")
+    now = datetime.now(UTC)
+    held = [grant for grant in await repository.of_user(user.id) if grant.title_id == title.id]
+    if any(not again or _active(grant, now) for grant in held):
+        return False
+    row = UserTitle(user_id=user.id, title_id=title.id, reason=reason)
+    await repository.add(row)
+    audit.record(session, None, "title.grant", "user", user.id, user.profile.alias, title=title.name)
+    await _tell(session, user.id, NotificationKind.HONOUR_GRANTED, row.id, title.name, reason)
+    return True
 
 
 async def revoke(session: AsyncSession, user: User, grant_id: uuid.UUID, reason: str) -> None:

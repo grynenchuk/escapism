@@ -48,8 +48,13 @@ export function useSignIn() {
 export function useRegister() {
   const signedIn = useSessionChange();
   return useMutation({
-    mutationFn: (body: { email: string; password: string; alias: string; accept_terms: true }) =>
-      unwrap(api.POST('/api/v1/auth/register', { body })),
+    mutationFn: (body: {
+      email: string;
+      password: string;
+      alias: string;
+      accept_terms: true;
+      invite?: string;
+    }) => unwrap(api.POST('/api/v1/auth/register', { body })),
     onSuccess: signedIn,
   });
 }
@@ -65,8 +70,9 @@ export function useSignOut() {
 }
 
 /** Where Google sends the person back to after signing in. Only paths on this site. */
-export function googleSignInUrl(next: string): string {
-  return `/api/v1/auth/google?${new URLSearchParams({ next: safePath(next, '/') }).toString()}`;
+export function googleSignInUrl(next: string, invite?: string | null): string {
+  const query = new URLSearchParams({ next: safePath(next, '/'), ...(invite ? { invite } : {}) });
+  return `/api/v1/auth/google?${query.toString()}`;
 }
 
 /** Messages for `?error=` after Google sends the person back. */

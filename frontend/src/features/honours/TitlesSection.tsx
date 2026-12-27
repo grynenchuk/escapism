@@ -1,3 +1,4 @@
+import { isCreator } from './CreatorMark';
 import { day } from './labels';
 import type { UserTitle } from './types';
 
@@ -19,7 +20,12 @@ export function TitlesSection({
       <h3 id="hn-titles">Титули</h3>
       <ul className="hn-titles">
         {titles.map((title) => (
-          <li key={title.id} data-main={title === main} data-active={title.active}>
+          <li
+            key={title.id}
+            data-main={title === main}
+            data-active={title.active}
+            data-creator={isCreator(title)}
+          >
             <strong>{title.name}</strong>
             <span className="hn-quiet">{title.description}</span>
             <span className="hn-date">

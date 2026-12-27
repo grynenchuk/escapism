@@ -33,6 +33,7 @@ LIMITS = {
     "visit": (Limit(900, 3600), Limit(900, 3600)),
     "complaint": (Limit(30, 3600), Limit(10, 3600)),
     "suggestion": (Limit(20, 3600), Limit(5, 3600)),
+    "mail_test": (Limit(5, 3600), Limit(5, 3600)),
     "report": (Limit(300, 3600), Limit(300, 3600)),
 }
 

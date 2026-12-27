@@ -30,6 +30,7 @@ from app.modules.publications.models import (
     WorkSave,
     WorkStatus,
 )
+from app.modules.referrals.models import Referral
 from app.modules.shop.models import InventoryItem, Rarity, ShopItem
 from app.modules.social.models import Message, Post, PostLike
 from app.modules.social.visibility import is_published
@@ -175,6 +176,8 @@ def _queries(me: uuid.UUID) -> dict[str, Select[Any]]:
         ),
         "letters": played("letter"),
         "spins": played("wheel"),
+        "full_months": played("month_all"),
+        "invited": select(count).where(Referral.inviter_id == me, Referral.settled_at.is_not(None)),
         "jackpots": select(count).where(
             WalletTransaction.user_id == me,
             WalletTransaction.reason.in_(("lottery", "wheel_prize", "letter")),

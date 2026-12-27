@@ -20,6 +20,8 @@ class Registration(In):
     password: str = Password
     alias: str = Field(min_length=1, max_length=60)
     accept_terms: Literal[True]
+    # From a friend's link. One that names nobody is ignored.
+    invite: str | None = Field(None, max_length=64)
 
 
 class Credentials(In):

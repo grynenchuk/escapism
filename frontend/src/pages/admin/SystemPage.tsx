@@ -9,6 +9,7 @@ import { Button } from '@/shared/components/Button';
 import { Notice } from '@/shared/components/Notice';
 
 import { BackupsPanel } from './BackupsPanel';
+import { MailPanel } from './MailPanel';
 
 type Job = components['schemas']['JobRow'];
 type Failure = components['schemas']['ServerError'];
@@ -75,6 +76,7 @@ export function SystemPage() {
               tone={data.failed_total ? 'bad' : 'good'}
             />
           </div>
+          <MailPanel />
           {mayBackUp ? <BackupsPanel /> : null}
           <Panel
             title="Помилки сервера"

@@ -25,6 +25,8 @@ export type Appearance = Record<string, string>;
 export const WALLET = ['wallet'] as const;
 export const SHOP = ['shop'] as const;
 export const REWARDS = ['rewards'] as const;
+export const MONTH = ['month'] as const;
+export const INVITATIONS = ['invitations'] as const;
 export const DESIGNS = ['designs'] as const;
 
 export function useWallet() {

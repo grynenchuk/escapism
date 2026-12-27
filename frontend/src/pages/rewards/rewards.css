@@ -330,3 +330,37 @@
 .rw-page > .masthead {
   grid-column: 1 / -1;
 }
+
+/* The events of the month and invitations */
+.rw-month,
+.rw-invite {
+  grid-column: 1 / -1;
+}
+.rw-month li[data-done='true'] strong,
+.rw-finale[data-done='true'] {
+  color: var(--success);
+}
+.rw-finale {
+  padding: 0.85rem 1rem;
+  border-inline-start: 3px solid var(--margin);
+  background: var(--raised);
+}
+.rw-invite label {
+  font-weight: 600;
+}
+.rw-link {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  max-width: 42rem;
+}
+.rw-link input {
+  min-width: 0;
+  min-height: 2.75rem;
+  flex: 1 1 16rem;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-sm);
+  background: var(--raised);
+  padding-inline: 0.85rem;
+  color: var(--ink);
+}

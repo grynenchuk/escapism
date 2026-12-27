@@ -20,6 +20,7 @@ class Reason(In):
 
 class UserTitleOut(In):
     id: uuid.UUID
+    code: str
     name: str
     description: str
     kind: TitleKind
@@ -34,6 +35,7 @@ class UserTitleOut(In):
     def of(cls, row: UserTitle, *, active: bool) -> "UserTitleOut":
         return cls(
             id=row.id,
+            code=row.title.code,
             name=row.title.name,
             description=row.title.description,
             kind=TitleKind(row.title.kind),

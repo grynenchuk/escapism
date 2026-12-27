@@ -2371,6 +2371,91 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/month": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My Month */
+        get: operations["my_month_api_v1_me_month_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/invitations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My Invitations */
+        get: operations["my_invitations_api_v1_me_invitations_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/invitations/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Invitation */
+        get: operations["invitation_api_v1_invitations__code__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/mail": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Overview */
+        get: operations["overview_api_v1_admin_mail_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/mail/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send Test */
+        post: operations["send_test_api_v1_admin_mail_test_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/premium": {
         parameters: {
             query?: never;
@@ -7683,6 +7768,40 @@ export interface components {
             /** User Slug */
             user_slug: string;
         };
+        /**
+         * InvitationsOut
+         * @description One's own link and what it has brought. Who came is not told: only how many.
+         */
+        InvitationsOut: {
+            /** Code */
+            code: string;
+            /** Link */
+            link: string;
+            /** Joined */
+            joined: number;
+            /** Settled */
+            settled: number;
+            /** Bonus Inviter */
+            bonus_inviter: number;
+            /** Bonus Friend */
+            bonus_friend: number;
+            /** Visits Needed */
+            visits_needed: number;
+            /** Month Limit */
+            month_limit: number;
+            /** Paid This Month */
+            paid_this_month: number;
+        };
+        /**
+         * InviterOut
+         * @description Shown to a visitor who opened the link.
+         */
+        InviterOut: {
+            /** Alias */
+            alias: string;
+            /** Bonus */
+            bonus: number;
+        };
         /** ItemCreate */
         ItemCreate: {
             /** Slug */
@@ -7810,6 +7929,11 @@ export interface components {
             /** Finished At */
             finished_at: string | null;
         };
+        /**
+         * JobStatus
+         * @enum {string}
+         */
+        JobStatus: "pending" | "running" | "succeeded" | "dead";
         /** JudgeAnswer */
         JudgeAnswer: {
             /** Accept */
@@ -7841,6 +7965,13 @@ export interface components {
          * @enum {string}
          */
         Judging: "readers" | "jury" | "mixed";
+        /** LetterCount */
+        LetterCount: {
+            /** Label */
+            label: string;
+            /** Sent */
+            sent: number;
+        };
         /** LetterIn */
         LetterIn: {
             /** Envelope */
@@ -7856,6 +7987,26 @@ export interface components {
             amount: number;
             /** Item Name */
             item_name: string | null;
+        };
+        /** LetterRow */
+        LetterRow: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Label */
+            label: string;
+            status: components["schemas"]["JobStatus"];
+            /** Attempts */
+            attempts: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Finished At */
+            finished_at: string | null;
         };
         /** LettersOut */
         LettersOut: {
@@ -7891,6 +8042,21 @@ export interface components {
             chance: number;
             /** Item Name */
             item_name: string | null;
+        };
+        /** MailOut */
+        MailOut: {
+            /** Configured */
+            configured: boolean;
+            /** Sender */
+            sender: string;
+            /** Sent */
+            sent: components["schemas"]["LetterCount"][];
+            /** Waiting */
+            waiting: number;
+            /** Failed */
+            failed: number;
+            /** Recent */
+            recent: components["schemas"]["LetterRow"][];
         };
         /**
          * MarkKind
@@ -8098,6 +8264,51 @@ export interface components {
             month: string;
             /** Works */
             works: number;
+        };
+        /** MonthTaskOut */
+        MonthTaskOut: {
+            /** Code */
+            code: string;
+            /** Title */
+            title: string;
+            /** Hint */
+            hint: string;
+            /** Goal */
+            goal: number;
+            /** Progress */
+            progress: number;
+            /** Amount */
+            amount: number;
+            /** Paid */
+            paid: boolean;
+        };
+        /** MonthlyOut */
+        MonthlyOut: {
+            /** Month */
+            month: string;
+            /** Title */
+            title: string;
+            /** Lead */
+            lead: string;
+            /** Tasks */
+            tasks: components["schemas"]["MonthTaskOut"][];
+            /** Done */
+            done: number;
+            /** Needed */
+            needed: number;
+            /** Finale */
+            finale: number;
+            /** Finale Paid */
+            finale_paid: boolean;
+            /**
+             * Ends At
+             * Format: date-time
+             */
+            ends_at: string;
+            /** Days Left */
+            days_left: number;
+            /** Completed */
+            completed: number;
         };
         /** MyCounts */
         MyCounts: {
@@ -9420,6 +9631,8 @@ export interface components {
              * @constant
              */
             accept_terms: true;
+            /** Invite */
+            invite?: string | null;
         };
         /**
          * RegistrationMode
@@ -10398,6 +10611,11 @@ export interface components {
             /** Accent */
             accent?: string | null;
         };
+        /** TestLetterOut */
+        TestLetterOut: {
+            /** Result */
+            result: string;
+        };
         /** Text */
         Text: {
             /** Title */
@@ -10745,6 +10963,8 @@ export interface components {
              * Format: uuid
              */
             id: string;
+            /** Code */
+            code: string;
             /** Name */
             name: string;
             /** Description */
@@ -11443,6 +11663,7 @@ export interface operations {
         parameters: {
             query?: {
                 next?: string | null;
+                invite?: string | null;
             };
             header?: never;
             path?: never;
@@ -16515,6 +16736,153 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    my_month_api_v1_me_month_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MonthlyOut"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    my_invitations_api_v1_me_invitations_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvitationsOut"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    invitation_api_v1_invitations__code__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InviterOut"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    overview_api_v1_admin_mail_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailOut"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    send_test_api_v1_admin_mail_test_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TestLetterOut"];
+                };
             };
             /** @description Default Response */
             default: {

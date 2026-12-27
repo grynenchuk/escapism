@@ -20,13 +20,15 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core import security
 from app.core.config import Settings
 from app.core.errors import AppError, Forbidden, Invalid, NotAuthenticated
-from app.infrastructure.email import Letter, send
 from app.modules.analytics import tracking
 from app.modules.audit import service as audit
 from app.modules.auth.google import Google, GoogleAccount
 from app.modules.auth.models import Session, SessionEndReason, TokenPurpose
 from app.modules.auth.repository import AuthRepository
 from app.modules.jobs.service import Dispatch, commit, enqueue
+from app.modules.mailing import service as mailing
+from app.modules.mailing.letters import LetterKind
+from app.modules.referrals import service as referrals
 from app.modules.users import service as users
 from app.modules.users.models import User
 from app.modules.users.service import EmailTaken
@@ -37,7 +39,7 @@ TOKEN_LIFETIME = {
     TokenPurpose.VERIFY_EMAIL: timedelta(days=3),
     TokenPurpose.RESET_PASSWORD: timedelta(hours=1),
 }
-EMAIL_LINK_JOB = "email.link"
+EMAIL_LINK_JOB = mailing.LINK_JOB
 
 
 class BadCredentials(AppError):
@@ -77,11 +79,13 @@ async def register(
     password: str,
     alias: str,
     user_agent: str,
+    invite: str | None = None,
 ) -> tuple[User, Tokens]:
     if await users.by_email(session, email):
         raise EmailTaken()
     user = await users.create(session, email, alias, password_hash=await security.hash_password(password))
     await rewards.award(session, user.id, "welcome", "once")
+    await referrals.join(session, user.id, invite)
     await _send_link(session, user, TokenPurpose.VERIFY_EMAIL)
     tokens = await _start(session, settings, user, user_agent)
     await commit(session, dispatch)
@@ -167,12 +171,14 @@ class GoogleStart:
     state: str  # signed; kept in a cookie until Google sends the person back
 
 
-def google_start(settings: Settings, google: Google | None, next_path: str | None) -> GoogleStart:
+def google_start(
+    settings: Settings, google: Google | None, next_path: str | None, invite: str | None = None
+) -> GoogleStart:
     if google is None:
         raise GoogleRefused("Вхід через Google не налаштовано.", "google_unavailable")
     state, verifier = secrets.token_urlsafe(24), secrets.token_urlsafe(48)
     url = google.authorization_url(state, security.pkce_challenge(verifier), _callback_url(settings))
-    saved = "\n".join([state, verifier, safe_next(next_path)])
+    saved = "\n".join([state, verifier, safe_next(next_path), _one_line(invite)])
     return GoogleStart(url, security.sign_value(settings.secret_key, saved))
 
 
@@ -190,11 +196,15 @@ async def google_finish(
         raise GoogleRefused("Вхід через Google не налаштовано.", "google_unavailable")
     saved = security.read_value(settings.secret_key, saved_state) if saved_state else None
     parts = saved.split("\n") if saved else []
-    if len(parts) != 3 or not code or not security.same_secret(parts[0], state):
+    if len(parts) != 4 or not code or not security.same_secret(parts[0], state):
         raise GoogleRefused("Вхід через Google перервано.", "google")
     account = await google.account(code, parts[1], _callback_url(settings))
-    tokens = await _login_google(session, settings, account, user_agent)
+    tokens = await _login_google(session, settings, account, user_agent, parts[3])
     return tokens, parts[2]
+
+
+def _one_line(value: str | None) -> str:
+    return "".join((value or "").split())[:16]
 
 
 def safe_next(value: str | None) -> str:
@@ -205,7 +215,7 @@ def safe_next(value: str | None) -> str:
 
 
 async def _login_google(
-    session: AsyncSession, settings: Settings, account: GoogleAccount, user_agent: str
+    session: AsyncSession, settings: Settings, account: GoogleAccount, user_agent: str, invite: str
 ) -> Tokens:
     if not account.email_verified or not account.email:
         raise Forbidden("Google не підтвердив цю адресу. Увійди іншим способом.", "google_unverified")
@@ -217,6 +227,8 @@ async def _login_google(
                 session, account.email, account.name, google_sub=account.sub, verified=True
             )
             await rewards.award(session, user.id, "welcome", "once")
+            await referrals.join(session, user.id, invite)
+            await mailing.request(session, user.id, LetterKind.WELCOME, once=True)
         else:
             if user.google_sub is not None:
                 # This address belongs to an account linked to another Google account.
@@ -248,7 +260,9 @@ async def end_session(session: AsyncSession, principal: Principal, session_id: u
     await session.commit()
 
 
-async def change_password(session: AsyncSession, principal: Principal, current: str, new: str) -> None:
+async def change_password(
+    session: AsyncSession, dispatch: Dispatch, principal: Principal, current: str, new: str
+) -> None:
     """Other devices are signed out; this one stays."""
     user = principal.user
     if user.password_hash and not await security.verify_password(current, user.password_hash):
@@ -258,7 +272,8 @@ async def change_password(session: AsyncSession, principal: Principal, current: 
         user.id, SessionEndReason.PASSWORD_CHANGED, keep=principal.session_id
     )
     audit.record(session, user, "user.password_change", "user", user.id, user.profile.alias)
-    await session.commit()
+    await mailing.request(session, user.id, LetterKind.PASSWORD_CHANGED)
+    await commit(session, dispatch)
 
 
 # One-time links
@@ -278,13 +293,14 @@ async def forgot_password(session: AsyncSession, dispatch: Dispatch, email: str)
         await commit(session, dispatch)
 
 
-async def verify_email(session: AsyncSession, token: str) -> None:
+async def verify_email(session: AsyncSession, dispatch: Dispatch, token: str) -> None:
     user = await _redeem(session, token, TokenPurpose.VERIFY_EMAIL)
     users.confirm_email(user)
-    await session.commit()
+    await mailing.request(session, user.id, LetterKind.WELCOME, once=True)
+    await commit(session, dispatch)
 
 
-async def reset_password(session: AsyncSession, token: str, password: str) -> None:
+async def reset_password(session: AsyncSession, dispatch: Dispatch, token: str, password: str) -> None:
     """Ends every session of the account, so the person signs in again with the new password."""
     user = await _redeem(session, token, TokenPurpose.RESET_PASSWORD)
     users.set_password_hash(user, await security.hash_password(password))
@@ -293,22 +309,8 @@ async def reset_password(session: AsyncSession, token: str, password: str) -> No
     await repository.drop_tokens(user.id, TokenPurpose.RESET_PASSWORD)
     await repository.revoke(user.id, SessionEndReason.PASSWORD_RESET)
     audit.record(session, user, "user.password_reset", "user", user.id, user.profile.alias)
-    await session.commit()
-
-
-LETTERS = {
-    TokenPurpose.VERIFY_EMAIL: (
-        "Підтверди свою адресу",
-        "/verify-email",
-        "Вітаємо в Escapism! Щоб підтвердити адресу, відкрий посилання (діє три дні):",
-    ),
-    TokenPurpose.RESET_PASSWORD: (
-        "Новий пароль для Escapism",
-        "/reset-password",
-        "Щоб задати новий пароль, відкрий посилання (діє одну годину). "
-        "Якщо ти не просив(-ла) нового пароля, просто видали цей лист:",
-    ),
-}
+    await mailing.request(session, user.id, LetterKind.PASSWORD_CHANGED)
+    await commit(session, dispatch)
 
 
 async def send_link(
@@ -326,10 +328,7 @@ async def send_link(
     expires_at = datetime.now(UTC) + TOKEN_LIFETIME[purpose]
     AuthRepository(session).add_token(user.id, security.hash_token(token), purpose, expires_at)
     await session.flush()
-    subject, path, text = LETTERS[purpose]
-    # After "#" the token stays in the browser: it reaches neither server logs nor the Referer header.
-    link = f"{settings.site_url.rstrip('/')}{path}#{token}"
-    return await send(settings, Letter(user.email, subject, f"{text}\n\n{link}\n"))
+    return await mailing.write(settings, user, LetterKind(purpose), token)
 
 
 # Helpers

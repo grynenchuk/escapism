@@ -18,7 +18,10 @@ from app.modules.contests import service as contests
 from app.modules.duels import service as duels
 from app.modules.events.models import EventImage
 from app.modules.jobs.service import Handler
+from app.modules.mailing import service as mailing
 from app.modules.media import service as media
+from app.modules.monthly import service as monthly
+from app.modules.referrals import service as referrals
 from app.modules.social.models import Message, PostMedia
 from app.modules.stories import service as stories
 from app.modules.stories.models import Story
@@ -37,8 +40,16 @@ async def honours_recount(session: AsyncSession, payload: dict[str, Any]) -> str
 
 
 async def honours_refresh(session: AsyncSession, payload: dict[str, Any]) -> str:
-    await honours.refresh(session, uuid.UUID(payload["user"]))
+    """Everything that waits for a person to have done enough: honours, the month's tasks, invitations."""
+    user_id = uuid.UUID(payload["user"])
+    await honours.refresh(session, user_id)
+    await monthly.settle(session, user_id)
+    await referrals.settle(session, user_id)
     return "refreshed"
+
+
+async def mail_send(session: AsyncSession, payload: dict[str, Any]) -> str:
+    return await mailing.send_job(session, get_settings(), payload)
 
 
 async def contest_results(session: AsyncSession, payload: dict[str, Any]) -> str:
@@ -91,5 +102,6 @@ HANDLERS: dict[str, Handler] = {
     duels.CLOSE_JOB: duel_results,
     honours.RECOUNT_JOB: honours_recount,
     signals.REFRESH_JOB: honours_refresh,
+    mailing.SEND_JOB: mail_send,
     media.CLEANUP_JOB: media_cleanup,
 }

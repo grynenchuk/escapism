@@ -282,6 +282,92 @@ describe('rewards', () => {
   });
 });
 
+describe('the month and invitations', () => {
+  const REWARDS = {
+    balance: 0,
+    daily_available: false,
+    daily_amount: 10,
+    streak: 1,
+    streak_goal: 7,
+    streak_amount: 40,
+    rules: [],
+    achievements: [],
+    lottery: { available: true, won: null, prizes: [] },
+    wheel: { cost: 30, daily_limit: 10, spins_today: 0, segments: [] },
+    letters: { available: true, opened: null, prizes: [] },
+    next_reset: '2026-12-17T00:00:00+02:00',
+  };
+  const task = { code: 'gift', title: 'Подарунок', hint: 'Опублікуй 2 твори', goal: 2, amount: 60 };
+
+  it('shows what is paid, what is left and the link for friends', async () => {
+    server({
+      'GET /api/v1/me': () => json(200, ME),
+      'GET /api/v1/me/rewards': () => json(200, REWARDS),
+      'GET /api/v1/me/month': () =>
+        json(200, {
+          month: '2026-12',
+          title: 'Зимова скринька',
+          lead: 'Рік добігає кінця.',
+          tasks: [
+            { ...task, progress: 1, paid: false },
+            { ...task, code: 'snow', title: 'Сніжинка', progress: 2, paid: true },
+          ],
+          done: 1,
+          needed: 4,
+          finale: 200,
+          finale_paid: false,
+          ends_at: '2026-12-31T22:00:00Z',
+          days_left: 5,
+          completed: 0,
+        }),
+      'GET /api/v1/me/invitations': () =>
+        json(200, {
+          code: 'abc',
+          link: 'https://site.test/register?invite=abc',
+          joined: 2,
+          settled: 1,
+          bonus_inviter: 100,
+          bonus_friend: 50,
+          visits_needed: 3,
+          month_limit: 10,
+          paid_this_month: 1,
+        }),
+    });
+    open('/rewards');
+    expect(await screen.findByRole('heading', { name: /Зимова скринька/ })).toBeVisible();
+    expect(screen.getByRole('progressbar', { name: 'Подарунок: 1 з 2' })).toBeVisible();
+    expect(screen.queryByRole('progressbar', { name: /Сніжинка/ })).toBeNull();
+    expect(screen.getByText('Ще 5 днів')).toBeVisible();
+    expect(await screen.findByLabelText('Твоє посилання')).toHaveValue(
+      'https://site.test/register?invite=abc',
+    );
+  });
+
+  it('carries the code of a friend into the registration', async () => {
+    const asked = server({
+      'GET /api/v1/me': () => json(401, { error: { code: 'x', message: 'x', fields: {} } }),
+      'GET /api/v1/invitations/abc': () => json(200, { alias: 'Ада', bonus: 50 }),
+      'POST /api/v1/auth/register': () => json(201, ME),
+    });
+    open('/register?invite=abc');
+    expect(await screen.findByText('Тебе запрошує Ада')).toBeVisible();
+    expect(screen.getByRole('link', { name: /через Google/ })).toHaveAttribute(
+      'href',
+      '/api/v1/auth/google?next=%2Freader&invite=abc',
+    );
+    await userEvent.type(screen.getByLabelText('Псевдонім'), 'Друг');
+    await userEvent.type(screen.getByLabelText('Електронна адреса'), 'f@example.com');
+    await userEvent.type(screen.getByLabelText('Пароль'), 'довгий пароль 42');
+    await userEvent.click(screen.getByRole('checkbox'));
+    await userEvent.click(screen.getByRole('button', { name: 'Створити обліковий запис' }));
+    await waitFor(() => {
+      expect(asked.some((r) => r.url.endsWith('/auth/register'))).toBe(true);
+    });
+    const sent = asked.find((r) => r.url.endsWith('/auth/register'));
+    expect(await sent?.json()).toMatchObject({ alias: 'Друг', invite: 'abc' });
+  });
+});
+
 describe('overlay', () => {
   it('lays what is tried on over what is worn, and can take a slot off', () => {
     expect(

@@ -745,3 +745,29 @@
   color: var(--ink-quiet);
   text-align: center;
 }
+
+/* The creators' mark: a wax seal and a double rule, unlike any title that can be earned. */
+.hn-creator {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  border: 3px double var(--margin);
+  border-radius: var(--radius-pill);
+  padding: 0.2rem 0.9rem 0.2rem 0.25rem;
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-weight: 500;
+}
+.hn-creator-seal {
+  display: grid;
+  width: 1.75rem;
+  aspect-ratio: 1;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--margin);
+  color: var(--on-margin);
+}
+.hn-titles li[data-creator='true'] {
+  border: 3px double var(--margin);
+  border-radius: var(--radius-sm);
+}

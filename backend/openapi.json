@@ -396,6 +396,23 @@
               ],
               "title": "Next"
             }
+          },
+          {
+            "name": "invite",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 16
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Invite"
+            }
           }
         ],
         "responses": {
@@ -8300,6 +8317,173 @@
               }
             },
             "description": "Default Response"
+          }
+        }
+      }
+    },
+    "/api/v1/me/month": {
+      "get": {
+        "tags": [
+          "economy"
+        ],
+        "summary": "My Month",
+        "operationId": "my_month_api_v1_me_month_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MonthlyOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/invitations": {
+      "get": {
+        "tags": [
+          "invitations"
+        ],
+        "summary": "My Invitations",
+        "operationId": "my_invitations_api_v1_me_invitations_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvitationsOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/invitations/{code}": {
+      "get": {
+        "tags": [
+          "invitations"
+        ],
+        "summary": "Invitation",
+        "operationId": "invitation_api_v1_invitations__code__get",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 16,
+              "title": "Code"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InviterOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/mail": {
+      "get": {
+        "tags": [
+          "administration"
+        ],
+        "summary": "Overview",
+        "operationId": "overview_api_v1_admin_mail_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MailOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/mail/test": {
+      "post": {
+        "tags": [
+          "administration"
+        ],
+        "summary": "Send Test",
+        "operationId": "send_test_api_v1_admin_mail_test_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TestLetterOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         }
       }
@@ -25692,6 +25876,81 @@
         ],
         "title": "Invitation"
       },
+      "InvitationsOut": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "link": {
+            "type": "string",
+            "title": "Link"
+          },
+          "joined": {
+            "type": "integer",
+            "title": "Joined"
+          },
+          "settled": {
+            "type": "integer",
+            "title": "Settled"
+          },
+          "bonus_inviter": {
+            "type": "integer",
+            "title": "Bonus Inviter"
+          },
+          "bonus_friend": {
+            "type": "integer",
+            "title": "Bonus Friend"
+          },
+          "visits_needed": {
+            "type": "integer",
+            "title": "Visits Needed"
+          },
+          "month_limit": {
+            "type": "integer",
+            "title": "Month Limit"
+          },
+          "paid_this_month": {
+            "type": "integer",
+            "title": "Paid This Month"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "code",
+          "link",
+          "joined",
+          "settled",
+          "bonus_inviter",
+          "bonus_friend",
+          "visits_needed",
+          "month_limit",
+          "paid_this_month"
+        ],
+        "title": "InvitationsOut",
+        "description": "One's own link and what it has brought. Who came is not told: only how many."
+      },
+      "InviterOut": {
+        "properties": {
+          "alias": {
+            "type": "string",
+            "title": "Alias"
+          },
+          "bonus": {
+            "type": "integer",
+            "title": "Bonus"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "alias",
+          "bonus"
+        ],
+        "title": "InviterOut",
+        "description": "Shown to a visitor who opened the link."
+      },
       "ItemCreate": {
         "properties": {
           "slug": {
@@ -26096,6 +26355,16 @@
         ],
         "title": "JobRow"
       },
+      "JobStatus": {
+        "type": "string",
+        "enum": [
+          "pending",
+          "running",
+          "succeeded",
+          "dead"
+        ],
+        "title": "JobStatus"
+      },
       "JudgeAnswer": {
         "properties": {
           "accept": {
@@ -26195,6 +26464,25 @@
         ],
         "title": "Judging"
       },
+      "LetterCount": {
+        "properties": {
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "sent": {
+            "type": "integer",
+            "title": "Sent"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "label",
+          "sent"
+        ],
+        "title": "LetterCount"
+      },
       "LetterIn": {
         "properties": {
           "envelope": {
@@ -26246,6 +26534,54 @@
           "item_name"
         ],
         "title": "LetterOut"
+      },
+      "LetterRow": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "status": {
+            "$ref": "#/components/schemas/JobStatus"
+          },
+          "attempts": {
+            "type": "integer",
+            "title": "Attempts"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "label",
+          "status",
+          "attempts",
+          "created_at",
+          "finished_at"
+        ],
+        "title": "LetterRow"
       },
       "LettersOut": {
         "properties": {
@@ -26362,6 +26698,51 @@
           "item_name"
         ],
         "title": "LotteryPrizeOut"
+      },
+      "MailOut": {
+        "properties": {
+          "configured": {
+            "type": "boolean",
+            "title": "Configured"
+          },
+          "sender": {
+            "type": "string",
+            "title": "Sender"
+          },
+          "sent": {
+            "items": {
+              "$ref": "#/components/schemas/LetterCount"
+            },
+            "type": "array",
+            "title": "Sent"
+          },
+          "waiting": {
+            "type": "integer",
+            "title": "Waiting"
+          },
+          "failed": {
+            "type": "integer",
+            "title": "Failed"
+          },
+          "recent": {
+            "items": {
+              "$ref": "#/components/schemas/LetterRow"
+            },
+            "type": "array",
+            "title": "Recent"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "configured",
+          "sender",
+          "sent",
+          "waiting",
+          "failed",
+          "recent"
+        ],
+        "title": "MailOut"
       },
       "MarkKind": {
         "type": "string",
@@ -26951,6 +27332,118 @@
           "works"
         ],
         "title": "MonthOut"
+      },
+      "MonthTaskOut": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "hint": {
+            "type": "string",
+            "title": "Hint"
+          },
+          "goal": {
+            "type": "integer",
+            "title": "Goal"
+          },
+          "progress": {
+            "type": "integer",
+            "title": "Progress"
+          },
+          "amount": {
+            "type": "integer",
+            "title": "Amount"
+          },
+          "paid": {
+            "type": "boolean",
+            "title": "Paid"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "code",
+          "title",
+          "hint",
+          "goal",
+          "progress",
+          "amount",
+          "paid"
+        ],
+        "title": "MonthTaskOut"
+      },
+      "MonthlyOut": {
+        "properties": {
+          "month": {
+            "type": "string",
+            "title": "Month"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "lead": {
+            "type": "string",
+            "title": "Lead"
+          },
+          "tasks": {
+            "items": {
+              "$ref": "#/components/schemas/MonthTaskOut"
+            },
+            "type": "array",
+            "title": "Tasks"
+          },
+          "done": {
+            "type": "integer",
+            "title": "Done"
+          },
+          "needed": {
+            "type": "integer",
+            "title": "Needed"
+          },
+          "finale": {
+            "type": "integer",
+            "title": "Finale"
+          },
+          "finale_paid": {
+            "type": "boolean",
+            "title": "Finale Paid"
+          },
+          "ends_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Ends At"
+          },
+          "days_left": {
+            "type": "integer",
+            "title": "Days Left"
+          },
+          "completed": {
+            "type": "integer",
+            "title": "Completed"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "month",
+          "title",
+          "lead",
+          "tasks",
+          "done",
+          "needed",
+          "finale",
+          "finale_paid",
+          "ends_at",
+          "days_left",
+          "completed"
+        ],
+        "title": "MonthlyOut"
       },
       "MyCounts": {
         "properties": {
@@ -30570,6 +31063,18 @@
             "type": "boolean",
             "const": true,
             "title": "Accept Terms"
+          },
+          "invite": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Invite"
           }
         },
         "additionalProperties": false,
@@ -33267,6 +33772,20 @@
         "type": "object",
         "title": "TemplateUpdate"
       },
+      "TestLetterOut": {
+        "properties": {
+          "result": {
+            "type": "string",
+            "title": "Result"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "result"
+        ],
+        "title": "TestLetterOut"
+      },
       "Text": {
         "properties": {
           "title": {
@@ -34330,6 +34849,10 @@
             "format": "uuid",
             "title": "Id"
           },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
           "name": {
             "type": "string",
             "title": "Name"
@@ -34375,6 +34898,7 @@
         "type": "object",
         "required": [
           "id",
+          "code",
           "name",
           "description",
           "kind",

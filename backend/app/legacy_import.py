@@ -33,7 +33,15 @@ from app.modules.chatroom.models import Channel, ChatroomMessage, ChatroomReacti
 from app.modules.media import service as media_service
 from app.modules.media.models import MediaPurpose
 from app.modules.social.models import MessageReactionKind
+from app.modules.titles import service as titles
+from app.modules.users import service as users
 from app.modules.users.models import LegalConsent, LegalDocument, Profile, Role, User, UserRole
+
+# Those who built Escapism, by the account they had on the old site: волден and Bright.
+CREATORS = (
+    uuid.UUID("5cbbb5f9-52b7-45fc-997e-7579d2270c60"),
+    uuid.UUID("b25b058b-7197-437b-93ae-4521ba650639"),
+)
 
 TABLES = (
     "auth.users",
@@ -133,6 +141,7 @@ def first_earned(rows: Iterable[Row]) -> dict[tuple[str, str], datetime]:
 @dataclass
 class Summary:
     accounts: int = 0
+    creators: int = 0
     accounts_skipped: int = 0
     achievements: int = 0
     achievements_active: int = 0
@@ -312,11 +321,21 @@ async def _profiles(session: AsyncSession, tables: dict[str, list[Row]], summary
     await session.flush()
 
 
+async def _creators(session: AsyncSession, summary: Summary) -> None:
+    for user_id in CREATORS:
+        user = await users.get(session, user_id)
+        if user and await titles.give_creator_mark(
+            session, user, "За внесок у створення Escapism", again=False
+        ):
+            summary.creators += 1
+
+
 async def load(session: AsyncSession, tables: dict[str, list[Row]]) -> Summary:
     """Writes into the session. The caller commits or rolls back."""
     summary = Summary()
     await _accounts(session, tables, summary)
     await _profiles(session, tables, summary)
+    await _creators(session, summary)
     await _achievements(session, tables, summary)
     await _chat(session, tables, summary)
     return summary
@@ -344,6 +363,7 @@ async def run(path: str, apply: bool) -> None:
         f"accounts: {summary.accounts} (skipped {summary.accounts_skipped})\n"
         f"achievements: {summary.achievements} (can be earned: {summary.achievements_active})\n"
         f"earned: {summary.earned}\n"
+        f"creators' marks: {summary.creators}\n"
         f"photos: {summary.photos} (skipped {summary.photos_skipped}), about me: {summary.bios}\n"
         f"chat messages: {summary.messages}, reactions: {summary.reactions}\n"
         + "".join(f"{name}: {number}\n" for name, number in content.items())

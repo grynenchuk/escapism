@@ -1,5 +1,6 @@
 """A client for the real application, with job announcements recorded and Google replaced."""
 
+import re
 import uuid
 from collections.abc import AsyncIterator, Sequence
 from dataclasses import dataclass, field
@@ -73,7 +74,7 @@ class World:
     def last_link(self) -> str:
         """The secret part of the newest link sent by email."""
         assert email.OUTBOX, "no letter was sent"
-        return email.OUTBOX[-1].body.strip().rsplit("#", 1)[1]
+        return str(re.findall(r"#([\w-]{20,})", email.OUTBOX[-1].body)[-1])
 
     async def register(
         self, address: str, alias: str = "Леся", client: httpx.AsyncClient | None = None

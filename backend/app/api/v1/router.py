@@ -22,12 +22,15 @@ from app.modules.editorial.router import router as editorial
 from app.modules.events.router import router as events
 from app.modules.feedback.router import router as feedback
 from app.modules.follows.router import router as follows
+from app.modules.mailing.router import router as mailing
 from app.modules.media.router import router as media
+from app.modules.monthly.router import router as monthly
 from app.modules.premium.router import router as premium
 from app.modules.publications.character_router import router as characters
 from app.modules.publications.note_router import router as notes
 from app.modules.publications.outline_router import router as outline
 from app.modules.publications.router import router as publications
+from app.modules.referrals.router import router as referrals
 from app.modules.shop.router import router as shop
 from app.modules.showcase.router import router as showcase
 from app.modules.simulator.router import router as simulator
@@ -57,6 +60,9 @@ router.include_router(social)
 router.include_router(simulator)
 router.include_router(wallet)
 router.include_router(shop)
+router.include_router(monthly)
+router.include_router(referrals)
+router.include_router(mailing)
 router.include_router(premium)
 router.include_router(auction)
 router.include_router(showcase)

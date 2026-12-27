@@ -1,9 +1,14 @@
+import { useQuery } from '@tanstack/react-query';
 import { useId, useState } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { Link, useNavigate, useSearchParams } from 'react-router';
 
 import { fieldError, Form, FormError, formValues } from '@/features/auth/AuthForm';
+import { forgetInvite, inviteFrom } from '@/features/auth/invite';
 import { googleSignInUrl, useRegister } from '@/features/auth/session';
+import { sparks } from '@/features/economy/api';
+import { api, unwrap } from '@/shared/api/client';
 import { Button } from '@/shared/components/Button';
+import { Notice } from '@/shared/components/Notice';
 import { PageHeading } from '@/shared/components/PageHeading';
 import { SheetRow } from '@/shared/components/Sheet';
 import { TextField } from '@/shared/components/TextField';
@@ -13,6 +18,16 @@ import { AuthSpread, GoogleLink, TitleSheet } from './AuthSheets';
 export function RegisterPage() {
   const register = useRegister();
   const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const [invite] = useState(() => inviteFrom(params));
+  // A link that no longer works is not worth a word: signing up is the same without it.
+  const inviter = useQuery({
+    queryKey: ['invitation', invite],
+    queryFn: () =>
+      unwrap(api.GET('/api/v1/invitations/{code}', { params: { path: { code: invite ?? '' } } })),
+    enabled: Boolean(invite),
+    retry: false,
+  });
   const terms = useId();
   const [typed, setTyped] = useState<Record<string, string>>({});
   const termsError = fieldError(register.error, 'accept_terms');
@@ -33,7 +48,17 @@ export function RegisterPage() {
           />
         }
       >
-        <GoogleLink href={googleSignInUrl('/reader')}>Зареєструватися через Google</GoogleLink>
+        {inviter.data ? (
+          <div className="my-6">
+            <Notice tone="success" title={`Тебе запрошує ${inviter.data.alias}`}>
+              Підтверди пошту, зайди в три різні дні й опублікуй твір або залиш два змістовні
+              коментарі, і отримаєш {sparks(inviter.data.bonus)}.
+            </Notice>
+          </div>
+        ) : null}
+        <GoogleLink href={googleSignInUrl('/reader', invite)}>
+          Зареєструватися через Google
+        </GoogleLink>
 
         <Form
           label="Реєстрація"
@@ -41,9 +66,16 @@ export function RegisterPage() {
           onSubmit={(event) => {
             const { alias = '', email = '', password = '', accept = '' } = formValues(event);
             // The API refuses anything but true, and names the field when the box is left empty.
-            const body = { alias, email, password, accept_terms: (accept === 'yes') as true };
+            const body = {
+              alias,
+              email,
+              password,
+              accept_terms: (accept === 'yes') as true,
+              ...(invite ? { invite } : {}),
+            };
             register.mutate(body, {
               onSuccess: () => {
+                forgetInvite();
                 void navigate('/reader');
               },
             });

@@ -3,8 +3,10 @@
 import asyncio
 import logging
 import smtplib
+import ssl
 from dataclasses import dataclass
 from email.message import EmailMessage
+from email.utils import formatdate, make_msgid, parseaddr
 
 from app.core.config import Environment, Settings
 
@@ -16,10 +18,23 @@ class Letter:
     to: str
     subject: str
     body: str
+    html: str = ""
 
 
 # Letters "sent" while testing, newest last.
 OUTBOX: list[Letter] = []
+
+
+def _connect(settings: Settings) -> smtplib.SMTP:
+    """Port 465 speaks TLS from the first byte; the others switch to it. The server must prove its name:
+    letters carry links that open accounts."""
+    context = ssl.create_default_context()
+    if settings.smtp_port == 465:
+        return smtplib.SMTP_SSL(settings.smtp_host, settings.smtp_port, timeout=20, context=context)
+    smtp = smtplib.SMTP(settings.smtp_host, settings.smtp_port, timeout=20)
+    if settings.smtp_starttls:
+        smtp.starttls(context=context)
+    return smtp
 
 
 async def send(settings: Settings, letter: Letter) -> str:
@@ -38,12 +53,16 @@ async def send(settings: Settings, letter: Letter) -> str:
 
     message = EmailMessage()
     message["From"], message["To"], message["Subject"] = settings.mail_from, letter.to, letter.subject
+    message["Date"] = formatdate()
+    message["Message-ID"] = make_msgid(domain=parseaddr(settings.mail_from)[1].rpartition("@")[2] or None)
+    # Asks holiday replies and the like to stay silent.
+    message["Auto-Submitted"] = "auto-generated"
     message.set_content(letter.body)
+    if letter.html:
+        message.add_alternative(letter.html, subtype="html")
 
     def deliver() -> None:
-        with smtplib.SMTP(settings.smtp_host, settings.smtp_port, timeout=20) as smtp:
-            if settings.smtp_starttls:
-                smtp.starttls()
+        with _connect(settings) as smtp:
             if settings.smtp_user:
                 smtp.login(settings.smtp_user, settings.smtp_password)
             smtp.send_message(message)

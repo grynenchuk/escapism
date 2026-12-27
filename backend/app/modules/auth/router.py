@@ -55,7 +55,7 @@ async def register(
 ) -> Me:
     await rate_limit.check(redis, "register", rate_limit.client_address(request), body.email)
     user, tokens = await auth.register(
-        session, settings, dispatch, body.email, body.password, body.alias, _agent(request)
+        session, settings, dispatch, body.email, body.password, body.alias, _agent(request), body.invite
     )
     cookies.set_session(response, settings, tokens.access, tokens.refresh)
     return Me.of(user)
@@ -99,9 +99,11 @@ async def logout(
 
 
 @router.post("/auth/verify-email", status_code=status.HTTP_204_NO_CONTENT)
-async def verify_email(body: OneTimeToken, request: Request, session: SessionDep, redis: RedisDep) -> None:
+async def verify_email(
+    body: OneTimeToken, request: Request, session: SessionDep, redis: RedisDep, dispatch: DispatchDep
+) -> None:
     await rate_limit.check(redis, "token", rate_limit.client_address(request))
-    await auth.verify_email(session, body.token)
+    await auth.verify_email(session, dispatch, body.token)
 
 
 @router.post("/auth/verify-email/resend", status_code=status.HTTP_204_NO_CONTENT)
@@ -123,11 +125,16 @@ async def forgot_password(
 
 @router.post("/auth/password/reset", status_code=status.HTTP_204_NO_CONTENT)
 async def reset_password(
-    body: PasswordReset, request: Request, response: Response, session: SessionDep, redis: RedisDep
+    body: PasswordReset,
+    request: Request,
+    response: Response,
+    session: SessionDep,
+    redis: RedisDep,
+    dispatch: DispatchDep,
 ) -> None:
     """Ends every session of the account, so the person signs in again with the new password."""
     await rate_limit.check(redis, "token", rate_limit.client_address(request))
-    await auth.reset_password(session, body.token, body.password)
+    await auth.reset_password(session, dispatch, body.token, body.password)
     cookies.clear_session(response)
 
 
@@ -136,11 +143,14 @@ async def reset_password(
 
 @router.get("/auth/google", status_code=status.HTTP_303_SEE_OTHER, response_class=RedirectResponse)
 async def google_start(
-    settings: SettingsDep, google: GoogleDep, next: Annotated[str | None, Query(max_length=300)] = None
+    settings: SettingsDep,
+    google: GoogleDep,
+    next: Annotated[str | None, Query(max_length=300)] = None,
+    invite: Annotated[str | None, Query(max_length=16)] = None,
 ) -> RedirectResponse:
     """Sends the browser to Google, or back to the sign-in page if Google sign-in is not configured."""
     try:
-        start = auth.google_start(settings, google, next)
+        start = auth.google_start(settings, google, next, invite)
     except AppError as error:
         return _back_to_sign_in(settings, error.code)
     response = RedirectResponse(start.url, status.HTTP_303_SEE_OTHER)
@@ -196,8 +206,13 @@ async def end_session(session_id: uuid.UUID, principal: PrincipalDep, session: S
 
 @router.post("/me/password", status_code=status.HTTP_204_NO_CONTENT)
 async def change_password(
-    body: PasswordChange, request: Request, principal: PrincipalDep, session: SessionDep, redis: RedisDep
+    body: PasswordChange,
+    request: Request,
+    principal: PrincipalDep,
+    session: SessionDep,
+    redis: RedisDep,
+    dispatch: DispatchDep,
 ) -> None:
     """Other devices are signed out; this one stays."""
     await rate_limit.check(redis, "password", rate_limit.client_address(request), str(principal.user.id))
-    await auth.change_password(session, principal, body.current, body.new)
+    await auth.change_password(session, dispatch, principal, body.current, body.new)

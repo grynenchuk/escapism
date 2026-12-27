@@ -18,6 +18,10 @@ class TitleKind(StrEnum):
     STATUS = "status"  # by either; may expire
 
 
+# For those who helped to make Escapism. Given by a person, only once, and for good.
+CREATOR = "escapism_creator"
+
+
 class Title(Base):
     __tablename__ = "titles"
 

@@ -15,6 +15,8 @@ import {
   useRewards,
   type Win,
 } from '@/features/economy/api';
+import { InviteSection } from '@/features/economy/InviteSection';
+import { MonthSection } from '@/features/economy/MonthSection';
 import { Amount } from '@/features/economy/Spark';
 import { Button, ButtonLink } from '@/shared/components/Button';
 import { ErrorState } from '@/shared/components/ErrorState';
@@ -53,6 +55,8 @@ export function RewardsPage() {
         <>
           <Daily rewards={query.data} />
           <Lottery rewards={query.data} />
+          <MonthSection />
+          <InviteSection />
           <section className="rw-section rw-wheel">
             <div className="rw-row">
               <h2>Колесо фортуни</h2>

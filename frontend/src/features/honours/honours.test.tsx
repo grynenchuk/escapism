@@ -9,6 +9,7 @@ import { routes } from '@/app/routes';
 
 import { ContestHonours } from './ContestHonours';
 import { HonoursSections } from './HonoursSections';
+import { ProfileSummary } from './ProfileSummary';
 import type { Achievement, Award, Certificate, Decisions, Honours } from './types';
 import { climb, percentOf } from './progress';
 
@@ -121,6 +122,41 @@ const PROFILE = {
   'GET /api/v1/authors/lesia/honours': () => json(200, HONOURS),
   'GET /api/v1/authors/lesia/awards': () => json(200, [AWARD]),
 };
+
+describe('the mark of the creators', () => {
+  const mark = {
+    id: 't1',
+    code: 'escapism_creator',
+    name: 'Творець Escapism',
+    description: 'Дається раз і назавжди.',
+    reason: '',
+    kind: 'honorary',
+    starts_at: '2026-12-01T00:00:00Z',
+    expires_at: null,
+    active: true,
+    primary: false,
+  } as unknown as Honours['titles'][number];
+  const other = { ...mark, id: 't2', code: 'poet', name: 'Поет місяця', primary: true };
+
+  it('stays beside whatever title was chosen as the main one', async () => {
+    server({
+      'GET /api/v1/authors/lesia/honours': () =>
+        json(200, { ...HONOURS, titles: [mark, other], primary_title: other }),
+    });
+    open('/', <ProfileSummary slug="lesia" />);
+    expect(await screen.findByText('Творець Escapism')).toBeVisible();
+    expect(screen.getByText('Поет місяця')).toBeVisible();
+  });
+
+  it('is said once when it is itself the main title', async () => {
+    server({
+      'GET /api/v1/authors/lesia/honours': () =>
+        json(200, { ...HONOURS, titles: [mark], primary_title: mark }),
+    });
+    open('/', <ProfileSummary slug="lesia" />);
+    expect(await screen.findAllByText('Творець Escapism')).toHaveLength(1);
+  });
+});
 
 describe('honours on an author page', () => {
   it('shows awards with their certificate, achievements with progress, and numbers', async () => {
