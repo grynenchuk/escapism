@@ -101,7 +101,7 @@ export function ShelfPage() {
       <header className="bc-head">
         <div>
           <h1>Моя полиця</h1>
-          <p>Тут стоїть усе, що ти зберігаєш на полицю. Торкнись корінця, щоб розгорнути.</p>
+          <p>Тут стоїть усе, що ти зберігаєш на полицю. Торкнись книжки, щоб розгорнути.</p>
         </div>
         <div className="bc-tools">
           <SearchField

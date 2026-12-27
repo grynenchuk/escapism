@@ -39,6 +39,9 @@ interface Leaf {
 /** How long the volume that landed melts into its spine on the shelf: the transition of `.tome.is-landed`. */
 const LAND_MS = 200;
 
+/** Pulled down by more than this, the volume goes back to the shelf. */
+const PULL_PX = 90;
+
 /** Tells the styles where on the screen the volume stands, so that it flies from there and back. */
 function aimAtShelf(dialog: HTMLDialogElement, slug: string) {
   const spine = spineOf(slug);
@@ -55,13 +58,14 @@ function aimAtShelf(dialog: HTMLDialogElement, slug: string) {
   set('--grow', String(1 / size));
   set('--depth', `${String(spine.offsetWidth / size)}px`);
   const seen = slot.bottom > 0 && slot.top < window.innerHeight;
-  const middle = slot.bottom - parseFloat(getComputedStyle(place).paddingBottom) - height / 2;
-  set(
-    '--from-x',
-    seen ? `${String(slot.right - spine.offsetWidth / 2 - book.left - book.width / 2)}px` : null,
-  );
+  const { paddingBottom, paddingRight } = getComputedStyle(place);
+  const middle = slot.bottom - parseFloat(paddingBottom) - height / 2;
+  const centre = slot.right - parseFloat(paddingRight) - spine.offsetWidth / 2;
+  set('--from-x', seen ? `${String(centre - book.left - book.width / 2)}px` : null);
   set('--from-y', seen ? `${String(middle - book.top - book.height / 2)}px` : null);
   set('--from-size', seen ? String(size) : null);
+  // On a phone the front cover stands on the shelf, of other proportions than the screen.
+  set('--from-wide', seen ? String(spine.offsetWidth / Math.max(book.width, 1)) : null);
 }
 
 /**
@@ -154,6 +158,46 @@ export function OpenVolume({
     };
   }, [work.slug, putAway]);
 
+  // On a phone the volume follows the finger that pulls it down by its bar, and goes back to the shelf.
+  useEffect(() => {
+    const dialog = ref.current;
+    const bar = dialog?.querySelector<HTMLElement>('.tome-bar');
+    if (!dialog || !bar) return;
+    let from: number | null = null;
+    let pulled = 0;
+    const onStart = (event: TouchEvent) => {
+      from = event.touches.length === 1 ? (event.touches[0]?.clientY ?? null) : null;
+      pulled = 0;
+      // The arrows and swipes of the pages do not hear this finger.
+      event.stopPropagation();
+    };
+    const onMove = (event: TouchEvent) => {
+      const touch = event.touches[0];
+      if (from === null || !touch) return;
+      pulled = Math.max(0, touch.clientY - from);
+      dialog.style.transition = 'none';
+      dialog.style.translate = `0 ${String(pulled)}px`;
+    };
+    const onEnd = () => {
+      if (from === null) return;
+      from = null;
+      dialog.style.transition = '';
+      // It flies to the shelf from where the finger left it.
+      if (pulled > PULL_PX) putAway();
+      else dialog.style.translate = '';
+    };
+    bar.addEventListener('touchstart', onStart, { passive: true });
+    bar.addEventListener('touchmove', onMove, { passive: true });
+    bar.addEventListener('touchend', onEnd);
+    bar.addEventListener('touchcancel', onEnd);
+    return () => {
+      bar.removeEventListener('touchstart', onStart);
+      bar.removeEventListener('touchmove', onMove);
+      bar.removeEventListener('touchend', onEnd);
+      bar.removeEventListener('touchcancel', onEnd);
+    };
+  }, [putAway]);
+
   // Pages turn with the arrow keys and with a swipe across the page.
   useEffect(() => {
     const dialog = ref.current;
@@ -202,6 +246,10 @@ export function OpenVolume({
       onClose={onClose}
     >
       <div className="tome-book">
+        {/* A phone's top bar: the title stays in sight, and the volume is pulled down by it. */}
+        <div className="tome-bar" aria-hidden="true">
+          <span>{leaf?.title ?? work.title}</span>
+        </div>
         <button
           type="button"
           className="tome-close"

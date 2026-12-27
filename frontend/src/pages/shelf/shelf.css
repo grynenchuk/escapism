@@ -739,6 +739,115 @@ html:has(.tome.is-landed) .bc-spine.is-out {
   .bc-random {
     padding-inline: 0.95rem;
   }
+  .bc-head {
+    gap: 0.9rem;
+    padding-block: 0.5rem;
+  }
+  .bc-head p {
+    margin-top: 0.35rem;
+  }
+}
+
+/*
+ * On a phone the books face the reader: a title across a cover can be read, along a spine it cannot.
+ * Nothing here is 3D: a layer for each of a hundred volumes is more than a phone draws reliably.
+ */
+@media (max-width: 47.99rem) {
+  .bc {
+    --row: 11.25rem;
+    --in-row: 3;
+  }
+  .bc-slot {
+    width: calc(100% / var(--in-row));
+    flex: none;
+    padding-inline: 0.3rem;
+    perspective: none;
+  }
+  .bc-spine,
+  .bc-slot:nth-last-child(2):nth-child(n + 4) .bc-spine {
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    border-radius: 2px 5px 5px 2px;
+    rotate: none;
+    transform-style: flat;
+    transition: transform 0.15s var(--ease-out);
+  }
+  .bc-spine:is(:hover, :active) {
+    transform: none;
+  }
+  .bc-spine:active {
+    transform: scale(0.96);
+  }
+  .bc-spine::before,
+  .bc-spine::after,
+  .bc-spine .bc-name {
+    display: none;
+  }
+  .bc-side {
+    inset: 0;
+    width: auto;
+    height: auto;
+    gap: 0.4rem;
+    padding: 0.8rem 0.6rem 1.5rem 0.9rem;
+    border-radius: inherit;
+    /* The joint where the board bends, the light across the board, the cloth. */
+    background:
+      linear-gradient(
+        90deg,
+        rgb(0 0 0 / 0.4),
+        rgb(255 255 255 / 0.18) 3%,
+        transparent 5%,
+        rgb(0 0 0 / 0.35) 7%,
+        rgb(255 255 255 / 0.16) 9%,
+        transparent 13%
+      ),
+      linear-gradient(115deg, rgb(255 255 255 / 0.16), transparent 40%, rgb(0 0 0 / 0.25)),
+      var(--cloth);
+    box-shadow: none;
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+  /* The frame stamped on the cover, clear of the joint. */
+  .bc-side::before {
+    position: absolute;
+    inset: 0.35rem 0.35rem 0.35rem 0.65rem;
+    border: 1px solid var(--foil);
+    border-radius: 2px;
+    content: '';
+    opacity: 0.6;
+  }
+  .bc-side strong {
+    -webkit-line-clamp: 5;
+    font-size: clamp(0.86rem, 1.2rem - var(--letters) * 0.009rem, 1.05rem);
+  }
+  .bc-side em {
+    font-size: 0.8rem;
+  }
+  .bc-spine small {
+    position: absolute;
+    z-index: 1;
+    right: 0;
+    bottom: 0.6rem;
+    left: 0.3rem;
+    padding: 0;
+  }
+}
+@media (max-width: 21.99rem) {
+  .bc {
+    --in-row: 2;
+  }
+}
+@media (min-width: 30rem) and (max-width: 47.99rem) {
+  .bc {
+    --in-row: 4;
+  }
+}
+@media (min-width: 40rem) and (max-width: 47.99rem) {
+  .bc {
+    --in-row: 5;
+  }
 }
 
 /* Large monitors: larger volumes, and the short shelves stand in pairs, side by side. */
@@ -1166,6 +1275,10 @@ html:has(.tome[open]) {
   transition: none;
 }
 
+.tome-bar {
+  display: none;
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .tome[open]::backdrop {
     animation: tome-fade 0.3s ease backwards;
@@ -1394,5 +1507,120 @@ html:has(.tome[open]) {
   }
   .tome-text {
     font-size: 1.25rem;
+  }
+}
+
+/* On a phone: a bar with the title and the close button, so that nothing hangs over the lines. */
+@media (max-width: 47.99rem) {
+  .tome {
+    transition: translate 0.25s var(--ease-out);
+  }
+  .tome-book {
+    grid-template-rows: auto minmax(0, 1fr);
+    perspective: none;
+    transform-style: flat;
+  }
+  .tome-bar {
+    position: relative;
+    display: flex;
+    min-width: 0;
+    height: calc(3.5rem + env(safe-area-inset-top));
+    align-items: center;
+    padding: calc(0.4rem + env(safe-area-inset-top)) 4rem 0 1.35rem;
+    border-bottom: 1px solid light-dark(#eadec6, #453a2e);
+    border-left: 0.5rem solid var(--cloth);
+    background: var(--leaf-deep);
+    color: light-dark(#3b2b21, #f0e5d3);
+    font-family: var(--font-display);
+    font-size: 1.05rem;
+    font-weight: 600;
+    touch-action: none;
+    user-select: none;
+  }
+  /* The handle to pull it down by. */
+  .tome-bar::before {
+    position: absolute;
+    top: calc(0.4rem + env(safe-area-inset-top));
+    left: 50%;
+    width: 2.5rem;
+    height: 0.25rem;
+    border-radius: 1rem;
+    background: currentcolor;
+    content: '';
+    opacity: 0.3;
+    translate: -50% 0;
+  }
+  .tome-bar span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .tome-close {
+    top: calc(0.45rem + env(safe-area-inset-top));
+    right: 0.6rem;
+    background: none;
+    color: light-dark(#3b2b21, #f0e5d3);
+  }
+  .tome-left {
+    padding-top: 1rem;
+  }
+  .tome-author {
+    padding-right: 0;
+  }
+  /* The heart and the bookmark stay under the thumb while the text is read. */
+  .tome-scroll > .work-actions {
+    position: sticky;
+    z-index: 1;
+    bottom: calc(-1.25rem - env(safe-area-inset-bottom));
+    margin-inline: -1.35rem;
+    padding: 0.3rem 1.35rem calc(0.3rem + env(safe-area-inset-bottom));
+    border-bottom: 0;
+    background: var(--leaf-deep);
+  }
+}
+
+/* The cover grows from its place to the whole screen and opens like a door seen from the front. */
+@media (max-width: 47.99rem) and (prefers-reduced-motion: no-preference) {
+  .tome-book {
+    transform-origin: 50% 50%;
+    animation: tome-grow 0.42s cubic-bezier(0.3, 0, 0.15, 1) backwards;
+  }
+  .tome-cover {
+    animation: tome-reveal 0.32s 0.4s ease-in backwards;
+  }
+  .tome-spine,
+  .tome.is-leaving .tome-spine {
+    display: none;
+  }
+  .tome.is-leaving .tome-cover {
+    animation: tome-reveal 0.22s ease-out reverse both;
+  }
+  .tome.is-leaving .tome-book {
+    animation: tome-shrink 0.36s 0.22s cubic-bezier(0.5, 0, 0.2, 1) both;
+  }
+  .tome.is-leaving::backdrop {
+    transition: opacity 0.36s 0.22s;
+  }
+}
+@keyframes tome-reveal {
+  from {
+    transform: none;
+    visibility: visible;
+  }
+  to {
+    transform: scaleX(0);
+    visibility: visible;
+  }
+}
+@keyframes tome-grow {
+  from {
+    transform: translate(var(--from-x, 0px), var(--from-y, 4rem))
+      scale(var(--from-wide, 0.6), var(--from-size, 0.6));
+  }
+}
+@keyframes tome-shrink {
+  to {
+    transform: translate(var(--from-x, 0px), var(--from-y, 4rem))
+      scale(var(--from-wide, 0.6), var(--from-size, 0.6));
   }
 }
