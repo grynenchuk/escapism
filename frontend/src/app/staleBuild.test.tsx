@@ -42,5 +42,5 @@ it('leaves other errors, and a lost connection, to the error screen', () => {
 });
 
 it('gives every page an error screen', () => {
-  expect(routes.every((route) => route.errorElement)).toBe(true);
+  expect(routes.filter((route) => !route.errorElement)).toEqual([]);
 });
