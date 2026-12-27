@@ -65,7 +65,7 @@
 .error-state-primary {
   border: 0;
   background: var(--margin);
-  color: var(--on-margin);
+  color: var(--on-margin) !important;
 }
 .error-state-primary:hover {
   background: color-mix(in srgb, var(--margin) 88%, var(--ink));
