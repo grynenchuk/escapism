@@ -18,26 +18,7 @@
   write(localStorage,'escapism-font-style',value);
  };
  const stats=document.querySelector('[data-landing-stats]');
- if(stats){
-  void (async()=>{
-   try{
-    const response=await fetch('https://ylkwawistcdgfyqksvum.supabase.co/functions/v1/escapism-public-stats',{
-     method:'GET',credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(8000)
-    });
-    if(!response.ok)throw Error('Statistics unavailable');
-    const {registeredUsers,publishedWorks}=await response.json();
-    if(![registeredUsers,publishedWorks].every(value=>Number.isSafeInteger(value)&&value>=0))throw Error('Invalid statistics');
-    const number=new Intl.NumberFormat('uk-UA');
-    const plural=new Intl.PluralRules('uk-UA');
-    stats.querySelector('[data-stats-users]').textContent=number.format(registeredUsers);
-    stats.querySelector('[data-stats-works]').textContent=number.format(publishedWorks);
-    stats.querySelector('[data-stats-users-label]').textContent={one:'користувач',few:'користувачі',many:'користувачів'}[plural.select(registeredUsers)];
-    stats.querySelector('[data-stats-works-label]').textContent={one:'опублікований твір',few:'опубліковані твори',many:'опублікованих творів'}[plural.select(publishedWorks)];
-    stats.querySelector('[data-stats-loading]').hidden=true;
-    stats.querySelector('[data-stats-content]').hidden=false;
-   }catch{stats.hidden=true;}
-  })();
- }
+ if(stats)stats.hidden=true;
  if(sheet){
   const excerpt=sheet.querySelector('[data-sheet-excerpt]'),author=sheet.querySelector('[data-sheet-author]');
   const buttons=[...sheet.querySelectorAll('[data-sheet-font]')];
@@ -90,7 +71,7 @@
    }catch{unavailable();}
   }
   if(window.escapismGuestRead)void loadExcerpt();
-  else window.addEventListener('escapism-public-api-ready',loadExcerpt,{once:true});
+  else unavailable();
   window.addEventListener('load',()=>{if(!window.escapismGuestRead)unavailable();},{once:true});
  }
  function dialog(id,title,markup){
