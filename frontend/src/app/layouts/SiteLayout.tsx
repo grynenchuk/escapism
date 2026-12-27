@@ -13,6 +13,8 @@ import { PopupHost } from '@/shared/popups/PopupHost';
 import { isIndexable } from '@/shared/seo/indexing';
 import { ThemeSwitch } from '@/shared/theme/ThemeSwitch';
 
+import { useRecognising, useUncover } from '../boot';
+
 /*
  * The one layout of the site. A signed-in person gets the app frame (rail, tab bar, system panel) on
  * every page; a visitor gets the paper page with a slim header. Both are built from navigation.ts.
@@ -33,8 +35,12 @@ function Frame() {
   const me = useMe().data;
   const { pathname } = useLocation();
   useRevealRoot();
-  // Visitors see the page at once; it moves into the app frame when the session is known. Sign-in and
-  // one-time-link pages always stay in the plain frame, so their state is never remounted midway.
+  const waiting = useRecognising() && !isStandalone(pathname);
+  // At "/" a signed-in person is on the way to their own page, so the empty frame stays covered.
+  useUncover(!waiting && !(me && pathname === '/'));
+  if (waiting) return null;
+  // Visitors see the page at once. Sign-in and one-time-link pages always stay in the plain frame, so
+  // their state is never remounted midway.
   if (me && !isStandalone(pathname)) {
     return (
       <AppShell>

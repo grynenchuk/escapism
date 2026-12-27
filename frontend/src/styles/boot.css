@@ -1,0 +1,41 @@
+/*
+ * While the site starts (app/boot.ts), only the paper is seen. A thin line appears if that takes long
+ * enough to notice. Without scripts the mark is never set, and the server's text stays readable.
+ */
+html[data-booting] #root {
+  visibility: hidden;
+}
+
+html[data-booting] body::after {
+  content: '';
+  position: fixed;
+  inset: 50% auto auto 50%;
+  width: 6rem;
+  height: 2px;
+  margin-inline-start: -3rem;
+  border-radius: 1px;
+  background: var(--margin);
+  opacity: 0;
+  animation: boot-line 1.4s ease-in-out 0.6s infinite;
+}
+
+@keyframes boot-line {
+  from {
+    opacity: 0;
+    transform: scaleX(0);
+  }
+  50% {
+    opacity: 0.7;
+    transform: scaleX(1);
+  }
+  to {
+    opacity: 0;
+    transform: scaleX(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-booting] body::after {
+    animation: none;
+  }
+}

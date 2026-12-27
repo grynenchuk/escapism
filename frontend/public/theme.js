@@ -1,5 +1,13 @@
 // Runs before the application, so a dark page never flashes white. The keys are shared with
 // src/shared/theme and src/features/economy/look.ts.
+
+// The page stays covered until the application has drawn it (src/app/boot.ts). If the application
+// never starts, the text from the server is uncovered instead.
+document.documentElement.dataset.booting = '';
+setTimeout(() => {
+  delete document.documentElement.dataset.booting;
+}, 8000);
+
 try {
   const saved = localStorage.getItem('escapism-theme');
   if (saved === 'light' || saved === 'dark') document.documentElement.dataset.theme = saved;
