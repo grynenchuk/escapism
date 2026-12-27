@@ -267,3 +267,4 @@ python tools/stack.py smoke   # перевірка
 8. Перевірити CSP у браузері з довіреним сертифікатом; прогнати CI.
 
 Запуск на сервері: заповнити `.env` і виконати `docker compose up -d --build --wait` (без локального файлу).
+Сертифікат і його оновлення: [SERVER_SETUP.md](SERVER_SETUP.md).
