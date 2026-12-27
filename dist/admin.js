@@ -14,7 +14,7 @@ async function renderAdminPostHog(slot, api) {
  const number = new Intl.NumberFormat('uk-UA');
  const value = n => Number.isSafeInteger(n) && n >= 0 ? number.format(n) : '—';
  slot.innerHTML = `<h4>Аналітика</h4><p role="status" data-ph-status>Перевіряємо підключення PostHog…</p>
- <div data-ph-setup hidden><p>Параметри серверної функції в Supabase</p>
+ <div data-ph-setup hidden><p>Параметри аналітики на сервері</p>
  <ul><li><code>POSTHOG_HOST</code> — регіон проєкту</li><li><code>POSTHOG_PROJECT_ID</code> — числовий ID проєкту</li><li><code>POSTHOG_PERSONAL_API_KEY</code> — ключ із правом читати запити</li></ul></div>
  <div class="admin-stat-grid" data-ph-cards></div><div data-ph-detail></div>
  <button type="button" class="secondary" data-ph-refresh>Оновити</button>`;
