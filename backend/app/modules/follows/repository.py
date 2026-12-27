@@ -4,13 +4,15 @@ import uuid
 from collections.abc import Sequence
 from datetime import datetime
 
-from sqlalchemy import Select, delete, func, select
+from sqlalchemy import Select, and_, delete, func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import InstrumentedAttribute
 from sqlalchemy.sql.elements import ColumnElement
 
 from app.modules.follows.models import Follow
+from app.modules.publications.models import Work, WorkLike
+from app.modules.publications.visibility import public_work_filter
 from app.modules.users.models import Profile, User, UserStatus
 
 
@@ -94,6 +96,32 @@ class FollowRepository:
             .limit(limit)
         )
         return list(rows)
+
+    async def top_authors(self, limit: int) -> list[tuple[Profile, int, int]]:
+        """By the likes of an author's public works, their own left out, then by followers."""
+        works = (
+            select(Work.author_id, func.count(WorkLike.user_id).label("likes"))
+            .join(Profile, Profile.user_id == Work.author_id)
+            .join(User, User.id == Work.author_id)
+            .outerjoin(WorkLike, and_(WorkLike.work_id == Work.id, WorkLike.user_id != Work.author_id))
+            .where(public_work_filter())
+            .group_by(Work.author_id)
+            .subquery()
+        )
+        followers = (
+            select(func.count())
+            .select_from(Follow)
+            .where(Follow.author_id == Profile.user_id)
+            .correlate(Profile)
+            .scalar_subquery()
+        )
+        rows = await self.session.execute(
+            select(Profile, works.c.likes, followers)
+            .join(works, works.c.author_id == Profile.user_id)
+            .order_by(works.c.likes.desc(), followers.desc(), Profile.alias, Profile.user_id)
+            .limit(limit)
+        )
+        return [(profile, likes, count) for profile, likes, count in rows]
 
     async def _page(
         self, base: Select[tuple[Profile]], order: InstrumentedAttribute[datetime], limit: int, offset: int

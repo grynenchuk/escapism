@@ -326,7 +326,7 @@ export function AuthorStudio() {
             </header>
 
             {drafts.isPending ? (
-              <Skeleton variant="line" count={3} label="Завантажуємо тексти…" />
+              <Skeleton variant="book" count={3} label="Завантажуємо тексти…" />
             ) : null}
             {drafts.isError ? <Notice tone="error" title={drafts.error.message} /> : null}
 

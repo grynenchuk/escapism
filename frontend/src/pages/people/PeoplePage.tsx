@@ -11,7 +11,7 @@ import { useSearchReport } from '@/features/tracking/useSearchReport';
 import { api, unwrap } from '@/shared/api/client';
 import { ErrorState } from '@/shared/components/ErrorState';
 import { SearchField } from '@/shared/components/SearchField';
-import { Loader } from '@/shared/components/Loader';
+import { Skeleton } from '@/shared/components/Loader';
 import { Masthead } from '@/shared/components/Masthead';
 import { searchTerm } from '@/shared/lib/search';
 
@@ -100,7 +100,7 @@ function FindPeople() {
           onChange={setText}
         />
       </form>
-      {people.isPending ? <Loader label="Шукаємо…" /> : null}
+      {people.isPending ? <Skeleton variant="row" count={6} label="Шукаємо…" /> : null}
       {people.isError ? (
         <ErrorState title="Не вдалося знайти людей" onRetry={() => void people.refetch()} />
       ) : null}
@@ -134,7 +134,7 @@ function FollowList({ kind }: { kind: 'following' | 'followers' }) {
     queryFn: () => unwrap(api.GET('/api/v1/me/following', { params: { query: { limit: 100 } } })),
     enabled: kind === 'followers',
   });
-  if (list.isPending) return <Loader label="Завантажуємо…" />;
+  if (list.isPending) return <Skeleton variant="row" count={6} />;
   if (list.isError)
     return <ErrorState title="Список не відкрився" onRetry={() => void list.refetch()} />;
   const followed = new Set((mine.data?.items ?? []).map((item) => item.slug));

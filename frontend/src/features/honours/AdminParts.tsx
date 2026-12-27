@@ -51,7 +51,7 @@ export function Loaded<T>({
     return (
       <ErrorState compact title="Не вдалося завантажити" onRetry={() => void query.refetch()} />
     );
-  return <Skeleton count={3} />;
+  return <Skeleton variant="block" />;
 }
 
 /** A form with its own busy state and the server's answer under it. */

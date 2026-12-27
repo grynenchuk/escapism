@@ -787,6 +787,7 @@
 }
 .sp-fragment-ask {
   position: fixed;
+  width: max-content;
   z-index: 45;
   transform: translate(-50%, calc(-100% - 0.5rem));
   display: inline-flex;

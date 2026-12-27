@@ -30,12 +30,7 @@ describe('navigation', () => {
 
   it('shows each person only what they may open', () => {
     const reader = navigationFor(person([]));
-    expect(reader.tabs.map((entry) => entry.id)).toEqual([
-      'home',
-      'read',
-      'discussions',
-      'notifications',
-    ]);
+    expect(reader.tabs.map((entry) => entry.id)).toEqual(['home', 'read', 'write', 'discussions']);
     expect(reader.workspaces).toHaveLength(0);
     const admin = navigationFor(person(['work.create', 'analytics.view']));
     expect(admin.tabs.map((entry) => entry.id)).toEqual(['home', 'read', 'write', 'discussions']);
@@ -48,6 +43,7 @@ describe('navigation', () => {
       'duels',
       'chat',
       'people',
+      'top-authors',
       'messages',
       'notifications',
       'shop',

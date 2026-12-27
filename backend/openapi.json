@@ -5355,6 +5355,56 @@
         }
       }
     },
+    "/api/v1/people/top": {
+      "get": {
+        "tags": [
+          "social"
+        ],
+        "summary": "Top Authors",
+        "description": "The authors whose published works readers like most, a hundred at most.",
+        "operationId": "top_authors_api_v1_people_top_get",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 100,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TopAuthorOut"
+                  },
+                  "title": "Response Top Authors Api V1 People Top Get"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        }
+      }
+    },
     "/api/v1/feed": {
       "get": {
         "tags": [
@@ -9393,6 +9443,42 @@
               }
             },
             "description": "Default Response"
+          }
+        }
+      }
+    },
+    "/api/v1/communities/categories": {
+      "get": {
+        "tags": [
+          "communities"
+        ],
+        "summary": "Community Categories",
+        "description": "The categories in use, for the catalogue's filter.",
+        "operationId": "community_categories_api_v1_communities_categories_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array",
+                  "title": "Response Community Categories Api V1 Communities Categories Get"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         }
       }
@@ -34218,6 +34304,48 @@
         "additionalProperties": false,
         "type": "object",
         "title": "TitleUpdate"
+      },
+      "TopAuthorOut": {
+        "properties": {
+          "alias": {
+            "type": "string",
+            "title": "Alias"
+          },
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "following": {
+            "type": "boolean",
+            "title": "Following"
+          },
+          "appearance": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Appearance"
+          },
+          "likes": {
+            "type": "integer",
+            "title": "Likes"
+          },
+          "followers": {
+            "type": "integer",
+            "title": "Followers"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "alias",
+          "slug",
+          "following",
+          "appearance",
+          "likes",
+          "followers"
+        ],
+        "title": "TopAuthorOut"
       },
       "TopicCreate": {
         "properties": {

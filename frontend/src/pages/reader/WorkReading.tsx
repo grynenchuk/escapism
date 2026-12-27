@@ -144,7 +144,7 @@ export function WorkReading({
         text: text.slice(0, 500),
         x: Math.min(Math.max(box.left + box.width / 2, 110), window.innerWidth - 110),
         // On touch screens the system's own copy menu sits above the selection: offer ours below it.
-        y: matchMedia('(pointer: coarse)').matches ? box.bottom + 56 : Math.max(box.top, 56),
+        y: matchMedia('(pointer: coarse)').matches ? box.bottom + 80 : Math.max(box.top, 56),
       });
     }, 0);
   };
@@ -356,7 +356,7 @@ export function WorkReading({
         // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions
         <article className="wk-prose" onMouseUp={pick} onTouchEnd={pick} onKeyUp={pick}>
           <div className="wk-lines">
-            <RichText text={work.body} />
+            <RichText text={work.body} compact />
           </div>
         </article>
       ) : null}

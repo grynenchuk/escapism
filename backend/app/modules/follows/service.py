@@ -56,6 +56,17 @@ async def people(session: AsyncSession, viewer: User, q: str) -> list[tuple[Prof
     return [(profile, profile.user_id in followed) for profile in found]
 
 
+async def top_authors(
+    session: AsyncSession, viewer: User | None, limit: int
+) -> list[tuple[Profile, bool, int, int]]:
+    """The ranking of authors: the profile, whether the viewer follows them, their likes and followers."""
+    repository = FollowRepository(session)
+    found = await repository.top_authors(limit)
+    ids = [profile.user_id for profile, _, _ in found]
+    followed = await repository.followed_among(viewer.id, ids) if viewer else set()
+    return [(profile, profile.user_id in followed, likes, followers) for profile, likes, followers in found]
+
+
 async def stats(session: AsyncSession, author_id: uuid.UUID, viewer: User | None) -> tuple[int, bool]:
     """How many follow the author, and whether the viewer is one of them."""
     repository = FollowRepository(session)

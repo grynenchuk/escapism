@@ -8,6 +8,15 @@
   background: color-mix(in srgb, var(--margin) 8%, transparent);
   padding: 0.2rem 0.6rem;
 }
+/* The empty lines of a work, lower than a line of text. */
+.rt-gap {
+  display: block;
+  height: 0.6em;
+  overflow: hidden;
+}
+.rt-gap.is-wide {
+  height: 1.3em;
+}
 code {
   border-radius: 0.25rem;
   background: color-mix(in srgb, currentColor 12%, transparent);
@@ -146,6 +155,47 @@ code {
   width: 2rem;
   height: 2rem;
   flex: none;
+}
+
+/* The standing bar of a phone keeps its buttons in one row. */
+@media (max-width: 40rem) {
+  .rt-bar[role='toolbar'] > button:not(.orn-open) {
+    width: auto;
+    min-width: 0;
+    flex: 1 1 2rem;
+  }
+}
+
+/* On a phone: one row of large buttons across the screen, right above the keyboard. */
+.rt-float.is-docked {
+  position: fixed;
+  z-index: 90;
+  width: min(100vw - 1rem, 32rem);
+  max-width: none;
+  border-radius: 1rem;
+  box-shadow: 0 10px 30px rgb(0 0 0 / 28%);
+  padding: 0.3rem;
+  animation: rt-dock 0.2s ease-out;
+}
+.rt-float.is-docked > .rt-bar.rt-bar {
+  flex-wrap: nowrap;
+  gap: 0;
+}
+.rt-float.is-docked > .rt-bar.rt-bar button {
+  width: auto;
+  min-width: 0;
+  height: 3rem;
+  flex: 1 1 0;
+  border-radius: 0.7rem;
+  color: var(--ink);
+}
+.rt-float.is-docked > .rt-bar.rt-bar button:active {
+  background: color-mix(in srgb, var(--margin) 24%, transparent);
+}
+@keyframes rt-dock {
+  from {
+    opacity: 0;
+  }
 }
 
 .rt-bar {

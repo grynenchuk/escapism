@@ -198,7 +198,7 @@ export function NotificationsPage() {
           </div>
 
           {notes.isPending ? (
-            <Skeleton variant="line" count={6} label="Завантажуємо сповіщення…" />
+            <Skeleton variant="row" count={6} label="Завантажуємо сповіщення…" />
           ) : null}
           {notes.isError ? (
             <ErrorState
@@ -486,7 +486,7 @@ function ConversationList({ activeId, activeGroup }: { activeId: string; activeG
             <Pencil aria-hidden="true" size={14} /> Змінити теку
           </button>
         ) : null}
-        {loading ? <Skeleton variant="line" count={5} label="Завантажуємо розмови…" /> : null}
+        {loading ? <Skeleton variant="row" count={5} label="Завантажуємо розмови…" /> : null}
         {chats.isError && filter !== 'groups' ? (
           <ErrorState
             compact
@@ -652,7 +652,7 @@ function ChatView({ id }: { id: string }) {
         aria-live="polite"
       >
         {messages.isPending ? (
-          <Skeleton variant="line" count={4} label="Завантажуємо повідомлення…" />
+          <Skeleton variant="chat" count={5} label="Завантажуємо повідомлення…" />
         ) : null}
         {messages.isError ? (
           <ErrorState

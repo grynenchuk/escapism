@@ -50,30 +50,98 @@ export function Loader({
   );
 }
 
-/** Placeholder cards in the shape of what is coming. */
+/*
+ * What is coming decides the shape: `card` a tile of text, `cover` a tile with a picture, `book` a card
+ * with its cover at the side, `block` a card across the page, `row` a face with two lines, `date` a day with two lines, `line` a plain list line,
+ * `post` a post of the feed, `chat` messages on both sides, `text` the lines of a page.
+ */
+type Shape =
+  'card' | 'cover' | 'book' | 'block' | 'row' | 'date' | 'line' | 'post' | 'chat' | 'text';
+
+const Bar = ({ is = '' }: { is?: string }) => <span className={`skeleton-bar ${is}`} />;
+
+/** A card with a picture: the same picture size, text and foot as the card that replaces it. */
+export function TileSkeleton({ cover }: { cover: string }) {
+  return (
+    <span aria-hidden="true" className="skeleton-tile">
+      <span className={`skeleton-picture ${cover}`} />
+      <span className="skeleton-body">
+        <Bar is="skeleton-short" />
+        <Bar is="skeleton-title" />
+        <Bar />
+        <span className="skeleton-foot">
+          <Bar is="skeleton-short" />
+          <Bar is="skeleton-short" />
+        </span>
+      </span>
+    </span>
+  );
+}
+
+function Shaped({ variant }: { variant: Shape }) {
+  if (variant === 'cover') return <TileSkeleton cover="h-46" />;
+  if (variant === 'card' || variant === 'block')
+    return (
+      <>
+        <Bar is="skeleton-short" />
+        <Bar is="skeleton-title" />
+        <Bar />
+        <Bar is="skeleton-mid" />
+      </>
+    );
+  if (variant === 'row' || variant === 'date')
+    return (
+      <>
+        <span className={variant === 'row' ? 'skeleton-face' : 'skeleton-day'} />
+        <span className="skeleton-lines">
+          <Bar is="skeleton-mid" />
+          <Bar is="skeleton-short" />
+        </span>
+      </>
+    );
+  if (variant === 'post' || variant === 'book')
+    return (
+      <>
+        <span className={variant === 'post' ? 'skeleton-face' : 'skeleton-spine'} />
+        <span className="skeleton-lines">
+          <Bar is="skeleton-short" />
+          <Bar />
+          <Bar />
+          <Bar is="skeleton-mid" />
+        </span>
+      </>
+    );
+  if (variant === 'text')
+    return (
+      <>
+        <Bar />
+        <Bar />
+        <Bar is="skeleton-mid" />
+      </>
+    );
+  return <Bar is={variant === 'line' ? 'skeleton-mid' : ''} />;
+}
+
+/** Placeholders in the shape of what is coming, so that nothing jumps when it arrives. */
 export function Skeleton({
   count = 3,
   variant = 'card',
   label = 'Завантажуємо…',
 }: {
   count?: number;
-  variant?: 'card' | 'line';
+  variant?: Shape;
   label?: string;
 }) {
   return (
     <div role="status" aria-label={label} className={`skeleton skeleton-${variant}`}>
       {Array.from({ length: count }, (_, at) => (
-        <span key={at} className="skeleton-item" style={{ animationDelay: `${String(at * 90)}ms` }}>
-          {variant === 'card' ? (
-            <>
-              <span className="skeleton-bar skeleton-short" />
-              <span className="skeleton-bar skeleton-title" />
-              <span className="skeleton-bar" />
-              <span className="skeleton-bar skeleton-mid" />
-            </>
-          ) : (
-            <span className="skeleton-bar" />
-          )}
+        <span
+          key={at}
+          aria-hidden="true"
+          className="skeleton-item"
+          style={{ animationDelay: `${String(at * 90)}ms` }}
+        >
+          <Shaped variant={variant} />
         </span>
       ))}
     </div>

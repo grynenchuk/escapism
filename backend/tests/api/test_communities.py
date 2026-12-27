@@ -66,6 +66,18 @@ async def test_a_public_community_is_listed_joined_and_left(world: World) -> Non
     assert (await world.client.get(f"{API}/communities/{slug}")).status_code == 404
 
 
+async def test_the_catalogue_filters_by_the_categories_in_use(world: World) -> None:
+    await person(world, world.client, "owner@example.com", "Марта")
+    poems = (await community(world.client, "Римарі", category="Поезія"))["slug"]
+    await community(world.client, "Оповідачі", category="Проза")
+    await community(world.client, "Без теми")
+    await community(world.client, "Таємна", category="Секрет", privacy="hidden")
+    async with world.other_client() as visitor:
+        assert (await visitor.get(f"{API}/communities/categories")).json() == ["Поезія", "Проза"]
+        found = (await visitor.get(f"{API}/communities", params={"category": "Поезія"})).json()
+        assert [item["slug"] for item in found["items"]] == [poems]
+
+
 async def test_a_private_community_takes_requests_and_keeps_its_people_to_itself(world: World) -> None:
     await person(world, world.client, "owner@example.com", "Марта")
     slug = (await community(world.client, privacy="private"))["slug"]

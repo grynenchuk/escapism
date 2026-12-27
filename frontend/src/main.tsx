@@ -1,6 +1,7 @@
 import '@fontsource-variable/alegreya/index.css';
 import '@fontsource-variable/commissioner/index.css';
 import '@fontsource-variable/literata/index.css';
+import '@fontsource/neucha/index.css';
 import './styles/index.css';
 
 import { StrictMode } from 'react';

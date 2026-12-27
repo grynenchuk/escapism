@@ -24,7 +24,7 @@ export function SupportPage() {
       {support.isError ? (
         <ErrorState compact title="Не вдалося завантажити" onRetry={() => void support.refetch()} />
       ) : !page ? (
-        <Skeleton count={3} />
+        <Skeleton variant="block" />
       ) : (
         <>
           {page.body ? <p className="fb-text max-w-prose">{page.body}</p> : null}

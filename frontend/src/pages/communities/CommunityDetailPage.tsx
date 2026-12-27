@@ -353,7 +353,7 @@ function Members({ community, status }: { community: Community; status: MemberSt
       <h2 id={id} className="text-heading">
         {LIST_TITLES[status]}
       </h2>
-      {members.isPending ? <Skeleton variant="line" /> : null}
+      {members.isPending ? <Skeleton variant="row" /> : null}
       {members.isError ? (
         <Notice tone="error" title={members.error.message}>
           <button type="button" className="underline" onClick={() => void members.refetch()}>

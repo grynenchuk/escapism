@@ -32,6 +32,8 @@ export function ScrollTop() {
 
   // What was scrolled on the page before is not this one.
   if (area?.path !== pathname) return null;
+  // In a conversation the corner belongs to the send button.
+  if (/^\/(chat|messages\/)/.test(pathname)) return null;
   return (
     <button
       type="button"

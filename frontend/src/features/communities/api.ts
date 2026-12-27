@@ -30,6 +30,14 @@ export function useCommunities(filters: CommunityFilters = {}, limit = PAGE_SIZE
   });
 }
 
+/** The categories the catalogue can be narrowed to. */
+export function useCommunityCategories() {
+  return useQuery({
+    queryKey: ['communities', 'categories'],
+    queryFn: () => unwrap(api.GET('/api/v1/communities/categories')),
+  });
+}
+
 export function useCommunity(slug: string) {
   return useQuery({
     queryKey: ['community', slug],

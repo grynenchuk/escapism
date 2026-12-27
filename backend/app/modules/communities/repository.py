@@ -70,6 +70,21 @@ class CommunityRepository:
         )
         return list(rows), total or 0
 
+    async def categories(self) -> list[str]:
+        """Those of the communities the catalogue shows, by the alphabet."""
+        rows = await self.session.scalars(
+            select(Community.category)
+            .join(User, User.id == Community.owner_id)
+            .where(
+                User.status == UserStatus.ACTIVE,
+                Community.privacy != CommunityPrivacy.HIDDEN,
+                Community.category != "",
+            )
+            .distinct()
+            .order_by(Community.category)
+        )
+        return list(rows)
+
     async def staff_ids(
         self,
         community_id: uuid.UUID,

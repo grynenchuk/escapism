@@ -19,3 +19,13 @@ class PersonOut(In):
             following=following,
             appearance=public_appearance(profile.appearance, profile.premium_until),
         )
+
+
+class TopAuthorOut(PersonOut):
+    likes: int
+    followers: int
+
+    @classmethod
+    def ranked(cls, profile: Profile, following: bool, likes: int, followers: int) -> "TopAuthorOut":
+        person = PersonOut.of(profile, following)
+        return cls(**person.model_dump(), likes=likes, followers=followers)

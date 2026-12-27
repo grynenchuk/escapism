@@ -34,7 +34,7 @@ export function InviteSection() {
   return (
     <section className="rw-section rw-invite" aria-labelledby="rw-invite">
       <h2 id="rw-invite">Запроси друга</h2>
-      {query.isPending ? <Skeleton count={2} /> : null}
+      {query.isPending ? <Skeleton variant="text" count={1} /> : null}
       {query.isError ? (
         <ErrorState
           compact

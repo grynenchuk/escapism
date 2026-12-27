@@ -112,19 +112,3 @@
   overflow-x: auto;
   scrollbar-width: none;
 }
-
-.tile-skeleton {
-  border: 1px solid var(--rule);
-  border-radius: var(--radius-sm);
-  overflow: hidden;
-}
-.tile-skeleton > span {
-  display: block;
-  background: var(--raised);
-  animation: tile-pulse 1.4s ease-in-out infinite;
-}
-@keyframes tile-pulse {
-  50% {
-    opacity: 0.55;
-  }
-}

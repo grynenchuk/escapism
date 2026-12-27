@@ -260,40 +260,143 @@
 /* Skeleton */
 
 .skeleton {
+  /* Drawn from the ink, so the parts stand apart from the paper in every theme of the shop. */
+  --bone: color-mix(in srgb, var(--ink) 11%, var(--paper));
   display: grid;
-  gap: 0.85rem;
+  min-width: 0;
+  gap: 1rem;
+}
+.skeleton-item {
+  display: grid;
+  min-width: 0;
+  gap: 0.7rem;
+  animation: skeleton-in 0.4s ease both;
 }
 .skeleton-card {
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
 }
-.skeleton-item {
-  display: grid;
-  gap: 0.6rem;
+.skeleton-cover {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 18.5rem), 1fr));
+  gap: clamp(1rem, 1.8vw, 1.75rem);
+}
+:is(.skeleton-card, .skeleton-block, .skeleton-book) > .skeleton-item {
   padding: 1.1rem;
   border: 1px solid var(--rule);
-  border-radius: 1rem;
+  border-radius: var(--radius-md);
   background: var(--paper);
-  animation: skeleton-in 0.4s ease both;
 }
-.skeleton-line .skeleton-item {
-  padding: 0.85rem 1rem;
+
+.skeleton-book {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 28rem), 1fr));
 }
+.skeleton-book > .skeleton-item {
+  grid-template-columns: clamp(4.6rem, 22vw, 7rem) minmax(0, 1fr);
+  gap: 1rem;
+}
+.skeleton-spine {
+  display: block;
+  aspect-ratio: 3 / 4;
+  border-radius: var(--radius-sm);
+  background: var(--bone);
+}
+.skeleton-book .skeleton-lines {
+  align-content: start;
+}
+
+/* Lists: one under another with a rule between, as the real ones are. */
+:is(.skeleton-row, .skeleton-date, .skeleton-line, .skeleton-post) {
+  gap: 0;
+}
+:is(.skeleton-row, .skeleton-date, .skeleton-line, .skeleton-post) > .skeleton-item {
+  padding-block: 1rem;
+  border-bottom: 1px solid var(--rule);
+}
+:is(.skeleton-row, .skeleton-date, .skeleton-post) > .skeleton-item {
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.85rem;
+}
+.skeleton-post > .skeleton-item {
+  align-items: start;
+}
+.skeleton-lines {
+  display: grid;
+  min-width: 0;
+  gap: 0.6rem;
+}
+.skeleton-face,
+.skeleton-day {
+  display: block;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 999px;
+  background: var(--bone);
+}
+.skeleton-day {
+  width: 3.4rem;
+  height: 3rem;
+  border-radius: var(--radius-sm);
+}
+
+/* Messages: theirs on the left, one's own on the right. */
+.skeleton-chat > .skeleton-item {
+  width: min(70%, 20rem);
+}
+.skeleton-chat > .skeleton-item:nth-child(even) {
+  width: min(52%, 15rem);
+  justify-self: end;
+}
+.skeleton-chat .skeleton-bar {
+  height: 2.75rem;
+  border-radius: 1.1rem;
+}
+
+/* A card with a picture. Also stands alone in the grids of Listing. */
+.skeleton-tile {
+  --bone: color-mix(in srgb, var(--ink) 11%, var(--paper));
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-md);
+  background: var(--paper);
+}
+.skeleton-picture {
+  display: block;
+  flex: none;
+  background: var(--bone);
+}
+.skeleton-body {
+  display: grid;
+  gap: 0.75rem;
+  padding: 1rem 1.1rem;
+}
+.skeleton-foot {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 0.35rem;
+  border-top: 1px solid var(--rule);
+  padding-top: 0.9rem;
+}
+
 .skeleton-bar {
   display: block;
+  width: 100%;
   height: 0.75rem;
   border-radius: 999px;
   background: linear-gradient(
     100deg,
-    var(--raised) 30%,
-    color-mix(in srgb, var(--margin) 12%, var(--raised)) 50%,
-    var(--raised) 70%
+    var(--bone) 30%,
+    color-mix(in srgb, var(--margin) 18%, var(--bone)) 50%,
+    var(--bone) 70%
   );
   background-size: 300% 100%;
   animation: skeleton-shimmer 1.4s ease-in-out infinite;
 }
 .skeleton-title {
-  height: 1.3rem;
   width: 75%;
+  height: 1.3rem;
 }
 .skeleton-short {
   width: 30%;

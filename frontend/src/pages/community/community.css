@@ -168,6 +168,26 @@
   padding: 1.1rem;
   color: #fff;
 }
+.cm-filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.9rem 1.25rem;
+  margin-bottom: 1.25rem;
+}
+.cm-filter > * {
+  flex: 1 1 14rem;
+  max-width: 24rem;
+}
+.cm-filter > .segmented {
+  flex: none;
+}
+@media (max-width: 39.99rem) {
+  .cm-filter > * {
+    flex-basis: 100%;
+    max-width: none;
+  }
+}
 /* The name is read on any picture: the foot of the cover is always dark. */
 .club-cover::after {
   content: '';

@@ -261,7 +261,7 @@ export function OpenVolume({
           ) : (
             <Post work={work} back={back}>
               {text.isPending ? (
-                <Skeleton count={2} variant="line" label="Розгортаємо сторінку…" />
+                <Skeleton count={2} variant="text" label="Розгортаємо сторінку…" />
               ) : null}
               {text.isError ? (
                 <ErrorState
@@ -407,7 +407,7 @@ function Chapter({ slug, leaf: { title, position } }: { slug: string; leaf: Leaf
       <div className="tome-text">
         <h3>{title}</h3>
         {text.isPending ? (
-          <Skeleton count={2} variant="line" label="Розгортаємо сторінку…" />
+          <Skeleton count={2} variant="text" label="Розгортаємо сторінку…" />
         ) : null}
         {text.isError ? (
           <ErrorState compact title="Розділ не відкрився" onRetry={() => void text.refetch()} />

@@ -27,7 +27,7 @@ export function MonthSection() {
           </span>
         ) : null}
       </div>
-      {query.isPending ? <Skeleton count={3} /> : null}
+      {query.isPending ? <Skeleton variant="block" /> : null}
       {query.isError ? (
         <ErrorState
           compact

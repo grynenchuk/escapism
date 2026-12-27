@@ -349,7 +349,7 @@
 .wk-prose {
   font-family: var(--font-reading);
   font-size: var(--size);
-  line-height: 1.85;
+  line-height: 1.65;
   white-space: pre-line;
   hyphens: auto;
   transition: font-size 0.2s ease;

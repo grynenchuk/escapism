@@ -31,7 +31,7 @@ export function SessionsSection() {
     <Section title="Де ти увійшов(-ла)">
       {sessions.isPending ? (
         <div className="mt-4">
-          <Skeleton variant="line" count={2} label="Завантажуємо пристрої…" />
+          <Skeleton variant="row" count={2} label="Завантажуємо пристрої…" />
         </div>
       ) : sessions.isError ? (
         <div className="mt-4">

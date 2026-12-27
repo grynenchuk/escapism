@@ -27,7 +27,8 @@ export function FeedList({
   const posts = query.data?.pages.flatMap((page) => page.items) ?? [];
   const guest = !useMe().data;
   const navigate = useNavigate();
-  if (query.isPending) return <Skeleton count={4} label="Завантажуємо обговорення…" />;
+  if (query.isPending)
+    return <Skeleton variant="post" count={4} label="Завантажуємо обговорення…" />;
   if (query.isError)
     return (
       <ErrorState

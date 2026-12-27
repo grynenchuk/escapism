@@ -54,7 +54,9 @@ export function ThreadPage() {
         </h1>
       </div>
 
-      {thread.isPending ? <Skeleton count={3} label="Завантажуємо обговорення…" /> : null}
+      {thread.isPending ? (
+        <Skeleton variant="post" count={3} label="Завантажуємо обговорення…" />
+      ) : null}
       {thread.isError ? (
         thread.error instanceof ApiError && thread.error.status === 404 ? (
           <ErrorState

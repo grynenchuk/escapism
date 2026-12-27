@@ -43,6 +43,12 @@ async def communities(
     return Page(items=items, total=total)
 
 
+@router.get("/communities/categories")
+async def community_categories(session: SessionDep) -> list[str]:
+    """The categories in use, for the catalogue's filter."""
+    return await service.categories(session)
+
+
 @router.post("/communities", status_code=status.HTTP_201_CREATED)
 async def create_community(body: CommunityCreate, user: UserDep, session: SessionDep) -> CommunityOut:
     return await service.create(session, user, body)

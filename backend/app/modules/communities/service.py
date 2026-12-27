@@ -150,6 +150,10 @@ async def listing(
     return await _views(session, rows, viewer), total
 
 
+async def categories(session: AsyncSession) -> list[str]:
+    return await CommunityRepository(session).categories()
+
+
 async def find(
     session: AsyncSession, viewer: User | None, slug: str
 ) -> tuple[Community, CommunityMember | None]:

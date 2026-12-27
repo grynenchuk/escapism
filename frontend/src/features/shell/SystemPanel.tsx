@@ -2,8 +2,10 @@ import { X } from 'lucide-react';
 import { type ReactNode, useEffect, useRef } from 'react';
 import { useLocation } from 'react-router';
 
-// As long as --motion-window: the panel leaves the screen before the dialog is really closed.
-const CLOSE_MS = 160;
+// As long as --motion-drawer and, on wide screens, --motion-window: the panel leaves the screen
+// before the dialog is really closed.
+const DRAWER_CLOSE_MS = 500;
+const WINDOW_CLOSE_MS = 160;
 
 interface SystemPanelProps {
   open: boolean;
@@ -47,7 +49,8 @@ export function SystemPanel({ open, onClose, title, children }: SystemPanelProps
       return;
     }
     dialog.setAttribute('data-closing', '');
-    const timer = window.setTimeout(finish, CLOSE_MS);
+    const wide = window.matchMedia('(min-width: 64rem)').matches;
+    const timer = window.setTimeout(finish, wide ? WINDOW_CLOSE_MS : DRAWER_CLOSE_MS);
     return () => {
       window.clearTimeout(timer);
     };

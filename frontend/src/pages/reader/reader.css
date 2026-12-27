@@ -447,7 +447,7 @@
   color: var(--ink);
   font-family: var(--font-reading);
   font-size: clamp(1.1rem, 1.5vw, 1.28rem);
-  line-height: 1.9;
+  line-height: 1.68;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }

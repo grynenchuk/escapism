@@ -1,5 +1,4 @@
 import type { Me } from '@/features/auth/session';
-import { allowedFor, NAVIGATION } from '@/features/shell/navigation';
 
 export interface TourStep {
   id: string;
@@ -19,10 +18,7 @@ const section = (path: string) =>
     .flatMap((menu) => [`${menu} a[href="${path}"]`, `${menu} a[href^="${path}#"]`])
     .join(', ');
 
-const writes = (me: Me) => {
-  const item = NAVIGATION.find(({ id }) => id === 'write');
-  return item ? allowedFor(me)(item) : false;
-};
+const writes = (me: Me) => me.permissions.includes('work.create');
 
 /** The way through the site. Those who cannot publish yet are told how to begin. */
 export function stepsFor(me: Me): TourStep[] {

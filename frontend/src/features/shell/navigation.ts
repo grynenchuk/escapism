@@ -16,6 +16,7 @@ import {
   Home,
   Library,
   Lightbulb,
+  ListOrdered,
   Medal,
   type LucideIcon,
   MessageCircle,
@@ -120,7 +121,7 @@ export const NAVIGATION: NavItem[] = [
     label: 'Писати',
     icon: Feather,
     group: 'primary',
-    permission: 'work.create',
+    // Everyone sees it: whoever has no page of their own yet is told there how to begin.
     tab: 2.5,
     accent: true,
   },
@@ -172,6 +173,13 @@ export const NAVIGATION: NavItem[] = [
     to: '/people',
     label: 'Люди',
     icon: UserPlus,
+    group: 'primary',
+  },
+  {
+    id: 'top-authors',
+    to: '/top-authors',
+    label: 'Топ 100 авторів',
+    icon: ListOrdered,
     group: 'primary',
   },
   {

@@ -41,7 +41,7 @@ export function AuthorReposts({ slug, mine }: { slug: string; mine: boolean }) {
         </h2>
       </header>
       {works.isPending ? (
-        <Skeleton variant="card" count={2} label="Завантажуємо поширене…" />
+        <Skeleton variant="book" count={2} label="Завантажуємо поширене…" />
       ) : null}
       {works.isError && !page ? (
         <ErrorState

@@ -1,0 +1,75 @@
+/* The ranking of authors: the whole list on its page, the first five on the home pages. */
+.ta-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ta-row {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.85rem;
+  border-bottom: 1px solid var(--rule);
+  padding-block: 0.8rem;
+}
+.ta-place {
+  width: 2.2rem;
+  flex: none;
+  color: var(--ink-quiet);
+  font-family: var(--font-display);
+  font-size: 1.3rem;
+  text-align: center;
+}
+.ta-row:nth-child(-n + 3) .ta-place {
+  color: var(--margin);
+  font-size: 1.7rem;
+}
+.ta-name {
+  display: grid;
+  min-width: 0;
+  flex: 1;
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: none;
+}
+.ta-name > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ta-name:hover > span {
+  color: var(--margin);
+}
+.ta-name small {
+  color: var(--ink-quiet);
+  font-weight: 400;
+}
+
+.ta-page {
+  display: grid;
+  width: 100%;
+  max-width: 48rem;
+  min-width: 0;
+  gap: 1.25rem;
+  margin-inline: auto;
+}
+
+.ta-block > header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.ta-block h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 500;
+}
+.ta-block > header a {
+  flex: none;
+  color: var(--margin);
+  font-size: 0.92rem;
+  font-weight: 600;
+}

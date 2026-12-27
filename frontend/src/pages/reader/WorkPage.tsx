@@ -92,7 +92,7 @@ export function ChapterPage() {
         <h1>{query.data.title}</h1>
       </header>
       <article className="reader-prose">
-        <RichText text={query.data.body} />
+        <RichText text={query.data.body} compact />
       </article>
       <Link className="reader-back" to={`/works/${slug}`} state={state}>
         До змісту твору →

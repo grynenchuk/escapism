@@ -240,7 +240,7 @@ export function Data<T>({
     return (
       <ErrorState compact title="Не вдалося завантажити" onRetry={() => void query.refetch()} />
     );
-  if (query.data === undefined) return <Skeleton count={3} />;
+  if (query.data === undefined) return <Skeleton variant="block" />;
   return (
     <div className="adm-stack" aria-busy={query.isPlaceholderData || undefined}>
       {children(query.data)}

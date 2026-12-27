@@ -19,6 +19,7 @@ import {
   useRef,
   useState,
 } from 'react';
+import { createPortal } from 'react-dom';
 
 import { OrnamentButton, OrnamentDrawer } from '@/shared/components/OrnamentPicker';
 import type { RichFieldElement } from '@/shared/components/RichField';
@@ -155,17 +156,49 @@ export function link(
   return { value: value.slice(0, start) + made + value.slice(end), start: after, end: after };
 }
 
-/** Stands the floating bar by the chosen words: above them, or below on touch screens. */
-function follow(anchor: HTMLElement, box: HTMLElement) {
+const touch = () => 'matchMedia' in window && window.matchMedia('(pointer: coarse)').matches;
+
+function chosenWords(): DOMRect | null {
   const selection = window.getSelection();
   const range = selection?.rangeCount ? selection.getRangeAt(0) : null;
-  const words = range && 'getBoundingClientRect' in range ? range.getBoundingClientRect() : null;
+  return range && 'getBoundingClientRect' in range ? range.getBoundingClientRect() : null;
+}
+
+/** Room for the phone's own menu of a selection, above the words, and for its handles, below them. */
+const MENU = 60;
+const HANDLES = 28;
+
+/**
+ * On a phone the bar lies right above the keyboard, away from the words, their handles and the phone's
+ * own menu. Where the words are down there themselves, as in a chat, it stands over that menu.
+ */
+function dock(box: HTMLElement) {
+  const view = window.visualViewport;
+  const ceiling = view?.offsetTop ?? 0;
+  const floor = ceiling + (view?.height ?? window.innerHeight);
+  const width = view?.width ?? window.innerWidth;
+  const words = chosenWords();
+  let top = floor - box.offsetHeight - 8;
+  if (words?.height && words.bottom + HANDLES > top) {
+    const above = words.top - MENU - box.offsetHeight;
+    if (above >= ceiling + 8) top = above;
+  }
+  const left = (view?.offsetLeft ?? 0) + (width - box.offsetWidth) / 2;
+  // A window with a transform moves what is fixed inside it: measured from where zero really is.
+  box.style.top = '0px';
+  box.style.left = '0px';
+  const zero = box.getBoundingClientRect();
+  box.style.top = `${String(top - zero.top)}px`;
+  box.style.left = `${String(left - zero.left)}px`;
+}
+
+/** Stands the floating bar above the chosen words. */
+function follow(anchor: HTMLElement, box: HTMLElement) {
+  const words = chosenWords();
   // Without words to stand by, it stays right above the field.
   const at = anchor.getBoundingClientRect();
   const seen = words && (words.width || words.height) ? words : at;
-  // The phone's own menu of a selection stands above it.
-  const below = 'matchMedia' in window && window.matchMedia('(pointer: coarse)').matches;
-  const top = below ? seen.bottom - at.top + 8 : seen.top - at.top - box.offsetHeight - 8;
+  const top = seen.top - at.top - box.offsetHeight - 8;
   const left = seen.left + seen.width / 2 - at.left - box.offsetWidth / 2;
   box.style.top = `${String(top)}px`;
   box.style.left = `${String(Math.max(0, Math.min(left, at.width - box.offsetWidth)))}px`;
@@ -174,7 +207,8 @@ function follow(anchor: HTMLElement, box: HTMLElement) {
 /**
  * Buttons and shortcuts that mark the words of a `RichField`. By default the bar floats by the
  * selection and is there only while something is selected (ornaments need no selection, so their
- * button stays); `always` keeps the whole bar above the field, as the editors of long texts need.
+ * button stays); `always` keeps the whole bar above the field, as the editors of long texts need. On a
+ * phone the floating bar lies above the keyboard.
  */
 export function FormatBar({
   field,
@@ -192,6 +226,8 @@ export function FormatBar({
   ornaments?: boolean;
 }) {
   const [selected, setSelected] = useState(false);
+  // Where the bar of a phone is drawn: over the page, or in the open window the field belongs to.
+  const [layer, setLayer] = useState<Element | null>(null);
   // The link being made, with the place in the field it will take.
   const [linking, setLinking] = useState<{
     start: number;
@@ -268,6 +304,7 @@ export function FormatBar({
     const el = field.current;
     if (!el) return;
     const look = () => {
+      setLayer(touch() ? (el.closest('dialog') ?? document.body) : null);
       setSelected(document.activeElement === el && el.selectionStart !== el.selectionEnd);
     };
     const key = (event: KeyboardEvent) => {
@@ -301,21 +338,34 @@ export function FormatBar({
 
   const anchor = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLDivElement>(null);
-  const floating = !always && (selected || Boolean(linking));
+  // On a phone the standing bar is under the phone's own menu of a selection, so this one comes too.
+  const floating = (!always || Boolean(layer)) && (selected || Boolean(linking));
   useLayoutEffect(() => {
+    if (!floating || !box.current) return;
+    if (layer) dock(box.current);
     // While a link is typed the selection is in its form: the bar stays where it was.
-    if (floating && !linking && anchor.current && box.current) follow(anchor.current, box.current);
+    else if (!linking && anchor.current) follow(anchor.current, box.current);
   });
   useEffect(() => {
-    if (!floating || linking) return;
+    if (!floating || (linking && !layer)) return;
     const move = () => {
-      if (anchor.current && box.current) follow(anchor.current, box.current);
+      if (!box.current) return;
+      if (layer) dock(box.current);
+      else if (anchor.current) follow(anchor.current, box.current);
     };
     document.addEventListener('selectionchange', move);
+    // The keyboard comes and goes, and the page moves under the bar.
+    const view = layer ? window.visualViewport : null;
+    view?.addEventListener('resize', move);
+    view?.addEventListener('scroll', move);
+    if (layer) document.addEventListener('scroll', move, true);
     return () => {
       document.removeEventListener('selectionchange', move);
+      view?.removeEventListener('resize', move);
+      view?.removeEventListener('scroll', move);
+      document.removeEventListener('scroll', move, true);
     };
-  }, [floating, linking]);
+  }, [floating, linking, layer]);
   const ornament = ornaments ? (
     <OrnamentButton
       open={decorating}
@@ -340,7 +390,7 @@ export function FormatBar({
             apply(kind);
           }}
         >
-          <Icon aria-hidden="true" size={17} />
+          <Icon aria-hidden="true" size={layer ? 21 : 17} />
         </button>
       ))}
       {links ? (
@@ -357,7 +407,7 @@ export function FormatBar({
             else ask();
           }}
         >
-          <Link2 aria-hidden="true" size={17} />
+          <Link2 aria-hidden="true" size={layer ? 21 : 17} />
         </button>
       ) : null}
     </>
@@ -402,6 +452,14 @@ export function FormatBar({
       ) : null}
     </div>
   ) : null;
+  const float = floating ? (
+    <div className={`rt-float ${layer ? 'is-docked' : ''}`} ref={box}>
+      <div className="rt-bar" role="toolbar" aria-label="Форматування тексту">
+        {tools}
+      </div>
+      {form}
+    </div>
+  ) : null;
   return (
     <>
       {always ? (
@@ -410,19 +468,13 @@ export function FormatBar({
             {tools}
             {ornament}
           </div>
-          {form}
+          {floating ? null : form}
         </>
       ) : null}
       <div className="rt-anchor" ref={anchor}>
-        {floating ? (
-          <div className="rt-float" ref={box}>
-            <div className="rt-bar" role="toolbar" aria-label="Форматування тексту">
-              {tools}
-            </div>
-            {form}
-          </div>
-        ) : null}
+        {layer ? null : float}
       </div>
+      {layer && float ? createPortal(float, layer) : null}
       <StyleHint field={field} quiet={selected || Boolean(linking)} />
       {!always && ornament ? <div className="rt-bar">{ornament}</div> : null}
       {decorating ? (

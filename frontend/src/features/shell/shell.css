@@ -289,24 +289,28 @@
   box-shadow: var(--shadow-panel);
   overflow: auto;
   overscroll-behavior: contain;
-  /* Slides in and out both ways: opening starts from @starting-style, closing waits for the transition to end. */
+  /*
+   * Slides in and out. Opening is an animation, so that older phones play it too; closing is a
+   * transition, which SystemPanel waits for.
+   */
   transform: translateX(0);
-  opacity: 1;
   transition:
-    transform var(--motion-window),
-    opacity var(--motion-window),
-    display var(--motion-window) allow-discrete,
-    overlay var(--motion-window) allow-discrete;
+    transform var(--motion-drawer),
+    opacity var(--motion-drawer),
+    display var(--motion-drawer),
+    overlay var(--motion-drawer);
+  transition-behavior: allow-discrete;
+}
+.system-panel[open] {
+  animation: panel-slide-in var(--motion-drawer);
 }
 .system-panel:not([open]),
 .system-panel[data-closing] {
   transform: translateX(100%);
-  opacity: 0;
 }
-@starting-style {
-  .system-panel[open] {
+@keyframes panel-slide-in {
+  from {
     transform: translateX(100%);
-    opacity: 0;
   }
 }
 .system-panel[data-closing] {
@@ -315,16 +319,20 @@
 .system-panel::backdrop {
   background: color-mix(in srgb, var(--ink) 35%, transparent);
   transition:
-    background-color var(--motion-window),
-    display var(--motion-window) allow-discrete,
-    overlay var(--motion-window) allow-discrete;
+    background-color var(--motion-drawer),
+    display var(--motion-drawer),
+    overlay var(--motion-drawer);
+  transition-behavior: allow-discrete;
+}
+.system-panel[open]::backdrop {
+  animation: panel-fade-in var(--motion-drawer);
 }
 .system-panel:not([open])::backdrop,
 .system-panel[data-closing]::backdrop {
   background-color: transparent;
 }
-@starting-style {
-  .system-panel[open]::backdrop {
+@keyframes panel-fade-in {
+  from {
     background-color: transparent;
   }
 }
@@ -439,6 +447,11 @@
   .feed-rail {
     gap: 1.5rem;
   }
+  /* A small window under the avatar, not a drawer: it stays quick. */
+  .system-panel,
+  .system-panel::backdrop {
+    --motion-drawer: var(--motion-window);
+  }
   .system-panel {
     inset: 4.5rem 2rem auto auto;
     width: 22rem;
@@ -450,10 +463,15 @@
   .system-panel:not([open]),
   .system-panel[data-closing] {
     transform: translateY(-0.5rem);
+    opacity: 0;
   }
-  @starting-style {
-    .system-panel[open] {
+  .system-panel[open] {
+    animation-name: panel-drop-in;
+  }
+  @keyframes panel-drop-in {
+    from {
       transform: translateY(-0.5rem);
+      opacity: 0;
     }
   }
   .system-panel::backdrop {
@@ -472,6 +490,10 @@
   .system-panel::backdrop,
   .shell-tabs {
     transition: none;
+  }
+  .system-panel[open],
+  .system-panel[open]::backdrop {
+    animation: none;
   }
 }
 

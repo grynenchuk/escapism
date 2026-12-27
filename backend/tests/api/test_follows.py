@@ -1,5 +1,7 @@
 """One-way follows: following, the two lists, people search, and what a visitor may see."""
 
+import httpx
+
 from tests.api.conftest import World
 
 API = "/api/v1"
@@ -67,3 +69,24 @@ async def test_private_profiles_cannot_be_followed_and_nobody_follows_themselves
     response = await world.client.put(f"{API}/follows/{me['slug']}")
     assert response.status_code >= 400
     assert "self_follow" in response.text
+
+
+async def test_the_top_counts_readers_likes_and_not_ones_own(world: World) -> None:
+    async def write(client: httpx.AsyncClient) -> str:
+        made = (await client.post(f"{API}/me/works", json={"format": "post", "title": "Вірш"})).json()
+        await client.patch(f"{API}/manage/works/{made['id']}", json={"body": "Рядок"})
+        assert (await client.post(f"{API}/manage/works/{made['id']}/publish")).status_code == 200
+        return f"{API}/works/{made['slug']}/like"
+
+    marta = await publish_profile(world, "Марта", "marta@example.com")
+    async with world.other_client() as other, world.other_client() as guest:
+        ivan = str((await world.register("ivan@example.com", alias="Іван", client=other))["slug"])
+        await other.patch(f"{API}/me", json={"is_public": True})
+        assert (await guest.get(f"{API}/people/top")).json() == []  # nothing published yet
+        hers, his = await write(world.client), await write(other)
+        assert (await world.client.put(his)).status_code == 204
+        await world.client.put(hers)  # changes nothing in the ranking
+
+        top = (await guest.get(f"{API}/people/top")).json()
+        assert [(item["slug"], item["likes"]) for item in top] == [(ivan, 1), (marta, 0)]
+        assert len((await guest.get(f"{API}/people/top", params={"limit": 1})).json()) == 1

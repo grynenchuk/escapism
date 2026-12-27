@@ -397,7 +397,9 @@ export function CataloguePage() {
               </p>
             </div>
 
-            {works.isPending ? <Skeleton count={5} label="Завантажуємо каталог…" /> : null}
+            {works.isPending ? (
+              <Skeleton variant="cover" count={6} label="Завантажуємо каталог…" />
+            ) : null}
             {works.isError ? (
               <ErrorState
                 compact

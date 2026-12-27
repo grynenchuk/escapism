@@ -3,6 +3,7 @@ import './cover.css';
 import type { ReactNode } from 'react';
 
 import { ErrorState } from './ErrorState';
+import { TileSkeleton } from './Loader';
 import { MoreOnScroll } from './MoreOnScroll';
 
 /** A dashed box that says there is nothing here yet, and what to do about it. */
@@ -33,11 +34,14 @@ export function Listing<T>({
   query,
   empty,
   className,
+  cover = 'aspect-[16/10]',
   children,
 }: {
   query: Paged<T>;
   empty: ReactNode;
   className: string;
+  /** The size of a card's picture, so that the placeholder is as tall as the card. */
+  cover?: string;
   children: (item: T) => ReactNode;
 }) {
   const items = query.data?.pages.flatMap((page) => page.items) ?? [];
@@ -45,14 +49,7 @@ export function Listing<T>({
     return (
       <div role="status" aria-label="Завантажуємо…" className={className}>
         {[0, 1, 2].map((at) => (
-          <div key={at} aria-hidden="true" className="tile-skeleton">
-            <span className="aspect-[16/10]" />
-            <div className="grid gap-2 p-4">
-              <span className="block h-3 w-1/3 rounded-sm bg-raised" />
-              <span className="block h-6 w-4/5 rounded-sm bg-raised" />
-              <span className="block h-3 w-3/5 rounded-sm bg-raised" />
-            </div>
-          </div>
+          <TileSkeleton key={at} cover={cover} />
         ))}
       </div>
     );

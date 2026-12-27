@@ -61,15 +61,18 @@
   inset: 0;
   z-index: 100;
   display: grid;
-  place-items: center;
+  /* The cell is the screen, not the picture: a large photo must shrink into it. */
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   padding: 1rem;
   background: rgb(0 0 0 / 0.9);
   cursor: zoom-out;
 }
 .msg-viewer img {
-  max-width: 100%;
-  max-height: calc(100dvh - 2rem);
-  object-fit: contain;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  object-fit: scale-down;
 }
 .msg-viewer button {
   position: absolute;

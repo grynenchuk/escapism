@@ -23,6 +23,7 @@ import { ErrorState } from '@/shared/components/ErrorState';
 import { authorLines, type Line } from '@/features/showcase/lines';
 import { UserBadge } from '@/features/economy/Cosmetics';
 import { useMe } from '@/features/auth/session';
+import { TopAuthorsBlock } from '@/features/authors/TopAuthors';
 import { ContestBlock } from '@/features/contests/ContestBlock';
 import { HighlightStrip } from '@/features/events/HighlightStrip';
 import { LikeHeart } from '@/features/works/LikeHeart';
@@ -181,6 +182,7 @@ export function ReaderPage() {
         <div className="rh-side">
           <ContestBlock signedIn compact />
           <HomeHub works={rest.length ? rest : works} />
+          <TopAuthorsBlock />
         </div>
       </div>
 

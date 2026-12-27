@@ -257,7 +257,10 @@
     margin-inline: max(0px, calc((100vw - 32rem) / 2));
     border-radius: 1.25rem 1.25rem 0 0;
     padding: 0.75rem 0.75rem calc(0.75rem + env(safe-area-inset-bottom));
-    animation: mx-rise 0.22s ease-out;
+    animation: mx-rise var(--motion-drawer);
+  }
+  .mx-backdrop {
+    animation: mx-dim var(--motion-drawer);
   }
   .mx-preview {
     display: -webkit-box;
@@ -286,8 +289,18 @@
 }
 @keyframes mx-rise {
   from {
-    translate: 0 40%;
+    translate: 0 100%;
+  }
+}
+@keyframes mx-dim {
+  from {
     opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mx-menu,
+  .mx-backdrop {
+    animation: none;
   }
 }
 

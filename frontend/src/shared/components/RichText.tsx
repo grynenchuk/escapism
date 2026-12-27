@@ -143,9 +143,34 @@ function withNames(text: string, tags: boolean): ReactNode[] {
   return out;
 }
 
+/** Two or more line breaks in a row, with whatever spaces the empty lines hold. */
+const GAP = /\n(?:[^\S\n]*\n)+/g;
+
+/**
+ * Empty lines in a work become a small gap instead of whole lines: many poems came with one after
+ * every line. The breaks stay in the page, so copying and searching the text work as before.
+ */
+function withGaps(text: string): ReactNode[] {
+  const out: ReactNode[] = [];
+  let from = 0;
+  for (const { 0: breaks, index } of text.matchAll(GAP)) {
+    if (index > from) out.push(text.slice(from, index));
+    const wide = breaks.split('\n').length > 3;
+    out.push(
+      <span key={index} className={wide ? 'rt-gap is-wide' : 'rt-gap'}>
+        {breaks}
+      </span>,
+    );
+    from = index + breaks.length;
+  }
+  if (from < text.length) out.push(text.slice(from));
+  return out;
+}
+
 interface How {
   mentions: boolean;
   tags: boolean;
+  compact?: boolean;
 }
 
 /** Inside the words of a link nothing else may be a link. */
@@ -155,6 +180,7 @@ function draw(nodes: Node[], how: How): ReactNode[] {
   const { mentions, tags } = how;
   return nodes.map((node, at) => {
     if (typeof node === 'string') {
+      if (how.compact) return <Fragment key={at}>{withGaps(node)}</Fragment>;
       return mentions ? <Fragment key={at}>{withNames(node, tags)}</Fragment> : node;
     }
     if (node.mark === 'ornament') return <OrnamentBreak key={at} id={node.ornament} />;
@@ -202,18 +228,21 @@ function draw(nodes: Node[], how: How): ReactNode[] {
  * What someone wrote, with its marks. The parent keeps line breaks (`white-space: pre-wrap`).
  * `mentions` is for what people say to each other: names and web addresses become links.
  * `tags` is for posts, whose hashtags can be followed.
+ * `compact` is for works: empty lines take less room.
  */
 export function RichText({
   text,
   mentions = false,
   tags = false,
+  compact = false,
 }: {
   text: string;
   mentions?: boolean;
   tags?: boolean;
+  compact?: boolean;
 }) {
   const nodes = useMemo(() => parse(text), [text]);
-  return draw(nodes, { mentions, tags });
+  return draw(nodes, { mentions, tags, compact });
 }
 
 /** An excerpt or a description on a card: the marks are drawn, nothing in it can be pressed. */

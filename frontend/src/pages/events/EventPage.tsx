@@ -518,7 +518,7 @@ function Participants({ event }: { event: EventItem }) {
           }}
         />
       ) : null}
-      {list.isPending ? <Skeleton variant="line" /> : null}
+      {list.isPending ? <Skeleton variant="row" /> : null}
       {list.isError ? (
         <Notice tone="error" title={list.error.message}>
           <button type="button" className="underline" onClick={() => void list.refetch()}>

@@ -115,7 +115,7 @@ function Mine() {
       {list.isError ? (
         <ErrorState compact title="Не вдалося завантажити" onRetry={() => void list.refetch()} />
       ) : !list.data ? (
-        <Skeleton count={2} />
+        <Skeleton variant="block" count={2} />
       ) : list.data.items.length ? (
         <>
           <ul className="fb-cards">

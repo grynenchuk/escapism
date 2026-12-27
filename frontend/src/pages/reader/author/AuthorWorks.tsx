@@ -204,7 +204,7 @@ export function AuthorWorks({
       {works.isError && !page ? (
         <ErrorState compact title="Твори не завантажились" onRetry={() => void works.refetch()} />
       ) : null}
-      {!page ? <Skeleton variant="card" count={3} label="Завантажуємо твори…" /> : null}
+      {!page ? <Skeleton variant="book" count={3} label="Завантажуємо твори…" /> : null}
 
       {page && page.items.length === 0 ? (
         <div className="author-empty">

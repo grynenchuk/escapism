@@ -485,6 +485,12 @@ const pages: RouteObject[] = [
             }),
           },
           {
+            path: 'top-authors',
+            lazy: async () => ({
+              Component: (await import('@/pages/authors/TopAuthorsPage')).TopAuthorsPage,
+            }),
+          },
+          {
             path: 'certificates/:number',
             lazy: async () => ({
               Component: (await import('@/pages/certificates/CertificatePage')).CertificatePage,

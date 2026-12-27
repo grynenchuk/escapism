@@ -1517,6 +1517,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/people/top": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Top Authors
+         * @description The authors whose published works readers like most, a hundred at most.
+         */
+        get: operations["top_authors_api_v1_people_top_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/feed": {
         parameters: {
             query?: never;
@@ -2718,6 +2738,26 @@ export interface paths {
         put?: never;
         /** Create Community */
         post: operations["create_community_api_v1_communities_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/communities/categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Community Categories
+         * @description The categories in use, for the catalogue's filter.
+         */
+        get: operations["community_categories_api_v1_communities_categories_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -10750,6 +10790,23 @@ export interface components {
             /** Is Active */
             is_active?: boolean | null;
         };
+        /** TopAuthorOut */
+        TopAuthorOut: {
+            /** Alias */
+            alias: string;
+            /** Slug */
+            slug: string;
+            /** Following */
+            following: boolean;
+            /** Appearance */
+            appearance: {
+                [key: string]: string;
+            };
+            /** Likes */
+            likes: number;
+            /** Followers */
+            followers: number;
+        };
         /** TopicCreate */
         TopicCreate: {
             /** Title */
@@ -14834,6 +14891,37 @@ export interface operations {
             };
         };
     };
+    top_authors_api_v1_people_top_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TopAuthorOut"][];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     feed_api_v1_feed_get: {
         parameters: {
             query?: {
@@ -17538,6 +17626,35 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CommunityOut"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    community_categories_api_v1_communities_categories_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string[];
                 };
             };
             /** @description Default Response */

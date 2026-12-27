@@ -80,7 +80,7 @@ export function Team({ event }: { event: EventItem }) {
     <div className="grid gap-8">
       <section aria-label="Команда" className="grid gap-3">
         {invites.length ? <Invite event={event} roles={invites} action={action} /> : null}
-        {team.isPending ? <Skeleton variant="line" /> : null}
+        {team.isPending ? <Skeleton variant="row" /> : null}
         {team.isError ? <Notice tone="error" title={team.error.message} /> : null}
         {team.data && !team.data.length ? (
           <p className="text-quiet">У команді поки лише власник події.</p>

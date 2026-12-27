@@ -39,7 +39,7 @@ export function GroupChatPane({ slug, topicId }: { slug: string; topicId: string
     return (
       <section className="msg-chat" aria-label="Чат спільноти">
         <div className="msg-chat-body">
-          <Skeleton variant="line" count={4} label="Відкриваємо чат…" />
+          <Skeleton variant="chat" count={5} label="Відкриваємо чат…" />
         </div>
       </section>
     );
@@ -200,7 +200,7 @@ function Thread({ slug, topic }: { slug: string; topic: Topic }) {
         data-thread
         aria-live="polite"
       >
-        {messages.isPending ? <Skeleton variant="line" count={4} /> : null}
+        {messages.isPending ? <Skeleton variant="chat" count={5} /> : null}
         {messages.isError ? (
           <ErrorState
             compact

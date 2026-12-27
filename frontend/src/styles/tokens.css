@@ -51,9 +51,10 @@
  * Kept apart from the colours above, which the contrast test reads.
  */
 :root {
-  --face-display: 'Alegreya Variable', Georgia, serif;
-  --face-reading: 'Literata Variable', Georgia, serif;
-  --face-sans: 'Commissioner Variable', system-ui, sans-serif;
+  /* Neucha is the hand of the first Escapism. The second face draws the few signs it lacks. */
+  --face-display: 'Neucha', 'Alegreya Variable', Georgia, serif;
+  --face-reading: 'Neucha', 'Literata Variable', Georgia, serif;
+  --face-sans: 'Neucha', 'Commissioner Variable', system-ui, sans-serif;
   --radius-sm: 0.35rem;
   --radius-md: 0.65rem;
   --radius-lg: 0.9rem;
@@ -66,6 +67,8 @@
   --motion-base: 0.24s cubic-bezier(0.2, 0.8, 0.2, 1);
   /* A window answering a press: quick enough not to be waited for. */
   --motion-window: 0.16s cubic-bezier(0.2, 0.8, 0.2, 1);
+  /* Panels that slide in from an edge of a phone: unhurried, soft at both ends. */
+  --motion-drawer: 0.5s cubic-bezier(0.4, 0, 0.2, 1);
   --dur-fast: 150ms;
   --dur-base: 220ms;
   --dur-slow: 320ms;

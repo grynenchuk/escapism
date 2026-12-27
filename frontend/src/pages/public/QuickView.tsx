@@ -126,7 +126,7 @@ export function QuickView({
             </p>
           ) : null}
 
-          {query.isPending ? <Skeleton count={3} label="Відкриваємо твір…" /> : null}
+          {query.isPending ? <Skeleton variant="text" count={3} label="Відкриваємо твір…" /> : null}
           {query.isError ? (
             <ErrorState
               compact
@@ -136,7 +136,7 @@ export function QuickView({
           ) : null}
           {query.data?.body ? (
             <div className="qv-prose">
-              <RichText text={query.data.body} />
+              <RichText text={query.data.body} compact />
             </div>
           ) : null}
           {query.data?.chapters.length ? <h3 className="qv-part">Зміст</h3> : null}
@@ -164,11 +164,13 @@ export function QuickView({
                 Початок · {first.title || `Розділ ${String(first.position)}`}
               </h3>
               <div className="qv-prose">
-                <RichText text={opening.data.body} />
+                <RichText text={opening.data.body} compact />
               </div>
             </>
           ) : null}
-          {first && opening.isPending ? <Skeleton count={3} label="Гортаємо книжку…" /> : null}
+          {first && opening.isPending ? (
+            <Skeleton variant="text" count={3} label="Гортаємо книжку…" />
+          ) : null}
           {query.isPending || (first && opening.isPending) ? null : children}
         </div>
 

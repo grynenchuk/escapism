@@ -2,10 +2,11 @@ import './community.css';
 
 import { useQuery } from '@tanstack/react-query';
 import { MapPin, Plus } from 'lucide-react';
-import type { CSSProperties } from 'react';
-import { Link } from 'react-router';
+import { type CSSProperties, useEffect, useState } from 'react';
+import { Link, useSearchParams } from 'react-router';
 
-import { useCommunities } from '@/features/communities/api';
+import { useMe } from '@/features/auth/session';
+import { useCommunities, useCommunityCategories } from '@/features/communities/api';
 import { CommunityCard } from '@/features/communities/CommunityCard';
 import { useEvents } from '@/features/events/api';
 import { place } from '@/features/events/labels';
@@ -16,11 +17,14 @@ import { type Post, useDiscussions } from '@/features/social/social';
 import { StoryStrip } from '@/features/stories/StoryStrip';
 import { api, unwrap } from '@/shared/api/client';
 import type { components } from '@/shared/api/schema';
+import { SelectField } from '@/shared/components/Field';
 import { Empty, Listing } from '@/shared/components/Listing';
 import { Skeleton } from '@/shared/components/Loader';
 import { Masthead } from '@/shared/components/Masthead';
+import { SearchField } from '@/shared/components/SearchField';
 import { plural } from '@/shared/lib/plural';
 import { plain } from '@/shared/lib/rich';
+import { searchTerm } from '@/shared/lib/search';
 
 /*
  * The evening room of Escapism: a line from someone's text at the door, then stories, clubs, talks, the
@@ -53,7 +57,48 @@ function subjectOf(post: Post): string {
 }
 
 export function CommunityPage() {
-  const communities = useCommunities();
+  // The filter is kept in the address: back from a club shows the same list.
+  const [params, setParams] = useSearchParams();
+  const [typed, setTyped] = useState(() => params.get('q') ?? '');
+  const q = searchTerm(params.get('q') ?? '');
+  const category = params.get('category') ?? '';
+  const signedIn = Boolean(useMe().data);
+  const mine = signedIn && params.get('clubs') === 'mine';
+  const filtered = Boolean(q || category || mine);
+  const narrow = (name: string, value: string) => {
+    setParams(
+      (before) => {
+        const next = new URLSearchParams(before);
+        if (value) next.set(name, value);
+        else next.delete(name);
+        return next;
+      },
+      { replace: true, preventScrollReset: true },
+    );
+  };
+  // The search waits for a short pause in typing, so that each letter does not send a request.
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setParams(
+        (before) => {
+          const next = new URLSearchParams(before);
+          if (typed.trim()) next.set('q', typed.trim());
+          else next.delete('q');
+          return next;
+        },
+        { replace: true, preventScrollReset: true },
+      );
+    }, 250);
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [typed, setParams]);
+  const categories = useCommunityCategories().data ?? [];
+  const communities = useCommunities({
+    ...(q ? { q } : {}),
+    ...(category ? { category } : {}),
+    ...(mine ? { mine } : {}),
+  });
   const events = useEvents({ phase: 'upcoming' }, 4);
   const upcoming = events.data?.pages[0]?.items ?? [];
   const catalogue = useQuery({
@@ -124,13 +169,60 @@ export function CommunityPage() {
             <Plus aria-hidden="true" size={15} /> Створити
           </Link>
         </header>
+        <div className="cm-filter">
+          <SearchField
+            label="Знайти спільноту"
+            placeholder="Назва спільноти"
+            value={typed}
+            onChange={setTyped}
+          />
+          {categories.length ? (
+            <SelectField
+              label="Категорія"
+              value={category}
+              onChange={(event) => {
+                narrow('category', event.target.value);
+              }}
+            >
+              <option value="">Усі категорії</option>
+              {categories.map((name) => (
+                <option key={name} value={name}>
+                  {name}
+                </option>
+              ))}
+            </SelectField>
+          ) : null}
+          {signedIn ? (
+            <div role="group" aria-label="Чиї спільноти" className="segmented">
+              {[false, true].map((own) => (
+                <button
+                  key={String(own)}
+                  type="button"
+                  aria-pressed={mine === own}
+                  onClick={() => {
+                    narrow('clubs', own ? 'mine' : '');
+                  }}
+                >
+                  {own ? 'Мої' : 'Усі'}
+                </button>
+              ))}
+            </div>
+          ) : null}
+        </div>
         <Listing
           query={communities}
           className="cm-clubs"
+          cover="h-46"
           empty={
-            <Empty title="Спільнот поки немає">
-              <p>Створи першу й поклич людей.</p>
-            </Empty>
+            filtered ? (
+              <Empty title="Нічого не знайшли">
+                <p>Спробуй іншу назву або категорію.</p>
+              </Empty>
+            ) : (
+              <Empty title="Спільнот поки немає">
+                <p>Створи першу й поклич людей.</p>
+              </Empty>
+            )
           }
         >
           {(community) => <CommunityCard key={community.id} community={community} />}
@@ -148,7 +240,7 @@ export function CommunityPage() {
               Усі обговорення
             </Link>
           </header>
-          {discussions.isPending ? <Skeleton variant="line" label="Завантажуємо розмови…" /> : null}
+          {discussions.isPending ? <Skeleton variant="row" label="Завантажуємо розмови…" /> : null}
           {discussions.isError ? (
             <p className="cm-story-error" role="alert">
               Розмови не завантажились.{' '}
@@ -197,7 +289,7 @@ export function CommunityPage() {
               Усі події
             </Link>
           </header>
-          {events.isPending ? <Skeleton variant="line" label="Завантажуємо події…" /> : null}
+          {events.isPending ? <Skeleton variant="date" label="Завантажуємо події…" /> : null}
           {events.isError ? (
             <p className="cm-story-error" role="alert">
               Події не завантажились.{' '}
@@ -240,8 +332,8 @@ export function CommunityPage() {
               <h2 id="authors-title">Голоси Escapism</h2>
               <p>Автори, почуті з першого рядка</p>
             </div>
-            <Link to="/read" className="cm-ghost">
-              Усі твори
+            <Link to="/top-authors" className="cm-ghost">
+              Топ 100 авторів
             </Link>
           </header>
           <ul className="cm-voices">

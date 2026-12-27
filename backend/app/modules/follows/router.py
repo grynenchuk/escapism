@@ -4,10 +4,10 @@ from typing import Annotated
 
 from fastapi import APIRouter, Query, Response, status
 
-from app.api.dependencies import SessionDep, UserDep
+from app.api.dependencies import OptionalUserDep, SessionDep, UserDep
 from app.api.schemas import Page
 from app.modules.follows import service
-from app.modules.follows.schemas import PersonOut
+from app.modules.follows.schemas import PersonOut, TopAuthorOut
 from app.modules.publications.schemas import AuthorOut
 
 router = APIRouter()
@@ -55,3 +55,14 @@ async def people(
 ) -> list[PersonOut]:
     found = await service.people(session, user, q)
     return [PersonOut.of(profile, following) for profile, following in found]
+
+
+@router.get("/people/top", tags=["social"])
+async def top_authors(
+    viewer: OptionalUserDep,
+    session: SessionDep,
+    limit: Annotated[int, Query(ge=1, le=100)] = 100,
+) -> list[TopAuthorOut]:
+    """The authors whose published works readers like most, a hundred at most."""
+    found = await service.top_authors(session, viewer, limit)
+    return [TopAuthorOut.ranked(*row) for row in found]
