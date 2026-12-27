@@ -452,7 +452,7 @@ const authRoutes: RouteObject[] = [
   },
 ];
 
-export const routes: RouteObject[] = [
+const pages: RouteObject[] = [
   {
     element: <SiteLayout />,
     hydrateFallbackElement: <></>,
@@ -565,3 +565,6 @@ export const routes: RouteObject[] = [
     ],
   },
 ];
+
+// Whatever has no error screen of its own shows this one, not the router's.
+export const routes: RouteObject[] = [{ errorElement: <RouteError />, children: pages }];
