@@ -26,6 +26,8 @@ celery_app.conf.update(
         "purge-diagnostics": {"task": "diagnostics.purge", "schedule": 86400.0},
         # Midnight in Kyiv is one of these two hours; the other run finds everything decided.
         "showcase-decide": {"task": "showcase.decide", "schedule": crontab(minute=1, hour="21,22")},
+        # On Mondays in Kyiv it opens a week and decides the last one; other runs find nothing to do.
+        "duels-turn-week": {"task": "duels.turn_week", "schedule": crontab(minute=2, hour="21,22")},
     },
 )
 

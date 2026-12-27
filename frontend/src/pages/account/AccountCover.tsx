@@ -1,6 +1,7 @@
 import { Check, Circle } from 'lucide-react';
 import type { CSSProperties } from 'react';
 
+import { Photo } from '@/features/shell/AppShell';
 import { usePrefersReducedMotion } from '@/shared/motion';
 import { InkedText, letters, PenLine } from '@/shared/components/Ink';
 
@@ -11,13 +12,23 @@ interface CoverProps {
   roles: string;
   emailConfirmed: boolean;
   welcome: boolean;
+  /** The id of the person's own picture, if they have one. */
+  photo?: string | undefined;
 }
 
 /**
  * The cover of the person's notebook. It follows the profile form as it is typed: the name is inked, and the
  * sheet changes colour when the profile is opened or closed.
  */
-export function AccountCover({ alias, slug, open, roles, emailConfirmed, welcome }: CoverProps) {
+export function AccountCover({
+  alias,
+  slug,
+  open,
+  roles,
+  emailConfirmed,
+  welcome,
+  photo,
+}: CoverProps) {
   const reduced = usePrefersReducedMotion();
   const name = alias.trim() || '…';
   const marks = [
@@ -40,9 +51,13 @@ export function AccountCover({ alias, slug, open, roles, emailConfirmed, welcome
           <svg viewBox="0 0 100 100">
             <circle cx="50" cy="50" r="47" pathLength="1" />
           </svg>
-          <span key={letters(name)[0]} className="font-display">
-            {letters(name)[0]?.toLocaleUpperCase('uk')}
-          </span>
+          {photo ? (
+            <Photo id={photo} />
+          ) : (
+            <span key={letters(name)[0]} className="font-display">
+              {letters(name)[0]?.toLocaleUpperCase('uk')}
+            </span>
+          )}
         </div>
         <div className="min-w-0">
           <p className="text-sm font-medium tracking-[0.18em] text-margin uppercase">{roles}</p>

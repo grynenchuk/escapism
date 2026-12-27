@@ -27,6 +27,7 @@ import { LegalLinks } from '@/shared/components/LegalLinks';
 import { SearchField } from '@/shared/components/SearchField';
 
 import { hue } from '@/shared/lib/hue';
+import { useKeyboard } from '@/shared/lib/useKeyboard';
 import { isActive, type NavItem, navigationFor } from './navigation';
 import { SystemPanel } from './SystemPanel';
 
@@ -76,7 +77,7 @@ export function Avatar({
 }
 
 /** The person's own picture, over the colour of their initials. */
-function Photo({ id }: { id: string }) {
+export function Photo({ id }: { id: string }) {
   return <img className="feed-avatar-photo" src={`/api/v1/media/${id}`} alt="" loading="lazy" />;
 }
 
@@ -275,6 +276,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     setMenuOpen(false);
   }, []);
   const [tourAsked, setTourAsked] = useState(false);
+  useKeyboard();
   const nav = navigationFor(me);
   const alias = me?.alias ?? 'Гість';
   const preview = usePreview();

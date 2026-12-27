@@ -68,6 +68,7 @@ export function AccountPage() {
             roles={me.roles.map((role) => ROLE_NAMES[role]).join(', ')}
             emailConfirmed={me.email_verified}
             welcome={welcome}
+            photo={me.appearance['photo']}
           />
           {welcome ? (
             <Notice tone="success" title="Вітаємо в Escapism!">

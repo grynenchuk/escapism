@@ -1,24 +1,27 @@
 import '@/shared/components/manuscript.css';
 
-import { useQuery } from '@tanstack/react-query';
 import { useId, useState } from 'react';
 import { useNavigate } from 'react-router';
 
-import { Avatar } from '@/features/shell/AppShell';
-import { api, unwrap } from '@/shared/api/client';
 import { Button } from '@/shared/components/Button';
 import { FormFoot, FormSection, TextArea } from '@/shared/components/Field';
 import { Notice } from '@/shared/components/Notice';
 import { TextField } from '@/shared/components/TextField';
-import { searchTerm } from '@/shared/lib/search';
 
 import { useChallenge } from './api';
+import { PersonField, slugOf, TeamFields } from './PersonField';
 
 const DAYS = [
   { value: 1, label: '1 день', note: 'на одному подиху' },
   { value: 3, label: '3 дні', note: 'щоб відлежалось' },
   { value: 7, label: '7 днів', note: 'тиждень чернеток' },
   { value: 14, label: '14 днів', note: 'без поспіху' },
+];
+
+const SIZES = [
+  { value: 1, label: '1 на 1', note: 'віч-на-віч' },
+  { value: 2, label: '2 на 2', note: 'з товаришем' },
+  { value: 3, label: '3 на 3', note: 'трійка на трійку' },
 ];
 
 /** The letter that calls somebody out: a theme, a few words, a rival and a term. */
@@ -29,8 +32,11 @@ export function ChallengeForm({ opponent, onClose }: { opponent: string; onClose
   const [theme, setTheme] = useState('');
   const [message, setMessage] = useState('');
   const [days, setDays] = useState(3);
+  const [team, setTeam] = useState<string[]>([]);
   const daysLabel = useId();
-  const rival = slug.trim().replace(/^@/, '');
+  const sizeLabel = useId();
+  const rival = slugOf(slug);
+  const size = team.length + 1;
   const term = DAYS.find((entry) => entry.value === days)?.label ?? '';
 
   return (
@@ -40,7 +46,14 @@ export function ChallengeForm({ opponent, onClose }: { opponent: string; onClose
       onSubmit={(event) => {
         event.preventDefault();
         challenge.mutate(
-          { opponent_slug: rival, theme, message, writing_days: days },
+          {
+            opponent_slug: rival,
+            theme,
+            message,
+            writing_days: days,
+            team_size: size,
+            teammates: team.map(slugOf),
+          },
           { onSuccess: (duel) => void navigate(`/duels/${duel.id}`) },
         );
       }}
@@ -68,7 +81,35 @@ export function ChallengeForm({ opponent, onClose }: { opponent: string; onClose
         />
       </FormSection>
       <FormSection title="З ким і доки" text="Кому кидаєш рукавичку і скільки часу на рядки.">
-        <Rival slug={slug} onChange={setSlug} />
+        <div role="radiogroup" aria-labelledby={sizeLabel} className="duel-days">
+          <p id={sizeLabel} className="duel-caps">
+            Скільки на скільки
+          </p>
+          <div>
+            {SIZES.map((entry) => (
+              <label key={entry.value}>
+                <input
+                  type="radio"
+                  name="team_size"
+                  className="sr-only"
+                  checked={size === entry.value}
+                  onChange={() => {
+                    // Whoever is typed already stays, as far as there is room.
+                    setTeam(Array.from({ length: entry.value - 1 }, (_, at) => team[at] ?? ''));
+                  }}
+                />
+                <strong>{entry.label}</strong>
+                <span>{entry.note}</span>
+              </label>
+            ))}
+          </div>
+        </div>
+        <PersonField
+          label={size > 1 ? 'Капітан суперників' : 'Кого викликаєш'}
+          slug={slug}
+          onChange={setSlug}
+        />
+        <TeamFields team={team} onChange={setTeam} />
         <div role="radiogroup" aria-labelledby={daysLabel} className="duel-days">
           <p id={daysLabel} className="duel-caps">
             Часу на текст
@@ -94,8 +135,13 @@ export function ChallengeForm({ opponent, onClose }: { opponent: string; onClose
       </FormSection>
       <FormFoot>
         <p className="duel-preview">
-          Ти і <em>{rival ? `@${rival}` : 'твій суперник'}</em> напишете на тему{' '}
-          <em>«{theme.trim() || '…'}»</em>. На текст — {term}.
+          {size > 1 ? 'Твоя команда' : 'Ти'} і{' '}
+          <em>
+            {size > 1 ? 'команда ' : ''}
+            {rival ? `@${rival}` : size > 1 ? 'суперника' : 'твій суперник'}
+          </em>{' '}
+          напишете на тему <em>«{theme.trim() || '…'}»</em>. На текст — {term}.
+          {size > 1 ? ' Дуель почнеться, коли погодяться всі.' : ''}
         </p>
         {challenge.error ? <Notice tone="error" title={challenge.error.message} /> : null}
         <div className="flex flex-wrap justify-center gap-3">
@@ -108,47 +154,5 @@ export function ChallengeForm({ opponent, onClose }: { opponent: string; onClose
         </div>
       </FormFoot>
     </form>
-  );
-}
-
-/** The rival's address, with people found by what has been typed so far. */
-function Rival({ slug, onChange }: { slug: string; onChange: (slug: string) => void }) {
-  const q = slug.trim().replace(/^@/, '');
-  const people = useQuery({
-    queryKey: ['people', q],
-    enabled: searchTerm(q) !== '',
-    queryFn: () => unwrap(api.GET('/api/v1/people', { params: { query: { q } } })),
-  });
-  const found = people.data?.filter((person) => person.slug !== q).slice(0, 5) ?? [];
-  return (
-    <div className="grid min-w-0 content-start gap-3">
-      <TextField
-        label="Кого викликаєш"
-        hint="Почни писати імʼя або встав адресу сторінки автора"
-        required
-        autoComplete="off"
-        value={slug}
-        onChange={(event) => {
-          onChange(event.target.value);
-        }}
-      />
-      {found.length ? (
-        <ul aria-label="Знайдені автори" className="duel-found">
-          {found.map((person) => (
-            <li key={person.slug}>
-              <button
-                type="button"
-                onClick={() => {
-                  onChange(person.slug);
-                }}
-              >
-                <Avatar name={person.alias} size="sm" appearance={person.appearance} />
-                <span>{person.alias}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      ) : null}
-    </div>
   );
 }

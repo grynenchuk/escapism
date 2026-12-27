@@ -4,7 +4,7 @@ import { useLocation } from 'react-router';
 
 // As long as --motion-drawer and, on wide screens, --motion-window: the panel leaves the screen
 // before the dialog is really closed.
-const DRAWER_CLOSE_MS = 500;
+const DRAWER_CLOSE_MS = 300;
 const WINDOW_CLOSE_MS = 160;
 
 interface SystemPanelProps {

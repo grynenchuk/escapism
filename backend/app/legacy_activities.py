@@ -8,7 +8,7 @@ sees: publishing them would show texts that their authors never published.
 
 import uuid
 from collections import Counter
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 
 from sqlalchemy import select, update
 from sqlalchemy.dialects.postgresql import insert
@@ -20,8 +20,20 @@ from app.legacy_dump import Row, moment, rich_text
 from app.modules.achievements.models import AuthorStats
 from app.modules.communities.models import Community
 from app.modules.contests.models import Contest, ContestEntry, ContestScope, ContestStatus
-from app.modules.duels.models import Duel, DuelStatus, DuelText, DuelVote
+from app.modules.duels.models import (
+    Duel,
+    DuelMember,
+    DuelStatus,
+    DuelText,
+    DuelVote,
+    Outcome,
+    Side,
+    ThemeEntry,
+    ThemeVote,
+    WeekTheme,
+)
 from app.modules.duels.service import ANSWER_TIME, VOTING_TIME, _outcome
+from app.modules.duels.weekly import settled_at, this_week
 from app.modules.events.models import (
     Event,
     EventFavourite,
@@ -34,6 +46,8 @@ from app.modules.users.models import User
 TABLES = (
     "public.esc_duels",
     "public.esc_duel_votes",
+    "public.esc_weekly_duel_prompts",
+    "public.esc_weekly_duel_entries",
     "public.esc_community_contests",
     "public.esc_contest_submissions",
     "public.esc_public_events",
@@ -125,13 +139,101 @@ async def _duels(session: AsyncSession, tables: dict[str, list[Row]], users: set
         # The result as the new site counts it, so that the page of the duel and the totals agree.
         if ends is not None:
             duel.results_at = ends
-            duel.winner_id = _outcome(duel, written, dict(chosen))[1]
+            duel.outcome, duel.winner_id = _outcome(duel, written, dict(chosen))
         session.add(duel)
         await session.flush()
-        session.add_all([*texts, *ballots])
+        members = [
+            DuelMember(
+                duel_id=duel_id,
+                user_id=challenger,
+                side=Side.CHALLENGER,
+                accepted_at=created,
+                created_at=created,
+            ),
+            DuelMember(
+                duel_id=duel_id,
+                user_id=opponent,
+                side=Side.OPPONENT,
+                accepted_at=starts if accepted else None,
+                created_at=created + timedelta(microseconds=1),
+            ),
+        ]
+        session.add_all([*members, *texts, *ballots])
         count["duels"] += 1
         count["duel texts"] += written
         count["duel votes"] += len(ballots)
+    return count
+
+
+async def _themes(session: AsyncSession, tables: dict[str, list[Row]], users: set[uuid.UUID]) -> Counter[str]:
+    """The old themes of the week that somebody wrote for. Their two texts were also a duel, brought with the
+    others: the votes and the result are those of the duel."""
+    count: Counter[str] = Counter()
+    known = set((await session.scalars(select(WeekTheme.id))).all())
+    taken = {(week, title) for week, title in await session.execute(select(WeekTheme.week, WeekTheme.title))}
+    duels = {duel.id: duel for duel in await session.scalars(select(Duel))}
+    written: dict[str, list[Row]] = {}
+    for row in tables["public.esc_weekly_duel_entries"]:
+        written.setdefault(str(row["prompt_id"]), []).append(row)
+
+    for row in tables["public.esc_weekly_duel_prompts"]:
+        theme_id, week = _id(row["id"]), date.fromisoformat(str(row["week_start"]))
+        title = (row["title"] or "Без теми")[:180]
+        entries = [entry for entry in written.get(str(row["id"]), []) if _id(entry["user_id"]) in users]
+        # The current week belongs to the new site, which has named its themes already.
+        if theme_id in known or (week, title) in taken or not entries or week >= this_week():
+            continue
+        duel = duels.get(_id(row["duel_id"])) if row["duel_id"] else None
+        if duel and duel.status == DuelStatus.ACCEPTED and duel.outcome is None:
+            continue  # Not decided yet: the next run brings it.
+        votes = (
+            (await session.scalars(select(DuelVote).where(DuelVote.duel_id == duel.id))).all() if duel else []
+        )
+        chosen = Counter(vote.choice_id for vote in votes)
+        outcome = Outcome(duel.outcome) if duel and duel.outcome else Outcome.NO_CONTEST
+        most = max(chosen.values(), default=0)
+        session.add(
+            WeekTheme(
+                id=theme_id,
+                week=week,
+                title=title,
+                description=(row["description"] or "")[:500],
+                results_at=duel.results_at if duel and duel.results_at else settled_at(week),
+                outcome=outcome,
+                duel_id=duel.id if duel else None,
+                created_at=_when(row["created_at"]),
+            )
+        )
+        await session.flush()
+        authors = set()
+        for entry in entries:
+            author, body = _id(entry["user_id"]), rich_text(entry["poem"]).strip()
+            best = outcome in (Outcome.WIN, Outcome.DRAW) and chosen[author] == most
+            authors.add(author)
+            session.add(
+                ThemeEntry(
+                    theme_id=theme_id,
+                    author_id=author,
+                    title=title_of(body)[:180],
+                    body=body,
+                    result=outcome if best else None,
+                    updated_at=_when(entry["created_at"]),
+                )
+            )
+        await session.flush()
+        kept = [vote for vote in votes if vote.choice_id in authors]
+        session.add_all(
+            ThemeVote(
+                theme_id=theme_id,
+                voter_id=vote.voter_id,
+                author_id=vote.choice_id,
+                created_at=vote.created_at,
+            )
+            for vote in kept
+        )
+        count["weekly themes"] += 1
+        count["weekly theme texts"] += len(entries)
+        count["weekly theme votes"] += len(kept)
     return count
 
 
@@ -255,12 +357,17 @@ async def _events(session: AsyncSession, tables: dict[str, list[Row]], users: se
     return count
 
 
-async def load(session: AsyncSession, tables: dict[str, list[Row]]) -> Counter[str]:
+async def load(
+    session: AsyncSession, tables: dict[str, list[Row]], *, only_duels: bool = False
+) -> Counter[str]:
     """Writes into the session. The caller commits or rolls back."""
     users = set((await session.scalars(select(User.id))).all())
     count = await _duels(session, tables, users)
-    count += await _contests(session, tables, users)
-    count += await _events(session, tables, users)
+    await session.flush()
+    count += await _themes(session, tables, users)
+    if not only_duels:
+        count += await _contests(session, tables, users)
+        count += await _events(session, tables, users)
     await session.flush()
     if count["duels"]:
         # Totals counted before the duels arrived are counted again when next looked at.

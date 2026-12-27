@@ -602,6 +602,27 @@ export function useDeleteMessage(conversationId: string) {
   });
 }
 
+/** Takes the conversation away from this person only; the other one keeps it. */
+export function useDeleteConversation() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) =>
+      unwrap(
+        api.DELETE('/api/v1/conversations/{conversation_id}', {
+          params: { path: { conversation_id: id } },
+        }),
+      ),
+    onSuccess: (_, id) => {
+      client.setQueryData<Conversation[]>(['conversations'], (data) =>
+        data?.filter((chat) => chat.id !== id),
+      );
+      client.removeQueries({ queryKey: ['messages', id] });
+      void client.invalidateQueries({ queryKey: ['conversations'] });
+      void client.invalidateQueries({ queryKey: ['counts'] });
+    },
+  });
+}
+
 export function useReadConversation() {
   const client = useQueryClient();
   return useMutation({

@@ -4,6 +4,10 @@ import { api, unwrap } from '@/shared/api/client';
 import type { components } from '@/shared/api/schema';
 
 export type Duel = components['schemas']['DuelOut'];
+export type Member = Duel['members'][number];
+export type Theme = components['schemas']['ThemeOut'];
+export type ThemeDetail = components['schemas']['ThemeDetail'];
+export type Period = 'month' | 'year' | 'all';
 
 export function useDuels(mine: boolean) {
   return useQuery({
@@ -30,7 +34,9 @@ export function useChallenge() {
 }
 
 type Move =
-  | { do: 'accept' | 'decline' | 'cancel' }
+  | { do: 'accept'; teammates: string[] }
+  | { do: 'decline' | 'cancel' }
+  | { do: 'call' | 'release'; slug: string }
   | { do: 'text'; title: string; body: string }
   | { do: 'vote'; author_slug: string };
 
@@ -54,11 +60,106 @@ export function useMove(id: string) {
             body: { author_slug: move.author_slug },
           }),
         );
+      if (move.do === 'accept')
+        return unwrap(
+          api.POST('/api/v1/duels/{duel_id}/accept', {
+            params,
+            body: { teammates: move.teammates },
+          }),
+        );
+      if (move.do === 'call')
+        return unwrap(
+          api.POST('/api/v1/duels/{duel_id}/members', { params, body: { slug: move.slug } }),
+        );
+      if (move.do === 'release')
+        return unwrap(
+          api.DELETE('/api/v1/duels/{duel_id}/members/{slug}', {
+            params: { path: { duel_id: id, slug: move.slug } },
+          }),
+        );
       return unwrap(api.POST(`/api/v1/duels/{duel_id}/${move.do}`, { params }));
     },
     onSuccess: (duel) => {
       client.setQueryData(['duel', id], duel);
       return client.invalidateQueries({ queryKey: ['duels'] });
     },
+  });
+}
+
+export function useRanking(period: Period) {
+  return useQuery({
+    queryKey: ['duel-ranking', period],
+    queryFn: () => unwrap(api.GET('/api/v1/duels/ranking', { params: { query: { period } } })),
+  });
+}
+
+const THEMES = ['duel-themes'];
+
+export function useThemes() {
+  return useQuery({
+    queryKey: THEMES,
+    queryFn: () => unwrap(api.GET('/api/v1/duels/themes')),
+  });
+}
+
+export function useTheme(id: string) {
+  return useQuery({
+    queryKey: ['duel-theme', id],
+    queryFn: () =>
+      unwrap(api.GET('/api/v1/duels/themes/{theme_id}', { params: { path: { theme_id: id } } })),
+  });
+}
+
+type ThemeMove =
+  { do: 'text'; title: string; body: string } | { do: 'withdraw' | 'vote'; slug: string };
+
+/** Everything done with a theme answers with the theme as it is now. */
+export function useThemeMove(id: string) {
+  const client = useQueryClient();
+  const path = { theme_id: id };
+  return useMutation({
+    mutationFn: (move: ThemeMove) => {
+      if (move.do === 'text')
+        return unwrap(
+          api.PUT('/api/v1/duels/themes/{theme_id}/entry', {
+            params: { path },
+            body: { title: move.title, body: move.body },
+          }),
+        );
+      if (move.do === 'vote')
+        return unwrap(
+          api.POST('/api/v1/duels/themes/{theme_id}/vote', {
+            params: { path },
+            body: { author_slug: move.slug },
+          }),
+        );
+      return unwrap(
+        api.DELETE('/api/v1/duels/themes/{theme_id}/entries/{slug}', {
+          params: { path: { ...path, slug: move.slug } },
+        }),
+      );
+    },
+    onSuccess: (theme) => {
+      client.setQueryData(['duel-theme', id], theme);
+      return client.invalidateQueries({ queryKey: THEMES });
+    },
+  });
+}
+
+export function useAddTheme() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (body: components['schemas']['ThemeIn']) =>
+      unwrap(api.POST('/api/v1/duels/themes', { body })),
+    onSuccess: () => client.invalidateQueries({ queryKey: THEMES }),
+  });
+}
+
+export function useRemoveTheme() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (theme_id: string) =>
+      unwrap(api.DELETE('/api/v1/duels/themes/{theme_id}', { params: { path: { theme_id } } })),
+    onSuccess: () => client.invalidateQueries({ queryKey: THEMES }),
   });
 }

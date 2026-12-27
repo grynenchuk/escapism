@@ -2,11 +2,13 @@
 
     python -m app.legacy_import <dump.gz>            count what would be written, change nothing
     python -m app.legacy_import <dump.gz> --apply    write
+    python -m app.legacy_import <dump.gz> --only-duels [--apply]    duels and themes of the week alone
 
 The dump is only read: no PostgreSQL server for it is needed. Accounts keep their UUID and their Google
 identity, so people sign in as before. Weekly achievements become ordinary ones, earned once, on the date
 they were first earned. Running it again adds only what is missing, so a message deleted on the new site comes
-back. Events, duels, contests, group chats, attached files and what the new site has no place for stay behind.
+back; `--only-duels` touches nothing else. Group chats, attached files and what the new site has no place for
+stay behind.
 """
 
 import argparse
@@ -341,6 +343,21 @@ async def load(session: AsyncSession, tables: dict[str, list[Row]]) -> Summary:
     return summary
 
 
+async def run_duels(path: str, apply: bool) -> None:
+    tables = read_tables(lines(path), legacy_activities.TABLES)
+    if not tables["public.esc_duels"]:
+        raise SystemExit("This does not look like a dump of the old site: it has no duels.")
+    database = Database(get_settings().database_url, pool_size=1)
+    try:
+        async with database.session() as session:
+            count = await legacy_activities.load(session, tables, only_duels=True)
+            await (session.commit() if apply else session.rollback())
+    finally:
+        await database.close()
+    print("".join(f"{name}: {number}\n" for name, number in count.items()) or "Nothing is missing.\n", end="")
+    print("Written." if apply else "Nothing written; add --apply to write.")
+
+
 async def run(path: str, apply: bool) -> None:
     tables = read_tables(lines(path), TABLES + legacy_content.TABLES + legacy_activities.TABLES)
     missing = [name for name in TABLES if not tables[name]]
@@ -375,8 +392,9 @@ def main() -> None:
     parser = argparse.ArgumentParser(prog="python -m app.legacy_import", description=__doc__.split("\n")[0])
     parser.add_argument("dump", help="the .gz dump of the old database")
     parser.add_argument("--apply", action="store_true", help="write; without it only count")
+    parser.add_argument("--only-duels", action="store_true", help="only duels and the themes of the week")
     arguments = parser.parse_args()
-    asyncio.run(run(arguments.dump, arguments.apply))
+    asyncio.run((run_duels if arguments.only_duels else run)(arguments.dump, arguments.apply))
 
 
 if __name__ == "__main__":

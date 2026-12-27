@@ -31,7 +31,7 @@ import { PromoteWorks } from '@/features/premium/PromoteWorks';
 import { ProfileSummary } from '@/features/honours/ProfileSummary';
 import { useDesigns } from '@/features/economy/api';
 import { Bookplate, coverStyle, dress, UserBadge } from '@/features/economy/Cosmetics';
-import { hue, initials } from '@/features/shell/AppShell';
+import { hue, initials, Photo } from '@/features/shell/AppShell';
 import { useStories } from '@/features/stories/api';
 import { StoryViewer } from '@/features/stories/StoryViewer';
 import { FeedList } from '@/features/social/FeedList';
@@ -170,7 +170,15 @@ export function AuthorPage() {
   const own = stories.data ?? [];
   const portrait = (
     <span className={`ap-avatar ${dressed.className}`} style={dressed.style} aria-hidden="true">
-      {dressed.Icon ? <dressed.Icon size="55%" /> : initials(author.alias)}
+      {author.appearance['photo'] ? (
+        <Photo id={author.appearance['photo']} />
+      ) : dressed.glyph ? (
+        <span className="cos-glyph">{dressed.glyph}</span>
+      ) : dressed.Icon ? (
+        <dressed.Icon size="55%" />
+      ) : (
+        initials(author.alias)
+      )}
     </span>
   );
 

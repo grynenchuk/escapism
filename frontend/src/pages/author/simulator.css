@@ -26,8 +26,13 @@
 }
 .sim-form {
   display: grid;
+  /* Never wider than the screen: left to itself, the row of portraits would stretch the whole form. */
+  grid-template-columns: minmax(0, 1fr);
   gap: 1rem;
   justify-items: stretch;
+}
+.sim-form fieldset {
+  min-width: 0;
 }
 .sim-form > button {
   justify-self: start;

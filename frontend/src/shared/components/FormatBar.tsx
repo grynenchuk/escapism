@@ -169,8 +169,8 @@ const MENU = 60;
 const HANDLES = 28;
 
 /**
- * On a phone the bar lies right above the keyboard, away from the words, their handles and the phone's
- * own menu. Where the words are down there themselves, as in a chat, it stands over that menu.
+ * On a phone the bar stands right over the chosen words, just clear of the phone's own menu. Without room
+ * there it goes under the words, and only when neither fits does it lie above the keyboard.
  */
 function dock(box: HTMLElement) {
   const view = window.visualViewport;
@@ -179,9 +179,12 @@ function dock(box: HTMLElement) {
   const width = view?.width ?? window.innerWidth;
   const words = chosenWords();
   let top = floor - box.offsetHeight - 8;
-  if (words?.height && words.bottom + HANDLES > top) {
+  if (words?.height) {
     const above = words.top - MENU - box.offsetHeight;
-    if (above >= ceiling + 8) top = above;
+    // The phone's menu itself moves under the words when they are at the very top.
+    const below = words.bottom + HANDLES + (words.top - ceiling < MENU ? MENU : 0);
+    if (above >= ceiling + 8) top = Math.min(above, top);
+    else if (below <= top) top = below;
   }
   const left = (view?.offsetLeft ?? 0) + (width - box.offsetWidth) / 2;
   // A window with a transform moves what is fixed inside it: measured from where zero really is.

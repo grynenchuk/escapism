@@ -1857,7 +1857,11 @@ export interface paths {
         get: operations["conversation_api_v1_conversations__conversation_id__get"];
         put?: never;
         post?: never;
-        delete?: never;
+        /**
+         * Delete Conversation
+         * @description Deletes the conversation for the person who asks; the other one keeps it.
+         */
+        delete: operations["delete_conversation_api_v1_conversations__conversation_id__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -3782,6 +3786,110 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/duels/ranking": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Ranking */
+        get: operations["ranking_api_v1_duels_ranking_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/duels/themes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Themes */
+        get: operations["themes_api_v1_duels_themes_get"];
+        put?: never;
+        /** Add Theme */
+        post: operations["add_theme_api_v1_duels_themes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/duels/themes/{theme_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Theme */
+        get: operations["theme_api_v1_duels_themes__theme_id__get"];
+        put?: never;
+        post?: never;
+        /** Remove Theme */
+        delete: operations["remove_theme_api_v1_duels_themes__theme_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/duels/themes/{theme_id}/entry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Write Entry */
+        put: operations["write_entry_api_v1_duels_themes__theme_id__entry_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/duels/themes/{theme_id}/entries/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Withdraw Entry */
+        delete: operations["withdraw_entry_api_v1_duels_themes__theme_id__entries__slug__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/duels/themes/{theme_id}/vote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Vote Entry */
+        post: operations["vote_entry_api_v1_duels_themes__theme_id__vote_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/duels/{duel_id}": {
         parameters: {
             query?: never;
@@ -3828,6 +3936,40 @@ export interface paths {
         /** Decline */
         post: operations["decline_api_v1_duels__duel_id__decline_post"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/duels/{duel_id}/members": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Call Member */
+        post: operations["call_member_api_v1_duels__duel_id__members_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/duels/{duel_id}/members/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Release Member */
+        delete: operations["release_member_api_v1_duels__duel_id__members__slug__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -5033,6 +5175,11 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AcceptIn */
+        AcceptIn: {
+            /** Teammates */
+            teammates?: string[];
+        };
         /**
          * Access
          * @enum {string}
@@ -6020,6 +6167,13 @@ export interface components {
              * @default 3
              */
             writing_days: number;
+            /**
+             * Team Size
+             * @default 1
+             */
+            team_size: number;
+            /** Teammates */
+            teammates?: string[];
         };
         /**
          * Channel
@@ -7006,6 +7160,19 @@ export interface components {
          * @enum {string}
          */
         Direction: "poetry" | "prose";
+        /** DuelMemberOut */
+        DuelMemberOut: {
+            author: components["schemas"]["AuthorOut"];
+            /**
+             * Side
+             * @enum {string}
+             */
+            side: "challenger" | "opponent";
+            /** Captain */
+            captain: boolean;
+            /** Accepted */
+            accepted: boolean;
+        };
         /** DuelOut */
         DuelOut: {
             /** Id */
@@ -7021,8 +7188,12 @@ export interface components {
             phase: "pending" | "expired" | "declined" | "cancelled" | "writing" | "voting" | "finished";
             /** Writing Days */
             writing_days: number;
+            /** Team Size */
+            team_size: number;
             challenger: components["schemas"]["AuthorOut"];
             opponent: components["schemas"]["AuthorOut"];
+            /** Members */
+            members: components["schemas"]["DuelMemberOut"][];
             /**
              * Created At
              * Format: date-time
@@ -7043,6 +7214,10 @@ export interface components {
             texts: components["schemas"]["DuelTextOut"][];
             /** My Role */
             my_role: ("challenger" | "opponent") | null;
+            /** Can Answer */
+            can_answer: boolean;
+            /** Can Gather */
+            can_gather: boolean;
             /** My Vote */
             my_vote: string | null;
             /** Can Vote */
@@ -8182,6 +8357,11 @@ export interface components {
             width: number | null;
             /** Height */
             height: number | null;
+        };
+        /** MemberIn */
+        MemberIn: {
+            /** Slug */
+            slug: string;
         };
         /** MemberOut */
         MemberOut: {
@@ -9545,6 +9725,24 @@ export interface components {
              */
             author: string;
         };
+        /** RankingOut */
+        RankingOut: {
+            /** Items */
+            items: components["schemas"]["RankingRow"][];
+            mine: components["schemas"]["RankingRow"] | null;
+        };
+        /** RankingRow */
+        RankingRow: {
+            author: components["schemas"]["AuthorOut"];
+            /** Place */
+            place: number;
+            /** Score */
+            score: number;
+            /** Wins */
+            wins: number;
+            /** Draws */
+            draws: number;
+        };
         /**
          * ReactionKind
          * @enum {string}
@@ -10662,6 +10860,138 @@ export interface components {
             title: string;
             /** Body */
             body: string;
+        };
+        /** ThemeDetail */
+        ThemeDetail: {
+            /** Id */
+            id: string;
+            /**
+             * Week
+             * Format: date
+             */
+            week: string;
+            /** Title */
+            title: string;
+            /** Description */
+            description: string;
+            /**
+             * Phase
+             * @enum {string}
+             */
+            phase: "upcoming" | "writing" | "voting" | "finished";
+            /**
+             * Writing Close At
+             * Format: date-time
+             */
+            writing_close_at: string;
+            /**
+             * Voting Close At
+             * Format: date-time
+             */
+            voting_close_at: string;
+            /** Authors */
+            authors: components["schemas"]["AuthorOut"][];
+            /** Winners */
+            winners: components["schemas"]["AuthorOut"][];
+            /** Outcome */
+            outcome: ("win" | "draw" | "few_votes" | "no_contest") | null;
+            /** Min Votes */
+            min_votes: number;
+            /** Joined */
+            joined: boolean;
+            /** Can Write */
+            can_write: boolean;
+            /** Can Vote */
+            can_vote: boolean;
+            /** Can Moderate */
+            can_moderate: boolean;
+            /** Entries */
+            entries: components["schemas"]["ThemeEntryOut"][];
+            /** My Vote */
+            my_vote: string | null;
+        };
+        /** ThemeEntryOut */
+        ThemeEntryOut: {
+            author: components["schemas"]["AuthorOut"];
+            /** Title */
+            title: string;
+            /** Body */
+            body: string;
+            /** Votes */
+            votes: number | null;
+            /** Best */
+            best: boolean;
+        };
+        /** ThemeIn */
+        ThemeIn: {
+            /**
+             * Week
+             * Format: date
+             */
+            week: string;
+            /** Title */
+            title: string;
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+        };
+        /** ThemeOut */
+        ThemeOut: {
+            /** Id */
+            id: string;
+            /**
+             * Week
+             * Format: date
+             */
+            week: string;
+            /** Title */
+            title: string;
+            /** Description */
+            description: string;
+            /**
+             * Phase
+             * @enum {string}
+             */
+            phase: "upcoming" | "writing" | "voting" | "finished";
+            /**
+             * Writing Close At
+             * Format: date-time
+             */
+            writing_close_at: string;
+            /**
+             * Voting Close At
+             * Format: date-time
+             */
+            voting_close_at: string;
+            /** Authors */
+            authors: components["schemas"]["AuthorOut"][];
+            /** Winners */
+            winners: components["schemas"]["AuthorOut"][];
+            /** Outcome */
+            outcome: ("win" | "draw" | "few_votes" | "no_contest") | null;
+            /** Min Votes */
+            min_votes: number;
+            /** Joined */
+            joined: boolean;
+            /** Can Write */
+            can_write: boolean;
+            /** Can Vote */
+            can_vote: boolean;
+            /** Can Moderate */
+            can_moderate: boolean;
+        };
+        /** ThemesOut */
+        ThemesOut: {
+            /** Current */
+            current: components["schemas"]["ThemeOut"][];
+            /** Previous */
+            previous: components["schemas"]["ThemeOut"][];
+            /** Upcoming */
+            upcoming: components["schemas"]["ThemeOut"][];
+            /** Can Manage */
+            can_manage: boolean;
         };
         /** ThreadOut */
         ThreadOut: {
@@ -15717,6 +16047,35 @@ export interface operations {
             };
         };
     };
+    delete_conversation_api_v1_conversations__conversation_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conversation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     messages_api_v1_conversations__conversation_id__messages_get: {
         parameters: {
             query?: {
@@ -20436,6 +20795,261 @@ export interface operations {
             };
         };
     };
+    ranking_api_v1_duels_ranking_get: {
+        parameters: {
+            query?: {
+                period?: "month" | "year" | "all";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RankingOut"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    themes_api_v1_duels_themes_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ThemesOut"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    add_theme_api_v1_duels_themes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ThemeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ThemeOut"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    theme_api_v1_duels_themes__theme_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                theme_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ThemeDetail"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    remove_theme_api_v1_duels_themes__theme_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                theme_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    write_entry_api_v1_duels_themes__theme_id__entry_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                theme_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DuelTextIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ThemeDetail"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    withdraw_entry_api_v1_duels_themes__theme_id__entries__slug__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                theme_id: string;
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ThemeDetail"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    vote_entry_api_v1_duels_themes__theme_id__vote_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                theme_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DuelVoteIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ThemeDetail"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     duel_api_v1_duels__duel_id__get: {
         parameters: {
             query?: never;
@@ -20476,7 +21090,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["AcceptIn"] | null;
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
@@ -20504,6 +21122,73 @@ export interface operations {
             header?: never;
             path: {
                 duel_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DuelOut"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    call_member_api_v1_duels__duel_id__members_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                duel_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MemberIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DuelOut"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    release_member_api_v1_duels__duel_id__members__slug__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                duel_id: string;
+                slug: string;
             };
             cookie?: never;
         };

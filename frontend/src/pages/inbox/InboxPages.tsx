@@ -12,6 +12,7 @@ import {
   Pencil,
   Plus,
   Settings2,
+  Trash2,
   Users,
 } from 'lucide-react';
 import { type CSSProperties, Fragment, useEffect, useRef, useState } from 'react';
@@ -41,6 +42,7 @@ import {
   useReadConversation,
   useReadNotifications,
   useSendMessage,
+  useDeleteConversation,
   useDeleteMessage,
   useEditMessage,
   useReactToMessage,
@@ -597,6 +599,8 @@ function ChatView({ id }: { id: string }) {
   const edit = useEditMessage(id);
   const react = useReactToMessage(id);
   const remove = useDeleteMessage(id);
+  const erase = useDeleteConversation();
+  const navigate = useNavigate();
   const [replyTo, setReplyTo] = useState<ChatMessage | null>(null);
   const scroller = useRef<HTMLDivElement>(null);
   const field = useRef<RichFieldElement>(null);
@@ -642,6 +646,30 @@ function ChatView({ id }: { id: string }) {
         ) : (
           <span className="msg-chat-who" />
         )}
+        {other && messages.data?.length ? (
+          <button
+            type="button"
+            className="sp-action msg-erase"
+            aria-label="Видалити листування"
+            title="Видалити листування"
+            disabled={erase.isPending}
+            onClick={() => {
+              void askConfirm({
+                title: 'Видалити листування?',
+                message: `Усі повідомлення зникнуть у тебе назавжди. ${other.alias} і далі бачитиме їх у себе.`,
+                confirmLabel: 'Видалити',
+                danger: true,
+              }).then((yes) => {
+                if (!yes) return;
+                erase.mutate(id, {
+                  onSuccess: () => void navigate('/messages', { replace: true }),
+                });
+              });
+            }}
+          >
+            <Trash2 aria-hidden="true" size={19} />
+          </button>
+        ) : null}
       </header>
 
       <div
@@ -728,7 +756,7 @@ function ChatView({ id }: { id: string }) {
         </div>
       ) : null}
 
-      {edit.isError || react.isError || remove.isError ? (
+      {edit.isError || react.isError || remove.isError || erase.isError ? (
         <p className="sp-composer-error msg-error" role="alert">
           Не вдалося. Спробуй ще раз.
         </p>

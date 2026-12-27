@@ -1,4 +1,4 @@
-"""Duels between authors."""
+"""Duels between authors, their ranking and the themes of the week."""
 
 import uuid
 from typing import Annotated
@@ -8,8 +8,21 @@ from fastapi import APIRouter, Query, Request, status
 from app.api import rate_limit
 from app.api.dependencies import OptionalUserDep, RedisDep, SessionDep, UserDep
 from app.api.schemas import Page
-from app.modules.duels import service
-from app.modules.duels.schemas import ChallengeIn, DuelOut, DuelTextIn, DuelVoteIn
+from app.modules.duels import service, weekly
+from app.modules.duels.schemas import (
+    AcceptIn,
+    ChallengeIn,
+    DuelOut,
+    DuelTextIn,
+    DuelVoteIn,
+    MemberIn,
+    RankingOut,
+    RankingPeriod,
+    ThemeDetail,
+    ThemeIn,
+    ThemeOut,
+    ThemesOut,
+)
 
 router = APIRouter(tags=["duels"])
 
@@ -34,19 +47,78 @@ async def challenge(
     return await service.challenge(session, user, body)
 
 
+@router.get("/duels/ranking")
+async def ranking(
+    session: SessionDep, viewer: OptionalUserDep, period: RankingPeriod = "month"
+) -> RankingOut:
+    return await service.ranking(session, viewer, period)
+
+
+@router.get("/duels/themes")
+async def themes(session: SessionDep, viewer: OptionalUserDep) -> ThemesOut:
+    return await weekly.overview(session, viewer)
+
+
+@router.post("/duels/themes", status_code=status.HTTP_201_CREATED)
+async def add_theme(body: ThemeIn, user: UserDep, session: SessionDep) -> ThemeOut:
+    return await weekly.add(session, user, body)
+
+
+@router.get("/duels/themes/{theme_id}")
+async def theme(theme_id: uuid.UUID, session: SessionDep, viewer: OptionalUserDep) -> ThemeDetail:
+    return await weekly.get(session, viewer, theme_id)
+
+
+@router.delete("/duels/themes/{theme_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def remove_theme(theme_id: uuid.UUID, user: UserDep, session: SessionDep) -> None:
+    await weekly.remove(session, user, theme_id)
+
+
+@router.put("/duels/themes/{theme_id}/entry")
+async def write_entry(
+    theme_id: uuid.UUID, body: DuelTextIn, user: UserDep, session: SessionDep
+) -> ThemeDetail:
+    return await weekly.write(session, user, theme_id, body)
+
+
+@router.delete("/duels/themes/{theme_id}/entries/{slug}")
+async def withdraw_entry(theme_id: uuid.UUID, slug: str, user: UserDep, session: SessionDep) -> ThemeDetail:
+    return await weekly.withdraw(session, user, theme_id, slug)
+
+
+@router.post("/duels/themes/{theme_id}/vote")
+async def vote_entry(
+    theme_id: uuid.UUID, body: DuelVoteIn, user: UserDep, session: SessionDep
+) -> ThemeDetail:
+    return await weekly.vote(session, user, theme_id, body)
+
+
 @router.get("/duels/{duel_id}")
 async def duel(duel_id: uuid.UUID, session: SessionDep, viewer: OptionalUserDep) -> DuelOut:
     return await service.get(session, viewer, duel_id)
 
 
 @router.post("/duels/{duel_id}/accept")
-async def accept(duel_id: uuid.UUID, user: UserDep, session: SessionDep) -> DuelOut:
-    return await service.answer(session, user, duel_id, accept=True)
+async def accept(
+    duel_id: uuid.UUID, user: UserDep, session: SessionDep, body: AcceptIn | None = None
+) -> DuelOut:
+    team = body.teammates if body else []
+    return await service.answer(session, user, duel_id, accept=True, team=team)
 
 
 @router.post("/duels/{duel_id}/decline")
 async def decline(duel_id: uuid.UUID, user: UserDep, session: SessionDep) -> DuelOut:
     return await service.answer(session, user, duel_id, accept=False)
+
+
+@router.post("/duels/{duel_id}/members")
+async def call_member(duel_id: uuid.UUID, body: MemberIn, user: UserDep, session: SessionDep) -> DuelOut:
+    return await service.call_member(session, user, duel_id, body)
+
+
+@router.delete("/duels/{duel_id}/members/{slug}")
+async def release_member(duel_id: uuid.UUID, slug: str, user: UserDep, session: SessionDep) -> DuelOut:
+    return await service.release_member(session, user, duel_id, slug)
 
 
 @router.post("/duels/{duel_id}/cancel")

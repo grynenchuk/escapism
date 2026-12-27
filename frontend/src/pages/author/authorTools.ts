@@ -44,5 +44,5 @@ export const AUTHOR_TOOLS: { icon: LucideIcon; title: string; text: string; to: 
   },
   { icon: Award, title: 'Досягнення', text: 'Нагороди за серії й перші кроки', to: '/rewards' },
   { icon: Trophy, title: 'Конкурси', text: 'Змагайся текстами з іншими авторами', to: '/contests' },
-  { icon: Swords, title: 'Дуелі', text: 'Двобій текстами один на один', to: '/duels' },
+  { icon: Swords, title: 'Дуелі', text: 'Двобої текстами, теми тижня й рейтинг', to: '/duels' },
 ];

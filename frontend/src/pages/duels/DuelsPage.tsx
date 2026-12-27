@@ -8,6 +8,8 @@ import { useMe } from '@/features/auth/session';
 import { useDuels } from '@/features/duels/api';
 import { ChallengeForm } from '@/features/duels/ChallengeForm';
 import { DuelCard } from '@/features/duels/DuelParts';
+import { Ranking } from '@/features/duels/Ranking';
+import { Themes } from '@/features/duels/Themes';
 import { Button } from '@/shared/components/Button';
 import { ErrorState } from '@/shared/components/ErrorState';
 import { Skeleton } from '@/shared/components/Loader';
@@ -16,14 +18,20 @@ import { Masthead } from '@/shared/components/Masthead';
 const RITE = [
   {
     title: 'Виклик',
-    text: 'Назви тему й того, з ким хочеш зійтися. Суперник вирішує, чи приймати.',
+    text: 'Назви тему й того, з ким хочеш зійтися: сам на сам або командами до трьох. Суперник вирішує, чи приймати.',
   },
   {
-    title: 'Два аркуші',
-    text: 'Обоє пишуть наосліп: чужі рядки відкриються лише разом із твоїми.',
+    title: 'Чисті аркуші',
+    text: 'Усі пишуть наосліп: чужі рядки відкриються лише разом із твоїми.',
   },
   { title: 'Голоси', text: 'Читачі обирають, чиї слова влучили глибше. Голос один.' },
 ];
+
+const TABS = [
+  ['duels', 'Дуелі'],
+  ['themes', 'Теми тижня'],
+  ['ranking', 'Рейтинг'],
+] as const;
 
 /** Literary duels: the ones going on, one's own, and the form that calls somebody out. */
 export function DuelsPage() {
@@ -34,6 +42,7 @@ export function DuelsPage() {
   const [asked, setAsked] = useState<boolean>();
   const open = asked ?? opponent !== '';
   const duels = useDuels(mine);
+  const tab = TABS.find(([id]) => id === params.get('tab'))?.[0] ?? 'duels';
 
   return (
     <div className="duels mx-auto grid w-full min-w-0 gap-8 wrap-anywhere">
@@ -41,7 +50,7 @@ export function DuelsPage() {
       <Masthead
         kicker="Літературний двобій"
         title="Дуелі"
-        lead="Двоє пишуть на одну тему, читачі обирають."
+        lead="Двоє або дві команди пишуть на одну тему, читачі обирають."
         actions={
           !me ? (
             <p>
@@ -50,7 +59,7 @@ export function DuelsPage() {
               </Link>
               , щоб викликати когось на дуель або проголосувати.
             </p>
-          ) : open ? null : (
+          ) : open || tab !== 'duels' ? null : (
             <Button
               onClick={() => {
                 setAsked(true);
@@ -61,62 +70,84 @@ export function DuelsPage() {
           )
         }
       />
-      {me && open ? (
-        <ChallengeForm
-          key={opponent}
-          opponent={opponent}
-          onClose={() => {
-            setAsked(false);
-          }}
-        />
-      ) : (
-        <ol className="duel-rite" aria-label="Як відбувається дуель">
-          {RITE.map((step) => (
-            <li key={step.title}>
-              <h2>{step.title}</h2>
-              <p>{step.text}</p>
-            </li>
-          ))}
-        </ol>
-      )}
-      {me ? (
-        <div className="segmented flex" role="group" aria-label="Які дуелі показати">
-          {[false, true].map((own) => (
-            <button
-              key={String(own)}
-              type="button"
-              aria-pressed={mine === own}
-              onClick={() => {
-                setMine(own);
+      <nav aria-label="Розділи дуелей" className="duel-tabs">
+        {TABS.map(([id, label]) => (
+          <Link
+            key={id}
+            to={id === 'duels' ? '/duels' : `/duels?tab=${id}`}
+            preventScrollReset
+            aria-current={tab === id ? 'page' : undefined}
+          >
+            {label}
+          </Link>
+        ))}
+      </nav>
+      {tab === 'themes' ? <Themes /> : null}
+      {tab === 'ranking' ? <Ranking /> : null}
+      {tab === 'duels' ? (
+        <>
+          {me && open ? (
+            <ChallengeForm
+              key={opponent}
+              opponent={opponent}
+              onClose={() => {
+                setAsked(false);
               }}
-            >
-              {own ? 'Мої' : 'Усі'}
-            </button>
-          ))}
-        </div>
+            />
+          ) : (
+            <ol className="duel-rite" aria-label="Як відбувається дуель">
+              {RITE.map((step) => (
+                <li key={step.title}>
+                  <h2>{step.title}</h2>
+                  <p>{step.text}</p>
+                </li>
+              ))}
+            </ol>
+          )}
+          {me ? (
+            <div className="segmented flex" role="group" aria-label="Які дуелі показати">
+              {[false, true].map((own) => (
+                <button
+                  key={String(own)}
+                  type="button"
+                  aria-pressed={mine === own}
+                  onClick={() => {
+                    setMine(own);
+                  }}
+                >
+                  {own ? 'Мої' : 'Усі'}
+                </button>
+              ))}
+            </div>
+          ) : null}
+          {duels.isPending ? (
+            <Skeleton count={3} />
+          ) : duels.isError ? (
+            <ErrorState
+              compact
+              title="Дуелі не завантажились"
+              onRetry={() => void duels.refetch()}
+            />
+          ) : duels.data.items.length ? (
+            <ul aria-label="Дуелі" className="duel-grid">
+              {duels.data.items.map((duel) => (
+                <li key={duel.id}>
+                  <DuelCard duel={duel} />
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <div className="duel-empty">
+              <span aria-hidden="true">❦</span>
+              <p>{mine ? 'Твої аркуші ще чисті' : 'Дуелей ще немає'}</p>
+              <p>
+                Жодної рукавички не кинуто. Виклич автора на його сторінці або тут — і нехай одна
+                тема прозвучить двома голосами.
+              </p>
+            </div>
+          )}
+        </>
       ) : null}
-      {duels.isPending ? (
-        <Skeleton count={3} />
-      ) : duels.isError ? (
-        <ErrorState compact title="Дуелі не завантажились" onRetry={() => void duels.refetch()} />
-      ) : duels.data.items.length ? (
-        <ul aria-label="Дуелі" className="duel-grid">
-          {duels.data.items.map((duel) => (
-            <li key={duel.id}>
-              <DuelCard duel={duel} />
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <div className="duel-empty">
-          <span aria-hidden="true">❦</span>
-          <p>{mine ? 'Твої аркуші ще чисті' : 'Дуелей ще немає'}</p>
-          <p>
-            Жодної рукавички не кинуто. Виклич автора на його сторінці або тут — і нехай одна тема
-            прозвучить двома голосами.
-          </p>
-        </div>
-      )}
     </div>
   );
 }

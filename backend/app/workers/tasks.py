@@ -10,6 +10,7 @@ from redis.asyncio import Redis
 from app.core.config import get_settings
 from app.infrastructure.database import Database
 from app.modules.analytics import diagnostics
+from app.modules.duels import weekly
 from app.modules.jobs.service import JobRunner
 from app.modules.showcase import service as showcase
 from app.modules.system import alerts
@@ -99,3 +100,14 @@ async def _decide_showcase(database: Database) -> None:
 def decide_showcase() -> None:
     process = _current()
     process.loop.run(_decide_showcase(process.jobs.database))
+
+
+async def _turn_duel_week(database: Database) -> None:
+    async with database.session() as session:
+        await weekly.turn(session)
+
+
+@celery_app.task(name="duels.turn_week")
+def turn_duel_week() -> None:
+    process = _current()
+    process.loop.run(_turn_duel_week(process.jobs.database))

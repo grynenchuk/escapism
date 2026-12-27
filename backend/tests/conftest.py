@@ -61,3 +61,5 @@ def pytest_configure() -> None:
     os.environ.setdefault("ESC_SECRET_KEY", "test-only-secret-key-not-used-anywhere-else")
     os.environ.setdefault("ESC_SITE_URL", "https://site.test")
     os.environ.setdefault("ESC_ALLOWED_ORIGINS", "https://site.test")
+    # Always, whatever .env says: letters of the tests are kept in OUTBOX and never sent.
+    os.environ["ESC_SMTP_HOST"] = ""

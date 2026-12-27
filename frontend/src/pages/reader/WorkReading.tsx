@@ -54,6 +54,39 @@ import { RichPreview, RichText } from '@/shared/components/RichText';
 /** Runs an action for a signed-in reader; a guest is asked to join instead. `why` finishes "Зареєструйся, щоб …". */
 type Gate = (why: string, run: () => void) => void;
 
+interface Fragment {
+  text: string;
+  x: number;
+  y: number;
+}
+
+/** Room for the phone's own menu of a selection, which stands right above the words. */
+const MENU = 56;
+const HANDLES = 28;
+/** The button's height with the gap under it, and the site's bar it must not go under. */
+const ASK = 48;
+const BAR = 56;
+
+/** The lines selected in the text and where their button stands: its lower edge is at `y`. */
+function selectedFragment(): Fragment | null {
+  const selection = window.getSelection();
+  const text = selection?.toString().trim() ?? '';
+  if (!selection || text.length < 3 || !selection.rangeCount) return null;
+  const range = selection.getRangeAt(0);
+  const article = document.querySelector('.wk-prose');
+  if (!article?.contains(range.startContainer)) return null;
+  const box = range.getBoundingClientRect();
+  const above = box.top - (matchMedia('(pointer: coarse)').matches ? MENU : 0);
+  const below = box.bottom + HANDLES + ASK;
+  // Over the words; under them when there is no room above; at the top when they fill the screen.
+  const y = above >= BAR + ASK ? above : below < window.innerHeight - BAR ? below : BAR + ASK;
+  return {
+    text: text.slice(0, 500),
+    x: Math.min(Math.max(box.left + box.width / 2, 110), window.innerWidth - 110),
+    y,
+  };
+}
+
 /** How far through the work's text the reader is, 0…1. */
 function useProgress(active: boolean) {
   const [share, setShare] = useState(0);
@@ -114,7 +147,8 @@ export function WorkReading({
   const guest = me === null;
   const [asking, setAsking] = useState<string | null>(null);
   // Lines the reader selected in the text, offered for discussion with a small button above them.
-  const [fragment, setFragment] = useState<{ text: string; x: number; y: number } | null>(null);
+  const [fragment, setFragment] = useState<Fragment | null>(null);
+  const picked = fragment !== null;
   const [quote, setQuote] = useState<string | null>(null);
   // Same query as the discussion below (shared cache): how many people already talk about this text.
   const discussion = useWorkDiscussion(slug, 'top');
@@ -123,29 +157,21 @@ export function WorkReading({
     0,
   );
   useEffect(() => {
-    if (!fragment) return;
-    const clear = () => {
-      if (!window.getSelection()?.toString().trim()) setFragment(null);
+    if (!picked) return;
+    // The button keeps to the words while the handles are dragged and the page is scrolled.
+    const follow = () => {
+      setFragment(selectedFragment());
     };
-    document.addEventListener('selectionchange', clear);
-    window.addEventListener('scroll', clear, { passive: true });
+    document.addEventListener('selectionchange', follow);
+    window.addEventListener('scroll', follow, { passive: true });
     return () => {
-      document.removeEventListener('selectionchange', clear);
-      window.removeEventListener('scroll', clear);
+      document.removeEventListener('selectionchange', follow);
+      window.removeEventListener('scroll', follow);
     };
-  }, [fragment]);
+  }, [picked]);
   const pick = () => {
     window.setTimeout(() => {
-      const selection = window.getSelection();
-      const text = selection?.toString().trim() ?? '';
-      if (!selection || text.length < 3 || !selection.rangeCount) return;
-      const box = selection.getRangeAt(0).getBoundingClientRect();
-      setFragment({
-        text: text.slice(0, 500),
-        x: Math.min(Math.max(box.left + box.width / 2, 110), window.innerWidth - 110),
-        // On touch screens the system's own copy menu sits above the selection: offer ours below it.
-        y: matchMedia('(pointer: coarse)').matches ? box.bottom + 80 : Math.max(box.top, 56),
-      });
+      setFragment(selectedFragment());
     }, 0);
   };
   const gate: Gate = (why, run) => {

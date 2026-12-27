@@ -585,6 +585,39 @@
   margin-inline-start: auto;
 }
 
+/* On a phone three buttons do not fit in a row: the main one takes a row of its own. */
+@media (max-width: 39.99rem) {
+  .eco-preview-bar {
+    gap: 0.5rem;
+    padding: 0.65rem 0.75rem;
+  }
+  .eco-preview-bar p {
+    width: 100%;
+  }
+  .eco-preview-bar p > span {
+    min-width: 0;
+  }
+  /* A whole outfit names six things: one line is enough. */
+  .eco-preview-bar strong + small {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .eco-preview-bar > div {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+  }
+  .eco-preview-bar > div > * {
+    min-width: 0;
+    padding-inline: 0.5rem;
+  }
+  .eco-preview-bar > div > :last-child {
+    grid-column: 1 / -1;
+    order: -1;
+  }
+}
+
 /* Purchase window */
 
 .eco-buy {

@@ -98,6 +98,13 @@
   color: var(--ink);
   text-decoration: none;
 }
+.msg-erase {
+  flex: none;
+  justify-content: center;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  margin-inline-start: auto;
+}
 .msg-chat-who:hover {
   background: var(--raised);
 }

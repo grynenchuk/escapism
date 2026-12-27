@@ -1,6 +1,10 @@
 """Posts, replies and likes, the notifications they cause, and private conversations."""
 
+import httpx
+from sqlalchemy import select
+
 from app.core.sounds import MAX_SOUND
+from app.modules.social.models import Message
 from tests.api.conftest import World
 from tests.api.test_communities import PNG
 from tests.api.test_follows import publish_profile
@@ -77,6 +81,45 @@ async def test_a_conversation_is_private_and_counts_unread(world: World) -> None
         await world.register("ivan@example.com", alias="Іван", client=stranger)
         response = await stranger.get(f"{API}/conversations/{chat['id']}/messages")
         assert response.status_code == 404
+
+
+async def test_a_deleted_conversation_goes_only_from_the_one_who_deleted_it(world: World) -> None:
+    author = await publish_profile(world, "Марта Вітер", "marta@example.com")
+    async with world.other_client() as reader, world.other_client() as stranger:
+        await world.register("lesia@example.com", alias="Леся", client=reader)
+        await world.register("ivan@example.com", alias="Іван", client=stranger)
+        chat = (await reader.post(f"{API}/conversations", json={"slug": author})).json()
+        base = f"{API}/conversations/{chat['id']}"
+        old = (await reader.post(f"{base}/messages", json={"body": "Старе"})).json()
+
+        async def seen(client: httpx.AsyncClient) -> list[str]:
+            return [m["body"] for m in (await client.get(f"{base}/messages")).json()]
+
+        assert (await stranger.delete(base)).status_code == 404
+        assert (await world.client.delete(base)).status_code == 204
+        assert (await world.client.get(f"{API}/conversations")).json() == []
+        assert (await world.client.get(f"{API}/me/counts")).json()["messages"] == 0
+        assert await seen(world.client) == []
+        # What is deleted cannot be reached by its address either.
+        reaction = await world.client.put(f"{base}/messages/{old['id']}/reaction", json={"kind": "like"})
+        assert reaction.status_code == 404
+        # The other person keeps it and does not learn that it was "read".
+        assert await seen(reader) == ["Старе"]
+        assert (await reader.get(f"{base}/messages")).json()[0]["read"] is False
+
+        # A new message brings the conversation back without the old ones, not even as a quote.
+        await reader.post(f"{base}/messages", json={"body": "Нове", "reply_to": old["id"]})
+        [listed] = (await world.client.get(f"{API}/conversations")).json()
+        assert (listed["last_message"], listed["unread"]) == ("Нове", 1)
+        [fresh] = (await world.client.get(f"{base}/messages")).json()
+        assert (fresh["body"], fresh["reply_to"]) == ("Нове", None)
+
+        # What both have deleted is gone for good.
+        assert (await reader.delete(base)).status_code == 204
+        async with world.database.session() as session:
+            left = list(await session.scalars(select(Message.body)))
+        assert left == ["Нове"]
+        assert await seen(world.client) == ["Нове"] and await seen(reader) == []
 
 
 async def test_a_discussion_needs_a_work_or_a_topic(world: World) -> None:

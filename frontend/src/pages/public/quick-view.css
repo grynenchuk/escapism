@@ -57,7 +57,14 @@ html:has(.qv[open]) {
 }
 .qv[open] {
   display: flex;
-  animation: qv-in var(--motion-window);
+  animation: qv-in 0.24s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+/* Going down: QuickView.tsx waits for it before closing the dialog. */
+.qv[open].is-leaving {
+  animation: qv-out 0.2s ease-in both;
+}
+.qv[open].is-leaving::backdrop {
+  animation: qv-fade 0.2s ease-in reverse both;
 }
 .qv[open]::backdrop {
   animation: qv-fade var(--motion-window);
@@ -213,9 +220,32 @@ html:has(.qv[open]) {
     border-width: 1px 0 0;
     border-radius: 1.25rem 1.25rem 0 0;
   }
+  .qv[open] {
+    animation: qv-rise 0.34s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .qv[open].is-leaving {
+    animation: qv-sink 0.24s ease-in both;
+  }
   .qv .qv-read {
     flex: 1;
     justify-content: center;
+  }
+}
+
+@keyframes qv-rise {
+  from {
+    translate: 0 100%;
+  }
+}
+@keyframes qv-sink {
+  to {
+    translate: 0 100%;
+  }
+}
+@keyframes qv-out {
+  to {
+    opacity: 0;
+    translate: 0 0.75rem;
   }
 }
 
@@ -232,7 +262,9 @@ html:has(.qv[open]) {
 }
 @media (prefers-reduced-motion: reduce) {
   .qv[open],
-  .qv[open]::backdrop {
+  .qv[open].is-leaving,
+  .qv[open]::backdrop,
+  .qv[open].is-leaving::backdrop {
     animation: none;
   }
 }

@@ -209,7 +209,7 @@
   border-top: 1px solid var(--rule);
 }
 
-/* Tab bar: as many equal columns as tabs, hidden while typing or while a dialog is open. */
+/* Tab bar: as many equal columns as tabs, away only while the phone's keyboard is up. Windows lie above it. */
 
 .shell-tabs {
   grid-template-columns: none;
@@ -231,14 +231,9 @@
   background: var(--margin);
   color: var(--on-margin);
 }
-.shell:has(dialog[open]) .shell-tabs {
+/* Set by useKeyboard: the focus of a field alone is no sign of a keyboard. */
+html.is-keyboard-open .shell-tabs {
   transform: translateY(110%);
-}
-@media (pointer: coarse) {
-  .shell:has(:is(input:not([type='radio'], [type='checkbox']), textarea, select, .rt-field):focus)
-    .shell-tabs {
-    transform: translateY(110%);
-  }
 }
 
 /* Search: a field from 40rem, an icon on the smallest phones. */

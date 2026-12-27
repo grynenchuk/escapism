@@ -5,9 +5,10 @@ from collections.abc import Sequence
 from datetime import UTC, datetime
 from typing import Literal
 
-from sqlalchemy import delete, func, or_, select, update
+from sqlalchemy import delete, func, or_, select, true, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
+from sqlalchemy.sql.elements import ColumnElement
 
 from app.core.errors import Forbidden, Invalid, NotFound
 from app.modules.achievements.signals import touched
@@ -101,6 +102,7 @@ async def counts(session: AsyncSession, user: User) -> CountsOut:
         .where(
             Message.sender_id != user.id,
             or_(mine.last_read_at.is_(None), Message.created_at > mine.last_read_at),
+            or_(mine.cleared_at.is_(None), Message.created_at > mine.cleared_at),
         )
     )
     return CountsOut(
@@ -128,26 +130,34 @@ async def _member(session: AsyncSession, user: User, conversation_id: uuid.UUID)
     return row
 
 
+def _kept(member: ConversationMember) -> ColumnElement[bool]:
+    """The messages this person has not deleted together with the conversation."""
+    return true() if member.cleared_at is None else Message.created_at > member.cleared_at
+
+
 async def conversations(session: AsyncSession, user: User) -> list[ConversationOut]:
     mine = aliased(ConversationMember)
     other = aliased(ConversationMember)
     rows = (
         await session.execute(
-            select(Conversation, Profile, mine.last_read_at)
+            select(Conversation, Profile, mine)
             .join(mine, (mine.conversation_id == Conversation.id) & (mine.user_id == user.id))
             .join(other, (other.conversation_id == Conversation.id) & (other.user_id != user.id))
             .join(Profile, Profile.user_id == other.user_id)
-            .where(Conversation.last_message_at.is_not(None))
+            .where(
+                Conversation.last_message_at.is_not(None),
+                or_(mine.cleared_at.is_(None), Conversation.last_message_at > mine.cleared_at),
+            )
             .order_by(Conversation.last_message_at.desc())
             .limit(100)
         )
     ).all()
     out: list[ConversationOut] = []
-    for conversation, profile, last_read in rows:
+    for conversation, profile, member in rows:
         last = (
             await session.scalars(
                 select(Message)
-                .where(Message.conversation_id == conversation.id)
+                .where(Message.conversation_id == conversation.id, _kept(member))
                 .order_by(Message.created_at.desc())
                 .limit(1)
             )
@@ -155,10 +165,10 @@ async def conversations(session: AsyncSession, user: User) -> list[ConversationO
         unread_query = (
             select(func.count())
             .select_from(Message)
-            .where(Message.conversation_id == conversation.id, Message.sender_id != user.id)
+            .where(Message.conversation_id == conversation.id, Message.sender_id != user.id, _kept(member))
         )
-        if last_read is not None:
-            unread_query = unread_query.where(Message.created_at > last_read)
+        if member.last_read_at is not None:
+            unread_query = unread_query.where(Message.created_at > member.last_read_at)
         out.append(
             ConversationOut(
                 id=conversation.id,
@@ -274,8 +284,10 @@ async def _outs(session: AsyncSession, user: User, rows: list[Message]) -> list[
             ConversationMember.user_id != user.id,
         )
     )
+    member = await _member(session, user, rows[0].conversation_id)
     quoted_ids = {m.reply_to_id for m in rows if m.reply_to_id}
-    quoted = {m.id: m for m in await session.scalars(select(Message).where(Message.id.in_(quoted_ids)))}
+    quotes = await session.scalars(select(Message).where(Message.id.in_(quoted_ids), _kept(member)))
+    quoted = {m.id: m for m in quotes}
     attached = [m.attachment_id for m in [*rows, *quoted.values()] if m.attachment_id]
     files: dict[uuid.UUID, Media] = {f.id: f for f in await media_service.find(session, attached)}
 
@@ -337,9 +349,11 @@ async def _message(
     session: AsyncSession, user: User, conversation_id: uuid.UUID, message_id: uuid.UUID
 ) -> Message:
     """A message of a conversation the person is in."""
-    await _member(session, user, conversation_id)
+    member = await _member(session, user, conversation_id)
     message = await session.scalar(
-        select(Message).where(Message.id == message_id, Message.conversation_id == conversation_id)
+        select(Message).where(
+            Message.id == message_id, Message.conversation_id == conversation_id, _kept(member)
+        )
     )
     if message is None:
         raise NotFound("Повідомлення не знайдено.")
@@ -350,8 +364,8 @@ async def messages(
     session: AsyncSession, user: User, conversation_id: uuid.UUID, before: datetime | None, limit: int
 ) -> list[MessageOut]:
     """Newest `limit` messages before the cursor, returned oldest first."""
-    await _member(session, user, conversation_id)
-    query = select(Message).where(Message.conversation_id == conversation_id)
+    member = await _member(session, user, conversation_id)
+    query = select(Message).where(Message.conversation_id == conversation_id, _kept(member))
     if before is not None:
         query = query.where(Message.created_at < before)
     rows = list(await session.scalars(query.order_by(Message.created_at.desc()).limit(limit)))
@@ -438,6 +452,36 @@ async def delete_message(
     await session.execute(
         update(Conversation).where(Conversation.id == conversation_id).values(last_message_at=latest)
     )
+    await session.commit()
+
+
+async def delete_conversation(session: AsyncSession, user: User, conversation_id: uuid.UUID) -> None:
+    """Takes the conversation away from this person only; the other keeps theirs. A new message brings it
+    back without the old ones. What both have deleted is removed for good."""
+    # In one order, so that two people deleting at once do not wait for each other.
+    members = (
+        await session.scalars(
+            select(ConversationMember)
+            .where(ConversationMember.conversation_id == conversation_id)
+            .order_by(ConversationMember.user_id)
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
+    ).all()
+    mine = next((member for member in members if member.user_id == user.id), None)
+    if mine is None:
+        raise NotFound("Розмову не знайдено.")
+    mine.cleared_at = datetime.now(UTC)
+    cleared = [member.cleared_at for member in members if member.cleared_at is not None]
+    if len(cleared) == len(members):
+        gone = (Message.conversation_id == conversation_id, Message.created_at <= min(cleared))
+        attached = await session.scalars(
+            select(Message.attachment_id).where(*gone, Message.attachment_id.is_not(None))
+        )
+        files = [media_id for media_id in attached if media_id is not None]
+        await session.execute(delete(Message).where(*gone))
+        if files:
+            await media_service.discard(session, await media_service.find(session, files))
     await session.commit()
 
 

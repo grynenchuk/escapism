@@ -401,6 +401,8 @@ class ConversationMember(Base):
     )
     user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
     last_read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # The person deleted the conversation for themselves: nothing up to this moment is shown to them.
+    cleared_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     __table_args__ = (Index("ix_conversation_members_user", "user_id"),)
 

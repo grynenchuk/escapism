@@ -17,6 +17,23 @@ import { Leaf } from '@/pages/reader/Leaf';
 
 type Work = components['schemas']['WorkCard'];
 
+/** A tap this soon after the window opened was meant for the card under it. */
+const DOUBLE_TAP = 450;
+
+/**
+ * Lets the window go down before it closes. Closing through the dialog gives the focus back to the
+ * button that opened it.
+ */
+function leave(dialog: HTMLDialogElement) {
+  if (dialog.classList.contains('is-leaving')) return;
+  dialog.classList.add('is-leaving');
+  // None with "reduce motion": then it closes at once.
+  const moving = 'getAnimations' in dialog ? dialog.getAnimations() : [];
+  void Promise.allSettled(moving.map((one) => one.finished)).then(() => {
+    dialog.close();
+  });
+}
+
 /**
  * A look at a work without leaving the list. The card already knows the title and the author, so they
  * show at once; the text arrives under them. Built on <dialog>: focus is kept inside, Escape closes it.
@@ -68,14 +85,29 @@ export function QuickView({
     const dialog = ref.current;
     if (!dialog) return;
     if (!dialog.open) dialog.showModal();
-    // A click on the backdrop lands on the dialog itself. Closing through the dialog gives the
-    // focus back to the button that opened it.
-    const outside = (event: MouseEvent) => {
-      if (event.target === dialog) dialog.close();
+    const opened = performance.now();
+    let pressed: EventTarget | null = null;
+    const press = (event: Event) => {
+      pressed = event.target;
     };
+    // A click on the backdrop lands on the dialog itself. The second tap of a double one also does, right
+    // after the window opened, and so does the end of a selection dragged out of the text: neither closes.
+    const outside = (event: MouseEvent) => {
+      if (event.target !== dialog || pressed !== dialog) return;
+      if (performance.now() - opened > DOUBLE_TAP) leave(dialog);
+    };
+    const cancel = (event: Event) => {
+      if (event.target !== dialog) return;
+      event.preventDefault();
+      leave(dialog);
+    };
+    dialog.addEventListener('pointerdown', press);
     dialog.addEventListener('click', outside);
+    dialog.addEventListener('cancel', cancel);
     return () => {
+      dialog.removeEventListener('pointerdown', press);
       dialog.removeEventListener('click', outside);
+      dialog.removeEventListener('cancel', cancel);
     };
   }, []);
 
@@ -93,7 +125,9 @@ export function QuickView({
             type="button"
             className="qv-close"
             aria-label="Закрити"
-            onClick={() => ref.current?.close()}
+            onClick={() => {
+              if (ref.current) leave(ref.current);
+            }}
           >
             <X aria-hidden="true" size={20} />
           </button>

@@ -1,37 +1,44 @@
 """The rules of a duel.
 
-A challenge waits three days for an answer. Once accepted, both write; their texts are sealed until
-voting, which starts when both are in or when the writing time ends. Readers vote for three days, once
-each. A duel in which someone wrote nothing has no winner, and neither has one with too few votes, so
-wins cannot be collected from silent or empty duels.
+Two people meet, or two teams of two or three. A challenge waits three days for an answer; the captain who
+is called names their own team, and everybody named has to agree. Then all write, each a text of their own,
+sealed until voting, which starts when every text is in or when the writing time ends. Readers vote for a
+side for three days, once each. A duel in which a side wrote nothing has no winner, and neither has one with
+too few votes, so wins cannot be collected from silent or empty duels.
 """
 
 import uuid
 from collections.abc import Sequence
 from datetime import UTC, datetime, timedelta
+from zoneinfo import ZoneInfo
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import Conflict, Forbidden, Invalid, NotFound
 from app.core.text import meaningful_words
 from app.modules.audit import service as audit
-from app.modules.duels.models import Duel, DuelStatus, DuelText
+from app.modules.duels.models import Duel, DuelMember, DuelStatus, DuelText, Side
 from app.modules.duels.repository import DuelRepository
 from app.modules.duels.schemas import (
     ChallengeIn,
+    DuelMemberOut,
     DuelOut,
     DuelOutcome,
     DuelPhase,
     DuelTextIn,
     DuelTextOut,
     DuelVoteIn,
+    MemberIn,
+    RankingOut,
+    RankingPeriod,
+    RankingRow,
 )
 from app.modules.jobs.service import enqueue
 from app.modules.publications import service as publications
 from app.modules.publications.schemas import AuthorOut
 from app.modules.social.models import NotificationKind
-from app.modules.social.notify import notify
-from app.modules.users.models import User
+from app.modules.social.notify import notify, retract
+from app.modules.users.models import Profile, User
 from app.modules.users.permissions import Permission, permissions_of
 
 CLOSE_JOB = "duels.close"
@@ -40,9 +47,13 @@ VOTING_TIME = timedelta(days=3)
 MIN_VOTES = 3
 MIN_WORDS = 5
 MAX_OPEN_CHALLENGES = 3
+RANKED = 50
+# Weeks, months and years are counted where the readers are.
+ZONE = ZoneInfo("Europe/Kyiv")
 
 
 def phase_of(duel: Duel, submitted: int, now: datetime) -> DuelPhase:
+    """`submitted` is the number of sides with a text."""
     if duel.status == DuelStatus.DECLINED:
         return "declined"
     if duel.status == DuelStatus.CANCELLED:
@@ -56,8 +67,22 @@ def phase_of(duel: Duel, submitted: int, now: datetime) -> DuelPhase:
     return "finished"
 
 
-def _moderates(user: User | None) -> bool:
+def moderates(user: User | None) -> bool:
     return user is not None and Permission.COMMENT_MODERATE in permissions_of(user)
+
+
+def _sides(duel: Duel) -> dict[uuid.UUID, Side]:
+    return {member.user_id: Side(member.side) for member in duel.members}
+
+
+def _member(duel: Duel, user: User | None) -> DuelMember | None:
+    return next((row for row in duel.members if user is not None and row.user_id == user.id), None)
+
+
+def _written(duel: Duel, texts: Sequence[DuelText]) -> int:
+    """How many sides have a text."""
+    sides = _sides(duel)
+    return len({sides[text.author_id] for text in texts if text.author_id in sides})
 
 
 def _outcome(
@@ -73,6 +98,10 @@ def _outcome(
     return "win", duel.challenger_id if first > second else duel.opponent_id
 
 
+def _captains(duel: Duel) -> tuple[uuid.UUID, uuid.UUID]:
+    return duel.challenger_id, duel.opponent_id
+
+
 async def _views(session: AsyncSession, rows: Sequence[Duel], viewer: User | None) -> list[DuelOut]:
     repository = DuelRepository(session)
     ids = [row.id for row in rows]
@@ -85,17 +114,17 @@ async def _views(session: AsyncSession, rows: Sequence[Duel], viewer: User | Non
     out = []
     for duel in rows:
         written = texts.get(duel.id, [])
-        phase = phase_of(duel, len(written), now)
-        slugs = {duel.challenger_id: duel.challenger.slug, duel.opponent_id: duel.opponent.slug}
-        role = None
-        if viewer and viewer.id == duel.challenger_id:
-            role = "challenger"
-        elif viewer and viewer.id == duel.opponent_id:
-            role = "opponent"
+        sides = _sides(duel)
+        submitted = _written(duel, written)
+        phase = phase_of(duel, submitted, now)
+        slugs = {member.user_id: member.profile.slug for member in duel.members}
+        order = [member.user_id for member in duel.members]
+        me = _member(duel, viewer)
+        captain = viewer is not None and viewer.id in (duel.challenger_id, duel.opponent_id)
         votes, outcome, winner = None, None, None
         if phase == "finished":
-            own = {user_id: counts.get((duel.id, user_id), 0) for user_id in slugs}
-            outcome, won_by = _outcome(duel, len(written), own)
+            own = {user_id: counts.get((duel.id, user_id), 0) for user_id in _captains(duel)}
+            outcome, won_by = _outcome(duel, submitted, own)
             votes = {slugs[user_id]: count for user_id, count in own.items()}
             winner = slugs[won_by] if won_by else None
         open_to_all = phase in ("voting", "finished")
@@ -108,26 +137,47 @@ async def _views(session: AsyncSession, rows: Sequence[Duel], viewer: User | Non
                 writing_days=duel.writing_days,
                 challenger=AuthorOut.of(duel.challenger),
                 opponent=AuthorOut.of(duel.opponent),
+                team_size=duel.team_size,
+                members=[
+                    DuelMemberOut(
+                        author=AuthorOut.of(member.profile),
+                        side=sides[member.user_id].value,
+                        captain=member.user_id in _captains(duel),
+                        accepted=member.accepted_at is not None,
+                    )
+                    for member in duel.members
+                ],
                 created_at=duel.created_at,
                 respond_by=duel.respond_by,
                 writing_close_at=duel.writing_close_at,
                 voting_close_at=duel.voting_close_at,
-                submitted=sorted(slugs[text.author_id] for text in written),
+                submitted=sorted(slugs[text.author_id] for text in written if text.author_id in slugs),
                 texts=[
                     DuelTextOut(author_slug=slugs[text.author_id], title=text.title, body=text.body)
-                    for text in sorted(written, key=lambda t: t.author_id != duel.challenger_id)
+                    for text in sorted(
+                        (text for text in written if text.author_id in slugs),
+                        key=lambda text: order.index(text.author_id),
+                    )
                     if open_to_all or (viewer and text.author_id == viewer.id)
                 ],
-                my_role=role,
+                my_role=sides[me.user_id].value if me else None,
+                can_answer=phase == "pending" and me is not None and me.accepted_at is None,
+                can_gather=(
+                    phase == "pending"
+                    and duel.team_size > 1
+                    and captain
+                    and me is not None
+                    and me.accepted_at is not None
+                ),
                 my_vote=slugs.get(voted[duel.id]) if duel.id in voted else None,
                 can_vote=(
                     phase == "voting"
                     and viewer is not None
-                    and role is None
+                    and me is None
                     and viewer.email_verified_at is not None
                     and duel.id not in voted
                 ),
-                can_moderate=_moderates(viewer) and phase not in ("cancelled", "declined", "expired"),
+                can_moderate=moderates(viewer) and phase not in ("cancelled", "declined", "expired"),
                 votes=votes,
                 outcome=outcome,
                 winner=winner,
@@ -140,21 +190,22 @@ async def _views(session: AsyncSession, rows: Sequence[Duel], viewer: User | Non
 async def _found(
     session: AsyncSession, viewer: User | None, duel_id: uuid.UUID, *, lock: bool = False
 ) -> Duel:
-    """A challenge that was not accepted is a matter between the two of them."""
+    """A challenge that was not accepted is a matter between those who are called."""
     duel = await DuelRepository(session).get(duel_id, lock=lock)
-    if duel is not None:
-        theirs = viewer is not None and viewer.id in (duel.challenger_id, duel.opponent_id)
-        if duel.status == DuelStatus.ACCEPTED or theirs or _moderates(viewer):
-            return duel
+    if duel and (duel.status == DuelStatus.ACCEPTED or _member(duel, viewer) or moderates(viewer)):
+        return duel
     raise NotFound("Дуель не знайдено.")
 
 
 async def _view(session: AsyncSession, duel: Duel, viewer: User | None) -> DuelOut:
+    # Read again: who is in it may have just changed.
+    await DuelRepository(session).get(duel.id)
     return (await _views(session, [duel], viewer))[0]
 
 
 async def _phase(session: AsyncSession, duel: Duel) -> DuelPhase:
-    return phase_of(duel, len(await DuelRepository(session).texts([duel.id])), datetime.now(UTC))
+    texts = await DuelRepository(session).texts([duel.id])
+    return phase_of(duel, _written(duel, texts), datetime.now(UTC))
 
 
 async def get(session: AsyncSession, viewer: User | None, duel_id: uuid.UUID) -> DuelOut:
@@ -177,10 +228,44 @@ async def _schedule(session: AsyncSession, duel: Duel, when: datetime) -> None:
     await enqueue(session, CLOSE_JOB, {"duel": str(duel.id)}, key, delay)
 
 
-async def _tell(session: AsyncSession, duel: Duel, to: uuid.UUID, kind: NotificationKind, step: str) -> None:
-    """Told in the name of the other side."""
-    actor = duel.opponent_id if to == duel.challenger_id else duel.challenger_id
-    await notify(session, [to], actor, kind, group=f"duel:{duel.id}:{step}", duel_id=duel.id)
+async def _tell(
+    session: AsyncSession,
+    duel: Duel,
+    to: Sequence[uuid.UUID],
+    actor: uuid.UUID,
+    kind: NotificationKind,
+    step: str,
+) -> None:
+    await notify(session, to, actor, kind, group=f"duel:{duel.id}:{step}", duel_id=duel.id)
+
+
+async def _team(session: AsyncSession, slugs: Sequence[str], taken: set[uuid.UUID]) -> list[Profile]:
+    """The authors a captain names, each free to be on this side."""
+    team = []
+    for slug in slugs:
+        person = await publications.author(session, slug)
+        if person.user_id in taken:
+            message = "Одна людина може бути в дуелі лише раз."
+            raise Invalid(message, "twice", {"teammates": message})
+        taken.add(person.user_id)
+        team.append(person)
+    return team
+
+
+def _need(slugs: Sequence[str], size: int) -> None:
+    if len(slugs) != size - 1:
+        message = (
+            "У дуелі один на один команди немає."
+            if size == 1
+            else f"У команді має бути {size} людей разом із тобою."
+        )
+        raise Invalid(message, "team_size", {"teammates": message})
+
+
+async def _call(session: AsyncSession, duel: Duel, side: Side, captain: User, team: list[Profile]) -> None:
+    session.add_all(DuelMember(duel_id=duel.id, user_id=person.user_id, side=side) for person in team)
+    called = [person.user_id for person in team]
+    await _tell(session, duel, called, captain.id, NotificationKind.TEAM_INVITE, "team")
 
 
 async def challenge(session: AsyncSession, user: User, body: ChallengeIn) -> DuelOut:
@@ -188,11 +273,11 @@ async def challenge(session: AsyncSession, user: User, body: ChallengeIn) -> Due
         raise Forbidden("Щоб викликати на дуель, підтвердь пошту.", "email_unverified")
     if not await publications.is_public_author(session, user.id):
         raise Forbidden("Відкрий свою сторінку автора, щоб викликати на дуель.", "profile_closed")
+    _need(body.teammates, body.team_size)
     opponent = await publications.author(session, body.opponent_slug)
     if opponent.user_id == user.id:
         raise Invalid("Себе викликати не можна.", "self_duel", {"opponent_slug": "Обери іншого автора."})
-    if not await publications.is_public_author(session, opponent.user_id):
-        raise NotFound("Автора не знайдено.")
+    team = await _team(session, body.teammates, {user.id, opponent.user_id})
     repository = DuelRepository(session)
     now = datetime.now(UTC)
     if await repository.open_between(user.id, opponent.user_id, now):
@@ -205,34 +290,105 @@ async def challenge(session: AsyncSession, user: User, body: ChallengeIn) -> Due
         theme=body.theme,
         message=body.message,
         writing_days=body.writing_days,
+        team_size=body.team_size,
         respond_by=now + ANSWER_TIME,
     )
     session.add(duel)
     await session.flush()
-    await _tell(session, duel, duel.opponent_id, NotificationKind.DUEL_CHALLENGE, "challenge")
+    session.add(DuelMember(duel_id=duel.id, user_id=user.id, side=Side.CHALLENGER, accepted_at=now))
+    session.add(DuelMember(duel_id=duel.id, user_id=opponent.user_id, side=Side.OPPONENT))
+    await _call(session, duel, Side.CHALLENGER, user, team)
+    await _tell(session, duel, [opponent.user_id], user.id, NotificationKind.DUEL_CHALLENGE, "challenge")
     await session.commit()
-    await session.refresh(duel)
     return await _view(session, duel, user)
 
 
-async def answer(session: AsyncSession, user: User, duel_id: uuid.UUID, *, accept: bool) -> DuelOut:
-    duel = await _found(session, user, duel_id, lock=True)
-    if user.id != duel.opponent_id:
-        raise Forbidden("Відповісти на виклик може тільки той, кого викликали.")
+async def _pending(session: AsyncSession, duel: Duel) -> None:
     if await _phase(session, duel) != "pending":
         raise Conflict("На цей виклик уже не можна відповісти.", "closed")
+
+
+async def answer(
+    session: AsyncSession, user: User, duel_id: uuid.UUID, *, accept: bool, team: Sequence[str] = ()
+) -> DuelOut:
+    duel = await _found(session, user, duel_id, lock=True)
+    me = _member(duel, user)
+    if me is None or user.id == duel.challenger_id:
+        raise Forbidden("Відповісти на виклик може тільки той, кого викликали.")
+    await _pending(session, duel)
     if accept:
-        if not await publications.is_public_author(session, user.id):
-            raise Forbidden("Відкрий свою сторінку автора, щоб прийняти виклик.", "profile_closed")
+        await _accept(session, user, duel, me, team)
+    elif user.id == duel.opponent_id:
+        duel.status = DuelStatus.DECLINED
+        others = [member.user_id for member in duel.members]
+        await _tell(session, duel, others, user.id, NotificationKind.DUEL_UPDATE, "declined")
+    else:
+        # The place is free again, and the captain may call somebody else.
+        captain = duel.challenger_id if me.side == Side.CHALLENGER else duel.opponent_id
+        await DuelRepository(session).remove_member(duel.id, user.id)
+        await _tell(session, duel, [captain], user.id, NotificationKind.DUEL_UPDATE, "team_declined")
+    await session.commit()
+    return await _view(session, duel, user)
+
+
+async def _accept(session: AsyncSession, user: User, duel: Duel, me: DuelMember, team: Sequence[str]) -> None:
+    if me.accepted_at is not None:
+        raise Conflict("Ти вже прийняв цей виклик.", "duplicate")
+    if not await publications.is_public_author(session, user.id):
+        raise Forbidden("Відкрий свою сторінку автора, щоб прийняти виклик.", "profile_closed")
+    now = datetime.now(UTC)
+    if user.id == duel.opponent_id:
+        _need(team, duel.team_size)
+        people = await _team(session, team, {member.user_id for member in duel.members})
+        await _call(session, duel, Side.OPPONENT, user, people)
+        if people:
+            # Those just called get as long to answer as their captain had.
+            duel.respond_by = now + ANSWER_TIME
+    me.accepted_at = now
+    agreed = sum(member.accepted_at is not None for member in duel.members)
+    everyone = [member.user_id for member in duel.members]
+    if agreed == 2 * duel.team_size:
         duel.status = DuelStatus.ACCEPTED
-        duel.writing_close_at = datetime.now(UTC) + timedelta(days=duel.writing_days)
+        duel.writing_close_at = now + timedelta(days=duel.writing_days)
         duel.voting_close_at = duel.writing_close_at + VOTING_TIME
         await _schedule(session, duel, duel.writing_close_at)
         await _schedule(session, duel, duel.voting_close_at)
-    else:
-        duel.status = DuelStatus.DECLINED
-    step = "accepted" if accept else "declined"
-    await _tell(session, duel, duel.challenger_id, NotificationKind.DUEL_UPDATE, step)
+        await _tell(session, duel, everyone, user.id, NotificationKind.DUEL_UPDATE, "accepted")
+    elif user.id == duel.opponent_id:
+        await _tell(
+            session, duel, [duel.challenger_id], user.id, NotificationKind.DUEL_UPDATE, "team_gathers"
+        )
+
+
+async def _gathering(session: AsyncSession, user: User, duel_id: uuid.UUID) -> tuple[Duel, Side]:
+    duel = await _found(session, user, duel_id, lock=True)
+    me = _member(duel, user)
+    if me is None or user.id not in _captains(duel) or me.accepted_at is None:
+        raise Forbidden("Команду збирає її капітан, коли прийме виклик.")
+    await _pending(session, duel)
+    return duel, Side(me.side)
+
+
+async def call_member(session: AsyncSession, user: User, duel_id: uuid.UUID, body: MemberIn) -> DuelOut:
+    """A captain fills a place left by someone who declined."""
+    duel, side = await _gathering(session, user, duel_id)
+    if sum(member.side == side for member in duel.members) >= duel.team_size:
+        raise Conflict("У команді вже немає вільних місць.", "full")
+    team = await _team(session, [body.slug], {member.user_id for member in duel.members})
+    await _call(session, duel, side, user, team)
+    duel.respond_by = datetime.now(UTC) + ANSWER_TIME
+    await session.commit()
+    return await _view(session, duel, user)
+
+
+async def release_member(session: AsyncSession, user: User, duel_id: uuid.UUID, slug: str) -> DuelOut:
+    """A captain frees a place, for instance of someone who does not answer."""
+    duel, side = await _gathering(session, user, duel_id)
+    found = next((row for row in duel.members if row.profile.slug == slug and row.side == side), None)
+    if found is None or found.user_id == user.id:
+        raise NotFound("Такої людини у твоїй команді немає.")
+    await DuelRepository(session).remove_member(duel.id, found.user_id)
+    await retract(session, found.user_id, f"duel:{duel.id}:team")
     await session.commit()
     return await _view(session, duel, user)
 
@@ -244,12 +400,12 @@ async def cancel(session: AsyncSession, user: User, duel_id: uuid.UUID) -> DuelO
     if phase in ("cancelled", "declined", "expired"):
         raise Conflict("Дуель уже не триває.", "closed")
     if not (user.id == duel.challenger_id and phase == "pending"):
-        if not _moderates(user):
+        if not moderates(user):
             raise Forbidden("Скасувати можна лише свій виклик, на який ще не відповіли.")
         audit.record(session, user, "duel.cancel", "duel", duel.id, duel.theme)
-    participants = [duel.challenger_id, duel.opponent_id]
+    participants = [member.user_id for member in duel.members]
     was_counted = duel.results_at is not None
-    duel.status, duel.results_at, duel.winner_id = DuelStatus.CANCELLED, None, None
+    duel.status, duel.results_at, duel.winner_id, duel.outcome = DuelStatus.CANCELLED, None, None, None
     if was_counted:
         await _recount(session, participants)
     await session.commit()
@@ -258,7 +414,7 @@ async def cancel(session: AsyncSession, user: User, duel_id: uuid.UUID) -> DuelO
 
 async def submit(session: AsyncSession, user: User, duel_id: uuid.UUID, body: DuelTextIn) -> DuelOut:
     duel = await _found(session, user, duel_id, lock=True)
-    if user.id not in (duel.challenger_id, duel.opponent_id):
+    if _member(duel, user) is None:
         raise Forbidden("Писати в дуелі можуть тільки її учасники.")
     if await _phase(session, duel) != "writing":
         raise Conflict("Час писати в цій дуелі минув або ще не настав.", "closed")
@@ -267,8 +423,8 @@ async def submit(session: AsyncSession, user: User, duel_id: uuid.UUID, body: Du
         raise Invalid(message, "too_short", {"body": message})
     repository = DuelRepository(session)
     await repository.put_text(duel.id, user.id, body.title, body.body)
-    if len(await repository.texts([duel.id])) == 2:
-        # Both are in: readers need not wait for the deadline.
+    if len(await repository.texts([duel.id])) == len(duel.members):
+        # All are in: readers need not wait for the deadline.
         now = datetime.now(UTC)
         duel.writing_close_at, duel.voting_close_at = now, now + VOTING_TIME
         await _schedule(session, duel, duel.voting_close_at)
@@ -280,11 +436,13 @@ async def vote(session: AsyncSession, user: User, duel_id: uuid.UUID, body: Duel
     duel = await _found(session, user, duel_id, lock=True)
     if await _phase(session, duel) != "voting":
         raise Conflict("Зараз голосування не триває.", "closed")
-    if user.id in (duel.challenger_id, duel.opponent_id):
+    if _member(duel, user) is not None:
         raise Forbidden("Учасники дуелі не голосують.", "own_duel")
     if user.email_verified_at is None:
         raise Forbidden("Щоб голосувати, підтвердь пошту.", "email_unverified")
-    choices = {duel.challenger.slug: duel.challenger_id, duel.opponent.slug: duel.opponent_id}
+    # A vote for anyone is a vote for their side, kept under its captain.
+    captain = {Side.CHALLENGER: duel.challenger_id, Side.OPPONENT: duel.opponent_id}
+    choices = {member.profile.slug: captain[Side(member.side)] for member in duel.members}
     choice = choices.get(body.author_slug)
     if choice is None:
         raise Invalid("Обери одного з учасників дуелі.", "bad_choice")
@@ -309,16 +467,17 @@ async def close(session: AsyncSession, duel_id: uuid.UUID) -> str:
     duel = await repository.get(duel_id, lock=True)
     if duel is None or duel.results_at is not None or duel.status != DuelStatus.ACCEPTED:
         return "nothing to do"
-    written = len(await repository.texts([duel.id]))
+    written = _written(duel, await repository.texts([duel.id]))
     if phase_of(duel, written, datetime.now(UTC)) != "finished":
         return "still running"
     counts = await repository.counts([duel.id])
-    participants = [duel.challenger_id, duel.opponent_id]
-    outcome, winner = _outcome(duel, written, {u: counts.get((duel.id, u), 0) for u in participants})
-    duel.results_at, duel.winner_id = datetime.now(UTC), winner
-    for user_id in participants:
-        await _tell(session, duel, user_id, NotificationKind.DUEL_UPDATE, "result")
-    await _recount(session, participants)
+    outcome, winner = _outcome(duel, written, {u: counts.get((duel.id, u), 0) for u in _captains(duel)})
+    duel.results_at, duel.winner_id, duel.outcome = datetime.now(UTC), winner, outcome
+    # Each side is told in the name of the other's captain.
+    for side, rival in ((Side.CHALLENGER, duel.opponent_id), (Side.OPPONENT, duel.challenger_id)):
+        told = [member.user_id for member in duel.members if member.side == side]
+        await _tell(session, duel, told, rival, NotificationKind.DUEL_UPDATE, "result")
+    await _recount(session, [member.user_id for member in duel.members])
     await session.commit()
     return outcome
 
@@ -329,3 +488,30 @@ async def votes_cast(session: AsyncSession, user_id: uuid.UUID) -> int:
 
 async def totals(session: AsyncSession, user_id: uuid.UUID) -> tuple[int, int]:
     return await DuelRepository(session).totals(user_id)
+
+
+def _since(period: RankingPeriod) -> datetime | None:
+    if period == "all":
+        return None
+    start = datetime.now(ZONE).replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+    if period == "year":
+        start = start.replace(month=1)
+    return start.astimezone(UTC)
+
+
+async def ranking(session: AsyncSession, viewer: User | None, period: RankingPeriod) -> RankingOut:
+    """A win brings a point and a draw half of one, to everyone on the side; the themes of the week count
+    as well. Duels with too few votes, or without a rival's text, bring nothing."""
+    me = viewer.id if viewer else None
+    rows = await DuelRepository(session).ranking(_since(period), RANKED, me)
+    lines = [
+        (
+            profile.user_id,
+            RankingRow(
+                author=AuthorOut.of(profile), place=place, score=wins + draws / 2, wins=wins, draws=draws
+            ),
+        )
+        for profile, place, wins, draws in rows
+    ]
+    mine = next((line for user_id, line in lines if user_id == me), None)
+    return RankingOut(items=[line for _, line in lines[:RANKED]], mine=mine)

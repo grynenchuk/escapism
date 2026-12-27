@@ -515,6 +515,12 @@ const pages: RouteObject[] = [
             }),
           },
           {
+            path: 'duels/themes/:id',
+            lazy: async () => ({
+              Component: (await import('@/pages/duels/ThemePage')).ThemePage,
+            }),
+          },
+          {
             path: 'duels/:id',
             lazy: async () => ({
               Component: (await import('@/pages/duels/DuelPage')).DuelPage,

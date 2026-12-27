@@ -540,10 +540,10 @@
 }
 /* While one writes on a phone, the tab bar gives its place to the words. */
 @media (max-width: 47.99rem) and (hover: none) {
-  html:has(.chat :is(textarea, :where(.rt-field)):focus) .feed-tabs {
+  html.is-keyboard-open:has(.chat) .feed-tabs {
     display: none;
   }
-  .feed.shell:has(.chat :is(textarea, :where(.rt-field)):focus) .feed-main {
+  html.is-keyboard-open .feed.shell:has(.chat) .feed-main {
     padding-bottom: 0;
   }
 }

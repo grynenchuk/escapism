@@ -18,8 +18,13 @@ const DUEL: Duel = {
   message: '',
   phase: 'pending',
   writing_days: 3,
+  team_size: 1,
   challenger: ada,
   opponent: bohdan,
+  members: [
+    { author: ada, side: 'challenger', captain: true, accepted: true },
+    { author: bohdan, side: 'opponent', captain: true, accepted: false },
+  ],
   created_at: '2030-01-01T10:00:00Z',
   respond_by: '2030-01-04T10:00:00Z',
   writing_close_at: null,
@@ -27,6 +32,8 @@ const DUEL: Duel = {
   submitted: [],
   texts: [],
   my_role: 'opponent',
+  can_answer: true,
+  can_gather: false,
   my_vote: null,
   can_vote: false,
   can_moderate: false,
@@ -43,7 +50,9 @@ function json(status: number, body: unknown): Response {
   });
 }
 
-function open(duel: Duel) {
+const ME = { alias: 'Богдан', slug: 'bohdan', appearance: {}, permissions: [], roles: [] };
+
+function open(duel: Duel, me: object | null = null) {
   const asked: Request[] = [];
   vi.spyOn(globalThis, 'fetch').mockImplementation((input) => {
     const request = input instanceof Request ? input : new Request(input);
@@ -52,11 +61,16 @@ function open(duel: Duel) {
     return Promise.resolve(
       path.startsWith('/api/v1/duels/d1')
         ? json(200, duel)
-        : json(404, { error: { code: 'not_found', message: 'Немає', fields: {} } }),
+        : me && path === '/api/v1/me'
+          ? json(200, me)
+          : json(404, { error: { code: 'not_found', message: 'Немає', fields: {} } }),
     );
   });
+  // Known from the start, so that the page around the duel is not drawn twice.
+  const client = createQueryClient();
+  client.setQueryData(['me'], me);
   render(
-    <QueryClientProvider client={createQueryClient()}>
+    <QueryClientProvider client={client}>
       <RouterProvider router={createMemoryRouter(routes, { initialEntries: ['/duels/d1'] })} />
     </QueryClientProvider>,
   );
@@ -68,9 +82,47 @@ const sentTo = (asked: Request[], end: string) =>
 
 describe('a duel', () => {
   it('lets the one who is called accept', async () => {
-    const asked = open(DUEL);
+    const asked = open(DUEL, ME);
     await userEvent.click(await screen.findByRole('button', { name: 'Прийняти виклик' }));
     expect(sentTo(asked, '/accept')?.method).toBe('POST');
+  });
+
+  it('asks the captain who is called for a team', async () => {
+    const chris = { alias: 'Христя', slug: 'chrystia', appearance: {} };
+    const members: Duel['members'] = [
+      ...DUEL.members,
+      { author: chris, side: 'challenger', captain: false, accepted: true },
+    ];
+    const asked = open({ ...DUEL, team_size: 2, members }, ME);
+    await userEvent.type(
+      await screen.findByRole('textbox', { name: 'Хто у твоїй команді' }),
+      '@danylo',
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Прийняти виклик' }));
+    expect(await sentTo(asked, '/accept')?.json()).toEqual({ teammates: ['danylo'] });
+  });
+
+  it('gives a vote to a whole team', async () => {
+    const chris = { alias: 'Христя', slug: 'chrystia', appearance: {} };
+    const members: Duel['members'] = [
+      ...DUEL.members,
+      { author: chris, side: 'opponent', captain: false, accepted: true },
+    ];
+    const texts = [{ author_slug: 'chrystia', title: 'Лід', body: 'Рядки' }];
+    const asked = open({
+      ...DUEL,
+      team_size: 2,
+      members,
+      phase: 'voting',
+      my_role: null,
+      can_vote: true,
+      texts,
+      submitted: ['chrystia'],
+    });
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Голосую за команду: Богдан' }),
+    );
+    expect(await sentTo(asked, '/vote')?.json()).toEqual({ author_slug: 'bohdan' });
   });
 
   it('takes a text while writing and says who has written', async () => {
@@ -104,6 +156,7 @@ describe('a duel', () => {
       winner: 'ada',
       votes: { ada: 3, bohdan: 1 },
       texts: [{ author_slug: 'ada', title: 'Зима', body: 'Рядки' }],
+      submitted: ['ada'],
     });
     expect(await screen.findByText('Перемога: Ада')).toBeInTheDocument();
     expect(screen.getByText(/голосів: 3/)).toBeInTheDocument();

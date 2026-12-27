@@ -2,47 +2,100 @@ import { Link } from 'react-router';
 
 import { Avatar } from '@/features/shell/AppShell';
 
-import type { Duel } from './api';
-import { deadlineOf, PHASES } from './labels';
+import type { Duel, Member, Theme } from './api';
+import { deadlineOf, PHASES, THEME_PHASES, themeNews } from './labels';
 
-type Person = Duel['challenger'];
+/** The people of one side, their captain first. */
+export function sideOf(duel: Duel, side: Member['side']): Member[] {
+  return duel.members
+    .filter((member) => member.side === side)
+    .sort((one, two) => Number(two.captain) - Number(one.captain));
+}
 
-function Side({ person, winner, link }: { person: Person; winner: boolean; link: boolean }) {
+function Side({ team, winner, link }: { team: Member[]; winner: boolean; link: boolean }) {
   return (
     <span className="duel-side" data-winner={winner || undefined}>
-      <Avatar name={person.alias} size="lg" appearance={person.appearance} />
-      {link ? (
-        <Link to={`/authors/${person.slug}`} className="duel-name">
-          {person.alias}
-        </Link>
-      ) : (
-        <span className="duel-name">{person.alias}</span>
+      <span className="duel-faces">
+        {team.map(({ author }) => (
+          <Avatar key={author.slug} name={author.alias} size="lg" appearance={author.appearance} />
+        ))}
+      </span>
+      {team.map(({ author }) =>
+        link ? (
+          <Link key={author.slug} to={`/authors/${author.slug}`} className="duel-name">
+            {author.alias}
+          </Link>
+        ) : (
+          <span key={author.slug} className="duel-name">
+            {author.alias}
+          </span>
+        ),
       )}
-      {winner ? <span className="duel-laurel">переможець</span> : null}
+      {winner ? (
+        <span className="duel-laurel">{team.length > 1 ? 'переможці' : 'переможець'}</span>
+      ) : null}
     </span>
   );
 }
 
-/** The two authors facing each other, with what stands between them. */
+/** The two sides facing each other, with what stands between them. */
 export function Versus({ duel, link = false }: { duel: Duel; link?: boolean }) {
   const won = duel.phase === 'finished' && duel.outcome === 'win' ? duel.winner : null;
   return (
-    <span className="duel-versus">
-      <Side person={duel.challenger} winner={won === duel.challenger.slug} link={link} />
+    <span className="duel-versus" data-teams={duel.team_size > 1 || undefined}>
+      <Side team={sideOf(duel, 'challenger')} winner={won === duel.challenger.slug} link={link} />
       <span className="duel-against">проти</span>
-      <Side person={duel.opponent} winner={won === duel.opponent.slug} link={link} />
+      <Side team={sideOf(duel, 'opponent')} winner={won === duel.opponent.slug} link={link} />
     </span>
   );
 }
 
 export function DuelCard({ duel }: { duel: Duel }) {
   const deadline = deadlineOf(duel);
+  const size = String(duel.team_size);
   return (
     <Link to={`/duels/${duel.id}`} className="duel-card" data-phase={duel.phase}>
-      <span className="duel-phase">{PHASES[duel.phase]}</span>
+      <span className="duel-phase">
+        {PHASES[duel.phase]}
+        {duel.team_size > 1 ? ` · ${size} на ${size}` : ''}
+      </span>
       <strong className="duel-card-theme">{duel.theme}</strong>
       <Versus duel={duel} />
       {deadline ? <span className="duel-card-foot">{deadline}</span> : null}
+    </Link>
+  );
+}
+
+const FACES = 5;
+
+export function ThemeCard({ theme }: { theme: Theme }) {
+  const news = themeNews(theme);
+  const more = theme.authors.length - FACES;
+  return (
+    <Link to={`/duels/themes/${theme.id}`} className="duel-card" data-phase={theme.phase}>
+      <span className="duel-phase">{THEME_PHASES[theme.phase]}</span>
+      <strong className="duel-card-theme">{theme.title}</strong>
+      {theme.description ? <span className="duel-card-about">{theme.description}</span> : null}
+      {theme.authors.length ? (
+        <span className="duel-faces">
+          {theme.authors.slice(0, FACES).map((one) => (
+            <Avatar key={one.slug} name={one.alias} appearance={one.appearance} />
+          ))}
+          {more > 0 ? <span className="duel-more">+{more}</span> : null}
+        </span>
+      ) : null}
+      <span className="duel-card-about">
+        {theme.joined
+          ? 'Твій текст уже тут'
+          : theme.phase === 'writing'
+            ? theme.authors.length
+              ? 'Долучайся: місця вистачить усім'
+              : 'Почни першим'
+            : theme.phase === 'voting' && theme.can_vote && theme.authors.length
+              ? 'Прочитай і проголосуй'
+              : `Текстів: ${String(theme.authors.length)}`}
+      </span>
+      {news ? <span className="duel-card-foot">{news}</span> : null}
     </Link>
   );
 }

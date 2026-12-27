@@ -2,12 +2,28 @@ import uuid
 from collections.abc import Sequence
 from datetime import datetime
 
-from sqlalchemy import ColumnElement, and_, func, or_, select
+from sqlalchemy import ColumnElement, Subquery, and_, case, delete, func, or_, select, union_all
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.modules.duels.models import Duel, DuelStatus, DuelText, DuelVote
-from app.modules.users.models import User, UserStatus
+from app.modules.duels.models import (
+    Duel,
+    DuelMember,
+    DuelStatus,
+    DuelText,
+    DuelVote,
+    Outcome,
+    Side,
+    ThemeEntry,
+    WeekTheme,
+)
+from app.modules.users.models import Profile, User, UserStatus
+
+# On the winning side, for a row of `duel_members` joined to its duel.
+_WON = or_(
+    and_(DuelMember.side == Side.CHALLENGER, Duel.winner_id == Duel.challenger_id),
+    and_(DuelMember.side == Side.OPPONENT, Duel.winner_id == Duel.opponent_id),
+)
 
 
 def _of(user_id: uuid.UUID) -> ColumnElement[bool]:
@@ -31,9 +47,9 @@ class DuelRepository:
         self.session = session
 
     async def get(self, duel_id: uuid.UUID, *, lock: bool = False) -> Duel | None:
-        query = select(Duel).where(Duel.id == duel_id).limit(1)
+        query = select(Duel).where(Duel.id == duel_id).execution_options(populate_existing=True)
         if lock:
-            query = query.with_for_update().execution_options(populate_existing=True)
+            query = query.with_for_update()
         found: Duel | None = await self.session.scalar(query)
         return found
 
@@ -43,7 +59,9 @@ class DuelRepository:
         where = [
             Duel.challenger_id.in_(active),
             Duel.opponent_id.in_(active),
-            _of(mine) if mine else Duel.status == DuelStatus.ACCEPTED,
+            Duel.id.in_(select(DuelMember.duel_id).where(DuelMember.user_id == mine))
+            if mine
+            else Duel.status == DuelStatus.ACCEPTED,
         ]
         total = await self.session.scalar(select(func.count()).select_from(Duel).where(*where))
         rows = await self.session.scalars(
@@ -105,14 +123,78 @@ class DuelRepository:
         )
         return found or 0
 
+    async def remove_member(self, duel_id: uuid.UUID, user_id: uuid.UUID) -> None:
+        await self.session.execute(
+            delete(DuelMember).where(DuelMember.duel_id == duel_id, DuelMember.user_id == user_id)
+        )
+
     async def totals(self, user_id: uuid.UUID) -> tuple[int, int]:
-        """Duels in which both wrote and that are over, and how many of them this person won."""
-        both = select(DuelText.duel_id).group_by(DuelText.duel_id).having(func.count() == 2)
+        """Duels in which both sides wrote and that are over, and how many of them this person won."""
         row = (
             await self.session.execute(
-                select(func.count(), func.count().filter(Duel.winner_id == user_id)).where(
-                    _of(user_id), Duel.results_at.is_not(None), Duel.id.in_(both)
+                select(func.count(), func.count().filter(_WON))
+                .select_from(DuelMember)
+                .join(Duel, Duel.id == DuelMember.duel_id)
+                .where(
+                    DuelMember.user_id == user_id,
+                    Duel.outcome.in_([Outcome.WIN, Outcome.DRAW, Outcome.FEW_VOTES]),
                 )
             )
         ).one()
         return int(row[0]), int(row[1])
+
+    async def ranking(
+        self, since: datetime | None, limit: int, viewer: uuid.UUID | None
+    ) -> list[tuple[Profile, int, int, int]]:
+        """The best and, wherever they stand, the viewer: the person, their place, wins and draws."""
+        table = _standings(since)
+        rows = await self.session.execute(
+            select(Profile, table.c.place, table.c.wins, table.c.draws)
+            .join(table, table.c.user_id == Profile.user_id)
+            .where(or_(table.c.row <= limit, table.c.user_id == viewer))
+            .order_by(table.c.row)
+        )
+        return [(profile, place, wins, draws) for profile, place, wins, draws in rows]
+
+
+def _standings(since: datetime | None) -> Subquery:
+    """A win is a point and a draw half of one, in duels and in the themes of the week alike."""
+    duels = (
+        select(
+            DuelMember.user_id.label("user_id"),
+            case((_WON, 1), else_=0).label("win"),
+            case((Duel.outcome == Outcome.DRAW, 1), else_=0).label("draw"),
+        )
+        .join(Duel, Duel.id == DuelMember.duel_id)
+        .where(Duel.status == DuelStatus.ACCEPTED, Duel.results_at.is_not(None))
+    )
+    themes = (
+        select(
+            ThemeEntry.author_id,
+            case((ThemeEntry.result == "win", 1), else_=0),
+            case((ThemeEntry.result == "draw", 1), else_=0),
+        )
+        .join(WeekTheme, WeekTheme.id == ThemeEntry.theme_id)
+        .where(ThemeEntry.result.is_not(None), WeekTheme.duel_id.is_(None))
+    )
+    if since is not None:
+        duels = duels.where(Duel.results_at >= since)
+        themes = themes.where(WeekTheme.results_at >= since)
+    each = union_all(duels, themes).subquery()
+    wins, draws = func.sum(each.c.win), func.sum(each.c.draw)
+    best = ((wins * 2 + draws).desc(), wins.desc())
+    return (
+        select(
+            each.c.user_id,
+            wins.label("wins"),
+            draws.label("draws"),
+            func.rank().over(order_by=best).label("place"),
+            func.row_number().over(order_by=(*best, each.c.user_id)).label("row"),
+        )
+        .join(User, User.id == each.c.user_id)
+        .join(Profile, Profile.user_id == each.c.user_id)
+        .where(User.status == UserStatus.ACTIVE, Profile.is_public.is_(True))
+        .group_by(each.c.user_id)
+        .having(wins + draws > 0)
+        .subquery()
+    )

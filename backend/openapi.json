@@ -6731,6 +6731,41 @@
             "description": "Default Response"
           }
         }
+      },
+      "delete": {
+        "tags": [
+          "social"
+        ],
+        "summary": "Delete Conversation",
+        "description": "Deletes the conversation for the person who asks; the other one keeps it.",
+        "operationId": "delete_conversation_api_v1_conversations__conversation_id__delete",
+        "parameters": [
+          {
+            "name": "conversation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Conversation Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        }
       }
     },
     "/api/v1/conversations/{conversation_id}/messages": {
@@ -13759,6 +13794,359 @@
         }
       }
     },
+    "/api/v1/duels/ranking": {
+      "get": {
+        "tags": [
+          "duels"
+        ],
+        "summary": "Ranking",
+        "operationId": "ranking_api_v1_duels_ranking_get",
+        "parameters": [
+          {
+            "name": "period",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "month",
+                "year",
+                "all"
+              ],
+              "type": "string",
+              "default": "month",
+              "title": "Period"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RankingOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        }
+      }
+    },
+    "/api/v1/duels/themes": {
+      "get": {
+        "tags": [
+          "duels"
+        ],
+        "summary": "Themes",
+        "operationId": "themes_api_v1_duels_themes_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ThemesOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "duels"
+        ],
+        "summary": "Add Theme",
+        "operationId": "add_theme_api_v1_duels_themes_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ThemeIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ThemeOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/duels/themes/{theme_id}": {
+      "get": {
+        "tags": [
+          "duels"
+        ],
+        "summary": "Theme",
+        "operationId": "theme_api_v1_duels_themes__theme_id__get",
+        "parameters": [
+          {
+            "name": "theme_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Theme Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ThemeDetail"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "duels"
+        ],
+        "summary": "Remove Theme",
+        "operationId": "remove_theme_api_v1_duels_themes__theme_id__delete",
+        "parameters": [
+          {
+            "name": "theme_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Theme Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        }
+      }
+    },
+    "/api/v1/duels/themes/{theme_id}/entry": {
+      "put": {
+        "tags": [
+          "duels"
+        ],
+        "summary": "Write Entry",
+        "operationId": "write_entry_api_v1_duels_themes__theme_id__entry_put",
+        "parameters": [
+          {
+            "name": "theme_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Theme Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DuelTextIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ThemeDetail"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        }
+      }
+    },
+    "/api/v1/duels/themes/{theme_id}/entries/{slug}": {
+      "delete": {
+        "tags": [
+          "duels"
+        ],
+        "summary": "Withdraw Entry",
+        "operationId": "withdraw_entry_api_v1_duels_themes__theme_id__entries__slug__delete",
+        "parameters": [
+          {
+            "name": "theme_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Theme Id"
+            }
+          },
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ThemeDetail"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        }
+      }
+    },
+    "/api/v1/duels/themes/{theme_id}/vote": {
+      "post": {
+        "tags": [
+          "duels"
+        ],
+        "summary": "Vote Entry",
+        "operationId": "vote_entry_api_v1_duels_themes__theme_id__vote_post",
+        "parameters": [
+          {
+            "name": "theme_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Theme Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DuelVoteIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ThemeDetail"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        }
+      }
+    },
     "/api/v1/duels/{duel_id}": {
       "get": {
         "tags": [
@@ -13821,6 +14209,23 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/AcceptIn"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -13861,6 +14266,111 @@
               "type": "string",
               "format": "uuid",
               "title": "Duel Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DuelOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        }
+      }
+    },
+    "/api/v1/duels/{duel_id}/members": {
+      "post": {
+        "tags": [
+          "duels"
+        ],
+        "summary": "Call Member",
+        "operationId": "call_member_api_v1_duels__duel_id__members_post",
+        "parameters": [
+          {
+            "name": "duel_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Duel Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MemberIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DuelOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        }
+      }
+    },
+    "/api/v1/duels/{duel_id}/members/{slug}": {
+      "delete": {
+        "tags": [
+          "duels"
+        ],
+        "summary": "Release Member",
+        "operationId": "release_member_api_v1_duels__duel_id__members__slug__delete",
+        "parameters": [
+          {
+            "name": "duel_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Duel Id"
+            }
+          },
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
             }
           }
         ],
@@ -18007,6 +18517,23 @@
   },
   "components": {
     "schemas": {
+      "AcceptIn": {
+        "properties": {
+          "teammates": {
+            "items": {
+              "type": "string",
+              "maxLength": 80,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 2,
+            "title": "Teammates"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "AcceptIn"
+      },
       "Access": {
         "type": "string",
         "enum": [
@@ -20810,6 +21337,23 @@
             "minimum": 1.0,
             "title": "Writing Days",
             "default": 3
+          },
+          "team_size": {
+            "type": "integer",
+            "maximum": 3.0,
+            "minimum": 1.0,
+            "title": "Team Size",
+            "default": 1
+          },
+          "teammates": {
+            "items": {
+              "type": "string",
+              "maxLength": 80,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 2,
+            "title": "Teammates"
           }
         },
         "additionalProperties": false,
@@ -23588,6 +24132,38 @@
         ],
         "title": "Direction"
       },
+      "DuelMemberOut": {
+        "properties": {
+          "author": {
+            "$ref": "#/components/schemas/AuthorOut"
+          },
+          "side": {
+            "type": "string",
+            "enum": [
+              "challenger",
+              "opponent"
+            ],
+            "title": "Side"
+          },
+          "captain": {
+            "type": "boolean",
+            "title": "Captain"
+          },
+          "accepted": {
+            "type": "boolean",
+            "title": "Accepted"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "author",
+          "side",
+          "captain",
+          "accepted"
+        ],
+        "title": "DuelMemberOut"
+      },
       "DuelOut": {
         "properties": {
           "id": {
@@ -23619,11 +24195,22 @@
             "type": "integer",
             "title": "Writing Days"
           },
+          "team_size": {
+            "type": "integer",
+            "title": "Team Size"
+          },
           "challenger": {
             "$ref": "#/components/schemas/AuthorOut"
           },
           "opponent": {
             "$ref": "#/components/schemas/AuthorOut"
+          },
+          "members": {
+            "items": {
+              "$ref": "#/components/schemas/DuelMemberOut"
+            },
+            "type": "array",
+            "title": "Members"
           },
           "created_at": {
             "type": "string",
@@ -23687,6 +24274,14 @@
               }
             ],
             "title": "My Role"
+          },
+          "can_answer": {
+            "type": "boolean",
+            "title": "Can Answer"
+          },
+          "can_gather": {
+            "type": "boolean",
+            "title": "Can Gather"
           },
           "my_vote": {
             "anyOf": [
@@ -23762,8 +24357,10 @@
           "message",
           "phase",
           "writing_days",
+          "team_size",
           "challenger",
           "opponent",
+          "members",
           "created_at",
           "respond_by",
           "writing_close_at",
@@ -23771,6 +24368,8 @@
           "submitted",
           "texts",
           "my_role",
+          "can_answer",
+          "can_gather",
           "my_vote",
           "can_vote",
           "can_moderate",
@@ -27041,6 +27640,22 @@
           "height"
         ],
         "title": "MediaOut"
+      },
+      "MemberIn": {
+        "properties": {
+          "slug": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Slug"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "slug"
+        ],
+        "title": "MemberIn"
       },
       "MemberOut": {
         "properties": {
@@ -30801,6 +31416,67 @@
         ],
         "title": "QuoteOut"
       },
+      "RankingOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/RankingRow"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "mine": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RankingRow"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "items",
+          "mine"
+        ],
+        "title": "RankingOut"
+      },
+      "RankingRow": {
+        "properties": {
+          "author": {
+            "$ref": "#/components/schemas/AuthorOut"
+          },
+          "place": {
+            "type": "integer",
+            "title": "Place"
+          },
+          "score": {
+            "type": "number",
+            "title": "Score"
+          },
+          "wins": {
+            "type": "integer",
+            "title": "Wins"
+          },
+          "draws": {
+            "type": "integer",
+            "title": "Draws"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "author",
+          "place",
+          "score",
+          "wins",
+          "draws"
+        ],
+        "title": "RankingRow"
+      },
       "ReactionKind": {
         "type": "string",
         "enum": [
@@ -33889,6 +34565,356 @@
           "body"
         ],
         "title": "Text"
+      },
+      "ThemeDetail": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "week": {
+            "type": "string",
+            "format": "date",
+            "title": "Week"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "phase": {
+            "type": "string",
+            "enum": [
+              "upcoming",
+              "writing",
+              "voting",
+              "finished"
+            ],
+            "title": "Phase"
+          },
+          "writing_close_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Writing Close At"
+          },
+          "voting_close_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Voting Close At"
+          },
+          "authors": {
+            "items": {
+              "$ref": "#/components/schemas/AuthorOut"
+            },
+            "type": "array",
+            "title": "Authors"
+          },
+          "winners": {
+            "items": {
+              "$ref": "#/components/schemas/AuthorOut"
+            },
+            "type": "array",
+            "title": "Winners"
+          },
+          "outcome": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "win",
+                  "draw",
+                  "few_votes",
+                  "no_contest"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Outcome"
+          },
+          "min_votes": {
+            "type": "integer",
+            "title": "Min Votes"
+          },
+          "joined": {
+            "type": "boolean",
+            "title": "Joined"
+          },
+          "can_write": {
+            "type": "boolean",
+            "title": "Can Write"
+          },
+          "can_vote": {
+            "type": "boolean",
+            "title": "Can Vote"
+          },
+          "can_moderate": {
+            "type": "boolean",
+            "title": "Can Moderate"
+          },
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/ThemeEntryOut"
+            },
+            "type": "array",
+            "title": "Entries"
+          },
+          "my_vote": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "My Vote"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "week",
+          "title",
+          "description",
+          "phase",
+          "writing_close_at",
+          "voting_close_at",
+          "authors",
+          "winners",
+          "outcome",
+          "min_votes",
+          "joined",
+          "can_write",
+          "can_vote",
+          "can_moderate",
+          "entries",
+          "my_vote"
+        ],
+        "title": "ThemeDetail"
+      },
+      "ThemeEntryOut": {
+        "properties": {
+          "author": {
+            "$ref": "#/components/schemas/AuthorOut"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "body": {
+            "type": "string",
+            "title": "Body"
+          },
+          "votes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Votes"
+          },
+          "best": {
+            "type": "boolean",
+            "title": "Best"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "author",
+          "title",
+          "body",
+          "votes",
+          "best"
+        ],
+        "title": "ThemeEntryOut"
+      },
+      "ThemeIn": {
+        "properties": {
+          "week": {
+            "type": "string",
+            "format": "date",
+            "title": "Week"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 180,
+            "minLength": 3,
+            "title": "Title"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 500,
+            "title": "Description",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "week",
+          "title"
+        ],
+        "title": "ThemeIn"
+      },
+      "ThemeOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "week": {
+            "type": "string",
+            "format": "date",
+            "title": "Week"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "phase": {
+            "type": "string",
+            "enum": [
+              "upcoming",
+              "writing",
+              "voting",
+              "finished"
+            ],
+            "title": "Phase"
+          },
+          "writing_close_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Writing Close At"
+          },
+          "voting_close_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Voting Close At"
+          },
+          "authors": {
+            "items": {
+              "$ref": "#/components/schemas/AuthorOut"
+            },
+            "type": "array",
+            "title": "Authors"
+          },
+          "winners": {
+            "items": {
+              "$ref": "#/components/schemas/AuthorOut"
+            },
+            "type": "array",
+            "title": "Winners"
+          },
+          "outcome": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "win",
+                  "draw",
+                  "few_votes",
+                  "no_contest"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Outcome"
+          },
+          "min_votes": {
+            "type": "integer",
+            "title": "Min Votes"
+          },
+          "joined": {
+            "type": "boolean",
+            "title": "Joined"
+          },
+          "can_write": {
+            "type": "boolean",
+            "title": "Can Write"
+          },
+          "can_vote": {
+            "type": "boolean",
+            "title": "Can Vote"
+          },
+          "can_moderate": {
+            "type": "boolean",
+            "title": "Can Moderate"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "week",
+          "title",
+          "description",
+          "phase",
+          "writing_close_at",
+          "voting_close_at",
+          "authors",
+          "winners",
+          "outcome",
+          "min_votes",
+          "joined",
+          "can_write",
+          "can_vote",
+          "can_moderate"
+        ],
+        "title": "ThemeOut"
+      },
+      "ThemesOut": {
+        "properties": {
+          "current": {
+            "items": {
+              "$ref": "#/components/schemas/ThemeOut"
+            },
+            "type": "array",
+            "title": "Current"
+          },
+          "previous": {
+            "items": {
+              "$ref": "#/components/schemas/ThemeOut"
+            },
+            "type": "array",
+            "title": "Previous"
+          },
+          "upcoming": {
+            "items": {
+              "$ref": "#/components/schemas/ThemeOut"
+            },
+            "type": "array",
+            "title": "Upcoming"
+          },
+          "can_manage": {
+            "type": "boolean",
+            "title": "Can Manage"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "current",
+          "previous",
+          "upcoming",
+          "can_manage"
+        ],
+        "title": "ThemesOut"
       },
       "ThreadOut": {
         "properties": {

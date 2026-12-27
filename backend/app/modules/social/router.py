@@ -250,6 +250,17 @@ async def conversation(conversation_id: uuid.UUID, user: UserDep, session: Sessi
     return await service.conversation_head(session, user, conversation_id)
 
 
+@router.delete(
+    "/conversations/{conversation_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    tags=["social"],
+)
+async def delete_conversation(conversation_id: uuid.UUID, user: UserDep, session: SessionDep) -> Response:
+    """Deletes the conversation for the person who asks; the other one keeps it."""
+    await service.delete_conversation(session, user, conversation_id)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
 @router.get("/conversations/{conversation_id}/messages", tags=["social"])
 async def messages(
     conversation_id: uuid.UUID,
