@@ -47,6 +47,7 @@ async def catalogue(
     author_id: uuid.UUID | None = None,
     followed_by: uuid.UUID | None = None,
     unliked_by: uuid.UUID | None = None,
+    tag: str = "",
 ) -> tuple[list[Work], int]:
     return await PublicationRepository(session).catalogue(
         q=q.strip(),
@@ -58,6 +59,7 @@ async def catalogue(
         author_id=author_id,
         followed_by=followed_by,
         unliked_by=unliked_by,
+        tag=tag.strip(" #").lower(),
     )
 
 

@@ -13,7 +13,9 @@ import {
   useParticipation,
 } from '@/features/events/api';
 import { EventGone } from '@/features/events/EventGone';
+import { EventWorks } from '@/features/events/EventWorks';
 import { HighlightPanel } from '@/features/events/HighlightPanel';
+import { HowToJoin } from '@/features/events/HowToJoin';
 import {
   FORMAT_LABELS,
   formatPrice,
@@ -56,6 +58,9 @@ function tabsFor(event: EventItem, signedIn: boolean): Tab[] {
   const exhibition = event.type === 'exhibition';
   const about: Tab = { id: 'about', label: 'Про подію', content: <About event={event} /> };
   const tabs: Tab[] = [about];
+  const [tag] = event.tags;
+  if (tag && event.status !== 'draft')
+    tabs.push({ id: 'works', label: 'Твори', content: <EventWorks tag={tag} /> });
   if (event.terms)
     tabs.push({
       id: 'terms',
@@ -153,6 +158,9 @@ function View({ event }: { event: EventItem }) {
         <Participation event={event} />
       </div>
       <TeamInvitationBanner event={event} />
+      {event.tags[0] && event.status === 'published' && event.phase !== 'completed' ? (
+        <HowToJoin event={event} tag={event.tags[0]} />
+      ) : null}
       {(['event.edit', 'event.publish', 'event.cancel', 'event.delete'] as const).some((name) =>
         may(event, name),
       ) ? (
@@ -213,7 +221,6 @@ function Gallery({ event, images }: { event: EventItem; images: EventItem['image
 function Facts({ event }: { event: EventItem }) {
   const facts: [string, string][] = [
     ['Коли', formatWhen(event.starts_at, event.ends_at, event.timezone)],
-    ['Часовий пояс', event.timezone],
     ['Формат', FORMAT_LABELS[event.format]],
     ...(event.format === 'online' ? [] : [['Де', place(event)] as [string, string]]),
     ['Вартість', formatPrice(event.price_minor, event.currency)],
@@ -227,6 +234,7 @@ function Facts({ event }: { event: EventItem }) {
       ? [['У черзі', String(event.waitlist_count)] as [string, string]]
       : []),
     ['Доступ', PRIVACY_LABELS[event.privacy]],
+    ['Часовий пояс', event.timezone],
   ];
   return (
     <aside className="grid content-start gap-4 rounded-sm border border-rule p-5">

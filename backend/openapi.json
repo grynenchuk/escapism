@@ -2508,6 +2508,17 @@
             }
           },
           {
+            "name": "tag",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 50,
+              "default": "",
+              "title": "Tag"
+            }
+          },
+          {
             "name": "limit",
             "in": "query",
             "required": false,

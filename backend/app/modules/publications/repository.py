@@ -75,6 +75,7 @@ class PublicationRepository:
         author_id: uuid.UUID | None = None,
         followed_by: uuid.UUID | None = None,
         unliked_by: uuid.UUID | None = None,
+        tag: str = "",
     ) -> tuple[list[Work], int]:
         query = self.public_query()
         relevance: tuple[ColumnElement[Any], ...] = ()
@@ -102,6 +103,8 @@ class PublicationRepository:
             query = query.where(or_(Work.category_id == category_id, Work.category_id.in_(children)))
         if format:
             query = query.where(Work.format == format)
+        if tag:
+            query = query.where(Work.tags.any(Tag.name == tag))
         if author_id:
             query = query.where(Work.author_id == author_id)
         if followed_by:

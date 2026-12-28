@@ -63,6 +63,7 @@ async def works(
     sort: Annotated[str, Query(pattern="^(newest|oldest|popular)$")] = "newest",
     following: bool = False,
     unliked: bool = False,
+    tag: Annotated[str, Query(max_length=50)] = "",
     limit: Annotated[int, Query(ge=1, le=100)] = 24,
     offset: Annotated[int, Query(ge=0)] = 0,
 ) -> Page[AuthorWorkCard]:
@@ -80,6 +81,7 @@ async def works(
         offset=offset,
         followed_by=viewer.id if following and viewer else None,
         unliked_by=viewer.id if unliked and viewer else None,
+        tag=tag,
     )
     _, counts = await service.categories(session)
     return Page(items=await marks.cards(session, found, viewer, counts), total=total)

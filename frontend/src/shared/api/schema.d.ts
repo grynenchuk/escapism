@@ -13862,6 +13862,7 @@ export interface operations {
                 sort?: string;
                 following?: boolean;
                 unliked?: boolean;
+                tag?: string;
                 limit?: number;
                 offset?: number;
             };

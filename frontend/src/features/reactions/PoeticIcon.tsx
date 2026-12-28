@@ -109,6 +109,16 @@ const INK = '#5a3210';
 const face = (main: string) => (
   <>
     <circle cx="24" cy="24" r="20" fill={main} />
+    <path d="M41.3 14A20 20 0 0114 41.3 22 22 0 0041.3 14z" fill="#e8901a" opacity="0.55" />
+    <ellipse
+      cx="15"
+      cy="11.5"
+      rx="6"
+      ry="3.2"
+      fill="#fff"
+      opacity="0.6"
+      transform="rotate(-32 15 11.5)"
+    />
   </>
 );
 /** Eyes shut with laughter. */
@@ -140,6 +150,15 @@ const ART: Record<IconKind, (paint: Paint) => ReactNode> = {
           return <circle key={angle} cx={x} cy={y} r="2.5" fill={main} />;
         })}
         <circle cx="23" cy="18" r="4.2" fill={deep} />
+        <path d="M22.500 36c-6 0-9-3-10-7 5 0 9 2 10 7z" fill="#5f9a3c" />
+        <circle cx="23" cy="11" r="1.3" fill="#fff3c4" />
+        <circle cx="29" cy="15" r="1.3" fill="#fff3c4" />
+        <circle cx="29" cy="22" r="1.3" fill="#fff3c4" />
+        <circle cx="23" cy="25" r="1.3" fill="#fff3c4" />
+        <circle cx="17" cy="22" r="1.3" fill="#fff3c4" />
+        <circle cx="17" cy="15" r="1.3" fill="#fff3c4" />
+        <circle cx="44" cy="17" r="1.3" fill="#e9b949" />
+        <circle cx="35" cy="3" r="1.1" fill="#e9b949" />
       </g>
       <circle className="pi-fly" cx="40" cy="8" r="2.4" fill={middle} />
     </>
@@ -157,12 +176,29 @@ const ART: Record<IconKind, (paint: Paint) => ReactNode> = {
       />
       <path d="M24 13c3 4 4 6 4 8a4 4 0 01-8 0c0-2 1-4 4-8z" fill="#fff6d2" />
       <path d="M12 44h24" fill="none" stroke={deep} strokeWidth="3" />
+      <path d="M16 28c2 1 3.500 1.500 5 1.700v5.300a2.500 2.500 0 01-5 0z" fill="#fffaf0" />
+      <path d="M28 29.500v8a2 2 0 004 0v-10q-2 1.500-4 2z" fill="#fffaf0" opacity="0.8" />
+      <path d="M10 42h28l-2.500 4h-23z" fill="#c2560c" />
+      <ellipse
+        cx="20.5"
+        cy="14"
+        rx="1.5"
+        ry="4"
+        fill="#fff"
+        opacity="0.7"
+        transform="rotate(28 20.5 14)"
+      />
     </>
   ),
   moon: ({ main, light }) => (
     <>
       <g className="pi-rock">
         <path d="M27 5a19.5 19.5 0 1016 29A17 17 0 0127 5z" fill={main} />
+        <circle cx="14" cy="29" r="3" fill="#6a5ccc" opacity="0.6" />
+        <circle cx="21" cy="39" r="2" fill="#6a5ccc" opacity="0.6" />
+        <circle cx="14" cy="17" r="1.6" fill="#6a5ccc" opacity="0.6" />
+        <circle cx="6" cy="6" r="1.2" fill="#c9c2ff" />
+        <circle cx="43" cy="29" r="1" fill="#c9c2ff" />
       </g>
       <path className="pi-twinkle" d={spark(37, 15, 7.5)} fill={light} />
       <path className="pi-twinkle pi-late" d={spark(30, 26, 3.5)} fill={light} />
@@ -183,6 +219,23 @@ const ART: Record<IconKind, (paint: Paint) => ReactNode> = {
       />
       <ellipse cx="24" cy="37" rx="11" ry="3.6" fill={middle} opacity="0.45" />
       <path d="M24 3c7 9 10 14 10 19a10 10 0 01-20 0c0-5 3-10 10-19z" fill={main} />
+      <ellipse
+        cx="19"
+        cy="21"
+        rx="2"
+        ry="4.5"
+        fill="#fff"
+        opacity="0.65"
+        transform="rotate(24 19 21)"
+      />
+      <path
+        d="M34 22a10 10 0 01-12 9.800c5-1 8-6 7-14 3 1 5 2 5 4.200z"
+        fill="#1b5fae"
+        opacity="0.45"
+      />
+      <circle cx="9" cy="30" r="1.8" fill="#3f9be8" />
+      <circle cx="40" cy="27" r="2.3" fill="#3f9be8" />
+      <circle cx="38" cy="18" r="1.2" fill="#a5dbff" />
     </>
   ),
   feather: ({ main, shade, deep }) => (
@@ -192,6 +245,13 @@ const ART: Record<IconKind, (paint: Paint) => ReactNode> = {
         <path d="M43 4c1 17-9 31-31 30 4-6 9-10 14-14z" fill={shade} />
         <path d="M33 24l-6-.5M27 29.5l-5.5-1" fill="none" stroke="#fff" strokeOpacity="0.45" />
         <path d="M7 41C13 30 22 20 36 10" fill="none" stroke="#fff3d6" strokeWidth="2" />
+        <path
+          d="M38 8l-7 1M34 13l-10 1M29 18l-10 3M23 25l-8 5M37 12l1 8M31 18v11M25 24l-1 8"
+          fill="none"
+          stroke="#fff"
+          strokeWidth="1.1"
+          opacity="0.5"
+        />
       </g>
       <path className="pi-write" d="M8 44c6-4 9 3 15 0s8-1 14-1" fill="none" stroke={deep} />
     </>
@@ -207,6 +267,13 @@ const ART: Record<IconKind, (paint: Paint) => ReactNode> = {
         <circle cx="5" cy="19" r="3.5" fill="#f2c14e" />
         <circle cx="43" cy="19" r="3.5" fill="#f2c14e" />
         <circle cx="24" cy="6.5" r="3.5" fill="#f2c14e" />
+        <circle cx="4" cy="18" r="1.1" fill="#fff" />
+        <circle cx="23" cy="5.5" r="1.1" fill="#fff" />
+        <circle cx="42" cy="18" r="1.1" fill="#fff" />
+        <path d="M16 34.500l2.500 3-2.500 3-2.500-3z" fill="#94244f" />
+        <path d="M24 34.500l2.500 3-2.500 3-2.500-3z" fill="#94244f" />
+        <path d="M32 34.500l2.500 3-2.500 3-2.500-3z" fill="#94244f" />
+        <circle cx="24" cy="22" r="2.2" fill="#f2c14e" />
       </g>
     </>
   ),
@@ -219,6 +286,15 @@ const ART: Record<IconKind, (paint: Paint) => ReactNode> = {
       <path d="M7 44h30" fill="none" stroke={middle} strokeWidth="3" />
       <path className="pi-steam" d="M18 15c-3-3 3-5 0-10" fill="none" stroke={middle} />
       <path className="pi-steam pi-late" d="M27 15c-3-3 3-5 0-10" fill="none" stroke={middle} />
+      <path
+        d="M8.500 33q14 6 27 0-.500 2.500-2 4.500-11 4.500-23.500 0-1.200-2-1.500-4.500z"
+        fill="#f6e7cd"
+      />
+      <path
+        d="M22 22.800c-4-1.600-5-3.200-3-3.800 1.300-.3 2.400.3 3 1 .6-.7 1.700-1.300 3-1 2 .6 1 2.200-3 3.800z"
+        fill="#f3c79a"
+      />
+      <ellipse cx="22" cy="45.5" rx="19" ry="2" fill="#dc6a3c" />
     </>
   ),
   leaf: ({ main, shade, deep }) => (
@@ -233,6 +309,11 @@ const ART: Record<IconKind, (paint: Paint) => ReactNode> = {
         strokeOpacity="0.5"
         strokeWidth="1.6"
       />
+      <circle cx="17" cy="18" r="1.6" fill="#97401a" opacity="0.6" />
+      <circle cx="31" cy="27" r="2" fill="#ffbd7a" opacity="0.7" />
+      <circle cx="18" cy="27" r="1" fill="#ffbd7a" />
+      <path d="M24 13l-4-3M24 13l4-3" fill="none" stroke="#fff" strokeWidth="1.3" opacity="0.5" />
+      <path d="M24 45c0 1 1 2 3 2" fill="none" stroke="#97401a" strokeWidth="2" />
     </g>
   ),
   lighthouse: ({ main, deep }) => (
@@ -240,6 +321,15 @@ const ART: Record<IconKind, (paint: Paint) => ReactNode> = {
       <g className="pi-twinkle">
         <path d="M20 12L2 5v15z" fill="#ffd85c" opacity="0.6" />
         <path d="M28 12l18-7v15z" fill="#ffd85c" opacity="0.6" />
+        <path d="M21.500 42v-6a2.500 2.500 0 015 0v6z" fill="#235f85" />
+        <circle cx="24" cy="29.5" r="1.8" fill="#235f85" />
+        <circle cx="24" cy="13.5" r="2.4" fill="#fff" />
+        <path
+          d="M3 46q4-3 8 0t8 0M29 46q4-3 8 0t8 0"
+          fill="none"
+          stroke="#4595c0"
+          strokeWidth="2"
+        />
       </g>
       <path d="M18.5 18h11L33 42H15z" fill="#fbf3e6" />
       <path d="M18 22.5h12.2l.9 6H17zM16.2 34h15.6l.9 6H15.3z" fill={main} />
@@ -260,6 +350,13 @@ const ART: Record<IconKind, (paint: Paint) => ReactNode> = {
       <path d="M12 44h24M12 8h24" stroke={deep} strokeOpacity="0.45" strokeWidth="1.2" />
       <path d="M14 5.5h9M14 41.5h9" stroke="#fff" strokeOpacity="0.55" strokeWidth="1.4" />
       <path d="M11.5 9v30M36.5 9v30" stroke={middle} strokeWidth="2.2" />
+      <circle cx="24" cy="27" r="0.9" fill="#c97f1c" />
+      <circle cx="24" cy="31" r="0.9" fill="#c97f1c" />
+      <path d="M24 32c4 1 8 4 10 9h-6c-.500-4-2-7-4-9z" fill="#d68a1f" />
+      <circle cx="15.5" cy="6" r="1.4" fill="#fff2d0" />
+      <circle cx="32.5" cy="6" r="1.4" fill="#fff2d0" />
+      <circle cx="15.5" cy="42" r="1.4" fill="#fff2d0" />
+      <circle cx="32.5" cy="42" r="1.4" fill="#fff2d0" />
     </g>
   ),
   comet: ({ main, light, middle }) => (
@@ -273,6 +370,15 @@ const ART: Record<IconKind, (paint: Paint) => ReactNode> = {
         stroke={middle}
         strokeWidth="1.5"
       />
+      <path
+        d="M32 21l2.200 5 5.300.8-3.800 3.800.9 5.300-4.600-2.600z"
+        fill="#fff"
+        opacity="0.45"
+      />
+      <circle cx="32" cy="29" r="3" fill="#fff3c4" />
+      <circle cx="40" cy="8" r="1.8" fill="#dcbcff" />
+      <circle cx="9" cy="31" r="1.3" fill="#dcbcff" />
+      <circle cx="45" cy="15" r="1" fill="#dcbcff" />
     </g>
   ),
   mask: ({ main, shade }) => (
@@ -281,6 +387,21 @@ const ART: Record<IconKind, (paint: Paint) => ReactNode> = {
       <path d="M24 11.4c6 0 11.5-1.1 17-3.4 3 21-4 35-17 35z" fill={shade} opacity="0.55" />
       <path d="M12 21q5-6 10 0-5 3-10 0zM26 21q5-6 10 0-5 3-10 0z" fill="#fff8ee" />
       <path d="M14 28q10 5 20 0-2 9-10 9t-10-9z" fill="#fff8ee" />
+      <path
+        d="M13 15q4-2.500 8-.500M27 14.500q4-2 8 .500"
+        fill="none"
+        stroke="#fff8ee"
+        strokeWidth="1.8"
+        opacity="0.7"
+      />
+      <circle cx="12" cy="27" r="2.6" fill="#f58abc" opacity="0.7" />
+      <circle cx="36" cy="27" r="2.6" fill="#f58abc" opacity="0.7" />
+      <path
+        d="M7 10C2 12 1 18 4 22M41 10c5 2 6 8 3 12"
+        fill="none"
+        stroke="#db4a80"
+        strokeWidth="2"
+      />
     </g>
   ),
   plane: ({ main, light, middle, deep }) => (
@@ -290,6 +411,9 @@ const ART: Record<IconKind, (paint: Paint) => ReactNode> = {
         <path d="M45 4L18 27l2 14z" fill={deep} />
         <path d="M45 4L20 41l5-11z" fill={middle} />
         <path d="M45 4L24 29l12 9z" fill={main} />
+        <path d="M45 4L24 29" fill="none" stroke="#fff" strokeWidth="1.2" opacity="0.8" />
+        <path d="M45 4L10 21l5 2z" fill="#fff" opacity="0.6" />
+        <path d="M10 33h9M12 46h6" fill="none" stroke="#bcd9ff" strokeWidth="2" />
       </g>
       <path className="pi-twinkle" d="M5 34h7M4 41h9" stroke={middle} strokeWidth="2.2" />
     </>
@@ -305,6 +429,9 @@ const ART: Record<IconKind, (paint: Paint) => ReactNode> = {
           strokeOpacity="0.5"
           strokeWidth="1"
         />
+        <circle cx="22" cy="14" r="2" fill="#fff6c8" />
+        <path d="M14.500 20c-5 1-8 4-8 9l4-2 2.500 4c2-3 3-7 1.500-11z" fill="#d6456a" />
+        <path d="M22.500 27v15" fill="none" stroke="#fff2b8" strokeWidth="1.3" opacity="0.8" />
       </g>
       <path className="pi-twinkle" d={spark(39, 12, 7)} fill={light} />
     </>
@@ -322,6 +449,14 @@ const ART: Record<IconKind, (paint: Paint) => ReactNode> = {
           strokeOpacity="0.5"
           strokeWidth="1.6"
         />
+        <path
+          d="M37 14c2 3 3.500 4.500 3.500 6a3.500 3.500 0 01-7 0c0-1.500 1.500-3 3.500-6z"
+          fill="#bfe8ff"
+        />
+        <circle cx="36" cy="19.5" r="0.9" fill="#fff" />
+        <circle cx="17" cy="42" r="1.3" fill="#5f3a1e" />
+        <circle cx="28" cy="40.5" r="1.6" fill="#5f3a1e" />
+        <circle cx="34" cy="43" r="1" fill="#5f3a1e" />
       </g>
       <path d="M8 44c2-6 8-8 16-8s14 2 16 8z" fill="#8a5a34" />
     </>
@@ -336,6 +471,15 @@ const ART: Record<IconKind, (paint: Paint) => ReactNode> = {
         />
         <path d="M24 6c5 4 7 11 7 19-2.3-2.7-4.7-4-7-4s-4.7 1.3-7 4c0-8 2-15 7-19z" fill={shade} />
         <path d="M24 6V3" stroke={deep} strokeWidth="3" />
+        <path
+          d="M24 6c-9 3-13 10-14 19M24 6c9 3 13 10 14 19"
+          fill="none"
+          stroke="#fff"
+          strokeWidth="1.2"
+          opacity="0.55"
+        />
+        <path d="M45 25q-3.500-4-7-4 0-9-9-14 14 3 16 18z" fill="#1b666c" opacity="0.5" />
+        <circle cx="24" cy="3" r="1.8" fill="#f2c14e" />
       </g>
       <path className="pi-drip" d="M7 32v4M37 31v4M43 36v4" stroke={middle} strokeWidth="2.2" />
     </>
@@ -353,6 +497,20 @@ const ART: Record<IconKind, (paint: Paint) => ReactNode> = {
       />
       <path d="M16 17c2 6 6 9 8 9s6-3 8-9c-4 2-6 4-8 7-2-3-4-5-8-7z" fill={shade} />
       <path d="M24 12c-2 3-3 5-3 8 2 1 4 1 6 0 0-3-1-5-3-8z" fill={deep} />
+      <path
+        d="M24 31c-7 0-12-6-12-13M24 31c7 0 12-6 12-13"
+        fill="none"
+        stroke="#ff8fa4"
+        strokeWidth="1.6"
+      />
+      <path d="M21 20c0-3 5-4 6-1s-2 5-5 3" fill="none" stroke="#ff8fa4" strokeWidth="1.5" />
+      <path d="M24 38l4-2-3 5z" fill="#2f6327" />
+      <path
+        d="M15 33c3 1 5 3 7 5M33 31c-3 1-6 3-8 5"
+        fill="none"
+        stroke="#3f7d33"
+        strokeWidth="1.1"
+      />
     </g>
   ),
   raven: ({ main, shade, light }) => (
@@ -367,6 +525,14 @@ const ART: Record<IconKind, (paint: Paint) => ReactNode> = {
         <path d="M39 15l7 4-7 2z" fill="#f2b33d" />
         <circle cx="33" cy="13.5" r="2.4" fill="#fff" />
         <circle cx="33.6" cy="13.5" r="1.2" fill="#1f2238" />
+        <path
+          d="M18 30l-9 10M23 31l-10 9M27 29l-8 9"
+          fill="none"
+          stroke="#8e93b8"
+          strokeWidth="1.4"
+        />
+        <path d="M19 40v3M27 39v4" fill="none" stroke="#f2b33d" strokeWidth="2" />
+        <circle cx="29" cy="8" r="2" fill="#8e93b8" opacity="0.6" />
       </g>
       <path className="pi-twinkle" d={spark(9, 12, 5.5)} fill={light} />
     </>
@@ -379,6 +545,21 @@ const ART: Record<IconKind, (paint: Paint) => ReactNode> = {
       <circle cx="37" cy="13" r="3.4" fill={light} />
       <path d="M24 17v22" fill="none" stroke={deep} strokeWidth="3.6" />
       <path d="M23 17c-1-5-3-8-6-9M25 17c1-5 3-8 6-9" fill="none" stroke={deep} strokeWidth="1.6" />
+      <circle cx="9" cy="9" r="1.4" fill="#fff" />
+      <circle cx="39" cy="9" r="1.4" fill="#fff" />
+      <circle cx="16" cy="17" r="2.2" fill="#ffd65c" />
+      <circle cx="32" cy="17" r="2.2" fill="#ffd65c" />
+      <circle cx="14" cy="36" r="2.4" fill="#ff9fc0" />
+      <circle cx="34" cy="36" r="2.4" fill="#ff9fc0" />
+      <path
+        d="M22 20L8 12M26 20l14-8M22 29L13 37M26 29l9 8"
+        fill="none"
+        stroke="#fff"
+        strokeWidth="0.9"
+        opacity="0.55"
+      />
+      <circle cx="17" cy="8" r="1.3" fill="#4b3fb5" />
+      <circle cx="31" cy="8" r="1.3" fill="#4b3fb5" />
     </g>
   ),
   lantern: ({ main, deep }) => (
@@ -404,6 +585,17 @@ const ART: Record<IconKind, (paint: Paint) => ReactNode> = {
         />
         <path d="M17 8h14v4H17zM17 36h14v4H17z" fill={deep} />
         <path d="M21 40v5M24 40v7M27 40v5" fill="none" stroke="#f2b33d" strokeWidth="1.8" />
+        <path d="M36 15c5 8 2 18-6 22 3-6 4-16 6-22z" fill="#981c16" opacity="0.6" />
+        <ellipse
+          cx="17"
+          cy="18"
+          rx="2.5"
+          ry="5"
+          fill="#fff"
+          opacity="0.4"
+          transform="rotate(35 17 18)"
+        />
+        <circle cx="24" cy="24" r="3" fill="#fff3c4" />
       </g>
     </>
   ),
@@ -420,6 +612,10 @@ const ART: Record<IconKind, (paint: Paint) => ReactNode> = {
       />
       <path className="pi-twinkle" d={spark(41, 7, 6)} fill={light} />
       <path className="pi-twinkle pi-late" d={spark(6, 37, 4.5)} fill={middle} />
+      <path d="M17 19l7-13 7 13z" fill="#e2fbff" />
+      <path d="M3 19l9-13 5 13z" fill="#bfeeff" />
+      <path d="M17 19h14l-7 25z" fill="#a8e4f8" />
+      <path d="M31 19h14L24 44z" fill="#3b78c4" opacity="0.55" />
     </>
   ),
   phoenix: ({ main, shade, deep }) => (
@@ -435,6 +631,14 @@ const ART: Record<IconKind, (paint: Paint) => ReactNode> = {
       />
       <circle cx="24" cy="17" r="1.6" fill="#fff" />
       <path d="M24 12c0-4 2-6 5-7-1 2-1 4-2 5" fill="none" stroke={deep} strokeWidth="1.8" />
+      <path d="M24 18c2.500 2 3 5 1.500 8l-1.500 6-1.500-6c-1.500-3-1-6 1.500-8z" fill="#ffd66b" />
+      <path
+        d="M6 10c5 6 10 8 16 9M42 10c-5 6-10 8-16 9"
+        fill="none"
+        stroke="#ffd66b"
+        strokeWidth="1.4"
+      />
+      <path d="M24 36c2 4 3 6 0 10-3-4-2-6 0-10z" fill="#ffd66b" />
     </g>
   ),
   thumb: ({ main, shade }) => (
@@ -444,6 +648,28 @@ const ART: Record<IconKind, (paint: Paint) => ReactNode> = {
         fill={main}
       />
       <rect x="4" y="20" width="11" height="23" rx="3" fill={shade} />
+      <path
+        d="M31 24.5h9M30 30.5h9.5M29 36.5h8.5"
+        fill="none"
+        stroke="#2453a3"
+        strokeWidth="1.8"
+        opacity="0.55"
+      />
+      <circle cx="9.5" cy="37" r="2" fill="#dbe8ff" />
+      <ellipse
+        cx="23"
+        cy="11"
+        rx="1.8"
+        ry="4"
+        fill="#fff"
+        opacity="0.55"
+        transform="rotate(24 23 11)"
+      />
+      <path
+        d="M16 38c5 3 12 4 19 3l-2 1.500H22c-2.500 0-4.300-.7-6-2z"
+        fill="#2453a3"
+        opacity="0.45"
+      />
     </g>
   ),
   heart: () => (
@@ -456,6 +682,10 @@ const ART: Record<IconKind, (paint: Paint) => ReactNode> = {
       {face(main)}
       {merry}
       {grin}
+      <circle cx="10.5" cy="27" r="3" fill="#f5776a" opacity="0.55" />
+      <circle cx="37.5" cy="27" r="3" fill="#f5776a" opacity="0.55" />
+      <circle cx="9" cy="21" r="1.6" fill="#56b4f5" />
+      <circle cx="39" cy="21" r="1.6" fill="#56b4f5" />
     </g>
   ),
   wow: ({ main }) => (
@@ -465,6 +695,8 @@ const ART: Record<IconKind, (paint: Paint) => ReactNode> = {
       <ellipse cx="16.5" cy="20.5" rx="2.8" ry="3.7" fill={INK} />
       <ellipse cx="31.5" cy="20.5" rx="2.8" ry="3.7" fill={INK} />
       <ellipse className="pi-rock" cx="24" cy="33" rx="5" ry="6.5" fill="#7a2a1c" />
+      <circle cx="10.5" cy="27" r="3" fill="#f5776a" opacity="0.55" />
+      <circle cx="37.5" cy="27" r="3" fill="#f5776a" opacity="0.55" />
     </>
   ),
   support: ({ main }) => (
@@ -474,6 +706,17 @@ const ART: Record<IconKind, (paint: Paint) => ReactNode> = {
           d="M25 25C17 20 13 16 13 11c0-3.7 2.7-6 6-6 2.5 0 4.7 1.3 6 3.5C26.3 6.3 28.5 5 31 5c3.3 0 6 2.3 6 6 0 5-4 9-12 14z"
           fill={main}
         />
+        <ellipse
+          cx="18.5"
+          cy="10.5"
+          rx="3"
+          ry="1.8"
+          fill="#fff"
+          opacity="0.6"
+          transform="rotate(-35 18.5 10.5)"
+        />
+        <path d="M5.500 32h4M5.500 36h4" fill="none" stroke="#cfe0ff" strokeWidth="1.4" />
+        <circle cx="7.5" cy="41.5" r="1.3" fill="#fff" />
       </g>
       <path
         d="M11 31c4-3.5 9-3.5 12.5-.5H30c4 0 4 5.5 0 5.5h-4.5 7L40 30.5c3-2 6 1.2 3.7 4L36 42c-1.5 1.4-3 2-5 2H11z"
@@ -493,6 +736,17 @@ const ART: Record<IconKind, (paint: Paint) => ReactNode> = {
         d="M25 21c1 5 7 7 7 13.5 0 5-3.5 8-8 8s-8-3-8-7.5c0-3 1.5-5 3-7 .8 1.5 1.7 2.3 3 2.8C21.5 27 22.5 24 25 21z"
         fill="#ffe07a"
       />
+      <path
+        d="M25 3c1 7 6 10 9.500 15 1-1.500 1.500-3 1.500-5 4 4.500 6 9 6 14.500C42 38 34 45 24 45c8-2 13-8 13-16 0-10-10-15-12-26z"
+        fill="#c0301c"
+        opacity="0.55"
+      />
+      <path
+        d="M24 34c.500 2.500 3.500 3.500 3.500 6a3.500 3.500 0 01-7 0c0-2.500 2.500-3 3.500-6z"
+        fill="#fff6d2"
+      />
+      <circle cx="9" cy="13" r="1.6" fill="#ffb33c" />
+      <circle cx="40" cy="7" r="1.3" fill="#ffb33c" />
     </g>
   ),
   crown: ({ main, shade }) => (
@@ -506,6 +760,13 @@ const ART: Record<IconKind, (paint: Paint) => ReactNode> = {
       <path d="M24 24l4 5-4 5-4-5z" fill="#d63c5e" />
       <circle cx="14" cy="38.7" r="1.8" fill="#3f9be8" />
       <circle cx="34" cy="38.7" r="1.8" fill="#3f9be8" />
+      <path d="M9 36.500h30" fill="none" stroke="#fff2b8" strokeWidth="1.4" />
+      <path d="M9 19l8 6.500 7-11" fill="none" stroke="#fff2b8" strokeWidth="1.4" opacity="0.8" />
+      <circle cx="24" cy="38.7" r="2.3" fill="#e0486a" />
+      <circle cx="23.3" cy="38" r="0.8" fill="#fff" />
+      <circle cx="4.5" cy="12.2" r="1" fill="#fff2b8" />
+      <circle cx="24" cy="6.2" r="1.2" fill="#fff2b8" />
+      <circle cx="43.5" cy="12.2" r="1" fill="#fff2b8" />
     </g>
   ),
   sparkle: ({ main, middle }) => (
@@ -513,6 +774,13 @@ const ART: Record<IconKind, (paint: Paint) => ReactNode> = {
       <path d={spark(20, 25, 17)} fill={main} />
       <path className="pi-twinkle" d={spark(38, 11, 8.5)} fill={middle} />
       <path className="pi-twinkle pi-late" d={spark(39, 38, 6)} fill={middle} />
+      <path
+        d="M20 16q1.600 7.400 9 9-7.400 1.600-9 9-1.600-7.400-9-9 7.400-1.600 9-9z"
+        fill="#fff6c8"
+      />
+      <circle cx="8" cy="9" r="1.8" fill="#f2bd3a" />
+      <circle cx="29" cy="42" r="1.4" fill="#f2bd3a" />
+      <circle cx="6" cy="41" r="1" fill="#f2bd3a" />
     </>
   ),
   rofl: ({ main }) => (
@@ -524,6 +792,8 @@ const ART: Record<IconKind, (paint: Paint) => ReactNode> = {
       </g>
       <path d="M9 27c-4 3-6 5.5-6 8a4 4 0 008 0c0-2.5-.5-5-2-8z" fill="#56b4f5" />
       <path d="M41 14c3.5 2 5.5 4 5.5 6.5a3.7 3.7 0 01-7.4 0c0-2.2.6-4.3 1.9-6.5z" fill="#56b4f5" />
+      <circle cx="10.5" cy="27" r="3" fill="#f5776a" opacity="0.55" />
+      <circle cx="37.5" cy="27" r="3" fill="#f5776a" opacity="0.55" />
     </g>
   ),
   melt: ({ main }) => (
@@ -548,6 +818,12 @@ const ART: Record<IconKind, (paint: Paint) => ReactNode> = {
       <circle cx="23.5" cy="30.5" r="2.2" fill="#5a3210" />
       <path d="M26 16l9-11c2.5-3 11 5.5 8 8L37 27z" fill={main} />
       <path d="M31.5 21.5L44 7.5c1.2 2 1.1 4-1 5.5L37 27z" fill={shade} />
+      <path d="M31 14l7-8.500" fill="none" stroke="#fff" strokeWidth="1.6" opacity="0.6" />
+      <path d="M28.500 17.500l9.500 9" fill="none" stroke="#f2c14e" strokeWidth="2.4" />
+      <path
+        d="M40 34c2 3 3.500 4.500 3.500 6a3.500 3.500 0 01-7 0c0-1.500 1.500-3 3.500-6z"
+        fill="#343d73"
+      />
     </>
   ),
   book: ({ main, shade }) => (
@@ -561,6 +837,14 @@ const ART: Record<IconKind, (paint: Paint) => ReactNode> = {
         fill="none"
         stroke="#a08a66"
         strokeWidth="1.7"
+      />
+      <path d="M31 8.500h6v18l-3-3-3 3z" fill="#e0485f" />
+      <path
+        d="M6 41c6-1.500 12-.500 18 3 6-3.500 12-4.500 18-3"
+        fill="none"
+        stroke="#fffaf0"
+        strokeWidth="1.2"
+        opacity="0.8"
       />
     </>
   ),

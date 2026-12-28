@@ -548,3 +548,14 @@
     padding-bottom: 0;
   }
 }
+
+/* There is no bubble to sit on here, so the pills stay small and right under the words. */
+.chat-column .chat-reactions {
+  gap: 0.25rem;
+  margin-top: 0;
+}
+.chat-column .chat-reactions button {
+  min-width: 0;
+  min-height: 1.6rem;
+  padding: 0.05rem 0.5rem;
+}
