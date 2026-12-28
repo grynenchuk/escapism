@@ -19,6 +19,12 @@ def _with_everything(query: Select[tuple[User]]) -> Select[tuple[User]]:
     return query.options(joinedload(User.profile), selectinload(User.role_rows))
 
 
+def seen_lately(since: datetime, now: datetime) -> tuple[ColumnElement[bool], ...]:
+    """Active people who were here lately, without those whose Premium keeps that to themselves."""
+    hidden = and_(Profile.hide_online.is_(True), Profile.premium_until > now)
+    return (User.status == UserStatus.ACTIVE, User.last_seen_at >= since, or_(hidden.is_(None), ~hidden))
+
+
 class UserRepository:
     def __init__(self, session: AsyncSession):
         self.session = session
@@ -185,26 +191,25 @@ class UserRepository:
 
     async def online(self, since: datetime, now: datetime) -> int:
         """How many were here lately, without those whose Premium keeps them out of the count."""
-        hidden = and_(Profile.hide_online.is_(True), Profile.premium_until > now)
         query = (
             select(func.count())
             .select_from(User)
             .join(Profile, Profile.user_id == User.id)
-            .where(User.status == UserStatus.ACTIVE, User.last_seen_at >= since)
-            .where(or_(hidden.is_(None), ~hidden))
+            .where(*seen_lately(since, now))
         )
         return (await self.session.scalar(query)) or 0
 
     async def is_online(self, user_id: uuid.UUID, since: datetime, now: datetime) -> bool:
         """Whether this person was here lately and does not keep it to themselves."""
-        hidden = and_(Profile.hide_online.is_(True), Profile.premium_until > now)
+        return user_id in await self.online_among([user_id], since, now)
+
+    async def online_among(self, ids: list[uuid.UUID], since: datetime, now: datetime) -> set[uuid.UUID]:
         query = (
             select(User.id)
             .join(Profile, Profile.user_id == User.id)
-            .where(User.id == user_id, User.status == UserStatus.ACTIVE, User.last_seen_at >= since)
-            .where(or_(hidden.is_(None), ~hidden))
+            .where(User.id.in_(ids), *seen_lately(since, now))
         )
-        return (await self.session.scalar(query)) is not None
+        return set(await self.session.scalars(query))
 
     async def is_photo(self, media_id: uuid.UUID) -> bool:
         found = await self.session.scalar(select(Profile.user_id).where(Profile.photo_id == media_id))

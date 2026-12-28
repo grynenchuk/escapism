@@ -1090,3 +1090,19 @@
   font-size: 0.95rem;
   font-weight: 500;
 }
+
+.people-face {
+  position: relative;
+  display: inline-grid;
+  flex: none;
+}
+.people-face i {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 0.75rem;
+  height: 0.75rem;
+  border: 2px solid var(--paper);
+  border-radius: 999px;
+  background: var(--success);
+}

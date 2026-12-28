@@ -35,15 +35,24 @@ const TABS = [
   ['ranking', 'Рейтинг'],
 ] as const;
 
+const SHOWN = [
+  ['all', 'Усі'],
+  ['mine', 'Мої'],
+  ['voted', 'Я голосував'],
+] as const;
+
 /** Literary duels: the ones going on, one's own, and the form that calls somebody out. */
 export function DuelsPage() {
   const me = useMe().data;
   const [params] = useSearchParams();
   const opponent = params.get('opponent') ?? '';
-  const [mine, setMine] = useState(false);
+  const [shown, setShown] = useState<(typeof SHOWN)[number][0]>('all');
+  const mine = shown === 'mine';
   const [asked, setAsked] = useState<boolean>();
   const open = asked ?? opponent !== '';
   const duels = useDuels(mine);
+  const found = duels.data?.items ?? [];
+  const items = shown === 'voted' ? found.filter((duel) => duel.my_vote) : found;
   const tab = TABS.find(([id]) => id === params.get('tab'))?.[0] ?? 'duels';
 
   return (
@@ -109,16 +118,16 @@ export function DuelsPage() {
           <OpenCalls />
           {me ? (
             <div className="segmented flex" role="group" aria-label="Які дуелі показати">
-              {[false, true].map((own) => (
+              {SHOWN.map(([id, label]) => (
                 <button
-                  key={String(own)}
+                  key={id}
                   type="button"
-                  aria-pressed={mine === own}
+                  aria-pressed={shown === id}
                   onClick={() => {
-                    setMine(own);
+                    setShown(id);
                   }}
                 >
-                  {own ? 'Мої' : 'Усі'}
+                  {label}
                 </button>
               ))}
             </div>
@@ -131,11 +140,11 @@ export function DuelsPage() {
               title="Дуелі не завантажились"
               onRetry={() => void duels.refetch()}
             />
-          ) : duels.data.items.length ? (
+          ) : items.length ? (
             <>
               {[
-                { title: 'Тривають зараз', live: true, items: liveDuels(duels.data.items) },
-                { title: 'Завершені', live: false, items: closedDuels(duels.data.items) },
+                { title: 'Тривають зараз', live: true, items: liveDuels(items) },
+                { title: 'Завершені', live: false, items: closedDuels(items) },
               ]
                 .filter((group) => group.items.length)
                 .map((group) => (
@@ -160,7 +169,13 @@ export function DuelsPage() {
           ) : (
             <div className="duel-empty">
               <span aria-hidden="true">❦</span>
-              <p>{mine ? 'Твої аркуші ще чисті' : 'Дуелей ще немає'}</p>
+              <p>
+                {shown === 'voted'
+                  ? 'Ти ще ніде не голосував'
+                  : mine
+                    ? 'Твої аркуші ще чисті'
+                    : 'Дуелей ще немає'}
+              </p>
               <p>Назви тему, і нехай вона прозвучить двома голосами.</p>
             </div>
           )}

@@ -8,6 +8,7 @@ from app.core.errors import Invalid, NotFound
 from app.modules.achievements.signals import touched
 from app.modules.follows.repository import FollowRepository
 from app.modules.publications import service as publications
+from app.modules.users import service as users
 from app.modules.users.models import Profile, User
 
 
@@ -49,14 +50,17 @@ async def followers(session: AsyncSession, user: User, limit: int, offset: int) 
 
 
 async def people(
-    session: AsyncSession, viewer: User, q: str, limit: int, offset: int
-) -> list[tuple[Profile, bool]]:
+    session: AsyncSession, viewer: User, q: str, limit: int, offset: int, online: bool = False
+) -> list[tuple[Profile, bool, bool]]:
     """Public people matching the text, or all of them from the newest, each with whether the viewer
-    already follows them."""
+    already follows them and whether they are online. `online` leaves only the last."""
     repository = FollowRepository(session)
-    found = await repository.people(viewer.id, q, limit, offset)
-    followed = await repository.followed_among(viewer.id, [profile.user_id for profile in found])
-    return [(profile, profile.user_id in followed) for profile in found]
+    only = users.online_filter() if online else ()
+    found = await repository.people(viewer.id, q, limit, offset, only)
+    ids = [profile.user_id for profile in found]
+    followed = await repository.followed_among(viewer.id, ids)
+    here = await users.online_among(session, ids)
+    return [(profile, profile.user_id in followed, profile.user_id in here) for profile in found]
 
 
 async def top_authors(

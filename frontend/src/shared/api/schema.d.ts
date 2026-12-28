@@ -9574,6 +9574,8 @@ export interface components {
             appearance: {
                 [key: string]: string;
             };
+            /** Online */
+            online: boolean;
         };
         /**
          * PickKind
@@ -11603,6 +11605,8 @@ export interface components {
             appearance: {
                 [key: string]: string;
             };
+            /** Online */
+            online: boolean;
             /** Likes */
             likes: number;
             /** Followers */
@@ -15851,6 +15855,7 @@ export interface operations {
                 q?: string;
                 limit?: number;
                 offset?: number;
+                online?: boolean;
             };
             header?: never;
             path?: never;

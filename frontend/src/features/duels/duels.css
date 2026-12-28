@@ -618,7 +618,7 @@ a.duel-name:hover {
 .duel-pair.is-read .duel-half > button {
   align-self: center;
 }
-.duel-pair[data-folded] .duel-verse {
+.duel-poem[data-folded] .duel-verse {
   max-height: 24rem;
   overflow: hidden;
   mask-image: linear-gradient(to bottom, #000 calc(100% - 5rem), transparent);
@@ -702,7 +702,7 @@ a.duel-name:hover {
   font-size: 0.85rem;
   font-weight: 600;
 }
-.duel-card[data-phase='voting'] .duel-card-go {
+.duel-card .duel-card-go[data-call] {
   padding: 0.55rem 1.1rem;
   border-radius: 999px;
   background: var(--margin);
@@ -734,39 +734,137 @@ a.duel-name:hover {
   font-size: 0.85rem;
   text-decoration: underline;
 }
+/* One duel to a line: the theme, who against whom, and what is left to do there. Nothing to swipe. */
+.duel-live {
+  container-type: inline-size;
+}
 .duel-live ul {
   display: grid;
-  grid-auto-columns: minmax(min(100%, 17rem), 1fr);
-  grid-auto-flow: column;
-  gap: 0.75rem;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.5rem;
   margin: 0;
-  padding: 0.25rem 0 0.5rem;
-  overflow-x: auto;
+  padding: 0;
   list-style: none;
-  scroll-snap-type: x mandatory;
 }
 .duel-live li {
   display: grid;
   min-width: 0;
-  scroll-snap-align: start;
 }
-.duel-live .duel-card {
-  gap: 0.7rem;
-  padding: 1rem;
+.duel-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.85rem;
+  min-width: 0;
+  padding: 0.75rem 0.9rem;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-md);
+  transition: border-color var(--motion-fast);
 }
-.duel-live .duel-card-theme {
-  font-size: 1.3rem;
+.duel-row:hover {
+  border-color: var(--margin);
 }
-/* On a phone the next card peeks in, so it is clear there is more to swipe to. */
-@media (max-width: 40rem) {
+.duel-row-faces {
+  display: flex;
+}
+.duel-row-faces > * + * {
+  margin-inline-start: -0.6rem;
+}
+.duel-row-what {
+  display: grid;
+  min-width: 0;
+  gap: 0.1rem;
+  overflow-wrap: anywhere;
+}
+.duel-row-what strong {
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+  font-weight: 500;
+  line-height: 1.2;
+}
+.duel-row-what > span {
+  font-size: 0.9rem;
+}
+.duel-row-what em,
+.duel-row-what small {
+  color: var(--ink-quiet);
+}
+.duel-row-what small {
+  font-size: 0.78rem;
+}
+.duel-row-go {
+  padding: 0.35rem 0.85rem;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  color: var(--ink-quiet);
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.duel-row-go[data-kind='call'] {
+  border-color: var(--margin);
+  background: var(--margin);
+  color: var(--paper);
+}
+.duel-row-go[data-kind='done'] {
+  border-color: var(--success);
+  color: var(--success);
+}
+@container (min-width: 46rem) {
   .duel-live ul {
-    grid-auto-columns: 86%;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .duel-live li:only-child {
-    grid-column: 1 / -1;
-    width: 100cqi;
+}
+/* On a narrow screen the button moves under the text, so the theme keeps its width. */
+@container (max-width: 26rem) {
+  .duel-row {
+    grid-template-columns: auto minmax(0, 1fr);
   }
-  .duel-live {
-    container-type: inline-size;
+  .duel-row-go {
+    grid-column: 2;
+    justify-self: start;
+  }
+}
+
+.duel-voted {
+  padding: 0.3rem 0.8rem;
+  border: 1px solid var(--success);
+  border-radius: 999px;
+  color: var(--success);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+/* Right where the text breaks off; while it is open, the way back stays within reach. */
+.duel-unfold {
+  justify-self: center;
+  align-self: center;
+  min-height: 2.75rem;
+  padding: 0.5rem 1.25rem;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  background: var(--paper);
+  color: var(--ink);
+  font-weight: 600;
+  cursor: pointer;
+}
+.duel-unfold:hover {
+  border-color: var(--margin);
+}
+.duel-poem[data-folded] .duel-unfold {
+  margin-top: -1.5rem;
+  position: relative;
+}
+.duel-poem:not([data-folded]) .duel-unfold {
+  position: sticky;
+  bottom: 1rem;
+  box-shadow: 0 4px 14px rgb(0 0 0 / 0.18);
+}
+.duel-poem {
+  scroll-margin-top: 8rem;
+}
+@media (max-width: 55.99rem) {
+  .duel-poem:not([data-folded]) .duel-unfold {
+    bottom: 5.5rem;
   }
 }

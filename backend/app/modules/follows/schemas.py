@@ -10,14 +10,16 @@ class PersonOut(In):
     slug: str
     following: bool
     appearance: dict[str, str]
+    online: bool
 
     @classmethod
-    def of(cls, profile: Profile, following: bool) -> "PersonOut":
+    def of(cls, profile: Profile, following: bool, online: bool = False) -> "PersonOut":
         return cls(
             alias=profile.alias,
             slug=profile.slug,
             following=following,
             appearance=public_appearance(profile.appearance, profile.premium_until),
+            online=online,
         )
 
 

@@ -10,6 +10,7 @@ from datetime import UTC, date, datetime, time, timedelta
 
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.sql.elements import ColumnElement
 
 from app.core.errors import Conflict, Forbidden, Invalid, NotFound
 from app.core.text import slugify
@@ -32,7 +33,7 @@ from app.modules.users.permissions import (
     roles_of,
     roles_with,
 )
-from app.modules.users.repository import UserRepository
+from app.modules.users.repository import UserRepository, seen_lately
 
 _ROLE_NAMES = {
     Role.READER: "читач",
@@ -151,6 +152,17 @@ async def online(session: AsyncSession) -> int:
 async def is_online(session: AsyncSession, user_id: uuid.UUID) -> bool:
     now = datetime.now(UTC)
     return await UserRepository(session).is_online(user_id, now - ONLINE_WINDOW, now)
+
+
+async def online_among(session: AsyncSession, ids: list[uuid.UUID]) -> set[uuid.UUID]:
+    now = datetime.now(UTC)
+    return await UserRepository(session).online_among(ids, now - ONLINE_WINDOW, now)
+
+
+def online_filter() -> tuple[ColumnElement[bool], ...]:
+    """For a query over users and their profiles that wants only those online."""
+    now = datetime.now(UTC)
+    return seen_lately(now - ONLINE_WINDOW, now)
 
 
 async def touch(session: AsyncSession, user_id: uuid.UUID) -> None:

@@ -57,8 +57,8 @@ function View({ duel }: { duel: Duel }) {
   const deadline = deadlineOf(duel);
   // On a narrow screen one side is read at a time.
   const [reading, setReading] = useState(duel.challenger.slug);
-  const [unfolded, setUnfolded] = useState(false);
-  const long = duel.texts.some((entry) => isLong(entry.body));
+  // Whose long texts are open in full.
+  const [unfolded, setUnfolded] = useState<string[]>([]);
   return (
     <article className="duels duel-page mx-auto grid w-full min-w-0 gap-8 wrap-anywhere">
       <title>{`${duel.theme} — дуель · Escapism`}</title>
@@ -144,7 +144,7 @@ function View({ duel }: { duel: Duel }) {
               </button>
             ))}
           </div>
-          <div className="duel-pair is-read" data-folded={(long && !unfolded) || undefined}>
+          <div className="duel-pair is-read">
             {sides.map(({ captain, team }) => {
               const count = duel.votes?.[captain.slug] ?? 0;
               const chosen = duel.my_vote === captain.slug;
@@ -157,11 +157,14 @@ function View({ duel }: { duel: Duel }) {
                 >
                   {team.map(({ author }) => {
                     const text = duel.texts.find((entry) => entry.author_slug === author.slug);
+                    const long = text ? isLong(text.body) : false;
+                    const open = unfolded.includes(author.slug);
                     return text ? (
                       <section
                         key={author.slug}
                         className="duel-poem"
                         data-chosen={chosen || undefined}
+                        data-folded={(long && !open) || undefined}
                       >
                         <h2>{text.title}</h2>
                         <p className="duel-byline">
@@ -170,6 +173,28 @@ function View({ duel }: { duel: Duel }) {
                         <p className="duel-verse">
                           <Ornamented text={text.body} />
                         </p>
+                        {long ? (
+                          <button
+                            type="button"
+                            className="duel-unfold"
+                            aria-expanded={open}
+                            onClick={(event) => {
+                              // Folding back from far below would leave the reader past the text.
+                              if (open)
+                                event.currentTarget
+                                  .closest('section')
+                                  ?.scrollIntoView?.({ block: 'start' });
+                              setUnfolded(
+                                open
+                                  ? unfolded.filter((slug) => slug !== author.slug)
+                                  : [...unfolded, author.slug],
+                              );
+                            }}
+                          >
+                            {open ? 'Згорнути' : 'Читати повністю'}
+                            <span aria-hidden="true">{open ? ' ↑' : ' ↓'}</span>
+                          </button>
+                        ) : null}
                       </section>
                     ) : (
                       <section key={author.slug} className="duel-poem is-blank">
@@ -203,18 +228,6 @@ function View({ duel }: { duel: Duel }) {
               );
             })}
           </div>
-          {long ? (
-            <Button
-              look="quiet"
-              className="justify-self-center"
-              aria-expanded={unfolded}
-              onClick={() => {
-                setUnfolded(!unfolded);
-              }}
-            >
-              {unfolded ? 'Згорнути тексти' : 'Читати повністю'}
-            </Button>
-          ) : null}
         </>
       ) : null}
 

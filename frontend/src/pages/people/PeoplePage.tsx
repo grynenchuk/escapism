@@ -19,9 +19,10 @@ import { Skeleton } from '@/shared/components/Loader';
 import { Masthead } from '@/shared/components/Masthead';
 import { searchTerm } from '@/shared/lib/search';
 
-type Tab = 'find' | 'following' | 'followers';
+type Tab = 'find' | 'online' | 'following' | 'followers';
 const TABS: [Tab, string][] = [
   ['find', 'Знайти'],
+  ['online', 'Онлайн'],
   ['following', 'Мої підписки'],
   ['followers', 'Підписники'],
 ];
@@ -30,7 +31,7 @@ const TABS: [Tab, string][] = [
 export function PeoplePage() {
   const [params, setParams] = useSearchParams();
   const requested = params.get('tab');
-  const tab: Tab = requested === 'following' || requested === 'followers' ? requested : 'find';
+  const tab: Tab = TABS.find(([id]) => id === requested)?.[0] ?? 'find';
   return (
     <div className="reader-page reader-reading people-page">
       <Masthead kicker="Спільнота читачів" title="Люди" />
@@ -53,7 +54,11 @@ export function PeoplePage() {
         ))}
       </div>
       <ClosedProfile />
-      {tab === 'find' ? <FindPeople /> : <FollowList kind={tab} />}
+      {tab === 'find' || tab === 'online' ? (
+        <FindPeople key={tab} online={tab === 'online'} />
+      ) : (
+        <FollowList kind={tab} />
+      )}
     </div>
   );
 }
@@ -90,7 +95,7 @@ function ClosedProfile() {
   );
 }
 
-function FindPeople() {
+function FindPeople({ online }: { online: boolean }) {
   // The query is kept in the address: back from a profile shows the same results.
   const [params, setParams] = useSearchParams();
   const [text, setText] = useState(() => params.get('q') ?? '');
@@ -116,10 +121,12 @@ function FindPeople() {
     };
   }, [text, setParams]);
   const people = useInfiniteQuery({
-    queryKey: ['people', 'pages', q],
+    queryKey: ['people', 'pages', q, online],
     queryFn: ({ pageParam }) =>
       unwrap(
-        api.GET('/api/v1/people', { params: { query: { q, limit: PAGE, offset: pageParam } } }),
+        api.GET('/api/v1/people', {
+          params: { query: { q, online, limit: PAGE, offset: pageParam } },
+        }),
       ),
     initialPageParam: 0,
     getNextPageParam: (last, pages) => (last.length === PAGE ? pages.length * PAGE : undefined),
@@ -150,10 +157,14 @@ function FindPeople() {
       {people.isError && !found ? (
         <ErrorState title="Не вдалося знайти людей" onRetry={() => void people.refetch()} />
       ) : null}
-      {found?.length && !q ? (
+      {found?.length && !q && !online ? (
         <h2 className="people-order">Спершу ті, хто щойно приєднався</h2>
       ) : null}
-      {found?.length === 0 ? <p className="people-empty">Нікого не знайшли.</p> : null}
+      {found?.length === 0 ? (
+        <p className="people-empty">
+          {online && !q ? 'Зараз тут нікого, крім тебе.' : 'Нікого не знайшли.'}
+        </p>
+      ) : null}
       {found?.map((person) => (
         <PersonRow
           key={person.slug}
@@ -161,6 +172,7 @@ function FindPeople() {
           slug={person.slug}
           appearance={person.appearance}
           following={person.following}
+          online={person.online}
         />
       ))}
       {people.hasNextPage ? (
@@ -224,15 +236,20 @@ function PersonRow({
   slug,
   appearance,
   following,
+  online = false,
 }: {
   alias: string;
   slug: string;
   appearance?: Record<string, string> | undefined;
   following: boolean;
+  online?: boolean;
 }) {
   return (
     <article className="people-row">
-      <Avatar name={alias} appearance={appearance} />
+      <span className="people-face">
+        <Avatar name={alias} appearance={appearance} />
+        {online ? <i role="img" aria-label="Зараз на сайті" title="Зараз на сайті" /> : null}
+      </span>
       <Link to={`/authors/${slug}`} className="people-name">
         <span>
           {alias}

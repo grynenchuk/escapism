@@ -66,8 +66,12 @@ export function DuelCard({ duel }: { duel: Duel }) {
       <strong className="duel-card-theme">{duel.theme}</strong>
       <Versus duel={duel} />
       {deadline ? <span className="duel-card-foot">{deadline}</span> : null}
-      <span className="duel-card-go">
-        {duel.phase === 'voting' ? 'Читати й голосувати' : 'Відкрити'}{' '}
+      {duel.my_vote ? <span className="duel-voted">✓ Ти проголосував</span> : null}
+      <span
+        className="duel-card-go"
+        data-call={(duel.phase === 'voting' && !duel.my_vote) || undefined}
+      >
+        {duel.phase === 'voting' && !duel.my_vote ? 'Читати й голосувати' : 'Відкрити'}{' '}
         <span aria-hidden="true">→</span>
       </span>
     </Link>

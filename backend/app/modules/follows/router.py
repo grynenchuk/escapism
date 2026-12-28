@@ -54,10 +54,11 @@ async def people(
     q: Annotated[str, Query(max_length=60)] = "",
     limit: Annotated[int, Query(ge=1, le=100)] = 30,
     offset: Annotated[int, Query(ge=0)] = 0,
+    online: bool = False,
 ) -> list[PersonOut]:
     """Without `q`, everyone with an open profile, the newest first."""
-    found = await service.people(session, user, q, limit, offset)
-    return [PersonOut.of(profile, following) for profile, following in found]
+    found = await service.people(session, user, q, limit, offset, online)
+    return [PersonOut.of(*row) for row in found]
 
 
 @router.get("/people/top", tags=["social"])

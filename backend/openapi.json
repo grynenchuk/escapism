@@ -5563,6 +5563,16 @@
               "default": 0,
               "title": "Offset"
             }
+          },
+          {
+            "name": "online",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Online"
+            }
           }
         ],
         "responses": {
@@ -30711,6 +30721,10 @@
             },
             "type": "object",
             "title": "Appearance"
+          },
+          "online": {
+            "type": "boolean",
+            "title": "Online"
           }
         },
         "additionalProperties": false,
@@ -30719,7 +30733,8 @@
           "alias",
           "slug",
           "following",
-          "appearance"
+          "appearance",
+          "online"
         ],
         "title": "PersonOut"
       },
@@ -36443,6 +36458,10 @@
             "type": "object",
             "title": "Appearance"
           },
+          "online": {
+            "type": "boolean",
+            "title": "Online"
+          },
           "likes": {
             "type": "integer",
             "title": "Likes"
@@ -36459,6 +36478,7 @@
           "slug",
           "following",
           "appearance",
+          "online",
           "likes",
           "followers"
         ],
