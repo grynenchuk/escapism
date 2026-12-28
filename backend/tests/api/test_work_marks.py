@@ -2,6 +2,7 @@
 
 from tests.api.conftest import World
 from tests.api.test_communities import API, person
+from tests.api.test_posts import write
 
 
 async def test_marks_are_personal_and_repeatable(world: World) -> None:
@@ -114,3 +115,46 @@ async def test_the_shelf_holds_only_what_the_reader_saved(world: World) -> None:
         assert (await reader.delete(f"{API}/works/{slugs[0]}/save")).status_code == 204
         await world.client.post(f"{API}/manage/works/{ids[1]}/unpublish")
         assert (await reader.get(f"{API}/me/shelf")).json() == {"items": [], "total": 0}
+
+
+async def test_the_author_learns_who_liked_the_work(world: World) -> None:
+    await person(world, world.client, "author@example.com", "Автор")
+    work = (await world.client.post(f"{API}/me/works", json={"format": "post", "title": "Сніг"})).json()
+    await world.client.patch(f"{API}/manage/works/{work['id']}", json={"body": "Рядок"})
+    assert (await world.client.post(f"{API}/manage/works/{work['id']}/publish")).status_code == 200
+    like, likes = f"{API}/works/{work['slug']}/like", f"{API}/works/{work['slug']}/likes"
+
+    async def news() -> list[tuple[str, str, str, str]]:
+        rows = (await world.client.get(f"{API}/notifications")).json()
+        return [(n["kind"], n["actor"]["alias"], n["subject"], n["link"]) for n in rows if n["actor"]]
+
+    async with world.other_client() as reader:
+        await person(world, reader, "lesia@example.com", "Леся")
+        # One's own like is not news.
+        await world.client.put(like)
+        assert await news() == []
+        for _ in range(2):
+            assert (await reader.put(like)).status_code == 204
+        assert await news() == [("like", "Леся", "Сніг", f"/works/{work['slug']}")]
+        people = (await world.client.get(likes)).json()
+        assert [row["person"]["alias"] for row in people] == ["Леся", "Автор"]
+        # Others see only how many.
+        assert (await reader.get(likes)).status_code == 403
+
+        await reader.delete(like)
+        assert await news() == []
+        await reader.put(like)
+        await world.client.delete(f"{API}/manage/works/{work['id']}")
+        assert await news() == []
+
+
+async def test_the_author_of_a_post_sees_who_reacted(world: World) -> None:
+    await person(world, world.client, "author@example.com", "Автор")
+    post = await write(world.client, "Перший сніг", topic="Зима")
+    where = f"{API}/posts/{post['id']}"
+    async with world.other_client() as reader:
+        await person(world, reader, "lesia@example.com", "Леся")
+        assert (await reader.put(f"{where}/reaction", json={"kind": "moon"})).status_code == 204
+        people = (await world.client.get(f"{where}/likes")).json()
+        assert [(row["person"]["alias"], row["kind"]) for row in people] == [("Леся", "moon")]
+        assert (await reader.get(f"{where}/likes")).status_code == 403

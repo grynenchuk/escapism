@@ -99,10 +99,20 @@ export function LiteraryTinder({ works }: { works: Work[] }) {
       ),
     enabled: Boolean(me && top),
   });
+  // How far the reader is towards the next reward.
+  const reward = useQuery({
+    queryKey: ['tinder'],
+    queryFn: () => unwrap(api.GET('/api/v1/me/tinder')),
+    enabled: Boolean(me),
+  });
   const like = useMutation({
     mutationFn: (slug: string) =>
-      unwrap(api.PUT('/api/v1/works/{slug}/like', { params: { path: { slug } } })),
-    onSuccess: (_data, slug) => client.invalidateQueries({ queryKey: ['work-marks', slug] }),
+      unwrap(api.PUT('/api/v1/works/{slug}/tinder-like', { params: { path: { slug } } })),
+    onSuccess: (data, slug) => {
+      client.setQueryData(['tinder'], data);
+      if (data.rewarded) void client.invalidateQueries({ queryKey: ['wallet'] });
+      return client.invalidateQueries({ queryKey: ['work-marks', slug] });
+    },
   });
   const liked = marks.data?.liked === true;
   const seenBefore = Boolean(top && history.includes(top.id));
@@ -423,6 +433,18 @@ export function LiteraryTinder({ works }: { works: Work[] }) {
                 <span>{liked ? 'Вподобано' : 'До серця'}</span>
               </button>
             </div>
+          ) : null}
+
+          {like.data?.rewarded ? (
+            <p className="tnd-reward" role="status">
+              +{like.data.amount} іскор за {like.data.goal} вподобаних творів!
+            </p>
+          ) : null}
+
+          {reward.data ? (
+            <p className="tnd-progress">
+              До +{reward.data.amount} іскор: {reward.data.progress} з {reward.data.goal} вподобань
+            </p>
           ) : null}
 
           {like.isError ? (

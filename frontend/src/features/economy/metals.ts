@@ -1,6 +1,6 @@
 /*
- * The metals of badges, avatar emblems and the Premium crown. They are often worn side by side, so they are cast
- * from the same gold: a pale champagne one, since a yellow one looks like an emoji next to a name.
+ * The metals of avatar emblems: silver, and for Premium a pale champagne gold, since a yellow one
+ * looks like an emoji.
  * Each has a lit, a middle and a shaded tone, every one a gradient from light to dark.
  */
 
@@ -15,12 +15,5 @@ export const SILVER = [
 export const GOLD = [
   ['#fbf2dc', '#d9c08c'],
   ['#cdb27a', '#92733f'],
-  ['#8f7142', '#4d3a1e'],
-] as const satisfies Metal;
-
-/** The same gold, half a tone deeper: the crown has no dark enamel behind it, only the page. */
-export const CROWN_GOLD = [
-  ['#f0deb0', '#b39154'],
-  ['#c2a162', '#80612f'],
   ['#8f7142', '#4d3a1e'],
 ] as const satisfies Metal;

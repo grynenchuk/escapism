@@ -277,7 +277,6 @@
   .mx-reactions button {
     width: 3.25rem;
     height: 3.25rem;
-    background: var(--raised);
   }
   .mx-item {
     min-height: 3.25rem;
@@ -345,28 +344,19 @@
   align-items: center;
   justify-content: center;
   gap: 0.35rem;
-  border: 1px solid color-mix(in srgb, var(--tone) 25%, transparent);
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--tone) 8%, transparent);
-  padding-inline: 0.65rem;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  padding-inline: 0.35rem;
   font-size: 0.8rem;
   cursor: pointer;
 }
-.msg-reactions button[aria-pressed='true'],
+.msg-reactions button[aria-pressed='true'] {
+  color: var(--margin);
+  font-weight: 700;
+}
 .mx-reactions button[aria-pressed='true'] {
-  border: 1px solid color-mix(in srgb, var(--tone) 60%, transparent);
-  background: color-mix(in srgb, var(--tone) 20%, transparent);
-}
-.msg-reactions button[aria-pressed='true'] svg,
-.mx-reactions button[aria-pressed='true'] svg {
-  fill: currentColor;
-}
-/* A face and an open book are lines inside a shape: filled, they turn into a blank blot. */
-.msg-reactions [data-kind='laugh'][aria-pressed='true'] svg,
-.msg-reactions [data-kind='book'][aria-pressed='true'] svg,
-.mx-reactions [data-kind='laugh'][aria-pressed='true'] svg,
-.mx-reactions [data-kind='book'][aria-pressed='true'] svg {
-  fill: none;
+  background: color-mix(in srgb, var(--tone) 18%, transparent);
 }
 @media (pointer: coarse) {
   .msg-reactions button {

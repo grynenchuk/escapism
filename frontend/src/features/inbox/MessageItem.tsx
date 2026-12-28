@@ -113,7 +113,7 @@ export function MessageItem({
                   choose(found.kind);
                 }}
               >
-                <found.Icon aria-hidden="true" size={15} /> {reaction.count}
+                <found.Icon aria-hidden="true" size={18} /> {reaction.count}
               </button>
             );
           })}

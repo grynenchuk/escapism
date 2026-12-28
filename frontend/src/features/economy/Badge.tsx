@@ -3,185 +3,115 @@ import './badge.css';
 import { type CSSProperties, useId } from 'react';
 
 import type { Design } from './api';
+import { BADGE_ART } from './badgeArt';
 import { BADGE_EMBLEMS } from './badgeEmblems';
 import { Facets } from './Emblem';
 import { EMBLEMS } from './emblems';
 import { CUT_ICONS, ICONS } from './icons';
-import { GOLD, SILVER } from './metals';
 
 interface BadgeValue {
   icon: string;
-  shape: string;
   colours: string[];
-  shine?: boolean;
-  finish?: string;
 }
 
-/** An outline with `count` rays, or rounded lobes, on a 100 by 100 field. */
-function rayed(count: number, outer: number, inner: number, round: boolean): string {
-  const at = (step: number, r: number) => {
-    const angle = (step / count - 0.5) * Math.PI;
-    return `${(50 + r * Math.cos(angle)).toFixed(1)} ${(50 + r * Math.sin(angle)).toFixed(1)}`;
-  };
-  const steps = Array.from({ length: count }, (_, ray) => ray * 2);
-  return round
-    ? `M${at(-1, inner)}${steps.map((step) => `Q${at(step, outer)} ${at(step + 1, inner)}`).join('')}Z`
-    : `M${steps.map((step) => `${at(step, outer)}L${at(step + 1, inner)}`).join('L')}Z`;
+/** The characters of the first Escapism start at this number; the sheet holds them eight in a row. */
+const CHARACTERS = 100;
+const IN_ROW = 8;
+const ROWS = 4;
+
+/** The number a badge had in the first Escapism; null for the others. */
+function oldNumber(slug: string): number | null {
+  const found = /^old-badge-(\d+)$/.exec(slug);
+  return found ? Number(found[1]) : null;
 }
-
-const CIRCLE = 'M2 50a48 48 0 1 0 96 0a48 48 0 1 0-96 0Z';
-/** Each outline, and how large the figure in it may be. */
-const SHAPES: Record<string, [outline: string, figure: number]> = {
-  circle: [CIRCLE, 0.94],
-  shield: ['M50 1C63 9 79 12 95 11C99 52 86 82 50 99C14 82 1 52 5 11C21 12 37 9 50 1Z', 0.86],
-  diamond: ['M45 4Q50-1 55 4L96 45Q101 50 96 55L55 96Q50 101 45 96L4 55Q-1 50 4 45Z', 0.74],
-  hexagon: [
-    'M31 4L69 4Q74 4 76 8L97 46Q99 50 97 54L76 92Q74 96 69 96L31 96Q26 96 24 92L3 54Q1 50 3 46L24 8Q26 4 31 4Z',
-    0.9,
-  ],
-  squircle: ['M50 2C88 2 98 12 98 50C98 88 88 98 50 98C12 98 2 88 2 50C2 12 12 2 50 2Z', 0.98],
-  seal: [rayed(14, 54, 43, true), 0.86],
-  star: [rayed(10, 50, 40, false), 0.82],
-  heart: ['M50 96C22 78 2 58 2 34C2 6 36-4 50 19C64-4 98 6 98 34C98 58 78 78 50 96Z', 0.76],
-};
-
-/** About a centre, so an outline can be set inside itself. */
-const inset = (scale: number) =>
-  `translate(${String(50 - 50 * scale)} ${String(50 - 50 * scale)}) scale(${String(scale)})`;
 
 /**
- * A badge as a small piece of jewellery: a bevelled metal rim, jewel enamel and a figure cut from the
- * same metal. The plainest are silver, dearer ones gold, and the rarest have a rim of turning
- * mother-of-pearl.
+ * A badge as a small light figure, without a medal around it: next to a name it should be read as a
+ * sign, not as a second avatar. The characters of the first Escapism look as they did
+ * there; the rest are modelled, with light and depth, so that they stay fine up close too.
  */
 export function BadgeMark({ design, size = 16 }: { design: Design; size?: number }) {
   // Gradients are found by name across the page, so each badge needs its own.
   const id = `bd${useId().replace(/\W/g, '')}`;
-  const { icon, shape, colours, shine, finish } = design.value as unknown as BadgeValue;
-  const [one = '#7b869c', two = one, three = two] = colours;
-  const [outline, room] = SHAPES[shape] ?? [CIRCLE, 0.94];
-  const metals = finish === 'metal' && !shine ? SILVER : GOLD;
-  const holo = finish === 'holo';
+  const { icon, colours } = design.value as unknown as BadgeValue;
+  const [one = '#7b869c', two = one] = colours;
+  const number = oldNumber(design.slug);
+  const plain = number !== null && number < CHARACTERS;
+  const bright = number !== null && number >= CHARACTERS + IN_ROW * ROWS;
+  const face = number === null ? -1 : number - CHARACTERS;
+  const art = number === null ? undefined : BADGE_ART[number];
   const emblem = BADGE_EMBLEMS[icon] ?? EMBLEMS[CUT_ICONS[icon] ?? ''];
-  const Icon = emblem ? undefined : ICONS[icon];
-  const [light, middle, dark] = metals;
+  const Icon = ICONS[icon];
+
+  const figure = () => {
+    if (face >= 0 && face < IN_ROW * ROWS)
+      return (
+        <span
+          className="cos-badge-face"
+          style={{
+            backgroundPosition: `${String(((face % IN_ROW) * 100) / (IN_ROW - 1))}% ${String((Math.floor(face / IN_ROW) * 100) / (ROWS - 1))}%`,
+          }}
+        />
+      );
+    if (art)
+      return (
+        <svg viewBox="0 0 48 48">
+          <defs>
+            <linearGradient id={`${id}m`} x1="0.15" y1="0" x2="0.75" y2="1">
+              <stop offset="0" stopColor="var(--bd-one)" />
+              <stop
+                offset="0.55"
+                stopColor="color-mix(in oklab, var(--bd-one) 35%, var(--bd-two))"
+              />
+              <stop offset="1" stopColor="var(--bd-two)" />
+            </linearGradient>
+          </defs>
+          {art({ main: `url(#${id}m)`, light: 'var(--bd-one)', deep: 'var(--bd-two)' })}
+        </svg>
+      );
+    if (emblem)
+      return (
+        <svg viewBox="0 0 64 64">
+          <defs>
+            {[
+              ['var(--bd-pale)', 'var(--bd-one)'],
+              ['var(--bd-one)', 'var(--bd-two)'],
+              ['var(--bd-two)', 'var(--em-deep)'],
+            ].map(([from, to], at) => (
+              <linearGradient
+                key={from}
+                id={`${id}m${String(at + 1)}`}
+                gradientUnits="userSpaceOnUse"
+                x1="16"
+                y1="4"
+                x2="44"
+                y2="60"
+              >
+                <stop offset="0" stopColor={from} />
+                <stop offset="1" stopColor={to} />
+              </linearGradient>
+            ))}
+          </defs>
+          <Facets facets={emblem.half ?? []} metal={`${id}m`} />
+          <g transform="matrix(-1 0 0 1 64 0)" className="emblem-shade">
+            <Facets facets={emblem.half ?? []} metal={`${id}m`} />
+          </g>
+          <Facets facets={emblem.whole ?? []} metal={`${id}m`} />
+        </svg>
+      );
+    return Icon ? <Icon strokeWidth={2} /> : null;
+  };
+
   return (
     <span
-      className={`cos-badge ${holo ? 'is-holo' : ''} ${shine ? 'is-shiny' : ''}`}
-      style={
-        {
-          '--one': one,
-          '--two': two,
-          '--three': three,
-          '--size': `${String(size)}px`,
-        } as CSSProperties
-      }
+      className={`cos-badge ${plain ? 'is-plain' : ''} ${bright ? 'is-bright' : ''}`}
+      style={{ '--one': one, '--two': two, '--size': `${String(size)}px` } as CSSProperties}
       // A decoration bought with Sparks, not a mark of a verified identity.
       role="img"
       aria-label={`Значок «${design.name}»`}
       title={`Значок «${design.name}»`}
     >
-      <svg viewBox="0 0 100 100" aria-hidden="true">
-        <defs>
-          <linearGradient id={`${id}r`} x1="0.1" y1="0" x2="0.9" y2="1">
-            <stop offset="0" stopColor={light[0]} />
-            <stop offset="0.28" stopColor={middle[0]} />
-            <stop offset="0.5" stopColor={dark[0]} />
-            <stop offset="0.7" stopColor={light[1]} />
-            <stop offset="1" stopColor={dark[1]} />
-          </linearGradient>
-          {/* The inner slope of the rim catches the light from the other side. */}
-          <linearGradient id={`${id}s`} x1="0.1" y1="0" x2="0.9" y2="1">
-            <stop offset="0" stopColor={dark[1]} />
-            <stop offset="0.55" stopColor={middle[1]} />
-            <stop offset="1" stopColor={light[0]} />
-          </linearGradient>
-          {holo ? (
-            <linearGradient id={`${id}h`} x1="0" y1="0" x2="1" y2="1">
-              {['--one', '', '--two', '--three', '', '--one'].map((colour, at) => (
-                <stop
-                  key={at}
-                  offset={at / 5}
-                  stopColor={colour ? `color-mix(in oklab, var(${colour}) 45%, #b9b2c4)` : light[0]}
-                />
-              ))}
-            </linearGradient>
-          ) : null}
-          <radialGradient id={`${id}e`} cx="0.38" cy="0.24" r="0.86">
-            <stop offset="0" stopColor="var(--bd-lit)" />
-            <stop offset="0.6" stopColor="var(--bd-body)" />
-            <stop offset="1" stopColor="var(--bd-deep)" />
-          </radialGradient>
-          <linearGradient id={`${id}g`} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="#ffffff" stopOpacity="0.2" />
-            <stop offset="1" stopColor="#ffffff" stopOpacity="0" />
-          </linearGradient>
-          {metals.map(([from, to], at) => (
-            <linearGradient
-              key={from}
-              id={`${id}m${String(at + 1)}`}
-              gradientUnits="userSpaceOnUse"
-              x1="16"
-              y1="4"
-              x2="44"
-              y2="60"
-            >
-              <stop offset="0" stopColor={from} />
-              <stop offset="1" stopColor={to} />
-            </linearGradient>
-          ))}
-          <clipPath id={`${id}c`}>
-            <path d={outline} />
-          </clipPath>
-        </defs>
-        {holo ? (
-          <g clipPath={`url(#${id}c)`}>
-            <rect
-              className="cos-badge-holo"
-              x="-25"
-              y="-25"
-              width="150"
-              height="150"
-              fill={`url(#${id}h)`}
-            />
-          </g>
-        ) : (
-          <path d={outline} fill={`url(#${id}r)`} />
-        )}
-        <path d={outline} transform={inset(0.92)} fill={`url(#${id}s)`} />
-        <path d={outline} transform={inset(0.88)} fill={`url(#${id}e)`} />
-        <g clipPath={`url(#${id}c)`} transform={inset(0.88)}>
-          <ellipse cx="50" cy="8" rx="62" ry="36" fill={`url(#${id}g)`} />
-        </g>
-        <g
-          className="cos-badge-figure"
-          transform={`translate(${String(50 - 32 * room)} ${String(50 - 32 * room)}) scale(${String(room)})`}
-        >
-          {emblem ? (
-            <>
-              <Facets facets={emblem.half ?? []} metal={`${id}m`} />
-              <g transform="matrix(-1 0 0 1 64 0)" className="emblem-shade">
-                <Facets facets={emblem.half ?? []} metal={`${id}m`} />
-              </g>
-              <Facets facets={emblem.whole ?? []} metal={`${id}m`} />
-            </>
-          ) : null}
-          {/* The flag keeps its own colours over the metal. */}
-          {icon === 'flag' ? (
-            <g opacity="0.82">
-              <path d="M15 10C28 3 42 16 60 8L60 28C42 36 28 23 15 30Z" fill="#2c5c9e" />
-              <path d="M15 30C28 23 42 36 60 28L60 47C42 55 28 42 15 49Z" fill="#dcb54c" />
-            </g>
-          ) : null}
-          {Icon ? <Icon width={64} height={64} stroke={light[1]} strokeWidth={3} /> : null}
-        </g>
-        <path d={outline} fill="none" stroke={dark[1]} strokeWidth="1.4" opacity="0.6" />
-        {shine ? (
-          <g clipPath={`url(#${id}c)`}>
-            <path className="cos-badge-glint" d="M-34-10L-12-10L-40 110L-62 110Z" fill="#ffffff" />
-          </g>
-        ) : null}
-      </svg>
+      {figure()}
     </span>
   );
 }

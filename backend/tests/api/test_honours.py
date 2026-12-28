@@ -6,7 +6,7 @@ from typing import Any
 import httpx
 from sqlalchemy import delete, func, select
 
-from app.modules.achievements.models import AuthorStats, AuthorWork, UserAchievement
+from app.modules.achievements.models import Achievement, AuthorStats, AuthorWork, UserAchievement
 from app.modules.users.models import Role
 from tests.api.conftest import World
 from tests.api.test_communities import API, person
@@ -180,6 +180,12 @@ async def test_an_administrator_adds_a_rule_without_code(world: World) -> None:
         assert (await admin.delete(f"{url}/{item}")).status_code == 204
         kept = next(a for a in (await admin.get(url)).json() if a["id"] == item)
         assert kept["archived"] is True
+    # Rules outlive the people that are cleared between tests: other files count on the usual ones only.
+    async with world.database.session() as session:
+        rule_id = select(Achievement.id).where(Achievement.code == "two_poems").scalar_subquery()
+        await session.execute(delete(UserAchievement).where(UserAchievement.achievement_id == rule_id))
+        await session.execute(delete(Achievement).where(Achievement.code == "two_poems"))
+        await session.commit()
 
 
 async def test_locked_achievements_can_be_hidden_from_others(world: World) -> None:

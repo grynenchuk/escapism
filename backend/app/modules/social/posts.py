@@ -30,7 +30,7 @@ from app.modules.media.models import MediaPurpose
 from app.modules.media.schemas import MediaOut
 from app.modules.publications import service as publications
 from app.modules.publications.models import Work
-from app.modules.publications.schemas import AuthorOut, WorkCard
+from app.modules.publications.schemas import AuthorOut, LikeOut, WorkCard
 from app.modules.social.models import (
     PREMIUM_REACTIONS,
     Notification,
@@ -63,6 +63,8 @@ from app.modules.wallet import rewards
 
 # The common feed keeps posts short.
 SHORT = 1000
+# People shown in the list of reactions: the latest.
+MOST_REACTORS = 200
 TAG = re.compile(r"(?<![\w#])#(\w{1,50})")
 MOST_TAGS = 10
 # What gathers attention: an answer weighs more than a reaction, and both fade within days.
@@ -948,6 +950,21 @@ async def react(session: AsyncSession, user: User, post_id: uuid.UUID, kind: Rea
         if own is not None:
             own.kind = kind
     await session.commit()
+
+
+async def reactors(session: AsyncSession, user: User, post_id: uuid.UUID) -> list[LikeOut]:
+    """Who reacted to the post and how, the latest first. Only its author may ask."""
+    post = await _published(session, post_id, user)
+    if post.user_id != user.id:
+        raise Forbidden("Хто вподобав допис, бачить лише його автор.", "not_author")
+    rows = await session.execute(
+        select(Profile, PostLike.kind, PostLike.created_at)
+        .join(PostLike, PostLike.user_id == Profile.user_id)
+        .where(PostLike.post_id == post.id)
+        .order_by(PostLike.created_at.desc())
+        .limit(MOST_REACTORS)
+    )
+    return [LikeOut(person=AuthorOut.of(profile), kind=kind, created_at=at) for profile, kind, at in rows]
 
 
 async def unreact(session: AsyncSession, user: User, post_id: uuid.UUID) -> None:

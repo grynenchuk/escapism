@@ -1,7 +1,7 @@
 """A reader's own marks on a work: the like, the save and the repost.
 
-Who liked or saved a work is private to the reader; others see only how many likes there are. A repost is
-public: the work appears on the page of the person who shared it.
+Who liked a work is told to its author alone; others see only how many likes there are. A save is private to
+the reader. A repost is public: the work appears on the page of the person who shared it.
 """
 
 import uuid
@@ -11,14 +11,25 @@ from sqlalchemy import delete, exists, func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.errors import Invalid, NotFound
+from app.core.errors import Forbidden, Invalid, NotFound
 from app.modules.achievements.signals import touched
-from app.modules.publications.models import Work, WorkLike, WorkRepost, WorkSave, WorkStatus
+from app.modules.publications.models import TinderLike, Work, WorkLike, WorkRepost, WorkSave, WorkStatus
 from app.modules.publications.repository import PublicationRepository
-from app.modules.publications.schemas import AuthorWorkCard, WorkCard, WorkMarks
-from app.modules.users.models import User
+from app.modules.publications.schemas import (
+    AuthorOut,
+    AuthorWorkCard,
+    LikeOut,
+    TinderOut,
+    WorkCard,
+    WorkMarks,
+)
+from app.modules.users.models import Profile, User
 
 Mark = type[WorkLike] | type[WorkSave] | type[WorkRepost]
+
+
+# People shown in the list of likes: the latest.
+MOST_LIKERS = 200
 
 
 async def _public(session: AsyncSession, slug: str) -> Work:
@@ -44,8 +55,84 @@ async def likes(session: AsyncSession, work_id: uuid.UUID, viewer: User | None) 
     return counts.get(work_id, 0), work_id in await _marked(session, WorkLike, [work_id], viewer)
 
 
+async def likers(session: AsyncSession, user: User, slug: str) -> list[LikeOut]:
+    """Who liked the work, the latest first. Only its author may ask."""
+    work = await _public(session, slug)
+    if work.author_id != user.id:
+        raise Forbidden("Хто вподобав твір, бачить лише його автор.", "not_author")
+    rows = await session.execute(
+        select(Profile, WorkLike.created_at)
+        .join(WorkLike, WorkLike.user_id == Profile.user_id)
+        .where(WorkLike.work_id == work.id)
+        .order_by(WorkLike.created_at.desc())
+        .limit(MOST_LIKERS)
+    )
+    return [LikeOut(person=AuthorOut.of(profile), kind="like", created_at=at) for profile, at in rows]
+
+
+async def _tell(session: AsyncSession, work: Work, user: User, liked: bool) -> None:
+    """The author hears of a like; one taken back does not leave its notification behind."""
+    # Imported here: the social module shows works, so it imports this package.
+    from app.modules.social.models import Notification, NotificationKind
+    from app.modules.social.notify import notify
+
+    group = f"work-like:{work.id}"
+    if liked:
+        await notify(
+            session,
+            [work.author_id],
+            user.id,
+            NotificationKind.LIKE,
+            group=group,
+            subject=work.title,
+            link=f"/works/{work.slug}",
+        )
+    else:
+        await session.execute(
+            delete(Notification).where(
+                Notification.user_id == work.author_id,
+                Notification.actor_id == user.id,
+                Notification.group_key == group,
+            )
+        )
+
+
 async def set_mark(session: AsyncSession, user: User, slug: str, mark: Mark, on: bool) -> None:
     """Puts or takes back a mark. Saying the same thing twice changes nothing."""
+    await _set_mark(session, user, slug, mark, on)
+    await session.commit()
+
+
+async def tinder(session: AsyncSession, user: User, rewarded: bool = False) -> TinderOut:
+    # Imported here, as below: the wallet counts likes.
+    from app.modules.wallet import rewards
+
+    liked = await session.scalar(
+        select(func.count()).select_from(TinderLike).where(TinderLike.user_id == user.id)
+    )
+    return TinderOut(
+        progress=(liked or 0) % rewards.TINDER_GOAL,
+        goal=rewards.TINDER_GOAL,
+        amount=rewards.RULES["tinder"].amount,
+        rewarded=rewarded,
+    )
+
+
+async def tinder_like(session: AsyncSession, user: User, slug: str) -> TinderOut:
+    """A like from the Literary Tinder: the work's ordinary like, which also counts towards a reward. Only a
+    like that is new, of someone else's work, counts, and each work once."""
+    from app.modules.wallet import rewards
+
+    work, added_new = await _set_mark(session, user, slug, WorkLike, True)
+    paid = 0
+    if added_new and work.author_id != user.id:
+        paid = await rewards.count_tinder_like(session, user.id, work.id)
+    await session.commit()
+    return await tinder(session, user, paid > 0)
+
+
+async def _set_mark(session: AsyncSession, user: User, slug: str, mark: Mark, on: bool) -> tuple[Work, bool]:
+    """The work, and whether the mark is new. The caller commits."""
     work = await _public(session, slug)
     if on and mark is WorkRepost and work.author_id == user.id:
         raise Invalid("Це твій твір: він уже на твоїй сторінці.", "own_work")
@@ -65,9 +152,14 @@ async def set_mark(session: AsyncSession, user: User, slug: str, mark: Mark, on:
             await honours.refresh(session, counted)
         if added_new and mark is not WorkRepost and work.author_id != user.id:
             await touched(session, user.id)
+        if added_new and mark is WorkLike:
+            await _tell(session, work, user, True)
     else:
         await session.execute(delete(mark).where(mark.work_id == work.id, mark.user_id == user.id))
-    await session.commit()
+        added_new = False
+        if mark is WorkLike:
+            await _tell(session, work, user, False)
+    return work, added_new
 
 
 async def repost_count(session: AsyncSession, user_id: uuid.UUID) -> int:

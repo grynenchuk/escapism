@@ -5,11 +5,12 @@ import { expect, test } from 'vitest';
 
 import { DESIGNS } from './api';
 import { BadgeMark } from './Badge';
+import { BADGE_ART } from './badgeArt';
 import { BADGE_EMBLEMS } from './badgeEmblems';
 import { UserBadge } from './Cosmetics';
 import { Emblem } from './Emblem';
 import { EMBLEMS } from './emblems';
-import { CUT_ICONS, ICONS } from './icons';
+import { CUT_ICONS } from './icons';
 
 test('every glyph the server allows has an emblem, so no emoji is ever shown', () => {
   const designs = readFileSync('../backend/app/modules/shop/designs.py', 'utf8');
@@ -27,14 +28,21 @@ test('an emblem is drawn, not written', () => {
 });
 
 test('every badge of the first shop has a picture', () => {
-  const migration = readFileSync('../backend/migrations/versions/0063_old_badges.py', 'utf8');
-  const icons = [...migration.matchAll(/^ {4}\(\d+, ".+?", "(\w+)", "\w+", /gm)].map(
-    (row) => row[1] ?? '',
-  );
-  expect(icons).toHaveLength(50);
-  expect(icons.filter((icon) => !BADGE_EMBLEMS[icon] && !CUT_ICONS[icon] && !ICONS[icon])).toEqual(
-    [],
-  );
+  const rows = ['0063_old_badges', '0066_all_old_badges'].flatMap((name) => [
+    ...readFileSync(`../backend/migrations/versions/${name}.py`, 'utf8').matchAll(
+      /^ {4}\((\d+), ".+?", "(\w+)", "\w+", /gm,
+    ),
+  ]);
+  expect(rows).toHaveLength(99);
+  // Numbers from 100 to 131 have their old faces.
+  const drawn = rows.filter((row) => Number(row[1]) < 100 || Number(row[1]) >= 200);
+  expect(drawn).toHaveLength(67);
+  expect(
+    drawn.filter(
+      ([, number, icon = '']) =>
+        !BADGE_ART[Number(number)] && !BADGE_EMBLEMS[icon] && !CUT_ICONS[icon],
+    ),
+  ).toEqual([]);
 });
 
 test('a badge says its name and draws its figure', () => {
@@ -50,7 +58,7 @@ test('a badge says its name and draws its figure', () => {
     />,
   );
   const badge = screen.getByRole('img', { name: 'Значок «Кролик»' });
-  expect(badge.querySelectorAll('.cos-badge-figure path').length).toBeGreaterThan(8);
+  expect(badge.querySelectorAll('svg path').length).toBeGreaterThan(1);
 });
 
 test('the badge and the crown stay together after a name', () => {

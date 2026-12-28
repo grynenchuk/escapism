@@ -201,7 +201,7 @@ export function ChatPage() {
                                 toggle(kind);
                               }}
                             >
-                              <found.Icon aria-hidden="true" size={15} /> {count}
+                              <found.Icon aria-hidden="true" size={18} /> {count}
                             </button>
                           );
                         })}

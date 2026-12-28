@@ -31,9 +31,6 @@ export const CHANGES: Partial<Record<Category, string>> = {
   bookplate: 'твій книжковий знак у профілі для всіх',
 };
 
-/** No longer sold: listed only for those who have something there. */
-export const CLOSED: Category = 'badge';
-
 export const TAGS: Record<Item['access'], string> = {
   free: 'Безкоштовно',
   paid: 'За Іскорки',

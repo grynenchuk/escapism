@@ -1,13 +1,15 @@
 import './work-menu.css';
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { BookMarked, MoreHorizontal, PenLine, Trash2 } from 'lucide-react';
-import { useId, useRef } from 'react';
+import { BookMarked, Heart, MoreHorizontal, PenLine, Trash2 } from 'lucide-react';
+import { useId, useRef, useState } from 'react';
 import { Link } from 'react-router';
 
 import { useMe } from '@/features/auth/session';
 import { api, unwrap } from '@/shared/api/client';
 import { askConfirm, showMessage } from '@/shared/popups/popups';
+
+import { Likers } from './Likers';
 
 interface Work {
   id: string;
@@ -36,6 +38,7 @@ export function WorkMenu({
   const id = useId();
   const button = useRef<HTMLButtonElement>(null);
   const menu = useRef<HTMLDivElement>(null);
+  const [asking, setAsking] = useState(false);
   const remove = useMutation({
     mutationFn: () =>
       unwrap(
@@ -76,7 +79,7 @@ export function WorkMenu({
         className={`work-menu-dots ${className}`}
         popoverTarget={id}
         aria-label={`Дії з твоїм твором «${work.title}»`}
-        title="Редагувати або видалити"
+        title="Редагувати, видалити, вподобання"
         disabled={remove.isPending}
       >
         <MoreHorizontal aria-hidden="true" size={20} />
@@ -103,6 +106,15 @@ export function WorkMenu({
         ) : null}
         <button
           type="button"
+          onClick={() => {
+            close();
+            setAsking(true);
+          }}
+        >
+          <Heart aria-hidden="true" size={17} /> Хто вподобав
+        </button>
+        <button
+          type="button"
           className="is-danger"
           onClick={() => {
             close();
@@ -119,6 +131,14 @@ export function WorkMenu({
           <Trash2 aria-hidden="true" size={17} /> Видалити
         </button>
       </div>
+      {asking ? (
+        <Likers
+          of={{ work: work.slug }}
+          onClose={() => {
+            setAsking(false);
+          }}
+        />
+      ) : null}
     </>
   );
 }

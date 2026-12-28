@@ -28,6 +28,16 @@ const KINDS: { kind: ReactionKind; icon: ReactNode; label: string; premium?: boo
   })),
 ];
 
+/** One reaction by its name on the server; nothing for a name this version does not know. */
+export function ReactionIcon({ kind }: { kind: string }) {
+  const found = KINDS.find((one) => one.kind === kind);
+  return found ? (
+    <span className="sp-face" role="img" aria-label={found.label} title={found.label}>
+      {found.icon}
+    </span>
+  ) : null;
+}
+
 /**
  * The reactions a post has, and a small row to choose one's own. With `pickerOnly` the counts are left
  * out: a heart beside it already shows the likes.

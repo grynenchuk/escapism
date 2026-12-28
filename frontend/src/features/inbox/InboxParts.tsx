@@ -234,7 +234,11 @@ export function NoteRow({ note, onOpen }: { note: Notification; onOpen?: () => v
               {names(note)}{' '}
               {note.kind === 'team_invite' && note.target.type === 'duel'
                 ? 'кличе тебе в команду на дуель'
-                : VERBS[note.kind][note.count > 1 ? 1 : 0]}
+                : note.kind === 'like' && !note.post_id
+                  ? note.count > 1
+                    ? 'вподобали твій твір'
+                    : 'вподобує твій твір'
+                  : VERBS[note.kind][note.count > 1 ? 1 : 0]}
               {note.subject ? `: ${note.subject}` : subjectOf(note)}
               {note.work_title ? <> до «{note.work_title}»</> : null}
             </>

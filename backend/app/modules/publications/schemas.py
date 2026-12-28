@@ -104,6 +104,16 @@ class WorkMarks(In):
     reposted: bool
 
 
+class TinderOut(In):
+    """How far the reader is towards the next reward of the Literary Tinder."""
+
+    progress: int
+    goal: int
+    amount: int
+    # Whether this like has just earned the reward.
+    rewarded: bool = False
+
+
 class AuthorWorkCard(WorkCard, WorkMarks):
     """A work on a person's page: also what readers made of it and the viewer's own marks."""
 
@@ -126,6 +136,14 @@ class Edition(In):
     isbn: str = Field("", max_length=32)
     purchase_url: WebAddress = ""
     reading_url: WebAddress = ""
+
+
+class LikeOut(In):
+    """Someone who liked a work or reacted to a post."""
+
+    person: AuthorOut
+    kind: str
+    created_at: datetime
 
 
 class WorkOpening(In):

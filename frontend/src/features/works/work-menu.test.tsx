@@ -42,7 +42,17 @@ beforeEach(() => {
     const request = input instanceof Request ? input : new Request(input);
     const key = `${request.method} ${new URL(request.url).pathname}`;
     asked.push(key);
-    const body = key.endsWith('/opening') ? { text: 'Іде сніг\nтихо\n\nі біло' } : null;
+    const body = key.endsWith('/opening')
+      ? { text: 'Іде сніг\nтихо\n\nі біло' }
+      : key === 'GET /api/v1/works/snih/likes'
+        ? [
+            {
+              person: { alias: 'Леся', slug: 'lesia', appearance: {} },
+              kind: 'like',
+              created_at: '',
+            },
+          ]
+        : null;
     return Promise.resolve(
       body
         ? Response.json(body)
@@ -90,6 +100,16 @@ it('leads the author to the editor and deletes only after a yes', async () => {
     expect(onDeleted).toHaveBeenCalledTimes(1);
   });
   expect(asked).toContain(remove);
+});
+
+it('names the people who liked the work', async () => {
+  const user = userEvent.setup();
+  show('ada');
+  await user.click(screen.getByText('Хто вподобав'));
+  expect(await screen.findByRole('link', { name: /Леся/ })).toHaveAttribute(
+    'href',
+    '/authors/lesia',
+  );
 });
 
 it('deals a poem line by line without opening the work itself', async () => {

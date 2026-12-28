@@ -1300,32 +1300,31 @@
   align-items: center;
   gap: 0.25rem;
 }
+/* The figure and its number, with nothing around them; one's own is told by the colour of the number. */
 .sp-reaction,
 .sp-reaction-picker button {
-  min-width: 2.75rem;
+  min-width: 2.25rem;
   min-height: 2.25rem;
-  border: 1px solid var(--rule);
-  border-radius: 999px;
-  background: var(--paper);
-  color: var(--ink);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--ink-quiet);
   cursor: pointer;
   font: inherit;
-  font-size: 0.9rem;
-  padding-inline: 0.5rem;
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+  padding-inline: 0.35rem;
 }
-.sp-reaction[aria-pressed='true'],
-.sp-reaction-picker [aria-pressed='true'] {
-  border-color: var(--margin);
-  background: color-mix(in srgb, var(--margin) 10%, var(--paper));
+.sp-reaction:hover,
+.sp-reaction-picker button:hover {
+  background: var(--raised);
 }
-/* A soft rose glow at night instead of a hard outline. */
-.sp-reaction[aria-pressed='true'],
+.sp-reaction[aria-pressed='true'] {
+  color: var(--margin);
+  font-weight: 700;
+}
 .sp-reaction-picker [aria-pressed='true'] {
-  border-color: light-dark(var(--margin), color-mix(in srgb, var(--margin) 55%, transparent));
-  background: light-dark(
-    color-mix(in srgb, var(--margin) 10%, var(--paper)),
-    color-mix(in srgb, var(--margin) 20%, transparent)
-  );
+  background: color-mix(in srgb, var(--margin) 14%, transparent);
 }
 /* A panel above the row of actions: it covers the page instead of stretching the post. */
 .sp-post-actions {
@@ -1380,8 +1379,7 @@
 }
 
 .sp-reaction-picker .is-locked {
-  border-style: dashed;
-  opacity: 0.55;
+  opacity: 0.45;
 }
 
 /*

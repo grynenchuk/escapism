@@ -383,7 +383,7 @@ function ActionsMenu({
                     onReact(kind);
                   }}
                 >
-                  <Icon aria-hidden="true" size={20} />
+                  <Icon aria-hidden="true" size={24} />
                 </button>
               ))}
             </div>

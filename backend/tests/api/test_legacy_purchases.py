@@ -59,8 +59,9 @@ async def test_old_premium_and_badges_come_back_once(world: World) -> None:
     assert mine["appearance"]["badge"] == "old-badge-301"
     items = await shop(world.client)
     assert items["old-badge-1"]["owned"] and items["old-badge-301"]["equipped"]
-    # Badges of the new shop stay out of it, and nobody else sees the old ones.
-    assert {slug for slug in items if "badge" in slug} == {"old-badge-1", "old-badge-301"}
+    # All badges of the old site are there, and none of the new shop's.
+    badges = [slug for slug in items if "badge" in slug]
+    assert len(badges) == 99 and all(slug.startswith("old-badge-") for slug in badges)
 
     assert (await wear(world.client, badge=None)).status_code == 200
     again = await _load(world, tables)
@@ -69,9 +70,10 @@ async def test_old_premium_and_badges_come_back_once(world: World) -> None:
 
     async with world.other_client() as other:
         await person(world, other, "b@example.com", "Борис")
-        assert not [slug for slug in await shop(other) if "badge" in slug]
         assert code(await wear(other, badge="old-badge-1")) == (403, "not_owned")
-        assert code(await buy(other, items["old-badge-1"])) == (409, "not_on_sale")
+        # The simple ones are sold at their old price; the unique ones were prizes.
+        assert (items["old-badge-1"]["price"], items["old-badge-100"]["price"]) == (300, 500)
+        assert code(await buy(other, items["old-badge-301"])) == (403, "exclusive")
 
 
 async def test_unused_credits_become_sparks_once(world: World) -> None:

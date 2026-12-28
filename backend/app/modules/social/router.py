@@ -13,6 +13,7 @@ from app.api.schemas import In
 from app.core.images import MAX_IMAGE
 from app.core.sounds import MAX_SOUND
 from app.modules.media.schemas import MediaOut
+from app.modules.publications.schemas import LikeOut
 from app.modules.social import inbox, posts, service
 from app.modules.social.models import PostKind, PostStatus
 from app.modules.social.schemas import (
@@ -149,6 +150,11 @@ async def update_post(post_id: uuid.UUID, body: PostUpdate, user: UserDep, sessi
 async def delete_post(post_id: uuid.UUID, user: UserDep, session: SessionDep) -> Response:
     await posts.remove(session, user, post_id)
     return _no_content()
+
+
+@router.get("/posts/{post_id}/likes", tags=["social"])
+async def post_likers(post_id: uuid.UUID, user: UserDep, session: SessionDep) -> list[LikeOut]:
+    return await posts.reactors(session, user, post_id)
 
 
 @router.put("/posts/{post_id}/like", status_code=status.HTTP_204_NO_CONTENT, tags=["social"])

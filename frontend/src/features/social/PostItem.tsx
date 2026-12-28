@@ -9,6 +9,7 @@ import {
   PinOff,
   Share2,
   Trash2,
+  UsersRound,
 } from 'lucide-react';
 import { type CSSProperties, Fragment, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
@@ -18,6 +19,7 @@ import { UserBadge } from '@/features/economy/Cosmetics';
 import { ReportButton } from '@/features/feedback/ReportButton';
 import { useIsPremium } from '@/features/premium/api';
 import { PromoteButton } from '@/features/premium/PromoteButton';
+import { Likers } from '@/features/works/Likers';
 import { Avatar, hue } from '@/features/shell/AppShell';
 import { RichPreview, RichText } from '@/shared/components/RichText';
 import { plain } from '@/shared/lib/rich';
@@ -125,6 +127,7 @@ export function PostItem({
   const remove = useDeletePost();
   const navigate = useNavigate();
   const [sharing, setSharing] = useState(false);
+  const [asking, setAsking] = useState(false);
   const href = `/posts/${post.id}`;
   const author = `/authors/${post.author.slug}`;
   // A topic opened with its own wording as the text: the headline already says it all.
@@ -322,6 +325,27 @@ export function PostItem({
           >
             <Share2 aria-hidden="true" size={19} />
           </button>
+          {post.mine && Object.values(post.reactions).some(Boolean) ? (
+            <button
+              type="button"
+              className="sp-action"
+              aria-label="Хто вподобав"
+              title="Хто вподобав"
+              onClick={() => {
+                setAsking(true);
+              }}
+            >
+              <UsersRound aria-hidden="true" size={19} />
+            </button>
+          ) : null}
+          {asking ? (
+            <Likers
+              of={{ post: post.id }}
+              onClose={() => {
+                setAsking(false);
+              }}
+            />
+          ) : null}
           {post.mine ? null : (
             <ReportButton targetType="post" target={post.id} className="sp-action" />
           )}

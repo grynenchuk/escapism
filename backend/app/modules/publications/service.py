@@ -396,6 +396,10 @@ async def delete_draft(session: AsyncSession, user: User, work_id: uuid.UUID) ->
     from app.modules.achievements import service as honours
 
     await honours.work_removed(session, work.id)
+    # Its likes go with it, and so does the news of them.
+    from app.modules.social.notify import retract
+
+    await retract(session, user.id, f"work-like:{work.id}")
     await session.delete(work)
     await session.commit()
     return cover

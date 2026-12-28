@@ -11,10 +11,13 @@ from dataclasses import dataclass
 from datetime import UTC, date, datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
+from sqlalchemy import func, select
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import Conflict, NotFound
 from app.modules.achievements.signals import touched
+from app.modules.publications.models import TinderLike
 from app.modules.shop import service as shop
 from app.modules.users.appearance import is_premium
 from app.modules.users.models import User
@@ -57,8 +60,11 @@ RULES: dict[str, Rule] = {
     "comment": Rule("Коментар або тема в обговоренні", 3, 5),
     "like_received": Rule("Твій допис уподобали", 2, 15),
     "follower": Rule("Новий підписник", 5, 5),
+    "tinder": Rule("20 вподобань у Літературному тіндері", 50),
 }
 STREAK_DAYS = 7
+# The likes in the Literary Tinder that earn its reward, as on the first Escapism.
+TINDER_GOAL = 20
 # Very short remarks do not earn anything.
 COMMENT_MIN_LENGTH = 20
 
@@ -182,6 +188,26 @@ async def award(session: AsyncSession, user_id: uuid.UUID, code: str, key: str) 
         return 0
     await wallet.apply(session, user_id, rule.amount, TransactionKind.REWARD, code, full_key, rule.title)
     return rule.amount
+
+
+async def count_tinder_like(session: AsyncSession, user_id: uuid.UUID, work_id: uuid.UUID) -> int:
+    """Counts a text liked in the Literary Tinder and pays for every twentieth. The caller commits."""
+    # Locked first, so two likes at once are counted one after the other.
+    await WalletRepository(session).lock(user_id)
+    added = await session.execute(
+        insert(TinderLike)
+        .values(user_id=user_id, work_id=work_id)
+        .on_conflict_do_nothing()
+        .returning(TinderLike.work_id)
+    )
+    if added.first() is None:
+        return 0
+    liked = await session.scalar(
+        select(func.count()).select_from(TinderLike).where(TinderLike.user_id == user_id)
+    )
+    if not liked or liked % TINDER_GOAL:
+        return 0
+    return await award(session, user_id, "tinder", str(liked))
 
 
 async def _streak(repository: WalletRepository, user_id: uuid.UUID, day: date) -> tuple[int, bool]:

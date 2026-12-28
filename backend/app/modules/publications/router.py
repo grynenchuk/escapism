@@ -23,6 +23,8 @@ from app.modules.publications.schemas import (
     ChapterPage,
     ChapterUpdate,
     HomeOut,
+    LikeOut,
+    TinderOut,
     WorkCard,
     WorkCreate,
     WorkDraft,
@@ -113,6 +115,11 @@ async def work_marks(slug: str, user: UserDep, session: SessionDep) -> WorkMarks
     return await marks.marks(session, user, slug)
 
 
+@router.get("/works/{slug}/likes", tags=["publishing"])
+async def work_likers(slug: str, user: UserDep, session: SessionDep) -> list[LikeOut]:
+    return await marks.likers(session, user, slug)
+
+
 @router.put("/works/{slug}/like", status_code=status.HTTP_204_NO_CONTENT, tags=["publishing"])
 async def add_work_like(slug: str, user: UserDep, session: SessionDep) -> Response:
     await marks.set_mark(session, user, slug, WorkLike, True)
@@ -123,6 +130,16 @@ async def add_work_like(slug: str, user: UserDep, session: SessionDep) -> Respon
 async def remove_work_like(slug: str, user: UserDep, session: SessionDep) -> Response:
     await marks.set_mark(session, user, slug, WorkLike, False)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.get("/me/tinder", tags=["publishing"])
+async def tinder(user: UserDep, session: SessionDep) -> TinderOut:
+    return await marks.tinder(session, user)
+
+
+@router.put("/works/{slug}/tinder-like", tags=["publishing"])
+async def add_tinder_like(slug: str, user: UserDep, session: SessionDep) -> TinderOut:
+    return await marks.tinder_like(session, user, slug)
 
 
 @router.put("/works/{slug}/save", status_code=status.HTTP_204_NO_CONTENT, tags=["publishing"])

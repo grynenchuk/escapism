@@ -276,6 +276,17 @@ class WorkLike(Base):
     __table_args__ = (Index("ix_work_likes_user_id", "user_id"),)
 
 
+class TinderLike(Base):
+    """A like given in the Literary Tinder, counted towards its reward. It stays when the like is taken back
+    or the work is deleted, so one text counts once."""
+
+    __tablename__ = "tinder_likes"
+
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    work_id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
 class WorkSave(Base):
     __tablename__ = "work_saves"
 

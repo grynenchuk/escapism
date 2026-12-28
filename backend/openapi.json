@@ -2690,6 +2690,52 @@
         }
       }
     },
+    "/api/v1/works/{slug}/likes": {
+      "get": {
+        "tags": [
+          "publishing"
+        ],
+        "summary": "Work Likers",
+        "operationId": "work_likers_api_v1_works__slug__likes_get",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/LikeOut"
+                  },
+                  "title": "Response Work Likers Api V1 Works  Slug  Likes Get"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        }
+      }
+    },
     "/api/v1/works/{slug}/like": {
       "put": {
         "tags": [
@@ -2744,6 +2790,79 @@
         "responses": {
           "204": {
             "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        }
+      }
+    },
+    "/api/v1/me/tinder": {
+      "get": {
+        "tags": [
+          "publishing"
+        ],
+        "summary": "Tinder",
+        "operationId": "tinder_api_v1_me_tinder_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TinderOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/works/{slug}/tinder-like": {
+      "put": {
+        "tags": [
+          "publishing"
+        ],
+        "summary": "Add Tinder Like",
+        "operationId": "add_tinder_like_api_v1_works__slug__tinder_like_put",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TinderOut"
+                }
+              }
+            }
           },
           "default": {
             "content": {
@@ -6178,6 +6297,53 @@
         "responses": {
           "204": {
             "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        }
+      }
+    },
+    "/api/v1/posts/{post_id}/likes": {
+      "get": {
+        "tags": [
+          "social"
+        ],
+        "summary": "Post Likers",
+        "operationId": "post_likers_api_v1_posts__post_id__likes_get",
+        "parameters": [
+          {
+            "name": "post_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Post Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/LikeOut"
+                  },
+                  "title": "Response Post Likers Api V1 Posts  Post Id  Likes Get"
+                }
+              }
+            }
           },
           "default": {
             "content": {
@@ -27676,6 +27842,31 @@
         ],
         "title": "LettersOut"
       },
+      "LikeOut": {
+        "properties": {
+          "person": {
+            "$ref": "#/components/schemas/AuthorOut"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "person",
+          "kind",
+          "created_at"
+        ],
+        "title": "LikeOut",
+        "description": "Someone who liked a work or reacted to a post."
+      },
       "Live": {
         "properties": {
           "status": {
@@ -35427,6 +35618,36 @@
           "path"
         ],
         "title": "Timings"
+      },
+      "TinderOut": {
+        "properties": {
+          "progress": {
+            "type": "integer",
+            "title": "Progress"
+          },
+          "goal": {
+            "type": "integer",
+            "title": "Goal"
+          },
+          "amount": {
+            "type": "integer",
+            "title": "Amount"
+          },
+          "rewarded": {
+            "type": "boolean",
+            "title": "Rewarded",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "progress",
+          "goal",
+          "amount"
+        ],
+        "title": "TinderOut",
+        "description": "How far the reader is towards the next reward of the Literary Tinder."
       },
       "TitleGrant": {
         "properties": {

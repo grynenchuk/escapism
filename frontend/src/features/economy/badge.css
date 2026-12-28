@@ -1,23 +1,17 @@
-/* Badges (Badge.tsx). The enamel is the item's own colours, taken down to deep, quiet
-   tones: the metal should be the brightest thing in it. */
+/* Badges (Badge.tsx): a figure in the item's own colours and nothing around it. */
 
 .cos-badge {
-  --bd-lit: color-mix(in srgb, var(--two) 42%, #2a2733);
-  --bd-body: color-mix(in srgb, var(--two) 34%, #15131c);
-  --bd-deep: color-mix(in srgb, var(--two) 16%, #0a090e);
-  --em-deep: var(--bd-deep);
+  --bd-one: var(--one);
+  --bd-two: var(--two);
+  --bd-pale: color-mix(in srgb, var(--bd-one) 60%, #ffffff);
+  --em-deep: color-mix(in srgb, var(--bd-two) 65%, #15131c);
   display: inline-block;
   flex: none;
   width: var(--size);
   height: var(--size);
-  filter: drop-shadow(0 1px 1px rgb(20 16 10 / 0.28));
-}
-@supports (color: oklch(from red l c h)) {
-  .cos-badge {
-    --bd-lit: oklch(from var(--two) 0.43 min(calc(c * 0.7 + 0.01), 0.095) h);
-    --bd-body: oklch(from var(--two) 0.29 min(calc(c * 0.6 + 0.01), 0.075) h);
-    --bd-deep: oklch(from var(--two) 0.17 min(calc(c * 0.35 + 0.005), 0.04) h);
-  }
+  filter: drop-shadow(0 0.5px 0.6px rgb(20 16 10 / 0.35));
+  /* Line drawings in the item's darker colour by day and its lighter one by night. */
+  color: light-dark(var(--bd-two), color-mix(in srgb, var(--bd-one) 60%, var(--bd-two)));
 }
 .cos-badge svg {
   display: block;
@@ -25,14 +19,32 @@
   width: 100%;
   height: 100%;
 }
-.cos-badge-figure {
-  filter: drop-shadow(0 2px 1.4px rgb(0 0 0 / 0.5));
+/* The plain ones were named in greys: here the same hue, deep enough to stand on white paper. */
+.cos-badge.is-plain {
+  --bd-one: color-mix(in oklab, var(--two) 55%, #ffffff);
 }
-.cos-badge-holo {
-  transform-origin: 50px 50px;
+@supports (color: oklch(from red l c h)) {
+  .cos-badge.is-plain {
+    --bd-one: oklch(from var(--two) 0.8 calc(c * 1.5 + 0.02) h);
+    --bd-two: oklch(from var(--two) 0.5 calc(c * 1.5 + 0.03) h);
+  }
 }
-.cos-badge-glint {
-  opacity: 0;
+/* The bright ones moved in the first Escapism: here they only breathe. */
+@media (prefers-reduced-motion: no-preference) {
+  .cos-badge.is-bright > svg {
+    animation: cos-badge-breathe 4.5s ease-in-out infinite;
+  }
+}
+@keyframes cos-badge-breathe {
+  50% {
+    transform: translateY(-3%) scale(1.07);
+  }
+}
+.cos-badge-face {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: url('./old-badges.webp') 0 0 / 800% 400% no-repeat;
 }
 
 /* The badge and the crown after a name: one group, so that a line never breaks between them. */
@@ -47,10 +59,13 @@
   translate: 0 -0.06em;
 }
 .cos-premium {
-  --em-deep: #4a1826;
   display: inline-flex;
   flex: none;
-  filter: drop-shadow(0 1px 1px rgb(20 16 10 / 0.28));
+  color: light-dark(#a9873f, #d9c08c);
+}
+/* Gold inside a quote too, where the other icons take the colour of the quote. */
+.cos-premium.cos-premium svg {
+  color: inherit;
 }
 
 /* On the edge of an avatar that has no name beside it. */
@@ -61,28 +76,4 @@
   bottom: -5px;
   display: grid;
   pointer-events: none;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .cos-badge-holo {
-    animation: cos-spin 18s linear infinite;
-  }
-  .cos-badge-glint {
-    animation: cos-badge-glint 9s ease-in-out infinite;
-  }
-}
-@keyframes cos-badge-glint {
-  0%,
-  62% {
-    opacity: 0;
-    transform: translateX(0);
-  }
-  70% {
-    opacity: 0.32;
-  }
-  92%,
-  100% {
-    opacity: 0;
-    transform: translateX(170px);
-  }
 }

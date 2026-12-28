@@ -56,7 +56,7 @@ export function ItemPreview({ item, name = 'Ти' }: { item: Design; name?: stri
     case 'badge':
       return (
         <span className="eco-preview">
-          <span className="eco-preview-name">
+          <span className="eco-preview-name is-badge">
             {name}
             <BadgeMark design={item} size={40} />
           </span>
