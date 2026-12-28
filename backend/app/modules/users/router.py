@@ -15,6 +15,7 @@ from app.modules.users.models import Role, UserStatus
 from app.modules.users.schemas import (
     DeleteAccount,
     Me,
+    OnlineOut,
     ProfileChange,
     RolesChange,
     Suspension,
@@ -36,9 +37,22 @@ async def me(user: UserDep) -> Me:
 async def change_profile(body: ProfileChange, user: UserDep, session: SessionDep) -> Me:
     """Opening the profile (`is_public`) also makes its owner an author."""
     changed = await service.update_profile(
-        session, user, body.alias, body.slug, body.is_public, body.bio, body.editorial_ok
+        session,
+        user,
+        body.alias,
+        body.slug,
+        body.is_public,
+        body.bio,
+        body.editorial_ok,
+        body.hide_online,
     )
     return Me.of(changed)
+
+
+@router.get("/online", tags=["account"])
+async def online(session: SessionDep) -> OnlineOut:
+    """How many registered people have been on the site in the last minutes: a number, no names."""
+    return OnlineOut(count=await service.online(session))
 
 
 @router.put("/me/photo", tags=["account"], openapi_extra=IMAGE_BODY)

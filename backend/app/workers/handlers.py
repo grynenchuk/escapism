@@ -15,6 +15,7 @@ from app.modules.auth.models import TokenPurpose
 from app.modules.communities.models import CommunityImage
 from app.modules.contests import audience
 from app.modules.contests import service as contests
+from app.modules.duels import calls as duel_calls
 from app.modules.duels import service as duels
 from app.modules.events.models import EventImage
 from app.modules.jobs.service import Handler
@@ -72,6 +73,10 @@ async def duel_results(session: AsyncSession, payload: dict[str, Any]) -> str:
     return await duels.close(session, uuid.UUID(payload["duel"]))
 
 
+async def duel_call_expired(session: AsyncSession, payload: dict[str, Any]) -> str:
+    return await duel_calls.expire(session, uuid.UUID(payload["call"]))
+
+
 async def auction_settle(session: AsyncSession, payload: dict[str, Any]) -> str:
     return await auction.settle(session, date.fromisoformat(payload["week"]))
 
@@ -100,6 +105,7 @@ HANDLERS: dict[str, Handler] = {
     audience.CLOSING_JOB: contest_closing,
     audience.JUDGING_JOB: contest_judging,
     duels.CLOSE_JOB: duel_results,
+    duel_calls.EXPIRE_JOB: duel_call_expired,
     honours.RECOUNT_JOB: honours_recount,
     signals.REFRESH_JOB: honours_refresh,
     mailing.SEND_JOB: mail_send,

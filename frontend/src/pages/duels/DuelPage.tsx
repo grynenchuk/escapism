@@ -37,6 +37,11 @@ export function DuelPage() {
   return <View key={query.data.id} duel={query.data} />;
 }
 
+// Past this a text is folded, so that both can be compared and voted on without a long way down.
+const LONG_CHARS = 700;
+const LONG_LINES = 16;
+const isLong = (body: string) => body.length > LONG_CHARS || body.split('\n').length > LONG_LINES;
+
 function View({ duel }: { duel: Duel }) {
   const move = useMove(duel.id);
   const me = useMe().data;
@@ -50,6 +55,10 @@ function View({ duel }: { duel: Duel }) {
   const open = duel.phase === 'voting' || duel.phase === 'finished';
   const total = Object.values(duel.votes ?? {}).reduce((sum, count) => sum + count, 0);
   const deadline = deadlineOf(duel);
+  // On a narrow screen one side is read at a time.
+  const [reading, setReading] = useState(duel.challenger.slug);
+  const [unfolded, setUnfolded] = useState(false);
+  const long = duel.texts.some((entry) => isLong(entry.body));
   return (
     <article className="duels duel-page mx-auto grid w-full min-w-0 gap-8 wrap-anywhere">
       <title>{`${duel.theme} — дуель · Escapism`}</title>
@@ -58,7 +67,7 @@ function View({ duel }: { duel: Duel }) {
       </Link>
       <div className="duel-head">
         <Masthead
-          kicker={`${teams ? `Дуель ${String(duel.team_size)} на ${String(duel.team_size)}` : 'Дуель'} · ${PHASES[duel.phase]}`}
+          kicker={`${teams ? `Дуель ${String(duel.team_size)} на ${String(duel.team_size)}` : 'Дуель'} · ${PHASES[duel.phase]}${duel.stake ? ` · ставка ${String(duel.stake)} ✦` : ''}`}
           title={duel.theme}
         />
         <Versus duel={duel} link />
@@ -120,61 +129,93 @@ function View({ duel }: { duel: Duel }) {
       ) : null}
 
       {open ? (
-        <div className="duel-pair">
-          {sides.map(({ captain, team }) => {
-            const count = duel.votes?.[captain.slug] ?? 0;
-            const chosen = duel.my_vote === captain.slug;
-            const written = team.some(({ author }) => duel.submitted.includes(author.slug));
-            return (
-              <div key={captain.slug} className="duel-half">
-                {team.map(({ author }) => {
-                  const text = duel.texts.find((entry) => entry.author_slug === author.slug);
-                  return text ? (
-                    <section
-                      key={author.slug}
-                      className="duel-poem"
-                      data-chosen={chosen || undefined}
+        <>
+          <div className="duel-switch" role="group" aria-label="Чий текст читати">
+            {sides.map(({ captain }) => (
+              <button
+                key={captain.slug}
+                type="button"
+                aria-pressed={reading === captain.slug}
+                onClick={() => {
+                  setReading(captain.slug);
+                }}
+              >
+                {captain.alias}
+              </button>
+            ))}
+          </div>
+          <div className="duel-pair is-read" data-folded={(long && !unfolded) || undefined}>
+            {sides.map(({ captain, team }) => {
+              const count = duel.votes?.[captain.slug] ?? 0;
+              const chosen = duel.my_vote === captain.slug;
+              const written = team.some(({ author }) => duel.submitted.includes(author.slug));
+              return (
+                <div
+                  key={captain.slug}
+                  className="duel-half"
+                  data-reading={reading === captain.slug || undefined}
+                >
+                  {team.map(({ author }) => {
+                    const text = duel.texts.find((entry) => entry.author_slug === author.slug);
+                    return text ? (
+                      <section
+                        key={author.slug}
+                        className="duel-poem"
+                        data-chosen={chosen || undefined}
+                      >
+                        <h2>{text.title}</h2>
+                        <p className="duel-byline">
+                          <Link to={`/authors/${author.slug}`}>{author.alias}</Link>
+                        </p>
+                        <p className="duel-verse">
+                          <Ornamented text={text.body} />
+                        </p>
+                      </section>
+                    ) : (
+                      <section key={author.slug} className="duel-poem is-blank">
+                        <p>{author.alias} не подає тексту: аркуш лишився чистим.</p>
+                      </section>
+                    );
+                  })}
+                  {duel.votes && written ? (
+                    <div className="duel-tally">
+                      <span aria-hidden="true">
+                        <span style={{ width: `${String(total ? (100 * count) / total : 0)}%` }} />
+                      </span>
+                      <p>голосів: {count}</p>
+                    </div>
+                  ) : null}
+                  {duel.can_vote ? (
+                    <Button
+                      look="secondary"
+                      className="justify-self-center"
+                      disabled={move.isPending}
+                      onClick={() => {
+                        move.mutate({ do: 'vote', author_slug: captain.slug });
+                      }}
                     >
-                      <h2>{text.title}</h2>
-                      <p className="duel-byline">
-                        <Link to={`/authors/${author.slug}`}>{author.alias}</Link>
-                      </p>
-                      <p className="duel-verse">
-                        <Ornamented text={text.body} />
-                      </p>
-                    </section>
-                  ) : (
-                    <section key={author.slug} className="duel-poem is-blank">
-                      <p>{author.alias} не подає тексту: аркуш лишився чистим.</p>
-                    </section>
-                  );
-                })}
-                {duel.votes && written ? (
-                  <div className="duel-tally">
-                    <span aria-hidden="true">
-                      <span style={{ width: `${String(total ? (100 * count) / total : 0)}%` }} />
-                    </span>
-                    <p>голосів: {count}</p>
-                  </div>
-                ) : null}
-                {duel.can_vote ? (
-                  <Button
-                    look="secondary"
-                    className="justify-self-center"
-                    disabled={move.isPending}
-                    onClick={() => {
-                      move.mutate({ do: 'vote', author_slug: captain.slug });
-                    }}
-                  >
-                    {teams ? 'Голосую за команду' : 'Голосую за'}: {captain.alias}
-                  </Button>
-                ) : chosen ? (
-                  <p className="duel-mine">❦ Твій голос тут.</p>
-                ) : null}
-              </div>
-            );
-          })}
-        </div>
+                      {teams ? 'Голосую за команду' : 'Голосую за'}: {captain.alias}
+                    </Button>
+                  ) : chosen ? (
+                    <p className="duel-mine">❦ Твій голос тут.</p>
+                  ) : null}
+                </div>
+              );
+            })}
+          </div>
+          {long ? (
+            <Button
+              look="quiet"
+              className="justify-self-center"
+              aria-expanded={unfolded}
+              onClick={() => {
+                setUnfolded(!unfolded);
+              }}
+            >
+              {unfolded ? 'Згорнути тексти' : 'Читати повністю'}
+            </Button>
+          ) : null}
+        </>
       ) : null}
 
       {duel.phase === 'pending' && me?.slug === duel.challenger.slug ? (
@@ -287,7 +328,37 @@ function Pending({
           </Button>
         </form>
       ) : null}
-      {duel.can_answer ? (
+      {duel.can_answer && !teams ? (
+        <>
+          <Writing
+            title=""
+            body=""
+            titleOptional
+            busy={move.isPending}
+            saved={false}
+            hint={
+              duel.stake
+                ? `Надсилаючи текст, ти ставиш ${String(duel.stake)} ✦. Переможець забирає обидві ставки.`
+                : 'Надіслав — і дуель уже в читачів.'
+            }
+            action="Надіслати відповідь"
+            onSave={(title, body) => {
+              move.mutate({ do: 'accept', teammates: [], title, body });
+            }}
+          />
+          <Button
+            look="quiet"
+            className="justify-self-center"
+            disabled={move.isPending}
+            onClick={() => {
+              move.mutate({ do: 'decline' });
+            }}
+          >
+            Відхилити
+          </Button>
+        </>
+      ) : null}
+      {duel.can_answer && teams ? (
         <form
           aria-label="Відповідь на виклик"
           className="duel-gather"

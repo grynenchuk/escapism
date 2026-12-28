@@ -1535,6 +1535,38 @@
         }
       }
     },
+    "/api/v1/online": {
+      "get": {
+        "tags": [
+          "account"
+        ],
+        "summary": "Online",
+        "description": "How many registered people have been on the site in the last minutes: a number, no names.",
+        "operationId": "online_api_v1_online_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OnlineOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/me/photo": {
       "put": {
         "tags": [
@@ -9131,7 +9163,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/WinnerOut"
+                  "$ref": "#/components/schemas/app__modules__auction__schemas__WinnerOut"
                 }
               }
             }
@@ -9249,6 +9281,52 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/api/v1/showcase/winners": {
+      "get": {
+        "tags": [
+          "showcase"
+        ],
+        "summary": "Showcase Winners",
+        "description": "Public: the works of the day or of the week so far.",
+        "operationId": "showcase_winners_api_v1_showcase_winners_get",
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/PickKind"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/app__modules__showcase__schemas__WinnerOut"
+                  },
+                  "title": "Response Showcase Winners Api V1 Showcase Winners Get"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
           }
         }
       }
@@ -9669,6 +9747,41 @@
                   },
                   "type": "array",
                   "title": "Response Week Authors Api V1 Spotlight Authors Get"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/spotlight/voices": {
+      "get": {
+        "tags": [
+          "showcase"
+        ],
+        "summary": "New Voices",
+        "operationId": "new_voices_api_v1_spotlight_voices_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/WeekAuthorOut"
+                  },
+                  "type": "array",
+                  "title": "Response New Voices Api V1 Spotlight Voices Get"
                 }
               }
             }
@@ -14253,6 +14366,7 @@
           "duels"
         ],
         "summary": "Answer Call",
+        "description": "A text sent along is the rival's: the duel goes straight to the readers.",
         "operationId": "answer_call_api_v1_duels_calls__call_id__accept_post",
         "parameters": [
           {
@@ -14266,6 +14380,23 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/AnswerIn"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -19051,6 +19182,18 @@
     "schemas": {
       "AcceptIn": {
         "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 180,
+            "title": "Title",
+            "default": ""
+          },
+          "body": {
+            "type": "string",
+            "maxLength": 10000,
+            "title": "Body",
+            "default": ""
+          },
           "teammates": {
             "items": {
               "type": "string",
@@ -19991,6 +20134,13 @@
             "type": "string",
             "title": "Author"
           },
+          "author_appearance": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Author Appearance"
+          },
           "work_id": {
             "anyOf": [
               {
@@ -20048,6 +20198,7 @@
           "hidden",
           "author_id",
           "author",
+          "author_appearance",
           "work_id",
           "work_title",
           "parent_id",
@@ -20337,6 +20488,26 @@
           "post_id"
         ],
         "title": "AnnouncementPlace"
+      },
+      "AnswerIn": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 180,
+            "title": "Title",
+            "default": ""
+          },
+          "body": {
+            "type": "string",
+            "maxLength": 10000,
+            "title": "Body",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "AnswerIn",
+        "description": "A rival's text, sent with the answer: nothing else is left to do then."
       },
       "AppearanceOut": {
         "properties": {
@@ -20708,6 +20879,10 @@
             "type": "boolean",
             "title": "Mine"
           },
+          "online": {
+            "type": "boolean",
+            "title": "Online"
+          },
           "categories": {
             "items": {
               "$ref": "#/components/schemas/CategoryOut"
@@ -20735,6 +20910,7 @@
           "following_count",
           "post_count",
           "mine",
+          "online",
           "categories",
           "works",
           "repost_count"
@@ -21482,6 +21658,18 @@
       },
       "CallIn": {
         "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 180,
+            "title": "Title",
+            "default": ""
+          },
+          "body": {
+            "type": "string",
+            "maxLength": 10000,
+            "title": "Body",
+            "default": ""
+          },
           "theme": {
             "type": "string",
             "maxLength": 180,
@@ -21500,6 +21688,17 @@
             "minimum": 1.0,
             "title": "Writing Days",
             "default": 3
+          },
+          "stake": {
+            "type": "integer",
+            "enum": [
+              0,
+              10,
+              50,
+              100
+            ],
+            "title": "Stake",
+            "default": 0
           }
         },
         "additionalProperties": false,
@@ -21531,6 +21730,10 @@
             "type": "integer",
             "title": "Writing Days"
           },
+          "stake": {
+            "type": "integer",
+            "title": "Stake"
+          },
           "created_at": {
             "type": "string",
             "format": "date-time",
@@ -21558,6 +21761,7 @@
           "theme",
           "message",
           "writing_days",
+          "stake",
           "created_at",
           "expires_at",
           "mine",
@@ -21930,6 +22134,18 @@
       },
       "ChallengeIn": {
         "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 180,
+            "title": "Title",
+            "default": ""
+          },
+          "body": {
+            "type": "string",
+            "maxLength": 10000,
+            "title": "Body",
+            "default": ""
+          },
           "opponent_slug": {
             "type": "string",
             "maxLength": 80,
@@ -21971,6 +22187,17 @@
             "type": "array",
             "maxItems": 2,
             "title": "Teammates"
+          },
+          "stake": {
+            "type": "integer",
+            "enum": [
+              0,
+              10,
+              50,
+              100
+            ],
+            "title": "Stake",
+            "default": 0
           }
         },
         "additionalProperties": false,
@@ -24816,6 +25043,10 @@
             "type": "integer",
             "title": "Team Size"
           },
+          "stake": {
+            "type": "integer",
+            "title": "Stake"
+          },
           "challenger": {
             "$ref": "#/components/schemas/AuthorOut"
           },
@@ -24975,6 +25206,7 @@
           "phase",
           "writing_days",
           "team_size",
+          "stake",
           "challenger",
           "opponent",
           "members",
@@ -28201,6 +28433,10 @@
           "editorial_ok": {
             "type": "boolean",
             "title": "Editorial Ok"
+          },
+          "hide_online": {
+            "type": "boolean",
+            "title": "Hide Online"
           }
         },
         "type": "object",
@@ -28220,7 +28456,8 @@
           "appearance",
           "premium_until",
           "toured",
-          "editorial_ok"
+          "editorial_ok",
+          "hide_online"
         ],
         "title": "Me"
       },
@@ -29535,6 +29772,19 @@
           "token"
         ],
         "title": "OneTimeToken"
+      },
+      "OnlineOut": {
+        "properties": {
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "count"
+        ],
+        "title": "OnlineOut"
       },
       "OutlineEdit": {
         "properties": {
@@ -31558,6 +31808,17 @@
               }
             ],
             "title": "Editorial Ok"
+          },
+          "hide_online": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hide Online"
           }
         },
         "additionalProperties": false,
@@ -36719,6 +36980,13 @@
             ],
             "title": "Last Seen At"
           },
+          "appearance": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Appearance"
+          },
           "published_works": {
             "type": "integer",
             "title": "Published Works"
@@ -36736,6 +37004,7 @@
           "email_verified",
           "created_at",
           "last_seen_at",
+          "appearance",
           "published_works"
         ],
         "title": "UserListItem"
@@ -36809,6 +37078,13 @@
               }
             ],
             "title": "Last Seen At"
+          },
+          "appearance": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Appearance"
           }
         },
         "type": "object",
@@ -36822,7 +37098,8 @@
           "roles",
           "email_verified",
           "created_at",
-          "last_seen_at"
+          "last_seen_at",
+          "appearance"
         ],
         "title": "UserSummary"
       },
@@ -37109,26 +37386,6 @@
           "item_name"
         ],
         "title": "WinOut"
-      },
-      "WinnerOut": {
-        "properties": {
-          "winner": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/AuthorOut"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "winner"
-        ],
-        "title": "WinnerOut"
       },
       "WorkCard": {
         "properties": {
@@ -37935,6 +38192,26 @@
         ],
         "title": "Feature"
       },
+      "app__modules__auction__schemas__WinnerOut": {
+        "properties": {
+          "winner": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AuthorOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "winner"
+        ],
+        "title": "WinnerOut"
+      },
       "app__modules__communities__schemas__Removal": {
         "properties": {
           "reason": {
@@ -37985,6 +38262,24 @@
           "mythic"
         ],
         "title": "Rarity"
+      },
+      "app__modules__showcase__schemas__WinnerOut": {
+        "properties": {
+          "starts": {
+            "type": "string",
+            "format": "date",
+            "title": "Starts"
+          },
+          "work": {
+            "$ref": "#/components/schemas/WorkCard"
+          }
+        },
+        "type": "object",
+        "required": [
+          "starts",
+          "work"
+        ],
+        "title": "WinnerOut"
       }
     }
   }

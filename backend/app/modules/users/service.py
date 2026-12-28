@@ -20,6 +20,7 @@ from app.modules.media import service as media_service
 from app.modules.media.models import MediaPurpose
 from app.modules.social.models import NotificationKind
 from app.modules.social.notify import notify
+from app.modules.users.appearance import is_premium
 from app.modules.users.models import LegalDocument, Profile, Role, User, UserStatus
 from app.modules.users.permissions import (
     ADMIN_ROLES,
@@ -138,6 +139,20 @@ def sign_in(session: AsyncSession, user: User) -> None:
     user.last_seen_at = datetime.now(UTC)
 
 
+# Activity is noted when the sign-in is renewed, once in the life of an access token (15 minutes).
+ONLINE_WINDOW = timedelta(minutes=20)
+
+
+async def online(session: AsyncSession) -> int:
+    now = datetime.now(UTC)
+    return await UserRepository(session).online(now - ONLINE_WINDOW, now)
+
+
+async def is_online(session: AsyncSession, user_id: uuid.UUID) -> bool:
+    now = datetime.now(UTC)
+    return await UserRepository(session).is_online(user_id, now - ONLINE_WINDOW, now)
+
+
 async def touch(session: AsyncSession, user_id: uuid.UUID) -> None:
     await UserRepository(session).touch(user_id)
 
@@ -181,8 +196,13 @@ async def update_profile(
     is_public: bool | None,
     bio: str | None = None,
     editorial_ok: bool | None = None,
+    hide_online: bool | None = None,
 ) -> User:
     profile, repository = user.profile, UserRepository(session)
+    if hide_online is not None:
+        if hide_online and not is_premium(profile.premium_until):
+            raise Forbidden("Приховувати себе можна з Premium.", "premium_required")
+        profile.hide_online = hide_online
     if editorial_ok is not None:
         profile.editorial_ok = editorial_ok
     if bio is not None:

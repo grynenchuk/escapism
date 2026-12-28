@@ -29,7 +29,7 @@ class Settings(BaseSettings):
     # Signs access tokens. Changing it signs everyone out within the access token's lifetime.
     secret_key: str = Field(min_length=32)
     log_level: str = "INFO"
-    database_pool_size: int = 5
+    database_pool_size: int = 20
 
     # Where people open the site. Links in letters lead here.
     site_url: str = "http://localhost:5173"

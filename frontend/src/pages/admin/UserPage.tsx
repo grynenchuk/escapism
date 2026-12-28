@@ -60,7 +60,7 @@ export function UserPage() {
           <CardHead
             back={{ to: '/admin/users', label: 'Усі користувачі' }}
             title={found.alias}
-            avatar={<Avatar name={found.alias} size="lg" />}
+            avatar={<Avatar name={found.alias} appearance={found.appearance} size="lg" />}
             status={
               <Status tone={USER_STATUS_TONES[found.status]}>
                 {USER_STATUS_LABELS[found.status]}

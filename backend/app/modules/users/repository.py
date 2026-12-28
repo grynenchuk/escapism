@@ -183,6 +183,29 @@ class UserRepository:
         )
         await tracking.mark_active(self.session, user_id)
 
+    async def online(self, since: datetime, now: datetime) -> int:
+        """How many were here lately, without those whose Premium keeps them out of the count."""
+        hidden = and_(Profile.hide_online.is_(True), Profile.premium_until > now)
+        query = (
+            select(func.count())
+            .select_from(User)
+            .join(Profile, Profile.user_id == User.id)
+            .where(User.status == UserStatus.ACTIVE, User.last_seen_at >= since)
+            .where(or_(hidden.is_(None), ~hidden))
+        )
+        return (await self.session.scalar(query)) or 0
+
+    async def is_online(self, user_id: uuid.UUID, since: datetime, now: datetime) -> bool:
+        """Whether this person was here lately and does not keep it to themselves."""
+        hidden = and_(Profile.hide_online.is_(True), Profile.premium_until > now)
+        query = (
+            select(User.id)
+            .join(Profile, Profile.user_id == User.id)
+            .where(User.id == user_id, User.status == UserStatus.ACTIVE, User.last_seen_at >= since)
+            .where(or_(hidden.is_(None), ~hidden))
+        )
+        return (await self.session.scalar(query)) is not None
+
     async def is_photo(self, media_id: uuid.UUID) -> bool:
         found = await self.session.scalar(select(Profile.user_id).where(Profile.photo_id == media_id))
         return found is not None

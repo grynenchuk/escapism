@@ -61,10 +61,15 @@ export function DuelCard({ duel }: { duel: Duel }) {
       <span className="duel-phase">
         {PHASES[duel.phase]}
         {duel.team_size > 1 ? ` · ${size} на ${size}` : ''}
+        {duel.stake ? ` · ставка ${String(duel.stake)} ✦` : ''}
       </span>
       <strong className="duel-card-theme">{duel.theme}</strong>
       <Versus duel={duel} />
       {deadline ? <span className="duel-card-foot">{deadline}</span> : null}
+      <span className="duel-card-go">
+        {duel.phase === 'voting' ? 'Читати й голосувати' : 'Відкрити'}{' '}
+        <span aria-hidden="true">→</span>
+      </span>
     </Link>
   );
 }

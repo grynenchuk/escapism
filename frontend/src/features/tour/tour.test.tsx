@@ -27,6 +27,7 @@ const NEWCOMER: Me = {
   premium_until: null,
   toured: false,
   editorial_ok: false,
+  hide_online: false,
 };
 
 let sent: unknown[] = [];

@@ -1,6 +1,6 @@
 import '@/pages/reader/reader.css';
 
-import { TopWorks, WeekAuthors } from '@/features/authors/Rankings';
+import { TopWorks, WeekPeople, WorkWinners } from '@/features/authors/Rankings';
 import { TopList, useTopAuthors } from '@/features/authors/TopAuthors';
 import { ErrorState } from '@/shared/components/ErrorState';
 import { Empty } from '@/shared/components/Listing';
@@ -16,14 +16,17 @@ export function TopAuthorsPage() {
       <Masthead
         kicker="Автори"
         title="Топ 100 авторів"
-        lead="Автори й твори за вподобаннями читачів, а також усі, кого визнавали автором тижня."
+        lead="Автори й твори за вподобаннями читачів, а також усі переможці: автори тижня, нові голоси, твори дня й тижня."
       />
       <Tabs
         label="Рейтинги"
         tabs={[
           { id: 'authors', label: 'Автори', content: <Authors /> },
           { id: 'works', label: 'Твори', content: <TopWorks /> },
-          { id: 'week', label: 'Автори тижня', content: <WeekAuthors /> },
+          { id: 'week', label: 'Автори тижня', content: <WeekPeople kind="authors" /> },
+          { id: 'voices', label: 'Нові голоси', content: <WeekPeople kind="voices" /> },
+          { id: 'work-week', label: 'Твори тижня', content: <WorkWinners kind="week" /> },
+          { id: 'work-day', label: 'Твори дня', content: <WorkWinners kind="day" /> },
         ]}
       />
     </div>

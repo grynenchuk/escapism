@@ -181,7 +181,7 @@ export function UsersPage() {
                   head: 'Користувач',
                   cell: (user) => (
                     <div className="adm-person">
-                      <Avatar name={user.alias} />
+                      <Avatar name={user.alias} appearance={user.appearance} />
                       <div>
                         <Link to={`/admin/users/${user.id}`}>{user.alias}</Link>{' '}
                         {daysSince(user.created_at) < NEW_DAYS ? (

@@ -30,6 +30,7 @@ from app.modules.showcase.schemas import (
     SetPick,
     ShowcaseAdmin,
     ShowcaseOut,
+    WinnerOut,
     WorkMarkOut,
 )
 from app.modules.users.models import User
@@ -43,6 +44,8 @@ TOP_BAR = Bar(people=20, deep=6)
 MIN_LIKES = 15
 SHOWN_RECOGNISED = 6
 SHOWN_TOP = 6
+# How far back the public list of winners reaches.
+WINNERS = 200
 CANDIDATES = 10
 MARKS = 100
 # How far ahead an editor may choose.
@@ -149,6 +152,16 @@ async def shown(session: AsyncSession) -> ShowcaseOut:
             if row.id in cards
         ],
     )
+
+
+async def winners(session: AsyncSession, kind: PickKind) -> list[WinnerOut]:
+    """Every work of the day or of the week so far, the latest first, while readers can open it."""
+    await decide_due(session)
+    repository = ShowcaseRepository(session)
+    rows, _ = await repository.before(kind, current(kind) + timedelta(days=1), WINNERS, 0)
+    ids = list(dict.fromkeys(row.work_id for row in rows if row.work_id))
+    cards = {card.id: card for card in await publications.public_cards(session, ids)}
+    return [WinnerOut(starts=row.starts, work=cards[row.work_id]) for row in rows if row.work_id in cards]
 
 
 # Administration

@@ -105,6 +105,12 @@ async def authors(session: AsyncSession) -> list[WeekAuthorOut]:
     return [WeekAuthorOut(week=week, author=AuthorOut.of(profile)) for week, profile in found]
 
 
+async def voices(session: AsyncSession) -> list[WeekAuthorOut]:
+    await decide(session)
+    found = await SpotlightRepository(session).voices()
+    return [WeekAuthorOut(week=week, author=AuthorOut.of(profile)) for week, profile in found]
+
+
 async def current(session: AsyncSession) -> SpotlightOut:
     await decide(session)
     repository, week = SpotlightRepository(session), _week()

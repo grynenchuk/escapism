@@ -8,6 +8,7 @@ import { useMe } from '@/features/auth/session';
 import { useDuels } from '@/features/duels/api';
 import { ChallengeForm } from '@/features/duels/ChallengeForm';
 import { DuelCard } from '@/features/duels/DuelParts';
+import { closedDuels, liveDuels } from '@/features/duels/groups';
 import { OpenCalls } from '@/features/duels/OpenCalls';
 import { Ranking } from '@/features/duels/Ranking';
 import { Themes } from '@/features/duels/Themes';
@@ -131,13 +132,31 @@ export function DuelsPage() {
               onRetry={() => void duels.refetch()}
             />
           ) : duels.data.items.length ? (
-            <ul aria-label="Дуелі" className="duel-grid">
-              {duels.data.items.map((duel) => (
-                <li key={duel.id}>
-                  <DuelCard duel={duel} />
-                </li>
-              ))}
-            </ul>
+            <>
+              {[
+                { title: 'Тривають зараз', live: true, items: liveDuels(duels.data.items) },
+                { title: 'Завершені', live: false, items: closedDuels(duels.data.items) },
+              ]
+                .filter((group) => group.items.length)
+                .map((group) => (
+                  <section
+                    key={group.title}
+                    className="duel-group"
+                    data-live={group.live || undefined}
+                  >
+                    <h2>
+                      {group.title} <span>{group.items.length}</span>
+                    </h2>
+                    <ul aria-label={group.title} className="duel-grid">
+                      {group.items.map((duel) => (
+                        <li key={duel.id}>
+                          <DuelCard duel={duel} />
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
+                ))}
+            </>
           ) : (
             <div className="duel-empty">
               <span aria-hidden="true">❦</span>

@@ -29,7 +29,9 @@ import { HighlightStrip } from '@/features/events/HighlightStrip';
 import { LikeHeart } from '@/features/works/LikeHeart';
 import { useWorkMarks } from '@/features/works/marks';
 import { canPromote, promotePath } from '@/features/premium/api';
+import { LiveDuels } from '@/features/duels/LiveDuels';
 import { PromotedShelf } from '@/features/premium/PromotedShelf';
+import { OnlineNow } from '@/features/shell/OnlineNow';
 import { Avatar } from '@/features/shell/AppShell';
 import { SpotlightBlock } from '@/features/spotlight/SpotlightBlock';
 import { StoryStrip } from '@/features/stories/StoryStrip';
@@ -171,7 +173,9 @@ export function ReaderPage() {
             />
           ) : null}
           {day && week && day.id !== week.id ? <WeekCard work={week} /> : null}
+          <OnlineNow />
           <HighlightStrip />
+          <LiveDuels />
           <RecognisedShelf items={recognised} />
           <TopShelf items={top} />
 

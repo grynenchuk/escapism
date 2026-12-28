@@ -11,6 +11,13 @@ import { TextField } from '@/shared/components/TextField';
 import { useChallenge, useOpenCall, useThemes } from './api';
 import { PersonField, slugOf, TeamFields } from './PersonField';
 
+const STAKES = [
+  { value: 0, label: 'Без ставки', note: 'заради слави' },
+  { value: 10, label: '10 ✦', note: 'жменька' },
+  { value: 50, label: '50 ✦', note: 'відчутно' },
+  { value: 100, label: '100 ✦', note: 'по-дорослому' },
+] as const;
+
 const DAYS = [
   { value: 1, label: '1 день', note: 'на одному подиху' },
   { value: 3, label: '3 дні', note: 'щоб відлежалось' },
@@ -38,7 +45,10 @@ export function ChallengeForm({ opponent, onClose }: { opponent: string; onClose
   const [anyone, setAnyone] = useState(!opponent);
   const [slug, setSlug] = useState(opponent);
   const [theme, setTheme] = useState('');
-  const [message, setMessage] = useState('');
+  const [title, setTitle] = useState('');
+  const [body, setBody] = useState('');
+  const [stake, setStake] = useState<(typeof STAKES)[number]['value']>(0);
+  const stakeLabel = useId();
   const [days, setDays] = useState(3);
   const [team, setTeam] = useState<string[]>([]);
   const daysLabel = useId();
@@ -55,15 +65,17 @@ export function ChallengeForm({ opponent, onClose }: { opponent: string; onClose
       className="duel-form manuscript grid min-w-0 gap-6"
       onSubmit={(event) => {
         event.preventDefault();
+        const mine = { title, body, message: '' };
         if (anyone) {
-          call.mutate({ theme, message, writing_days: days }, { onSuccess: onClose });
+          call.mutate({ ...mine, theme, writing_days: days, stake }, { onSuccess: onClose });
           return;
         }
         challenge.mutate(
           {
             opponent_slug: rival,
+            ...mine,
             theme,
-            message,
+            stake: size > 1 ? 0 : stake,
             writing_days: days,
             team_size: size,
             teammates: team.map(slugOf),
@@ -101,13 +113,27 @@ export function ChallengeForm({ opponent, onClose }: { opponent: string; onClose
             ))}
           </div>
         ) : null}
-        <TextArea
-          label="Кілька слів супернику"
-          rows={3}
-          maxLength={500}
-          value={message}
+      </FormSection>
+      <FormSection
+        title="Твій твір"
+        text="Напиши одразу: суперник побачить його лише разом зі своїм."
+      >
+        <TextField
+          label="Назва (можна без неї)"
+          maxLength={180}
+          value={title}
           onChange={(event) => {
-            setMessage(event.target.value);
+            setTitle(event.target.value);
+          }}
+        />
+        <TextArea
+          label="Текст"
+          required
+          rows={10}
+          maxLength={10000}
+          value={body}
+          onChange={(event) => {
+            setBody(event.target.value);
           }}
         />
       </FormSection>
@@ -167,9 +193,33 @@ export function ChallengeForm({ opponent, onClose }: { opponent: string; onClose
             <TeamFields team={team} onChange={setTeam} />
           </>
         )}
+        {size === 1 ? (
+          <div role="radiogroup" aria-labelledby={stakeLabel} className="duel-days">
+            <p id={stakeLabel} className="duel-caps">
+              Ставка в Іскорках
+            </p>
+            <div>
+              {STAKES.map((entry) => (
+                <label key={entry.value}>
+                  <input
+                    type="radio"
+                    name="stake"
+                    className="sr-only"
+                    checked={stake === entry.value}
+                    onChange={() => {
+                      setStake(entry.value);
+                    }}
+                  />
+                  <strong>{entry.label}</strong>
+                  <span>{entry.note}</span>
+                </label>
+              ))}
+            </div>
+          </div>
+        ) : null}
         <div role="radiogroup" aria-labelledby={daysLabel} className="duel-days">
           <p id={daysLabel} className="duel-caps">
-            Часу на текст
+            Часу на відповідь
           </p>
           <div>
             {DAYS.map((entry) => (
@@ -203,7 +253,10 @@ export function ChallengeForm({ opponent, onClose }: { opponent: string; onClose
                   ? 'суперника'
                   : 'твій суперник'}
           </em>{' '}
-          напишете на тему <em>«{theme.trim() || '…'}»</em>. На текст — {term}.
+          напишете на тему <em>«{theme.trim() || '…'}»</em>. На відповідь — {term}.
+          {size === 1 && stake
+            ? ` Ставка ${String(stake)} ✦ з кожного, переможець забирає обидві.`
+            : ''}
           {anyone
             ? ' Виклик чекатиме тиждень.'
             : size > 1

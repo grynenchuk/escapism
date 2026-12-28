@@ -232,6 +232,14 @@ export function AuthorPage() {
           ) : (
             <span className="ap-ring">{portrait}</span>
           )}
+          {author.online ? (
+            <span
+              className="ap-online"
+              role="img"
+              aria-label="Зараз на сайті"
+              title="Зараз на сайті"
+            />
+          ) : null}
           <div className="ap-name">
             <h1>
               {author.alias}

@@ -13,6 +13,7 @@ from app.modules.awards.schemas import AwardOut
 from app.modules.publications.models import Work, WorkFormat, WorkStatus
 from app.modules.social.models import Post, PostStatus
 from app.modules.titles.schemas import UserTitleOut
+from app.modules.users.appearance import public_appearance
 
 WorkState = Literal["published", "draft", "hidden"]
 AdminWorkSort = Literal["newest", "oldest", "published", "views", "title"]
@@ -90,6 +91,7 @@ class AdminPost(BaseModel):
     hidden: bool
     author_id: uuid.UUID
     author: str
+    author_appearance: dict[str, str]
     work_id: uuid.UUID | None
     work_title: str | None
     parent_id: uuid.UUID | None
@@ -105,6 +107,7 @@ class AdminPost(BaseModel):
             hidden=post.status == PostStatus.HIDDEN,
             author_id=post.user_id,
             author=post.author.alias,
+            author_appearance=public_appearance(post.author.appearance, post.author.premium_until),
             work_id=post.work_id,
             work_title=post.work.title if post.work else None,
             parent_id=post.parent_id,

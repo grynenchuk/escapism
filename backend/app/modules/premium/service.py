@@ -57,8 +57,8 @@ FREE_EVERY = timedelta(days=15)
 MAX_ACTIVE = 3
 PREMIUM_MAX_ACTIVE = 5
 # How many are shown at once.
-SHOWN_POSTS = 2
-SHOWN_WORKS = 4
+SHOWN_POSTS = 30
+SHOWN_WORKS = 30
 # Days of unbroken Premium that earn a level in the administration's list.
 REGULAR_DAYS = 90
 LEGEND_DAYS = 180

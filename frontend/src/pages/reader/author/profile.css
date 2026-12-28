@@ -505,3 +505,18 @@
 .author-more button:disabled {
   opacity: 0.6;
 }
+
+/* The green dot of social networks, at the lower right of the portrait. */
+.ap-online {
+  z-index: 2;
+  grid-area: ring;
+  align-self: start;
+  justify-self: end;
+  width: clamp(1.1rem, 2.4vw, 1.5rem);
+  height: clamp(1.1rem, 2.4vw, 1.5rem);
+  margin-top: calc(clamp(-4rem, -6vw, -2.5rem) + clamp(5.5rem, 15vw, 10rem) - 1.25rem);
+  margin-inline-end: clamp(0.25rem, 1vw, 0.75rem);
+  border: 3px solid var(--paper);
+  border-radius: 999px;
+  background: var(--success);
+}

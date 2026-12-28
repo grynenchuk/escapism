@@ -522,6 +522,26 @@ export interface paths {
         patch: operations["change_profile_api_v1_me_patch"];
         trace?: never;
     };
+    "/api/v1/online": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Online
+         * @description How many registered people have been on the site in the last minutes: a number, no names.
+         */
+        get: operations["online_api_v1_online_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/photo": {
         parameters: {
             query?: never;
@@ -2735,6 +2755,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/showcase/winners": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Showcase Winners
+         * @description Public: the works of the day or of the week so far.
+         */
+        get: operations["showcase_winners_api_v1_showcase_winners_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/showcase": {
         parameters: {
             query?: never;
@@ -2849,6 +2889,23 @@ export interface paths {
         };
         /** Week Authors */
         get: operations["week_authors_api_v1_spotlight_authors_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/spotlight/voices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** New Voices */
+        get: operations["new_voices_api_v1_spotlight_voices_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3960,7 +4017,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Answer Call */
+        /**
+         * Answer Call
+         * @description A text sent along is the rival's: the duel goes straight to the readers.
+         */
         post: operations["answer_call_api_v1_duels_calls__call_id__accept_post"];
         delete?: never;
         options?: never;
@@ -5376,6 +5436,16 @@ export interface components {
     schemas: {
         /** AcceptIn */
         AcceptIn: {
+            /**
+             * Title
+             * @default
+             */
+            title: string;
+            /**
+             * Body
+             * @default
+             */
+            body: string;
             /** Teammates */
             teammates?: string[];
         };
@@ -5701,6 +5771,10 @@ export interface components {
             author_id: string;
             /** Author */
             author: string;
+            /** Author Appearance */
+            author_appearance: {
+                [key: string]: string;
+            };
             /** Work Id */
             work_id: string | null;
             /** Work Title */
@@ -5810,6 +5884,22 @@ export interface components {
             name: string;
             /** Post Id */
             post_id: string | null;
+        };
+        /**
+         * AnswerIn
+         * @description A rival's text, sent with the answer: nothing else is left to do then.
+         */
+        AnswerIn: {
+            /**
+             * Title
+             * @default
+             */
+            title: string;
+            /**
+             * Body
+             * @default
+             */
+            body: string;
         };
         /** AppearanceOut */
         AppearanceOut: {
@@ -5941,6 +6031,8 @@ export interface components {
             post_count: number;
             /** Mine */
             mine: boolean;
+            /** Online */
+            online: boolean;
             /** Categories */
             categories: components["schemas"]["CategoryOut"][];
             works: components["schemas"]["Page_AuthorWorkCard_"];
@@ -6225,6 +6317,16 @@ export interface components {
          * @description A challenge to anyone.
          */
         CallIn: {
+            /**
+             * Title
+             * @default
+             */
+            title: string;
+            /**
+             * Body
+             * @default
+             */
+            body: string;
             /** Theme */
             theme: string;
             /**
@@ -6237,6 +6339,12 @@ export interface components {
              * @default 3
              */
             writing_days: number;
+            /**
+             * Stake
+             * @default 0
+             * @enum {integer}
+             */
+            stake: 0 | 10 | 50 | 100;
         };
         /** CallOut */
         CallOut: {
@@ -6249,6 +6357,8 @@ export interface components {
             message: string;
             /** Writing Days */
             writing_days: number;
+            /** Stake */
+            stake: number;
             /**
              * Created At
              * Format: date-time
@@ -6396,6 +6506,16 @@ export interface components {
         CertificateStatus: "issued" | "superseded" | "revoked";
         /** ChallengeIn */
         ChallengeIn: {
+            /**
+             * Title
+             * @default
+             */
+            title: string;
+            /**
+             * Body
+             * @default
+             */
+            body: string;
             /** Opponent Slug */
             opponent_slug: string;
             /** Theme */
@@ -6417,6 +6537,12 @@ export interface components {
             team_size: number;
             /** Teammates */
             teammates?: string[];
+            /**
+             * Stake
+             * @default 0
+             * @enum {integer}
+             */
+            stake: 0 | 10 | 50 | 100;
         };
         /**
          * Channel
@@ -7433,6 +7559,8 @@ export interface components {
             writing_days: number;
             /** Team Size */
             team_size: number;
+            /** Stake */
+            stake: number;
             challenger: components["schemas"]["AuthorOut"];
             opponent: components["schemas"]["AuthorOut"];
             /** Members */
@@ -8594,6 +8722,8 @@ export interface components {
             toured: boolean;
             /** Editorial Ok */
             editorial_ok: boolean;
+            /** Hide Online */
+            hide_online: boolean;
         };
         /** MediaOut */
         MediaOut: {
@@ -9087,6 +9217,11 @@ export interface components {
         OneTimeToken: {
             /** Token */
             token: string;
+        };
+        /** OnlineOut */
+        OnlineOut: {
+            /** Count */
+            count: number;
         };
         /** OutlineEdit */
         OutlineEdit: {
@@ -9784,6 +9919,8 @@ export interface components {
             bio?: string | null;
             /** Editorial Ok */
             editorial_ok?: boolean | null;
+            /** Hide Online */
+            hide_online?: boolean | null;
         };
         /** ProgressOut */
         ProgressOut: {
@@ -11641,6 +11778,10 @@ export interface components {
             created_at: string;
             /** Last Seen At */
             last_seen_at: string | null;
+            /** Appearance */
+            appearance: {
+                [key: string]: string;
+            };
             /** Published Works */
             published_works: number;
         };
@@ -11676,6 +11817,10 @@ export interface components {
             created_at: string;
             /** Last Seen At */
             last_seen_at: string | null;
+            /** Appearance */
+            appearance: {
+                [key: string]: string;
+            };
         };
         /** UserTitleOut */
         UserTitleOut: {
@@ -11786,10 +11931,6 @@ export interface components {
             amount: number;
             /** Item Name */
             item_name: string | null;
-        };
-        /** WinnerOut */
-        WinnerOut: {
-            winner: components["schemas"]["AuthorOut"] | null;
         };
         /** WorkCard */
         WorkCard: {
@@ -12058,6 +12199,10 @@ export interface components {
             /** People */
             people: number;
         };
+        /** WinnerOut */
+        app__modules__auction__schemas__WinnerOut: {
+            winner: components["schemas"]["AuthorOut"] | null;
+        };
         /**
          * Removal
          * @description Why a request is refused or a person removed; they are told.
@@ -12091,6 +12236,15 @@ export interface components {
          * @enum {string}
          */
         app__modules__shop__models__Rarity: "common" | "rare" | "epic" | "legendary" | "mythic";
+        /** WinnerOut */
+        app__modules__showcase__schemas__WinnerOut: {
+            /**
+             * Starts
+             * Format: date
+             */
+            starts: string;
+            work: components["schemas"]["WorkCard"];
+        };
     };
     responses: never;
     parameters: never;
@@ -13151,6 +13305,35 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Me"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    online_api_v1_online_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OnlineOut"];
                 };
             };
             /** @description Default Response */
@@ -18080,7 +18263,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["WinnerOut"];
+                    "application/json": components["schemas"]["app__modules__auction__schemas__WinnerOut"];
                 };
             };
             /** @description Default Response */
@@ -18172,6 +18355,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ShowcaseOut"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    showcase_winners_api_v1_showcase_winners_get: {
+        parameters: {
+            query: {
+                kind: components["schemas"]["PickKind"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["app__modules__showcase__schemas__WinnerOut"][];
                 };
             };
             /** @description Default Response */
@@ -18466,6 +18680,35 @@ export interface operations {
         };
     };
     week_authors_api_v1_spotlight_authors_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WeekAuthorOut"][];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    new_voices_api_v1_spotlight_voices_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -21460,7 +21703,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["AnswerIn"] | null;
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {

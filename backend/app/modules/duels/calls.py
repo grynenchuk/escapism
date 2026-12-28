@@ -13,7 +13,8 @@ from app.modules.audit import service as audit
 from app.modules.duels import service
 from app.modules.duels.calls_repository import CallRepository
 from app.modules.duels.models import DuelCall
-from app.modules.duels.schemas import CallIn, CallOut, DuelOut
+from app.modules.duels.schemas import AnswerIn, CallIn, CallOut, DuelOut
+from app.modules.jobs.service import enqueue
 from app.modules.publications import service as publications
 from app.modules.publications.schemas import AuthorOut
 from app.modules.users.models import User
@@ -21,6 +22,7 @@ from app.modules.users.models import User
 WAITING_TIME = timedelta(days=7)
 MAX_CALLS = 3
 SHOWN = 50
+EXPIRE_JOB = "duels.call_expired"
 
 
 def _view(call: DuelCall, viewer: User | None) -> CallOut:
@@ -30,6 +32,7 @@ def _view(call: DuelCall, viewer: User | None) -> CallOut:
         theme=call.theme,
         message=call.message,
         writing_days=call.writing_days,
+        stake=call.stake,
         created_at=call.created_at,
         expires_at=call.expires_at,
         mine=viewer is not None and viewer.id == call.author_id,
@@ -59,15 +62,25 @@ async def open_call(session: AsyncSession, user: User, body: CallIn) -> CallOut:
         theme=body.theme,
         message=body.message,
         writing_days=body.writing_days,
+        title=body.title,
+        body=body.body,
+        stake=body.stake,
         expires_at=now + WAITING_TIME,
     )
+    if body.body:
+        service.check_text(body.body)
     repository.add(call)
+    await session.flush()
+    if call.stake:
+        await service.charge(session, call.id, user, call.stake, call.theme)
+        key = f"{EXPIRE_JOB}:{call.id}"
+        await enqueue(session, EXPIRE_JOB, {"call": str(call.id)}, key, WAITING_TIME + timedelta(minutes=1))
     await session.commit()
     await session.refresh(call)
     return _view(call, user)
 
 
-async def answer(session: AsyncSession, user: User, call_id: uuid.UUID) -> DuelOut:
+async def answer(session: AsyncSession, user: User, call_id: uuid.UUID, reply: AnswerIn) -> DuelOut:
     await _may_duel(session, user)
     repository = CallRepository(session)
     call = await repository.locked(call_id)
@@ -80,7 +93,7 @@ async def answer(session: AsyncSession, user: User, call_id: uuid.UUID) -> DuelO
     if call.author_id == user.id:
         raise Invalid("Власний виклик прийняти не можна.", "self_duel")
     await repository.remove(call)
-    return await service.meet(session, call, user)
+    return await service.meet(session, call, user, reply)
 
 
 async def take_back(session: AsyncSession, user: User, call_id: uuid.UUID) -> None:
@@ -92,5 +105,20 @@ async def take_back(session: AsyncSession, user: User, call_id: uuid.UUID) -> No
         if not service.moderates(user):
             raise Forbidden("Відкликати можна лише свій виклик.")
         audit.record(session, user, "duel.call_remove", "duel_call", call.id, call.theme)
+    if call.stake:
+        await service.pay_back(session, call.id, call.author_id, call.stake, call.theme)
     await repository.remove(call)
     await session.commit()
+
+
+async def expire(session: AsyncSession, call_id: uuid.UUID) -> str:
+    """Nobody answered in time: the stake goes back and the call is gone. Run by a job."""
+    repository = CallRepository(session)
+    call = await repository.locked(call_id)
+    if call is None or call.expires_at > datetime.now(UTC):
+        return "nothing to do"
+    if call.stake:
+        await service.pay_back(session, call.id, call.author_id, call.stake, call.theme)
+    await repository.remove(call)
+    await session.commit()
+    return "expired"

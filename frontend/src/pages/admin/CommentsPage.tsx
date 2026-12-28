@@ -132,7 +132,7 @@ function Entry({ post, userLinks }: { post: Post; userLinks: boolean }) {
   return (
     <li className="adm-entry" data-hidden={post.hidden || undefined}>
       <header className="adm-person">
-        <Avatar name={post.author} />
+        <Avatar name={post.author} appearance={post.author_appearance} />
         <div>
           {userLinks ? (
             <Link className="adm-link" to={`/admin/users/${post.author_id}`}>

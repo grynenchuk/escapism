@@ -11,6 +11,7 @@ from app.api.schemas import Page
 from app.modules.duels import calls, service, weekly
 from app.modules.duels.schemas import (
     AcceptIn,
+    AnswerIn,
     CallIn,
     CallOut,
     ChallengeIn,
@@ -64,8 +65,11 @@ async def call_anyone(
 
 
 @router.post("/duels/calls/{call_id}/accept")
-async def answer_call(call_id: uuid.UUID, user: UserDep, session: SessionDep) -> DuelOut:
-    return await calls.answer(session, user, call_id)
+async def answer_call(
+    call_id: uuid.UUID, user: UserDep, session: SessionDep, body: AnswerIn | None = None
+) -> DuelOut:
+    """A text sent along is the rival's: the duel goes straight to the readers."""
+    return await calls.answer(session, user, call_id, body or AnswerIn())
 
 
 @router.delete("/duels/calls/{call_id}", status_code=status.HTTP_204_NO_CONTENT)
@@ -129,7 +133,7 @@ async def accept(
     duel_id: uuid.UUID, user: UserDep, session: SessionDep, body: AcceptIn | None = None
 ) -> DuelOut:
     team = body.teammates if body else []
-    return await service.answer(session, user, duel_id, accept=True, team=team)
+    return await service.answer(session, user, duel_id, accept=True, team=team, reply=body)
 
 
 @router.post("/duels/{duel_id}/decline")

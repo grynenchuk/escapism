@@ -154,3 +154,14 @@ class SpotlightRepository:
             .where(Profile.user_id == user_id, Profile.is_public.is_(True), User.status == UserStatus.ACTIVE)
         )
         return found
+
+    async def voices(self) -> list[tuple[date, Profile]]:
+        """Everyone who has been the new voice, the latest first, while the public may see them."""
+        query = (
+            select(WeekSpotlight.week, Profile)
+            .join(Profile, Profile.user_id == WeekSpotlight.voice_id)
+            .join(User, User.id == Profile.user_id)
+            .where(Profile.is_public.is_(True), User.status == UserStatus.ACTIVE)
+            .order_by(WeekSpotlight.week.desc())
+        )
+        return [(week, profile) for week, profile in (await self.session.execute(query)).all()]

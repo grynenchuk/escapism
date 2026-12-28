@@ -238,7 +238,7 @@ function Grant() {
           <h3>1. Обери людину</h3>
           {person ? (
             <div className="adm-person adm-picked">
-              <Avatar name={person.alias} />
+              <Avatar name={person.alias} appearance={person.appearance} />
               <div>
                 <strong>{person.alias}</strong>
                 <span className="adm-sub">{person.email}</span>
@@ -278,7 +278,7 @@ function Grant() {
                                 setPerson(one);
                               }}
                             >
-                              <Avatar name={one.alias} />
+                              <Avatar name={one.alias} appearance={one.appearance} />
                               <span>
                                 <strong>{one.alias}</strong>
                                 <span className="adm-sub">{one.email}</span>

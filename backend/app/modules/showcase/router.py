@@ -23,6 +23,12 @@ async def showcase(session: SessionDep) -> schemas.ShowcaseOut:
     return await service.shown(session)
 
 
+@router.get("/showcase/winners", tags=["showcase"])
+async def showcase_winners(kind: PickKind, session: SessionDep) -> list[schemas.WinnerOut]:
+    """Public: the works of the day or of the week so far."""
+    return await service.winners(session, kind)
+
+
 @router.get("/admin/showcase", tags=["administration"])
 async def showcase_overview(actor: UserDep, session: SessionDep) -> schemas.ShowcaseAdmin:
     return await service.overview(session, actor)

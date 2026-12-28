@@ -73,11 +73,17 @@ export function TopWorks() {
   );
 }
 
-/** Everyone who has been the author of the week, the latest first. */
-export function WeekAuthors() {
+const PEOPLE = {
+  authors: { path: '/api/v1/spotlight/authors', none: 'Авторів тижня ще не було' },
+  voices: { path: '/api/v1/spotlight/voices', none: 'Нових голосів ще не було' },
+} as const;
+
+/** Everyone who has been the author of the week, or the new voice, the latest first. */
+export function WeekPeople({ kind }: { kind: keyof typeof PEOPLE }) {
+  const { path, none } = PEOPLE[kind];
   const authors = useQuery({
-    queryKey: ['spotlight', 'authors'],
-    queryFn: () => unwrap(api.GET('/api/v1/spotlight/authors')),
+    queryKey: ['spotlight', kind],
+    queryFn: () => unwrap(api.GET(path)),
   });
 
   if (authors.isPending) return <Skeleton variant="row" count={5} label="Згадуємо переможців…" />;
@@ -88,7 +94,7 @@ export function WeekAuthors() {
   }
   if (!authors.data.length) {
     return (
-      <Empty title="Авторів тижня ще не було">
+      <Empty title={none}>
         <p>Перший зʼявиться, щойно читачі когось вподобають.</p>
       </Empty>
     );
@@ -104,6 +110,44 @@ export function WeekAuthors() {
               <UserBadge appearance={author.appearance} />
             </span>
             <small>тиждень з {DAY.format(new Date(`${week}T00:00:00Z`))}</small>
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Every work of the day, or of the week, so far. */
+export function WorkWinners({ kind }: { kind: 'day' | 'week' }) {
+  const winners = useQuery({
+    queryKey: ['showcase', 'winners', kind],
+    queryFn: () => unwrap(api.GET('/api/v1/showcase/winners', { params: { query: { kind } } })),
+  });
+
+  if (winners.isPending) return <Skeleton variant="row" count={5} label="Згадуємо переможців…" />;
+  if (winners.isError) {
+    return (
+      <ErrorState compact title="Список не завантажився" onRetry={() => void winners.refetch()} />
+    );
+  }
+  if (!winners.data.length) {
+    return (
+      <Empty title="Переможців ще не було">
+        <p>Перший зʼявиться, щойно читачі щось вподобають.</p>
+      </Empty>
+    );
+  }
+  return (
+    <ul className="ta-list">
+      {winners.data.map(({ starts, work }) => (
+        <li key={starts} className="ta-row">
+          <Avatar name={work.author.alias} appearance={work.author.appearance} />
+          <Link to={`/works/${work.slug}`} className="ta-name">
+            <span>{work.title || 'Без назви'}</span>
+            <small>
+              {work.author.alias} · {kind === 'week' ? 'тиждень з ' : ''}
+              {DAY.format(new Date(`${starts}T00:00:00Z`))}
+            </small>
           </Link>
         </li>
       ))}

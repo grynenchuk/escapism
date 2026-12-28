@@ -17,6 +17,12 @@ class RecognisedWork(BaseModel):
     chosen: bool
 
 
+class WinnerOut(BaseModel):
+    # The day, or the Monday of the week.
+    starts: date
+    work: WorkCard
+
+
 class ShowcaseOut(BaseModel):
     # Null while nothing had enough votes.
     day: WorkCard | None

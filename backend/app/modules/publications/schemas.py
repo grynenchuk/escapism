@@ -297,6 +297,8 @@ class AuthorPage(In):
     post_count: int
     # Whether this is the viewer's own page.
     mine: bool
+    # On the site in the last minutes; always false for those who keep it to themselves.
+    online: bool
     # Rubrics of the author's public works, for filtering the works on the page.
     categories: list[CategoryOut]
     works: Page[AuthorWorkCard]

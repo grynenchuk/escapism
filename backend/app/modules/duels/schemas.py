@@ -16,7 +16,18 @@ RankingPeriod = Literal["month", "year", "all"]
 Slug = Annotated[str, Field(min_length=1, max_length=80)]
 
 
-class ChallengeIn(In):
+# What one may put on a duel, in Sparks.
+Stake = Literal[0, 10, 50, 100]
+
+
+class AnswerIn(In):
+    """A rival's text, sent with the answer: nothing else is left to do then."""
+
+    title: str = Field("", max_length=180)
+    body: str = Field("", max_length=10_000)
+
+
+class ChallengeIn(AnswerIn):
     opponent_slug: str = Field(min_length=1, max_length=80)
     theme: str = Field(min_length=3, max_length=180)
     message: str = Field("", max_length=500)
@@ -24,14 +35,16 @@ class ChallengeIn(In):
     team_size: int = Field(1, ge=1, le=MAX_TEAM)
     # The rest of the challenger's own team.
     teammates: list[Slug] = Field(default_factory=list, max_length=MAX_TEAM - 1)
+    stake: Stake = 0
 
 
-class CallIn(In):
+class CallIn(AnswerIn):
     """A challenge to anyone."""
 
     theme: str = Field(min_length=3, max_length=180)
     message: str = Field("", max_length=500)
     writing_days: int = Field(3, ge=1, le=14)
+    stake: Stake = 0
 
 
 class CallOut(In):
@@ -40,13 +53,14 @@ class CallOut(In):
     theme: str
     message: str
     writing_days: int
+    stake: int
     created_at: datetime
     expires_at: datetime
     mine: bool
     can_moderate: bool
 
 
-class AcceptIn(In):
+class AcceptIn(AnswerIn):
     # From the captain who is called: the rest of their team.
     teammates: list[Slug] = Field(default_factory=list, max_length=MAX_TEAM - 1)
 
@@ -84,6 +98,7 @@ class DuelOut(In):
     phase: DuelPhase
     writing_days: int
     team_size: int
+    stake: int
     # The captains. Votes and the winner are named by them.
     challenger: AuthorOut
     opponent: AuthorOut

@@ -207,6 +207,7 @@ async def author(
         author_id=profile.user_id,
     )
     from app.modules.social.service import profile_stats
+    from app.modules.users import service as users
 
     post_count, following_count = await profile_stats(session, profile.user_id)
     return AuthorPage(
@@ -219,6 +220,7 @@ async def author(
         following_count=following_count,
         post_count=post_count,
         mine=viewer is not None and viewer.id == profile.user_id,
+        online=await users.is_online(session, profile.user_id),
         categories=[CategoryOut.of(category, works) for category, works in rubrics],
         works=Page(items=await marks.cards(session, found, viewer), total=total),
         repost_count=await service.count_reposts(session, profile.user_id),

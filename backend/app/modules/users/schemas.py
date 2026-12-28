@@ -8,7 +8,7 @@ from pydantic import BaseModel, Field
 
 from app.api.schemas import In
 from app.modules.publications.publishing import may_publish
-from app.modules.users.appearance import is_premium, worn
+from app.modules.users.appearance import is_premium, public_appearance, worn
 from app.modules.users.models import Role, User, UserStatus
 from app.modules.users.permissions import Permission, permissions_of, roles_of, standing_of
 
@@ -36,6 +36,8 @@ class Me(BaseModel):
     toured: bool
     # Whether the editors may work with their texts.
     editorial_ok: bool
+    # Premium: not counted among those on the site.
+    hide_online: bool
 
     @classmethod
     def of(cls, user: User) -> "Me":
@@ -57,6 +59,7 @@ class Me(BaseModel):
             premium_until=profile.premium_until if is_premium(profile.premium_until) else None,
             toured=profile.toured_at is not None,
             editorial_ok=profile.editorial_ok,
+            hide_online=profile.hide_online,
         )
 
 
@@ -74,6 +77,11 @@ class ProfileChange(In):
     is_public: bool | None = None
     bio: str | None = Field(None, max_length=600)
     editorial_ok: bool | None = None
+    hide_online: bool | None = None
+
+
+class OnlineOut(BaseModel):
+    count: int
 
 
 class DeleteAccount(In):
@@ -91,6 +99,8 @@ class UserSummary(BaseModel):
     email_verified: bool
     created_at: datetime
     last_seen_at: datetime | None
+    # What others see next to the name, the person's picture included.
+    appearance: dict[str, str]
 
     @classmethod
     def of(cls, user: User) -> "UserSummary":
@@ -105,6 +115,7 @@ class UserSummary(BaseModel):
             email_verified=user.email_verified_at is not None,
             created_at=user.created_at,
             last_seen_at=user.last_seen_at,
+            appearance=public_appearance(user.profile.appearance, user.profile.premium_until),
         )
 
 

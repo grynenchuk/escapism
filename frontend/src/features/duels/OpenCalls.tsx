@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 
 import { useMe } from '@/features/auth/session';
@@ -10,6 +11,7 @@ import { plural } from '@/shared/lib/plural';
 
 import { type Call, useAnswerCall, useCalls, useTakeCallBack } from './api';
 import { when } from './labels';
+import { Writing } from './Writing';
 
 /** Challenges to anyone: the first to take one up becomes the rival. Without any, takes no place. */
 export function OpenCalls() {
@@ -33,7 +35,7 @@ export function OpenCalls() {
         <h2 id="open-calls" className="duel-heading">
           Шукають суперника
         </h2>
-        <p className="text-quiet">Хто перший прийме виклик, той і пише.</p>
+        <p className="text-quiet">Напиши свій текст на ту ж тему, і дуель почалась.</p>
       </div>
       {error ? <Notice tone="error" title={error.message} /> : null}
       <ul className="duel-grid">
@@ -42,11 +44,12 @@ export function OpenCalls() {
             <CallCard
               call={call}
               busy={answer.isPending || back.isPending}
-              onAnswer={() => {
+              onAnswer={(title, body) => {
                 back.reset();
-                answer.mutate(call.id, {
-                  onSuccess: (duel) => void navigate(`/duels/${duel.id}`),
-                });
+                answer.mutate(
+                  { id: call.id, title, body },
+                  { onSuccess: (duel) => void navigate(`/duels/${duel.id}`) },
+                );
               }}
               onTakeBack={() => {
                 answer.reset();
@@ -68,11 +71,12 @@ function CallCard({
 }: {
   call: Call;
   busy: boolean;
-  onAnswer: () => void;
+  onAnswer: (title: string, body: string) => void;
   onTakeBack: () => void;
 }) {
   const me = useMe().data;
   const { author } = call;
+  const [writing, setWriting] = useState(false);
   return (
     <article className="duel-card" data-phase="pending">
       <span className="duel-phase">{call.mine ? 'Твій відкритий виклик' : 'Відкритий виклик'}</span>
@@ -86,12 +90,34 @@ function CallCard({
       </span>
       {call.message ? <span className="duel-card-about">«{call.message}»</span> : null}
       {call.mine ? null : me ? (
-        <Button disabled={busy} onClick={onAnswer} aria-label={`Прийняти виклик: ${call.theme}`}>
-          Прийняти виклик
-        </Button>
+        writing ? (
+          <Writing
+            title=""
+            body=""
+            titleOptional
+            busy={busy}
+            saved={false}
+            hint={
+              call.stake
+                ? `Надсилаючи текст, ти ставиш ${String(call.stake)} ✦. Переможець забирає обидві ставки.`
+                : 'Надіслав — і дуель уже в читачів.'
+            }
+            action="Надіслати відповідь"
+            onSave={onAnswer}
+          />
+        ) : (
+          <Button
+            onClick={() => {
+              setWriting(true);
+            }}
+            aria-label={`Відповісти на виклик: ${call.theme}`}
+          >
+            Відповісти
+          </Button>
+        )
       ) : (
         <Link to="/sign-in" className="underline">
-          Увійди, щоб прийняти
+          Увійди, щоб відповісти
         </Link>
       )}
       {call.mine || call.can_moderate ? (
@@ -105,8 +131,8 @@ function CallCard({
         </Button>
       ) : null}
       <span className="duel-card-foot">
-        На текст {call.writing_days} {plural(call.writing_days, 'день', 'дні', 'днів')} · чекає до{' '}
-        {when(call.expires_at)}
+        {call.stake ? `Ставка ${String(call.stake)} ✦ · ` : ''}На текст {call.writing_days}{' '}
+        {plural(call.writing_days, 'день', 'дні', 'днів')} · чекає до {when(call.expires_at)}
       </span>
     </article>
   );

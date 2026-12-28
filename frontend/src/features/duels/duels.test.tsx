@@ -16,6 +16,7 @@ const DUEL: Duel = {
   id: 'd1',
   theme: 'Перший сніг',
   message: '',
+  stake: 0,
   phase: 'pending',
   writing_days: 3,
   team_size: 1,
@@ -83,8 +84,13 @@ const sentTo = (asked: Request[], end: string) =>
 describe('a duel', () => {
   it('lets the one who is called accept', async () => {
     const asked = open(DUEL, ME);
-    await userEvent.click(await screen.findByRole('button', { name: 'Прийняти виклик' }));
-    expect(sentTo(asked, '/accept')?.method).toBe('POST');
+    await userEvent.type(await screen.findByLabelText('Текст'), 'Зима прийшла вночі');
+    await userEvent.click(screen.getByRole('button', { name: 'Надіслати відповідь' }));
+    expect(await sentTo(asked, '/accept')?.json()).toEqual({
+      teammates: [],
+      title: '',
+      body: 'Зима прийшла вночі',
+    });
   });
 
   it('asks the captain who is called for a team', async () => {
@@ -99,7 +105,11 @@ describe('a duel', () => {
       '@danylo',
     );
     await userEvent.click(screen.getByRole('button', { name: 'Прийняти виклик' }));
-    expect(await sentTo(asked, '/accept')?.json()).toEqual({ teammates: ['danylo'] });
+    expect(await sentTo(asked, '/accept')?.json()).toEqual({
+      teammates: ['danylo'],
+      title: '',
+      body: '',
+    });
   });
 
   it('gives a vote to a whole team', async () => {

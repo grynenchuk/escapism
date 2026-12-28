@@ -16,6 +16,8 @@ export function Writing({
   saved,
   hint,
   onSave,
+  action,
+  titleOptional = false,
 }: {
   title: string;
   body: string;
@@ -23,6 +25,9 @@ export function Writing({
   saved: boolean;
   hint: string;
   onSave: (title: string, body: string) => void;
+  /** What the button says when the text does more than being saved. */
+  action?: string;
+  titleOptional?: boolean;
 }) {
   const [draftTitle, setTitle] = useState(title);
   const [draft, setDraft] = useState(body);
@@ -37,8 +42,8 @@ export function Writing({
       }}
     >
       <TextField
-        label="Назва"
-        required
+        label={titleOptional ? 'Назва (можна без неї)' : 'Назва'}
+        required={!titleOptional}
         maxLength={180}
         value={draftTitle}
         onChange={(event) => {
@@ -60,7 +65,7 @@ export function Writing({
       />
       {saved ? <Notice tone="success" title="Текст подано" /> : null}
       <Button type="submit" className="justify-self-center" busy={busy}>
-        {title ? 'Зберегти зміни' : 'Подати текст'}
+        {action ?? (title ? 'Зберегти зміни' : 'Подати текст')}
       </Button>
     </form>
   );

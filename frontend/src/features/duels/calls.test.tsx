@@ -21,6 +21,7 @@ const CALL = {
   theme: 'Останній потяг',
   message: 'Хто сміливий?',
   writing_days: 3,
+  stake: 0,
   created_at: '2030-01-01T10:00:00Z',
   expires_at: '2030-01-08T10:00:00Z',
   mine: false,
@@ -53,8 +54,10 @@ function open(at: string, answers: Record<string, unknown>) {
 it('lets anyone take up an open challenge', async () => {
   const asked = open('/duels', { 'GET /duels/calls': [CALL], 'GET /duels': EMPTY });
   await userEvent.click(
-    await screen.findByRole('button', { name: 'Прийняти виклик: Останній потяг' }),
+    await screen.findByRole('button', { name: 'Відповісти на виклик: Останній потяг' }),
   );
+  await userEvent.type(screen.getByLabelText('Текст'), 'Потяг пішов без мене');
+  await userEvent.click(screen.getByRole('button', { name: 'Надіслати відповідь' }));
   expect(asked).toContainEqual(
     expect.objectContaining({ method: 'POST', path: '/duels/calls/c1/accept' }),
   );
@@ -73,10 +76,18 @@ it('calls out anyone by default, and asks for a name only when somebody is meant
   await userEvent.click(screen.getByRole('radio', { name: /Будь-кого/ }));
 
   await userEvent.type(screen.getByLabelText('Тема'), 'Сніг');
+  await userEvent.type(screen.getByLabelText('Текст'), 'Сніг іде');
   await userEvent.click(screen.getByRole('button', { name: 'Кинути виклик' }));
   const sent = asked.find(({ method }) => method === 'POST');
   expect(sent?.path).toBe('/duels/calls');
-  expect(JSON.parse(sent?.body ?? '')).toEqual({ theme: 'Сніг', message: '', writing_days: 3 });
+  expect(JSON.parse(sent?.body ?? '')).toEqual({
+    theme: 'Сніг',
+    title: '',
+    body: 'Сніг іде',
+    message: '',
+    writing_days: 3,
+    stake: 0,
+  });
 });
 
 it('tells people with a closed profile why nobody finds them, and opens it', async () => {

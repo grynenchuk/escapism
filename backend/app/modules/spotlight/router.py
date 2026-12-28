@@ -19,6 +19,11 @@ async def week_authors(session: SessionDep) -> list[WeekAuthorOut]:
     return await service.authors(session)
 
 
+@router.get("/spotlight/voices")
+async def new_voices(session: SessionDep) -> list[WeekAuthorOut]:
+    return await service.voices(session)
+
+
 @router.get("/me/spotlight")
 async def my_spotlight(user: UserDep, session: SessionDep) -> MySpotlightOut:
     return await service.mine(session, user)

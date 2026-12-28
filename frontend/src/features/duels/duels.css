@@ -605,3 +605,168 @@ a.duel-name:hover {
 .duel-hints button[aria-pressed='true'] {
   border-color: var(--margin);
 }
+
+/* ---- Reading two texts of unlike length ---- */
+/* The tallies and the votes stand on one line, however long either text is. */
+.duel-pair.is-read .duel-half {
+  display: flex;
+  flex-direction: column;
+}
+.duel-pair.is-read .duel-half > .duel-poem:last-of-type {
+  flex: 1;
+}
+.duel-pair.is-read .duel-half > button {
+  align-self: center;
+}
+.duel-pair[data-folded] .duel-verse {
+  max-height: 24rem;
+  overflow: hidden;
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 5rem), transparent);
+}
+.duel-switch {
+  display: none;
+}
+@media (max-width: 55.99rem) {
+  .duel-switch {
+    position: sticky;
+    z-index: 5;
+    top: 4rem;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.25rem;
+    padding: 0.25rem;
+    border: 1px solid var(--rule);
+    border-radius: 999px;
+    background: var(--paper);
+  }
+  .duel-switch button {
+    overflow: hidden;
+    min-height: 2.5rem;
+    border-radius: 999px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .duel-switch button[aria-pressed='true'] {
+    background: var(--margin);
+    color: var(--paper);
+    font-weight: 600;
+  }
+  .duel-pair.is-read .duel-half:not([data-reading]) {
+    display: none;
+  }
+}
+
+/* ---- Going on and over, told apart at a glance ---- */
+.duel-group {
+  display: grid;
+  min-width: 0;
+  gap: 0.85rem;
+}
+.duel-group > h2,
+.duel-live h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 500;
+}
+.duel-group > h2 span {
+  padding: 0 0.6rem;
+  border-radius: 999px;
+  background: var(--raised);
+  color: var(--ink-quiet);
+  font-family: var(--font-sans);
+  font-size: 0.85rem;
+}
+.duel-group[data-live] > h2::before {
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 999px;
+  background: var(--success);
+  content: '';
+}
+@media (prefers-reduced-motion: no-preference) {
+  .duel-group[data-live] > h2::before {
+    animation: duel-pulse 1.8s ease-in-out infinite;
+  }
+}
+@keyframes duel-pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+.duel-card-go {
+  color: var(--ink-quiet);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+.duel-card[data-phase='voting'] .duel-card-go {
+  padding: 0.55rem 1.1rem;
+  border-radius: 999px;
+  background: var(--margin);
+  color: var(--paper);
+}
+/* What is over steps back: flat and smaller, the winner still crowned. */
+.duel-group:not([data-live]) .duel-card {
+  gap: 0.7rem;
+  padding-block: 1rem;
+  background: none;
+}
+.duel-group:not([data-live]) .duel-card-theme {
+  font-size: 1.3rem;
+}
+
+/* ---- On the home page ---- */
+.duel-live {
+  display: grid;
+  min-width: 0;
+  gap: 0.75rem;
+}
+.duel-live header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.duel-live header a {
+  font-size: 0.85rem;
+  text-decoration: underline;
+}
+.duel-live ul {
+  display: grid;
+  grid-auto-columns: minmax(min(100%, 17rem), 1fr);
+  grid-auto-flow: column;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0.25rem 0 0.5rem;
+  overflow-x: auto;
+  list-style: none;
+  scroll-snap-type: x mandatory;
+}
+.duel-live li {
+  display: grid;
+  min-width: 0;
+  scroll-snap-align: start;
+}
+.duel-live .duel-card {
+  gap: 0.7rem;
+  padding: 1rem;
+}
+.duel-live .duel-card-theme {
+  font-size: 1.3rem;
+}
+/* On a phone the next card peeks in, so it is clear there is more to swipe to. */
+@media (max-width: 40rem) {
+  .duel-live ul {
+    grid-auto-columns: 86%;
+  }
+  .duel-live li:only-child {
+    grid-column: 1 / -1;
+    width: 100cqi;
+  }
+  .duel-live {
+    container-type: inline-size;
+  }
+}

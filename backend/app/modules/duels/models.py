@@ -60,6 +60,9 @@ class Duel(Base):
     writing_days: Mapped[int] = mapped_column(Integer)
     status: Mapped[str] = mapped_column(String(10), default=DuelStatus.PENDING, server_default="pending")
     respond_by: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    # Sparks each of two rivals puts in; only one on one. Settled once: paid to the winner or given back.
+    stake: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    stake_settled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     writing_close_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     voting_close_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # Set once, when the duel is found to be over. The winner is the captain of the winning side, and null
@@ -101,6 +104,10 @@ class DuelCall(Base):
     theme: Mapped[str] = mapped_column(String(180))
     message: Mapped[str] = mapped_column(String(500), default="", server_default="")
     writing_days: Mapped[int] = mapped_column(Integer)
+    # The author's text, written with the call; sealed like any other.
+    title: Mapped[str] = mapped_column(String(180), default="", server_default="")
+    body: Mapped[str] = mapped_column(Text, default="", server_default="")
+    stake: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 

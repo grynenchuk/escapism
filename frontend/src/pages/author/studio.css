@@ -508,20 +508,37 @@
   background: color-mix(in srgb, var(--margin) 10%, transparent);
 }
 /* On a phone the button sits beside the heading; the tabs and the search take a full row each. */
+/* Two rows: the name with the way to write anew, then what narrows the list. */
+.studio-works-head h2 {
+  margin-inline-end: auto;
+}
+.studio-works-head .studio-create-btn {
+  order: 1;
+}
+.studio-works-head::after {
+  content: '';
+  order: 1;
+  flex-basis: 100%;
+}
+.studio-works-head .studio-tabs,
+.studio-works-head .studio-search {
+  order: 2;
+}
+.studio-works-head {
+  row-gap: 0.4rem;
+}
 @media (max-width: 47.99rem) {
-  .studio-works-head {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
+  .studio-works-head .studio-tabs {
+    flex: 1 1 100%;
   }
-  .studio-works-head h2 {
-    grid-area: 1 / 1;
+  .studio-works-head .studio-tabs button {
+    flex: 1 0 auto;
+    padding-inline: 0.5rem;
+    white-space: nowrap;
   }
-  .studio-works-head .studio-create-btn {
-    grid-area: 1 / 2;
-  }
-  .studio-works-head .studio-tabs,
-  .studio-works-head .studio-search {
-    grid-column: 1 / -1;
+  .studio .studio-works-head .studio-search {
+    flex-basis: 100%;
+    margin-top: 0.35rem;
   }
 }
 

@@ -116,6 +116,8 @@ class Profile(Base):
     toured_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # The author lets the editors leave notes on their works and propose versions of them.
     editorial_ok: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("false"))
+    # Premium only: the person is left out of the count of those on the site.
+    hide_online: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("false"))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()

@@ -64,8 +64,13 @@ export function useOpenCall() {
 export function useAnswerCall() {
   const onSettled = useCallsChange();
   return useMutation({
-    mutationFn: (call_id: string) =>
-      unwrap(api.POST('/api/v1/duels/calls/{call_id}/accept', { params: { path: { call_id } } })),
+    mutationFn: ({ id, title, body }: { id: string; title: string; body: string }) =>
+      unwrap(
+        api.POST('/api/v1/duels/calls/{call_id}/accept', {
+          params: { path: { call_id: id } },
+          body: { title, body },
+        }),
+      ),
     onSettled,
   });
 }
@@ -80,7 +85,7 @@ export function useTakeCallBack() {
 }
 
 type Move =
-  | { do: 'accept'; teammates: string[] }
+  | { do: 'accept'; teammates: string[]; title?: string; body?: string }
   | { do: 'decline' | 'cancel' }
   | { do: 'call' | 'release'; slug: string }
   | { do: 'text'; title: string; body: string }
@@ -110,7 +115,11 @@ export function useMove(id: string) {
         return unwrap(
           api.POST('/api/v1/duels/{duel_id}/accept', {
             params,
-            body: { teammates: move.teammates },
+            body: {
+              teammates: move.teammates,
+              title: move.title ?? '',
+              body: move.body ?? '',
+            },
           }),
         );
       if (move.do === 'call')
