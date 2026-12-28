@@ -1,10 +1,11 @@
 import './tinder.css';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, BookOpen, Heart, RotateCcw, Undo2, X } from 'lucide-react';
+import { ArrowLeft, BookOpen, RotateCcw, Undo2, X } from 'lucide-react';
 import { type CSSProperties, type PointerEvent, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 
+import { LikeHeart } from '@/features/works/LikeHeart';
 import { useMe } from '@/features/auth/session';
 
 import { UserBadge } from '@/features/economy/Cosmetics';
@@ -132,6 +133,7 @@ export function LiteraryTinder({
   });
   const liked = marks.data?.liked ?? top?.liked ?? false;
   const canLike = Boolean(top) && !liked;
+  const [given, setGiven] = useState('');
 
   const store = (next: Saved) => {
     setSaved(next);
@@ -437,10 +439,13 @@ export function LiteraryTinder({
                 type="button"
                 className={`tnd-act is-like ${liked ? 'is-liked' : ''}`}
                 disabled={!canLike}
-                onClick={love}
+                onClick={() => {
+                  setGiven(top.id);
+                  love();
+                }}
                 title={liked ? 'Уже вподобано' : 'До серця (→)'}
               >
-                <Heart aria-hidden="true" size={24} fill={liked ? 'currentColor' : 'none'} />
+                <LikeHeart liked={liked} burst={given === top.id} size={24} />
                 <span>{liked ? 'Вподобано' : 'До серця'}</span>
               </button>
             </div>

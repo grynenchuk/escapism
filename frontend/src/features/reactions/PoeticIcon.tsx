@@ -1,4 +1,4 @@
-import { type ReactNode, useId } from 'react';
+import { type ReactNode } from 'react';
 
 import './poetic.css';
 
@@ -18,9 +18,16 @@ export type PoeticKind =
   | 'plane'
   | 'key'
   | 'sprout'
-  | 'umbrella';
+  | 'umbrella'
+  // Sold for Sparks.
+  | 'rose'
+  | 'raven'
+  | 'butterfly'
+  | 'lantern'
+  | 'crystal'
+  | 'phoenix';
 
-/** The everyday reactions, modelled the same way so that a row of them reads as one set. */
+/** The everyday reactions, drawn the same way so that a row of them reads as one set. */
 export type EverydayKind =
   | 'thumb'
   | 'heart'
@@ -39,7 +46,7 @@ type IconKind = PoeticKind | EverydayKind;
 
 const FACE: [string, string, string] = ['#ffe98f', '#fcc436', '#e48f16'];
 
-/** Light, middle and deep shade of each reaction: what it is modelled from, as the red is for the heart. */
+/** Light, main and deep colour of each reaction. They are drawn flat, as the heart of a like is. */
 const SHADES: Record<IconKind, [string, string, string]> = {
   dandelion: ['#fff3c4', '#e9b949', '#a8791c'],
   candle: ['#ffe08a', '#f59a23', '#c2560c'],
@@ -57,6 +64,12 @@ const SHADES: Record<IconKind, [string, string, string]> = {
   key: ['#ffe48f', '#d2a322', '#8b6508'],
   sprout: ['#c7ec8b', '#6da832', '#3f6f16'],
   umbrella: ['#9fe3e0', '#36a0a4', '#1b666c'],
+  rose: ['#ff9fb0', '#d92f58', '#8c0f33'],
+  raven: ['#8e93b8', '#454a6e', '#1f2238'],
+  butterfly: ['#8fe6ff', '#2f9fe0', '#4b3fb5'],
+  lantern: ['#ff9d7a', '#e0432f', '#981c16'],
+  crystal: ['#e2fbff', '#7fd0ea', '#3b78c4'],
+  phoenix: ['#ffd66b', '#f46a2a', '#b81d4e'],
   thumb: ['#a8ccff', '#4a86e0', '#2453a3'],
   heart: ['#ff9aa8', '#e8435f', '#a31739'],
   laugh: FACE,
@@ -72,7 +85,7 @@ const SHADES: Record<IconKind, [string, string, string]> = {
 };
 
 interface Paint {
-  /** The body of the thing: lit from above on the left. */
+  /** The body of the thing. */
   main: string;
   /** The side in the shade. */
   shade: string;
@@ -85,10 +98,6 @@ const RAYS = Array.from({ length: 12 }, (_, at) => (at * Math.PI) / 6);
 const at = (angle: number, far: number) =>
   `${(23 + Math.cos(angle) * far).toFixed(1)} ${(18 + Math.sin(angle) * far).toFixed(1)}`;
 
-/** A glint of light on a rounded side. */
-const glint = (d: string, width = 2.4) => (
-  <path d={d} fill="none" stroke="#fff" strokeOpacity="0.6" strokeWidth={width} />
-);
 /** A star of four rays. */
 const spark = (x: number, y: number, r: number) =>
   `M${String(x)} ${String(y - r)}q${String(r * 0.18)} ${String(r * 0.82)} ${String(r)} ${String(r)}q${String(-r * 0.82)} ${String(r * 0.18)} ${String(-r)} ${String(r)}q${String(-r * 0.18)} ${String(-r * 0.82)} ${String(-r)} ${String(-r)}q${String(r * 0.82)} ${String(-r * 0.18)} ${String(r)} ${String(-r)}z`;
@@ -100,7 +109,6 @@ const INK = '#5a3210';
 const face = (main: string) => (
   <>
     <circle cx="24" cy="24" r="20" fill={main} />
-    {glint('M9.5 20a15 15 0 017-9')}
   </>
 );
 /** Eyes shut with laughter. */
@@ -155,7 +163,6 @@ const ART: Record<IconKind, (paint: Paint) => ReactNode> = {
     <>
       <g className="pi-rock">
         <path d="M27 5a19.5 19.5 0 1016 29A17 17 0 0127 5z" fill={main} />
-        {glint('M12.5 18a14 14 0 000 13')}
       </g>
       <path className="pi-twinkle" d={spark(37, 15, 7.5)} fill={light} />
       <path className="pi-twinkle pi-late" d={spark(30, 26, 3.5)} fill={light} />
@@ -176,7 +183,6 @@ const ART: Record<IconKind, (paint: Paint) => ReactNode> = {
       />
       <ellipse cx="24" cy="37" rx="11" ry="3.6" fill={middle} opacity="0.45" />
       <path d="M24 3c7 9 10 14 10 19a10 10 0 01-20 0c0-5 3-10 10-19z" fill={main} />
-      {glint('M18.5 20.5c0 3 1 5 3 6')}
     </>
   ),
   feather: ({ main, shade, deep }) => (
@@ -211,7 +217,6 @@ const ART: Record<IconKind, (paint: Paint) => ReactNode> = {
       <path d="M29 21h7v9c0 7-5 11-11 11h-3c5-3 7-9 7-20z" fill={shade} opacity="0.6" />
       <ellipse cx="22" cy="21" rx="14" ry="3.6" fill="#5a2c17" />
       <path d="M7 44h30" fill="none" stroke={middle} strokeWidth="3" />
-      {glint('M12.5 27c0 4 1 6 3 8')}
       <path className="pi-steam" d="M18 15c-3-3 3-5 0-10" fill="none" stroke={middle} />
       <path className="pi-steam pi-late" d="M27 15c-3-3 3-5 0-10" fill="none" stroke={middle} />
     </>
@@ -268,7 +273,6 @@ const ART: Record<IconKind, (paint: Paint) => ReactNode> = {
         stroke={middle}
         strokeWidth="1.5"
       />
-      {glint('M29 25.5l-3.5.7', 2)}
     </g>
   ),
   mask: ({ main, shade }) => (
@@ -277,7 +281,6 @@ const ART: Record<IconKind, (paint: Paint) => ReactNode> = {
       <path d="M24 11.4c6 0 11.5-1.1 17-3.4 3 21-4 35-17 35z" fill={shade} opacity="0.55" />
       <path d="M12 21q5-6 10 0-5 3-10 0zM26 21q5-6 10 0-5 3-10 0z" fill="#fff8ee" />
       <path d="M14 28q10 5 20 0-2 9-10 9t-10-9z" fill="#fff8ee" />
-      {glint('M11 13.5c-.3 2 0 3-.1 4.5', 2)}
     </g>
   ),
   plane: ({ main, light, middle, deep }) => (
@@ -302,7 +305,6 @@ const ART: Record<IconKind, (paint: Paint) => ReactNode> = {
           strokeOpacity="0.5"
           strokeWidth="1"
         />
-        {glint('M14 14a8 8 0 015-7.5', 2)}
       </g>
       <path className="pi-twinkle" d={spark(39, 12, 7)} fill={light} />
     </>
@@ -334,10 +336,106 @@ const ART: Record<IconKind, (paint: Paint) => ReactNode> = {
         />
         <path d="M24 6c5 4 7 11 7 19-2.3-2.7-4.7-4-7-4s-4.7 1.3-7 4c0-8 2-15 7-19z" fill={shade} />
         <path d="M24 6V3" stroke={deep} strokeWidth="3" />
-        {glint('M9 18c1.5-3.5 4-6 7-7.5', 2)}
       </g>
       <path className="pi-drip" d="M7 32v4M37 31v4M43 36v4" stroke={middle} strokeWidth="2.2" />
     </>
+  ),
+  rose: ({ main, shade, deep }) => (
+    <g className="pi-sway">
+      <path d="M24 30v15" fill="none" stroke="#3f7d33" strokeWidth="3" />
+      <path
+        d="M24 39C17 40 12 36 11 31c6-1 11 2 13 8zM24 36c6 0 10-3 11-8-6-.5-10 2-11 8z"
+        fill="#5f9a3c"
+      />
+      <path
+        d="M9 14c0 11 6 17 15 17s15-6 15-17c-4 0-6 1-8 3-2-6-5-9-7-12-2 3-5 6-7 12-2-2-4-3-8-3z"
+        fill={main}
+      />
+      <path d="M16 17c2 6 6 9 8 9s6-3 8-9c-4 2-6 4-8 7-2-3-4-5-8-7z" fill={shade} />
+      <path d="M24 12c-2 3-3 5-3 8 2 1 4 1 6 0 0-3-1-5-3-8z" fill={deep} />
+    </g>
+  ),
+  raven: ({ main, shade, light }) => (
+    <>
+      <path d="M5 42h38" fill="none" stroke="#8a5a34" strokeWidth="3.2" />
+      <g className="pi-rock">
+        <path
+          d="M30 6c6 0 9 4 9 9l7 4-7 2c0 11-7 18-16 18L6 44l8-12c0-9 4-13 9-16 1-6 3-10 7-10z"
+          fill={main}
+        />
+        <path d="M22 22c-6 4-8 8-8 12l-6 9 15-6c6-3 8-9 7-16z" fill={shade} />
+        <path d="M39 15l7 4-7 2z" fill="#f2b33d" />
+        <circle cx="33" cy="13.5" r="2.4" fill="#fff" />
+        <circle cx="33.6" cy="13.5" r="1.2" fill="#1f2238" />
+      </g>
+      <path className="pi-twinkle" d={spark(9, 12, 5.5)} fill={light} />
+    </>
+  ),
+  butterfly: ({ main, shade, deep, light }) => (
+    <g className="pi-float">
+      <path d="M23 22C17 7 5 3 3 10s3 18 19 17zM25 22C31 7 43 3 45 10s-3 18-19 17z" fill={main} />
+      <path d="M22 26c-11-1-17 6-13 13s12 3 14-9zM26 26c11-1 17 6 13 13s-12 3-14-9z" fill={shade} />
+      <circle cx="11" cy="13" r="3.4" fill={light} />
+      <circle cx="37" cy="13" r="3.4" fill={light} />
+      <path d="M24 17v22" fill="none" stroke={deep} strokeWidth="3.6" />
+      <path d="M23 17c-1-5-3-8-6-9M25 17c1-5 3-8 6-9" fill="none" stroke={deep} strokeWidth="1.6" />
+    </g>
+  ),
+  lantern: ({ main, deep }) => (
+    <>
+      <circle cx="24" cy="25" r="19" fill="#ffd85c" opacity="0.22" />
+      <g className="pi-sway">
+        <path d="M24 2v7" fill="none" stroke="#8a5a34" strokeWidth="2" />
+        <ellipse cx="24" cy="24" rx="16" ry="14" fill={main} />
+        <ellipse
+          className="pi-twinkle"
+          cx="24"
+          cy="24"
+          rx="7"
+          ry="11"
+          fill="#ffd85c"
+          opacity="0.75"
+        />
+        <path
+          d="M17 12c-5 6-5 18 0 24M31 12c5 6 5 18 0 24M24 10v28"
+          fill="none"
+          stroke={deep}
+          strokeWidth="1.4"
+        />
+        <path d="M17 8h14v4H17zM17 36h14v4H17z" fill={deep} />
+        <path d="M21 40v5M24 40v7M27 40v5" fill="none" stroke="#f2b33d" strokeWidth="1.8" />
+      </g>
+    </>
+  ),
+  crystal: ({ main, shade, light, middle }) => (
+    <>
+      <path d="M12 6h24l9 13-21 25L3 19z" fill={main} />
+      <path d="M3 19h42L24 44z" fill={shade} opacity="0.55" />
+      <path
+        d="M12 6l5 13 7-13 7 13 5-13M17 19l7 25 7-25"
+        fill="none"
+        stroke="#fff"
+        strokeOpacity="0.65"
+        strokeWidth="1.6"
+      />
+      <path className="pi-twinkle" d={spark(41, 7, 6)} fill={light} />
+      <path className="pi-twinkle pi-late" d={spark(6, 37, 4.5)} fill={middle} />
+    </>
+  ),
+  phoenix: ({ main, shade, deep }) => (
+    <g className="pi-flicker">
+      <path
+        d="M22 24C12 22 4 15 3 4c5 6 9 7 13 8-4-1-7-3-9-5 1 9 8 13 17 13zM26 24c10-2 18-9 19-20-5 6-9 7-13 8 4-1 7-3 9-5-1 9-8 13-17 13z"
+        fill={main}
+      />
+      <path d="M24 12c5 3 6 8 4 13l-2 7h-4l-2-7c-2-5-1-10 4-13z" fill={shade} />
+      <path
+        d="M22 30c-1 6-5 9-10 10 6 2 9 1 11-2-1 3 0 6 1 8 1-2 2-5 1-8 2 3 5 4 11 2-5-1-9-4-10-10z"
+        fill={main}
+      />
+      <circle cx="24" cy="17" r="1.6" fill="#fff" />
+      <path d="M24 12c0-4 2-6 5-7-1 2-1 4-2 5" fill="none" stroke={deep} strokeWidth="1.8" />
+    </g>
   ),
   thumb: ({ main, shade }) => (
     <g className="pi-ring">
@@ -346,13 +444,11 @@ const ART: Record<IconKind, (paint: Paint) => ReactNode> = {
         fill={main}
       />
       <rect x="4" y="20" width="11" height="23" rx="3" fill={shade} />
-      {glint('M21 21.5l4.5-10', 2)}
     </g>
   ),
-  heart: ({ main }) => (
+  heart: () => (
     <g className="pi-beat">
-      <path d={HEART} fill={main} />
-      {glint('M9.5 17c0-3 1.7-5 4.5-5.5', 2.6)}
+      <path d={HEART} fill="var(--like)" />
     </g>
   ),
   laugh: ({ main }) => (
@@ -378,7 +474,6 @@ const ART: Record<IconKind, (paint: Paint) => ReactNode> = {
           d="M25 25C17 20 13 16 13 11c0-3.7 2.7-6 6-6 2.5 0 4.7 1.3 6 3.5C26.3 6.3 28.5 5 31 5c3.3 0 6 2.3 6 6 0 5-4 9-12 14z"
           fill={main}
         />
-        {glint('M17 11.5c0-1.5.8-2.5 2-2.8', 2)}
       </g>
       <path
         d="M11 31c4-3.5 9-3.5 12.5-.5H30c4 0 4 5.5 0 5.5h-4.5 7L40 30.5c3-2 6 1.2 3.7 4L36 42c-1.5 1.4-3 2-5 2H11z"
@@ -472,7 +567,7 @@ const ART: Record<IconKind, (paint: Paint) => ReactNode> = {
 };
 
 /**
- * A reaction as a small modelled thing, full of colour like the heart beside it. It moves only while
+ * A reaction as a small flat thing in solid colour, like the heart beside it. It moves only while
  * `animate` is set, and under the pointer.
  */
 export function PoeticIcon({
@@ -484,8 +579,6 @@ export function PoeticIcon({
   size?: number;
   animate?: boolean;
 }) {
-  // Gradients are found by name in the whole page, and a hidden copy would take its own with it.
-  const id = useId();
   const [light, middle, deep] = SHADES[kind];
   return (
     <svg
@@ -498,18 +591,7 @@ export function PoeticIcon({
       strokeLinejoin="round"
       aria-hidden="true"
     >
-      <defs>
-        <linearGradient id={`${id}m`} x1="0.15" y1="0" x2="0.75" y2="1">
-          <stop offset="0" stopColor={light} />
-          <stop offset="0.5" stopColor={middle} />
-          <stop offset="1" stopColor={deep} />
-        </linearGradient>
-        <linearGradient id={`${id}s`} x1="0" y1="0" x2="0.6" y2="1">
-          <stop offset="0" stopColor={middle} />
-          <stop offset="1" stopColor={deep} />
-        </linearGradient>
-      </defs>
-      {ART[kind]({ main: `url(#${id}m)`, shade: `url(#${id}s)`, light, middle, deep })}
+      {ART[kind]({ main: middle, shade: deep, light, middle, deep })}
     </svg>
   );
 }

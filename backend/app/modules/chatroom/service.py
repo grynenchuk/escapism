@@ -13,6 +13,7 @@ from app.modules.audit import service as audit
 from app.modules.chatroom.models import Channel, ChatroomMessage, ChatroomReaction
 from app.modules.chatroom.schemas import ChatroomMessageOut
 from app.modules.publications.schemas import AuthorOut
+from app.modules.reactions import service as reactions
 from app.modules.social.models import MessageReactionKind
 from app.modules.social.schemas import MessageReactionOut, QuoteOut
 from app.modules.users.models import Profile, User
@@ -143,6 +144,7 @@ async def react(
     session: AsyncSession, user: User, message_id: uuid.UUID, kind: MessageReactionKind | None
 ) -> ChatroomMessageOut:
     message = await _message(session, message_id)
+    await reactions.require(session, user, kind)
     current = await session.get(ChatroomReaction, (message.id, user.id))
     if kind is None:
         if current is not None:

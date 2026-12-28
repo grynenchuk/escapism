@@ -1,0 +1,35 @@
+.reaction-shop {
+  display: grid;
+  min-width: 0;
+  gap: 0.75rem;
+  scroll-margin-top: 6rem;
+}
+.reaction-shop h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.6rem;
+  font-weight: 500;
+}
+.reaction-shop p {
+  margin: 0;
+  color: var(--ink-quiet);
+}
+.reaction-shop ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.reaction-shop li {
+  display: grid;
+  justify-items: center;
+  gap: 0.5rem;
+  padding: 1rem 0.75rem;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-md);
+}
+.reaction-shop li[data-owned] {
+  border-color: var(--success);
+}

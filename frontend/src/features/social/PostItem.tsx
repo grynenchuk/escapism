@@ -2,7 +2,6 @@ import {
   BookOpen,
   ExternalLink,
   Hash,
-  Heart,
   Link2,
   MessageCircle,
   Pin,
@@ -10,6 +9,7 @@ import {
   Share2,
   Trash2,
   UsersRound,
+  Heart,
 } from 'lucide-react';
 import { type CSSProperties, Fragment, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
@@ -17,7 +17,6 @@ import { Link, useNavigate } from 'react-router';
 import { OutcomeCard } from '@/features/contests/OutcomeCard';
 import { UserBadge } from '@/features/economy/Cosmetics';
 import { ReportButton } from '@/features/feedback/ReportButton';
-import { useIsPremium } from '@/features/premium/api';
 import { PromoteButton } from '@/features/premium/PromoteButton';
 import { Likers } from '@/features/works/Likers';
 import { Avatar, hue } from '@/features/shell/AppShell';
@@ -25,9 +24,10 @@ import { RichPreview, RichText } from '@/shared/components/RichText';
 import { plain } from '@/shared/lib/rich';
 import { askConfirm } from '@/shared/popups/popups';
 
+import { LikeHeart } from '@/features/works/LikeHeart';
 import { Reactions } from './Reactions';
 import { SharePost } from './SharePost';
-import { type Post, type PostFriends, since, useDeletePost, useLike, usePinPost } from './social';
+import { type Post, type PostFriends, since, useDeletePost, useReact, usePinPost } from './social';
 
 /**
  * The attached address as a card. The site's own pages open in place; others in a new tab. Only web
@@ -114,8 +114,8 @@ export function PostItem({
   /** Shown on the page of its own community or event: no need to name it. */
   inSpace?: boolean;
 }) {
-  const like = useLike();
-  const premium = useIsPremium();
+  const react = useReact();
+  const [burst, setBurst] = useState(false);
   const pin = usePinPost();
   // Posts of communities and events take any reaction; comments elsewhere stay a like.
   const spaced = Boolean(post.community ?? post.event);
@@ -281,25 +281,21 @@ export function PostItem({
         {post.link_url ? <AttachedLink url={post.link_url} /> : null}
 
         <footer className="sp-post-actions">
-          {spaced || premium || Object.keys(post.reactions).some((kind) => kind !== 'like') ? (
-            <Reactions post={post} />
-          ) : (
-            <>
-              <button
-                type="button"
-                className={`sp-action sp-like ${post.liked ? 'is-on' : ''}`}
-                aria-pressed={post.liked}
-                aria-label={post.liked ? 'Прибрати вподобання' : 'Вподобати'}
-                onClick={() => {
-                  like.mutate({ id: post.id, like: !post.liked });
-                }}
-              >
-                <Heart aria-hidden="true" size={19} fill={post.liked ? 'currentColor' : 'none'} />
-                {post.like_count ? <span>{post.like_count}</span> : null}
-              </button>
-              <Reactions post={post} pickerOnly />
-            </>
-          )}
+          <button
+            type="button"
+            className={`sp-action sp-like ${post.my_reaction === 'like' ? 'is-on' : ''}`}
+            aria-pressed={post.my_reaction === 'like'}
+            aria-label={post.my_reaction === 'like' ? 'Прибрати вподобання' : 'Вподобати'}
+            onClick={() => {
+              const like = post.my_reaction !== 'like';
+              setBurst(like);
+              react.mutate({ id: post.id, kind: like ? 'like' : null });
+            }}
+          >
+            <LikeHeart liked={post.my_reaction === 'like'} burst={burst} size={19} />
+            {post.reactions.like ? <span>{post.reactions.like}</span> : null}
+          </button>
+          <Reactions post={post} />
           {onReply ? (
             <button type="button" className="sp-action" aria-label="Відповісти" onClick={onReply}>
               <MessageCircle aria-hidden="true" size={19} />

@@ -15220,6 +15220,87 @@
         }
       }
     },
+    "/api/v1/reactions": {
+      "get": {
+        "tags": [
+          "social"
+        ],
+        "summary": "Reactions For Sale",
+        "operationId": "reactions_for_sale_api_v1_reactions_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ReactionForSale"
+                  },
+                  "type": "array",
+                  "title": "Response Reactions For Sale Api V1 Reactions Get"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reactions/{kind}/buy": {
+      "post": {
+        "tags": [
+          "social"
+        ],
+        "summary": "Buy Reaction",
+        "operationId": "buy_reaction_api_v1_reactions__kind__buy_post",
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Kind"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ReactionForSale"
+                  },
+                  "title": "Response Buy Reaction Api V1 Reactions  Kind  Buy Post"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        }
+      }
+    },
     "/api/v1/authors/{slug}/honours": {
       "get": {
         "tags": [
@@ -28780,7 +28861,13 @@
           "plane",
           "key",
           "sprout",
-          "umbrella"
+          "umbrella",
+          "rose",
+          "raven",
+          "butterfly",
+          "lantern",
+          "crystal",
+          "phoenix"
         ],
         "title": "MessageReactionKind"
       },
@@ -32511,6 +32598,30 @@
         ],
         "title": "RankingRow"
       },
+      "ReactionForSale": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "price": {
+            "type": "integer",
+            "title": "Price"
+          },
+          "owned": {
+            "type": "boolean",
+            "title": "Owned"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "price",
+          "owned"
+        ],
+        "title": "ReactionForSale"
+      },
       "ReactionKind": {
         "type": "string",
         "enum": [
@@ -32540,7 +32651,13 @@
           "plane",
           "key",
           "sprout",
-          "umbrella"
+          "umbrella",
+          "rose",
+          "raven",
+          "butterfly",
+          "lantern",
+          "crystal",
+          "phoenix"
         ],
         "title": "ReactionKind"
       },

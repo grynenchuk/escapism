@@ -30,6 +30,7 @@ from app.modules.publications.character_router import router as characters
 from app.modules.publications.note_router import router as notes
 from app.modules.publications.outline_router import router as outline
 from app.modules.publications.router import router as publications
+from app.modules.reactions.router import router as reactions
 from app.modules.referrals.router import router as referrals
 from app.modules.shop.router import router as shop
 from app.modules.showcase.router import router as showcase
@@ -73,6 +74,7 @@ router.include_router(editorial)
 router.include_router(events)
 router.include_router(contests)
 router.include_router(duels)
+router.include_router(reactions)
 router.include_router(honours)
 router.include_router(awards)
 router.include_router(titles)

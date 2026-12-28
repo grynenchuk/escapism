@@ -19,3 +19,13 @@ export const POETIC_REACTIONS: { kind: PoeticKind; label: string }[] = [
   { kind: 'sprout', label: 'Росте' },
   { kind: 'umbrella', label: 'Я поруч' },
 ];
+
+/** Reactions sold for Sparks; the price is the server's. */
+export const BOUGHT_REACTIONS: { kind: PoeticKind; label: string }[] = [
+  { kind: 'rose', label: 'Троянда' },
+  { kind: 'raven', label: 'Крук' },
+  { kind: 'butterfly', label: 'Метелик' },
+  { kind: 'lantern', label: 'Ліхтарик' },
+  { kind: 'crystal', label: 'Кришталь' },
+  { kind: 'phoenix', label: 'Фенікс' },
+];

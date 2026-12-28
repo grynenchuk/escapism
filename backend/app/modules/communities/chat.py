@@ -23,6 +23,7 @@ from app.modules.communities.models import (
 )
 from app.modules.communities.schemas import image_url
 from app.modules.publications.schemas import AuthorOut
+from app.modules.reactions import service as reactions
 from app.modules.social.models import MessageReactionKind, Notification, NotificationKind
 from app.modules.social.notify import notify
 from app.modules.social.schemas import MessageReactionOut, QuoteOut
@@ -295,6 +296,7 @@ async def react(
 ) -> ChatMessageOut:
     community, mine = await _inside(session, user, slug)
     message = await _message(session, await _topic(session, community, topic_id), message_id)
+    await reactions.require(session, user, kind)
     current = await session.get(CommunityMessageReaction, (message.id, user.id))
     if kind is None:
         if current is not None:

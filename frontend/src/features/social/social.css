@@ -1529,3 +1529,20 @@
     margin-inline-start: 2rem;
   }
 }
+
+.sp-reaction-more,
+.mx-more-reactions {
+  align-self: center;
+  padding: 0.35rem 0.6rem;
+  color: var(--margin);
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* Reactions given: an icon and a number, nothing around them. */
+.sp-reaction {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}

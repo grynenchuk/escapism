@@ -1,10 +1,11 @@
 import './stories.css';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Heart, MessageCircle, Pencil, Send, Trash2, Users, X } from 'lucide-react';
+import { MessageCircle, Pencil, Send, Trash2, Users, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 
+import { LikeHeart } from '@/features/works/LikeHeart';
 import { UserBadge } from '@/features/economy/Cosmetics';
 import { Avatar } from '@/features/shell/AppShell';
 import { api, unwrap } from '@/shared/api/client';
@@ -41,6 +42,8 @@ export function StoryViewer({
   const [talking, setTalking] = useState(false);
   const [editing, setEditing] = useState(false);
   const [asking, setAsking] = useState(false);
+  // The story whose like was given just now: only that heart beats.
+  const [burst, setBurst] = useState('');
   // The order is fixed when the viewer opens: marking a story seen must not shuffle it.
   const [ids] = useState(() => byOwner(stories).flatMap((group) => group.map((item) => item.id)));
   const order = ids.flatMap((id) => stories.filter((item) => item.id === id));
@@ -323,10 +326,11 @@ export function StoryViewer({
             className={liked ? 'is-liked' : ''}
             disabled={like.isPending}
             onClick={() => {
+              setBurst(liked ? '' : story.id);
               like.mutate({ id: story.id, liked: !liked });
             }}
           >
-            <Heart aria-hidden="true" size={22} fill={liked ? 'currentColor' : 'none'} />
+            <LikeHeart liked={liked} burst={burst === story.id} size={22} />
             {likes ? <span>{likes}</span> : null}
           </button>
         </footer>

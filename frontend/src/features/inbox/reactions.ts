@@ -1,6 +1,6 @@
 import { type ComponentType, createElement } from 'react';
 
-import { POETIC_REACTIONS } from '@/features/reactions/kinds';
+import { BOUGHT_REACTIONS, POETIC_REACTIONS } from '@/features/reactions/kinds';
 import { type EverydayKind, PoeticIcon, type PoeticKind } from '@/features/reactions/PoeticIcon';
 
 import type { components } from '@/shared/api/schema';
@@ -21,7 +21,7 @@ export const REACTIONS: { kind: ReactionKind; label: string; Icon: Icon }[] = [
   { kind: 'laugh', label: 'Смішно', Icon: drawn('laugh') },
   { kind: 'bravo', label: 'Браво', Icon: drawn('thumb') },
   { kind: 'book', label: 'До читання', Icon: drawn('book') },
-  ...POETIC_REACTIONS.map(({ kind, label }) => ({
+  ...[...POETIC_REACTIONS, ...BOUGHT_REACTIONS].map(({ kind, label }) => ({
     kind,
     label,
     Icon: drawn(kind),

@@ -4,6 +4,7 @@ import { Gift, Hourglass, Play, RotateCcw, Shirt, Wallet, SlidersHorizontal } fr
 import { type CSSProperties, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 
+import { ReactionShop } from '@/features/reactions/ReactionShop';
 import { useMe } from '@/features/auth/session';
 import {
   type Category,
@@ -218,6 +219,8 @@ export function ShopPage() {
           ) : null}
         </>
       )}
+
+      <ReactionShop />
 
       <div className="eco-toolbar">
         <div className="eco-bar">

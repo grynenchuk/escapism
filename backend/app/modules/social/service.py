@@ -21,6 +21,7 @@ from app.modules.media.models import Media, MediaPurpose
 from app.modules.media.schemas import MediaOut, media_url
 from app.modules.publications import service as publications
 from app.modules.publications.schemas import AuthorOut
+from app.modules.reactions import service as reactions
 from app.modules.social import inbox
 from app.modules.social.models import (
     Conversation,
@@ -493,6 +494,7 @@ async def react_to_message(
     kind: MessageReactionKind | None,
 ) -> MessageOut:
     message = await _message(session, user, conversation_id, message_id)
+    await reactions.require(session, user, kind)
     current = await session.get(MessageReaction, (message_id, user.id))
     if kind is None:
         if current is not None:

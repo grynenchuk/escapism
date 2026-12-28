@@ -4285,6 +4285,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/reactions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Reactions For Sale */
+        get: operations["reactions_for_sale_api_v1_reactions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reactions/{kind}/buy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Buy Reaction */
+        post: operations["buy_reaction_api_v1_reactions__kind__buy_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/authors/{slug}/honours": {
         parameters: {
             query?: never;
@@ -8831,7 +8865,7 @@ export interface components {
          * MessageReactionKind
          * @enum {string}
          */
-        MessageReactionKind: "like" | "fire" | "laugh" | "bravo" | "book" | "dandelion" | "candle" | "moon" | "ripple" | "feather" | "jester" | "cup" | "leaf" | "lighthouse" | "hourglass" | "comet" | "mask" | "plane" | "key" | "sprout" | "umbrella";
+        MessageReactionKind: "like" | "fire" | "laugh" | "bravo" | "book" | "dandelion" | "candle" | "moon" | "ripple" | "feather" | "jester" | "cup" | "leaf" | "lighthouse" | "hourglass" | "comet" | "mask" | "plane" | "key" | "sprout" | "umbrella" | "rose" | "raven" | "butterfly" | "lantern" | "crystal" | "phoenix";
         /** MessageReactionOut */
         MessageReactionOut: {
             kind: components["schemas"]["MessageReactionKind"];
@@ -10184,11 +10218,20 @@ export interface components {
             /** Draws */
             draws: number;
         };
+        /** ReactionForSale */
+        ReactionForSale: {
+            /** Kind */
+            kind: string;
+            /** Price */
+            price: number;
+            /** Owned */
+            owned: boolean;
+        };
         /**
          * ReactionKind
          * @enum {string}
          */
-        ReactionKind: "like" | "love" | "laugh" | "wow" | "support" | "fire" | "crown" | "sparkle" | "rofl" | "melt" | "quill" | "dandelion" | "candle" | "moon" | "ripple" | "feather" | "jester" | "cup" | "leaf" | "lighthouse" | "hourglass" | "comet" | "mask" | "plane" | "key" | "sprout" | "umbrella";
+        ReactionKind: "like" | "love" | "laugh" | "wow" | "support" | "fire" | "crown" | "sparkle" | "rofl" | "melt" | "quill" | "dandelion" | "candle" | "moon" | "ripple" | "feather" | "jester" | "cup" | "leaf" | "lighthouse" | "hourglass" | "comet" | "mask" | "plane" | "key" | "sprout" | "umbrella" | "rose" | "raven" | "butterfly" | "lantern" | "crystal" | "phoenix";
         /** ReactionSet */
         ReactionSet: {
             kind: components["schemas"]["ReactionKind"];
@@ -22270,6 +22313,66 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DuelOut"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    reactions_for_sale_api_v1_reactions_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReactionForSale"][];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    buy_reaction_api_v1_reactions__kind__buy_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReactionForSale"][];
                 };
             };
             /** @description Default Response */

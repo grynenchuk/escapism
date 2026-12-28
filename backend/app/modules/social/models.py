@@ -67,6 +67,13 @@ class ReactionKind(StrEnum):
     KEY = "key"
     SPROUT = "sprout"
     UMBRELLA = "umbrella"
+    # Bought once with Sparks, then everywhere.
+    ROSE = "rose"
+    RAVEN = "raven"
+    BUTTERFLY = "butterfly"
+    LANTERN = "lantern"
+    CRYSTAL = "crystal"
+    PHOENIX = "phoenix"
 
 
 PREMIUM_REACTIONS = frozenset(
@@ -383,6 +390,13 @@ class MessageReactionKind(StrEnum):
     KEY = "key"
     SPROUT = "sprout"
     UMBRELLA = "umbrella"
+    # Bought once with Sparks, then everywhere.
+    ROSE = "rose"
+    RAVEN = "raven"
+    BUTTERFLY = "butterfly"
+    LANTERN = "lantern"
+    CRYSTAL = "crystal"
+    PHOENIX = "phoenix"
 
 
 class Conversation(Base):

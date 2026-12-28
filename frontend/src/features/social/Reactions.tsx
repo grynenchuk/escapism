@@ -1,9 +1,12 @@
 import { SmilePlus } from 'lucide-react';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
-import { useLocation, useNavigate } from 'react-router';
+import { Link, useLocation, useNavigate } from 'react-router';
+
+import '@/features/works/like-heart.css';
 
 import { useMe } from '@/features/auth/session';
-import { POETIC_REACTIONS } from '@/features/reactions/kinds';
+import { BOUGHT_REACTIONS, POETIC_REACTIONS } from '@/features/reactions/kinds';
+import { useCanPick } from '@/features/reactions/owned';
 import { PoeticIcon } from '@/features/reactions/PoeticIcon';
 import { useIsPremium } from '@/features/premium/api';
 
@@ -21,7 +24,7 @@ const KINDS: { kind: ReactionKind; icon: ReactNode; label: string; premium?: boo
   { kind: 'rofl', icon: <PoeticIcon kind="rofl" />, label: 'Регочу', premium: true },
   { kind: 'melt', icon: <PoeticIcon kind="melt" />, label: 'Тану', premium: true },
   { kind: 'quill', icon: <PoeticIcon kind="quill" />, label: 'Перо', premium: true },
-  ...POETIC_REACTIONS.map(({ kind, label }) => ({
+  ...[...POETIC_REACTIONS, ...BOUGHT_REACTIONS].map(({ kind, label }) => ({
     kind,
     label,
     icon: <PoeticIcon kind={kind} />,
@@ -39,17 +42,20 @@ export function ReactionIcon({ kind }: { kind: string }) {
 }
 
 /**
- * The reactions a post has, and a small row to choose one's own. With `pickerOnly` the counts are left
- * out: a heart beside it already shows the likes.
+ * The reactions a post has beside the heart, and a small row to choose one's own. The like is the
+ * heart's own business.
  */
-export function Reactions({ post, pickerOnly = false }: { post: Post; pickerOnly?: boolean }) {
+export function Reactions({ post }: { post: Post }) {
   const react = useReact();
   const signedIn = Boolean(useMe().data);
   const navigate = useNavigate();
   const location = useLocation();
   const [open, setOpen] = useState(false);
+  // The reaction just given by a click: it bursts as the heart does.
+  const [burst, setBurst] = useState('');
   const premium = useIsPremium();
   const root = useRef<HTMLSpanElement>(null);
+  const canPick = useCanPick(open && signedIn);
 
   // The choice lies over the page, so a tap elsewhere or Escape puts it away.
   useEffect(() => {
@@ -81,12 +87,13 @@ export function Reactions({ post, pickerOnly = false }: { post: Post; pickerOnly
       void navigate('/premium');
       return;
     }
+    setBurst(mine ? '' : kind);
     react.mutate({ id: post.id, kind: mine ? null : kind });
   };
 
   return (
     <span className="sp-reactions" ref={root}>
-      {KINDS.filter(({ kind }) => !pickerOnly && post.reactions[kind]).map(
+      {KINDS.filter(({ kind }) => kind !== 'like' && post.reactions[kind]).map(
         ({ kind, icon, label }) => (
           <button
             key={kind}
@@ -99,7 +106,10 @@ export function Reactions({ post, pickerOnly = false }: { post: Post; pickerOnly
               choose(kind);
             }}
           >
-            <span className="sp-face" aria-hidden="true">
+            <span
+              className={burst === kind ? 'sp-face like-heart is-burst' : 'sp-face'}
+              aria-hidden="true"
+            >
               {icon}
             </span>{' '}
             {post.reactions[kind]}
@@ -119,24 +129,29 @@ export function Reactions({ post, pickerOnly = false }: { post: Post; pickerOnly
       </button>
       {open ? (
         <span className="sp-reaction-picker" role="group" aria-label="Реакції">
-          {KINDS.map(({ kind, icon, label, premium: paid }) => (
-            <button
-              key={kind}
-              type="button"
-              data-kind={kind}
-              className={paid && !premium ? 'is-locked' : undefined}
-              aria-label={paid && !premium ? `${label} — з Преміумом` : label}
-              title={paid && !premium ? `${label} — з Преміумом` : label}
-              aria-pressed={post.my_reaction === kind}
-              onClick={() => {
-                choose(kind);
-              }}
-            >
-              <span className="sp-face" aria-hidden="true">
-                {icon}
-              </span>
-            </button>
-          ))}
+          {KINDS.filter(({ kind }) => kind !== 'like' && canPick(kind)).map(
+            ({ kind, icon, label, premium: paid }) => (
+              <button
+                key={kind}
+                type="button"
+                data-kind={kind}
+                className={paid && !premium ? 'is-locked' : undefined}
+                aria-label={paid && !premium ? `${label} — з Преміумом` : label}
+                title={paid && !premium ? `${label} — з Преміумом` : label}
+                aria-pressed={post.my_reaction === kind}
+                onClick={() => {
+                  choose(kind);
+                }}
+              >
+                <span className="sp-face" aria-hidden="true">
+                  {icon}
+                </span>
+              </button>
+            ),
+          )}
+          <Link to="/shop#reactions" className="sp-reaction-more">
+            Ще реакції ✦
+          </Link>
         </span>
       ) : null}
     </span>

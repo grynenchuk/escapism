@@ -13,8 +13,8 @@
   .poetic-animate,
   .sp-reaction-picker .poetic-icon,
   .mx-reactions .poetic-icon,
-  button:hover > .poetic-icon,
-  button:focus-visible > .poetic-icon
+  button:hover .poetic-icon,
+  button:focus-visible .poetic-icon
 ) {
   .pi-sway {
     transform-origin: bottom;
@@ -191,5 +191,26 @@
 @media (prefers-reduced-motion: reduce) {
   .poetic-icon * {
     animation: none !important;
+  }
+}
+
+/* Under the pointer the whole thing hops, on top of its own movement. */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  button:hover .poetic-icon,
+  button:focus-visible .poetic-icon {
+    animation: pi-pop 0.55s cubic-bezier(0.2, 0.8, 0.3, 1);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  button:active .poetic-icon {
+    scale: 0.82;
+  }
+}
+@keyframes pi-pop {
+  40% {
+    transform: translateY(-4px) scale(1.3) rotate(-8deg);
+  }
+  70% {
+    transform: translateY(0) scale(0.94) rotate(4deg);
   }
 }

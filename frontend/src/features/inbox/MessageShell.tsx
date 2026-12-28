@@ -14,6 +14,7 @@ import {
 import { createPortal } from 'react-dom';
 
 import { type ReactionKind, REACTIONS } from './reactions';
+import { useCanPick } from '@/features/reactions/owned';
 import { plain } from '@/shared/lib/rich';
 
 /*
@@ -301,6 +302,7 @@ function ActionsMenu({
   onAskRemove: () => void;
   onRemove: () => void;
 }) {
+  const canPick = useCanPick(true);
   const box = useRef<HTMLDivElement>(null);
 
   // Beside the pointer, kept inside the window; on phones the styles make it a bottom sheet instead.
@@ -370,7 +372,7 @@ function ActionsMenu({
         ) : (
           <>
             <div className="mx-reactions" role="group" aria-label="Реакції">
-              {REACTIONS.map(({ kind, label, Icon }, index) => (
+              {REACTIONS.filter(({ kind }) => canPick(kind)).map(({ kind, label, Icon }, index) => (
                 <button
                   key={kind}
                   type="button"
@@ -386,6 +388,9 @@ function ActionsMenu({
                   <Icon aria-hidden="true" size={24} />
                 </button>
               ))}
+              <a href="/shop#reactions" className="mx-more-reactions">
+                Ще ✦
+              </a>
             </div>
             <button type="button" className="mx-item" onClick={onReply}>
               <Reply aria-hidden="true" size={18} /> Відповісти <kbd>R</kbd>

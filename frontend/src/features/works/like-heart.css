@@ -84,3 +84,10 @@
     animation: none;
   }
 }
+
+/* The heart answers the pointer before it is pressed. */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  button:hover .like-heart:not(.is-burst) svg {
+    animation: like-beat 0.6s cubic-bezier(0.2, 0.8, 0.3, 1);
+  }
+}

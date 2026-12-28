@@ -31,6 +31,7 @@ from app.modules.media.schemas import MediaOut
 from app.modules.publications import service as publications
 from app.modules.publications.models import Work
 from app.modules.publications.schemas import AuthorOut, LikeOut, WorkCard
+from app.modules.reactions import service as reactions
 from app.modules.social.models import (
     PREMIUM_REACTIONS,
     Notification,
@@ -932,6 +933,7 @@ async def react(session: AsyncSession, user: User, post_id: uuid.UUID, kind: Rea
     post = await _published(session, post_id, user)
     if kind in PREMIUM_REACTIONS and not is_premium(user.profile.premium_until):
         raise Forbidden("Ця реакція відкривається з Преміумом.", "premium_required")
+    await reactions.require(session, user, kind)
     result = await session.execute(
         insert(PostLike)
         .values(post_id=post.id, user_id=user.id, kind=kind or ReactionKind.LIKE)
