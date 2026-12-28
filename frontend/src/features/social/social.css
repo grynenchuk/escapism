@@ -386,18 +386,15 @@
   line-height: 0;
   vertical-align: middle;
 }
-/* One's own reaction comes alive when it is put, and under the pointer in the picker. */
+/* One's own reaction comes alive when it is put. */
 @media (prefers-reduced-motion: no-preference) {
-  .sp-reaction[aria-pressed='true'] .sp-face,
-  .sp-reaction-picker button:hover .sp-face {
+  .sp-reaction[aria-pressed='true'] .sp-face {
     animation: sp-pop 520ms ease-out;
   }
-  .sp-reaction[data-kind='like'][aria-pressed='true'] .sp-face,
-  .sp-reaction-picker [data-kind='like']:hover .sp-face {
+  .sp-reaction[data-kind='like'][aria-pressed='true'] .sp-face {
     animation-name: sp-nod;
   }
-  .sp-reaction[data-kind='love'][aria-pressed='true'] .sp-face,
-  .sp-reaction-picker [data-kind='love']:hover .sp-face {
+  .sp-reaction[data-kind='love'][aria-pressed='true'] .sp-face {
     animation-name: sp-beat;
   }
 }

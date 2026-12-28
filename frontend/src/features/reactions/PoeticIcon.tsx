@@ -438,7 +438,7 @@ const ART: Record<IconKind, (paint: Paint) => ReactNode> = {
     </g>
   ),
   thumb: ({ main, shade }) => (
-    <g className="pi-ring">
+    <g className="pi-nod">
       <path
         d="M16 21l7-15.5c.5-1.2 1.7-1.7 3-1.3 3.2 1 4.7 3.8 4 7.3L28.7 18H39c3.2 0 5.3 2.7 4.6 5.8l-3 14c-.6 2.7-2.7 4.2-5.4 4.2H22c-2.5 0-4.3-.7-6-2z"
         fill={main}
@@ -452,7 +452,7 @@ const ART: Record<IconKind, (paint: Paint) => ReactNode> = {
     </g>
   ),
   laugh: ({ main }) => (
-    <g className="pi-ring">
+    <g className="pi-giggle">
       {face(main)}
       {merry}
       {grin}
@@ -496,7 +496,7 @@ const ART: Record<IconKind, (paint: Paint) => ReactNode> = {
     </g>
   ),
   crown: ({ main, shade }) => (
-    <g className="pi-ring">
+    <g className="pi-crown">
       <path d="M8 37L4 14l11 8.5L24 8l9 14.5L44 14l-4 23z" fill={main} />
       <path d="M24 8l9 14.5L44 14l-4 23H24z" fill={shade} opacity="0.4" />
       <rect x="7" y="35" width="34" height="7.5" rx="2.5" fill={main} />
@@ -516,7 +516,7 @@ const ART: Record<IconKind, (paint: Paint) => ReactNode> = {
     </>
   ),
   rofl: ({ main }) => (
-    <g className="pi-ring">
+    <g className="pi-roll">
       <g transform="rotate(-24)">
         {face(main)}
         {merry}
@@ -555,7 +555,7 @@ const ART: Record<IconKind, (paint: Paint) => ReactNode> = {
       <path d="M3 11c8-2.5 15-1.5 21 3v29c-6-4-13-5-21-3z" fill={main} />
       <path d="M45 11c-8-2.5-15-1.5-21 3v29c6-4 13-5 21-3z" fill={shade} />
       <path d="M6.5 8c7-2 13-1 17.5 4v27c-5-4-11-5-17.5-3.5z" fill="#fffaf0" />
-      <path d="M41.5 8c-7-2-13-1-17.5 4v27c5-4 11-5 17.5-3.5z" fill="#ecdfc6" />
+      <path className="pi-page" d="M41.5 8c-7-2-13-1-17.5 4v27c5-4 11-5 17.5-3.5z" fill="#ecdfc6" />
       <path
         d="M11 15q5-.5 9 2M11 21q5-.5 9 2M11 27q5-.5 9 2M37 15q-5-.5-9 2M37 21q-5-.5-9 2M37 27q-5-.5-9 2"
         fill="none"
