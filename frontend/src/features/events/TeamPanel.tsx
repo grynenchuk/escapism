@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 
 import { useMe } from '@/features/auth/session';
 import { PersonPicker } from '@/features/people/PersonPicker';
+import { UserBadge } from '@/features/economy/Cosmetics';
 import { Avatar } from '@/features/shell/AppShell';
 import { MoreOnScroll } from '@/shared/components/MoreOnScroll';
 import { Button } from '@/shared/components/Button';
@@ -255,6 +256,7 @@ function Member({
         <span className="min-w-0 flex-1">
           <Link to={`/authors/${user.slug}`} className="font-medium hover:text-margin">
             {user.alias}
+            <UserBadge appearance={user.appearance} />
           </Link>
           <small className="block text-quiet">{details.join(' · ')}</small>
         </span>

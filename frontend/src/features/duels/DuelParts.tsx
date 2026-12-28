@@ -1,5 +1,6 @@
 import { Link } from 'react-router';
 
+import { UserBadge } from '@/features/economy/Cosmetics';
 import { Avatar } from '@/features/shell/AppShell';
 
 import type { Duel, Member, Theme } from './api';
@@ -24,10 +25,12 @@ function Side({ team, winner, link }: { team: Member[]; winner: boolean; link: b
         link ? (
           <Link key={author.slug} to={`/authors/${author.slug}`} className="duel-name">
             {author.alias}
+            <UserBadge appearance={author.appearance} size={18} />
           </Link>
         ) : (
           <span key={author.slug} className="duel-name">
             {author.alias}
+            <UserBadge appearance={author.appearance} size={18} />
           </span>
         ),
       )}

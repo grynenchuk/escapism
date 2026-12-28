@@ -229,7 +229,7 @@ export function AuthorPage() {
           <div className="ap-name">
             <h1>
               {author.alias}
-              <UserBadge appearance={author.appearance} size={24} />
+              <UserBadge appearance={author.appearance} size={32} />
             </h1>
             <p className="ap-handle">@{author.slug}</p>
             <QualificationLine slug={slug} />

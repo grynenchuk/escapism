@@ -4,46 +4,10 @@ import { type CSSProperties, useId } from 'react';
 
 import { type Appearance, type Design, useDesigns } from './api';
 import { tile } from './backgrounds';
-import { CutIcon } from './Emblem';
-import { CUT_ICONS, ICONS } from './icons';
+import { BadgeMark } from './Badge';
+import { ICONS } from './icons';
 
 /* How worn items look. Used next to names everywhere, and by the shop's previews. */
-
-interface BadgeValue {
-  icon: string;
-  shape: string;
-  colours: string[];
-  shine?: boolean;
-  finish?: string;
-}
-
-export function BadgeMark({ design, size = 16 }: { design: Design; size?: number }) {
-  const value = design.value as unknown as BadgeValue;
-  const Icon = ICONS[value.icon];
-  const cut = CUT_ICONS[value.icon];
-  const [one = '#7b869c', two = one, three = two] = value.colours;
-  const finish = value.finish && value.finish !== 'flat' ? `is-${value.finish}` : '';
-  return (
-    <span
-      className={`cos-badge is-${value.shape} ${finish} ${value.shine ? 'is-shiny' : ''}`}
-      style={
-        {
-          '--one': one,
-          '--two': two,
-          '--three': three,
-          '--size': `${String(size)}px`,
-        } as CSSProperties
-      }
-      // A decoration bought with Sparks, not a mark of a verified identity.
-      role="img"
-      aria-label={`Значок «${design.name}»`}
-      title={`Значок «${design.name}»`}
-    >
-      {Icon ? <Icon aria-hidden="true" size={Math.round(size * 0.62)} strokeWidth={2.4} /> : null}
-      {cut ? <CutIcon glyph={cut} size={Math.round(size * 0.74)} /> : null}
-    </span>
-  );
-}
 
 function WornBadge({ slug, size }: { slug: string; size: number }) {
   const design = useDesigns()?.get(slug);
@@ -89,10 +53,20 @@ export function UserBadge({
   const slug = appearance?.['badge'];
   return (
     <>
-      {slug ? <WornBadge slug={slug} size={size} /> : null}
+      {slug ? <WornBadge slug={slug} size={Math.round(size * 1.3)} /> : null}
       {appearance?.['premium'] ? <PremiumMark size={size} /> : null}
     </>
   );
+}
+
+/** The badge on the edge of an avatar that has no name beside it. */
+export function PinnedBadge({ appearance }: { appearance?: Appearance | undefined }) {
+  const slug = appearance?.['badge'];
+  return slug ? (
+    <span className="cos-pinned">
+      <WornBadge slug={slug} size={22} />
+    </span>
+  ) : null;
 }
 
 /** Frame, emblem and effect around an avatar, as class names, variables and an icon. */

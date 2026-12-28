@@ -4,6 +4,7 @@ import { Plus } from 'lucide-react';
 import { type CSSProperties, type ReactNode, useState } from 'react';
 
 import { useMe } from '@/features/auth/session';
+import { PinnedBadge } from '@/features/economy/Cosmetics';
 import { Avatar, hue } from '@/features/shell/AppShell';
 
 import { useStories } from './api';
@@ -60,7 +61,7 @@ export function StoryStrip({
           <button
             key={ownerKey(story)}
             type="button"
-            className={`st-ring ${story.community ? 'is-community' : ''} ${seen ? 'is-seen' : ''}`}
+            className={`st-ring ${seen ? 'is-seen' : ''}`}
             aria-label={`Історії ${story.community ? 'спільноти' : 'автора'} ${name}${seen ? ', переглянуті' : ''}`}
             onClick={() => {
               setViewing(story.id);
@@ -72,6 +73,7 @@ export function StoryStrip({
                 size="lg"
                 appearance={story.community ? {} : story.author.appearance}
               />
+              {story.community ? null : <PinnedBadge appearance={story.author.appearance} />}
             </span>
             <small>{name}</small>
           </button>

@@ -1,6 +1,8 @@
-"""What people bought or won on the old site and still had: Premium until its own date, and badges.
+"""What people bought or won on the old site and still had: Premium until its own date, badges, and
+Sparks for the promotions and duel votes they never used, which have no place here.
 
-Can be run again: Premium is only ever moved forward to the date it should have, and a badge is given once.
+Can be run again: Premium is only ever moved forward to the date it should have, and badges and Sparks are
+given once.
 """
 
 import re
@@ -17,6 +19,7 @@ from app.modules.audit import service as audit
 from app.modules.shop.models import InventoryItem, ItemSource, ShopItem
 from app.modules.users.models import Profile
 from app.modules.wallet import service as wallet
+from app.modules.wallet.models import TransactionKind
 
 TABLES = (
     "public.esc_premium_memberships",
@@ -24,7 +27,15 @@ TABLES = (
     "public.esc_badge_equipped",
     "public.esc_random_badge_orders",
     "public.esc_spark_roulette_spins",
+    "public.esc_promotion_credits",
+    "public.esc_duel_vote_credits",
 )
+
+# What a promotion cost on the old site, by its hours.
+PROMOTION_PRICES = {6: 200, 12: 500, 24: 1000}
+# Not "legacy:…": by that prefix the importer knows whose old Spark history is already here.
+UNUSED_KEY = "old-unused"
+UNUSED_NOTE = "Повернення за невикористані просування й голоси зі старого сайту"
 
 
 def premium_end(old_end: datetime, bought: Iterable[tuple[datetime, int]]) -> datetime:
@@ -123,10 +134,38 @@ async def _badges(session: AsyncSession, tables: dict[str, list[Row]], count: Co
         count["badges worn"] += 1
 
 
+def unused_value(promotions: list[Row], votes: list[Row]) -> dict[uuid.UUID, int]:
+    """Sparks each person is owed for promotions never shown and duel votes never cast."""
+    owed: Counter[uuid.UUID] = Counter()
+    for row in promotions:
+        if not row["served_at"]:
+            owed[uuid.UUID(str(row["user_id"]))] += PROMOTION_PRICES[int(str(row["duration_hours"]))]
+    for row in votes:
+        if not row["used_at"]:
+            owed[uuid.UUID(str(row["user_id"]))] += int(str(row["price"]))
+    return dict(owed)
+
+
+async def _unused(session: AsyncSession, tables: dict[str, list[Row]], count: Counter[str]) -> None:
+    owed = unused_value(tables["public.esc_promotion_credits"], tables["public.esc_duel_vote_credits"])
+    known = set(await session.scalars(select(Profile.user_id).where(Profile.user_id.in_(owed))))
+    for user_id, amount in sorted(owed.items()):
+        if user_id not in known:
+            count["unused credits without an account"] += 1
+            continue
+        _, new = await wallet.apply(
+            session, user_id, amount, TransactionKind.ADMIN_GRANT, "old_site", UNUSED_KEY, UNUSED_NOTE
+        )
+        if new:
+            count["people paid for unused credits"] += 1
+            count["sparks for unused credits"] += amount
+
+
 async def load(session: AsyncSession, tables: dict[str, list[Row]]) -> Counter[str]:
     """Writes into the session. The caller commits or rolls back."""
     count: Counter[str] = Counter()
     await _premium(session, tables["public.esc_premium_memberships"], count)
     await _badges(session, tables, count)
+    await _unused(session, tables, count)
     await session.flush()
     return count

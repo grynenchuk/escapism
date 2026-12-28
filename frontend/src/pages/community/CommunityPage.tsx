@@ -268,6 +268,7 @@ export function CommunityPage() {
                   </Link>
                   <small>
                     {post.author.alias}
+                    <UserBadge appearance={post.author.appearance} size={14} />
                     {post.work ? ` про «${post.work.title}»` : ''}
                     {post.reply_count
                       ? ` · ${String(post.reply_count)} ${plural(post.reply_count, 'відповідь', 'відповіді', 'відповідей')}`

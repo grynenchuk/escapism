@@ -373,7 +373,8 @@ function Comments({ storyId }: { storyId: string }) {
         {comments.data?.map((comment) => (
           <li key={comment.id}>
             <p>
-              <Link to={`/authors/${comment.author.slug}`}>{comment.author.alias}</Link>{' '}
+              <Link to={`/authors/${comment.author.slug}`}>{comment.author.alias}</Link>
+              <UserBadge appearance={comment.author.appearance} size={14} />{' '}
               <RichText text={comment.body} mentions />
             </p>
             {comment.can_delete ? (

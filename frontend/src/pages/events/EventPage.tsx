@@ -28,6 +28,7 @@ import { formatWhen } from '@/features/events/time';
 import type { EventItem, Participation } from '@/features/events/types';
 import { PersonPicker } from '@/features/people/PersonPicker';
 import { SpaceFeed } from '@/features/social/SpaceFeed';
+import { UserBadge } from '@/features/economy/Cosmetics';
 import { Avatar } from '@/features/shell/AppShell';
 import { Button, ButtonLink } from '@/shared/components/Button';
 import { Cover } from '@/shared/components/Cover';
@@ -265,6 +266,7 @@ function Facts({ event }: { event: EventItem }) {
                 appearance={event.organizer.appearance}
               />
               {event.organizer.alias}
+              <UserBadge appearance={event.organizer.appearance} />
             </Link>
           </dd>
         </div>
@@ -534,6 +536,7 @@ function Participants({ event }: { event: EventItem }) {
             <span className="min-w-0 flex-1">
               <Link to={`/authors/${user.slug}`} className="font-medium hover:text-margin">
                 {user.alias}
+                <UserBadge appearance={user.appearance} />
               </Link>
               {PARTICIPANT_NOTE[status] ? (
                 <small className="block text-quiet">{PARTICIPANT_NOTE[status]}</small>

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
 
+import { UserBadge } from '@/features/economy/Cosmetics';
 import { Avatar } from '@/features/shell/AppShell';
 import type { components } from '@/shared/api/schema';
 import { ErrorState } from '@/shared/components/ErrorState';
@@ -80,7 +81,10 @@ function Line({ row, mine }: { row: Row; mine: boolean }) {
       </span>
       <Avatar name={author.alias} appearance={author.appearance} />
       <span className="duel-who">
-        <Link to={`/authors/${author.slug}`}>{author.alias}</Link>
+        <Link to={`/authors/${author.slug}`}>
+          {author.alias}
+          <UserBadge appearance={author.appearance} />
+        </Link>
         <small>
           {mine ? 'Це ти · ' : ''}
           {facts.join(' · ')}

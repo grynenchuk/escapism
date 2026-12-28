@@ -117,7 +117,7 @@ export const ICONS: Record<string, LucideIcon> = {
   library: LibraryBig,
 };
 
-/** Badge icons that are cut from the emblems of avatars (emblems.ts). */
+/** Badge icons drawn by the emblems of avatars (emblems.ts); the rest are in badgeEmblems.ts. */
 export const CUT_ICONS: Record<string, string> = {
   dragon: '🐉',
   mushroom: '🍄',
@@ -125,4 +125,9 @@ export const CUT_ICONS: Record<string, string> = {
   whale: '🐳',
   swan: '🦢',
   planet: '🪐',
+  moon: '🌙',
+  ghost: '👻',
+  wand: '🧙',
+  cat: '🐈',
+  library: '📚',
 };

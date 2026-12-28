@@ -4,6 +4,7 @@ import { ArrowDown, ArrowLeft, Hash, Plus, Trash2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router';
 
+import { UserBadge } from '@/features/economy/Cosmetics';
 import { useCommunity } from '@/features/communities/api';
 import {
   type ChatPost,
@@ -229,6 +230,7 @@ function Thread({ slug, topic }: { slug: string; topic: Topic }) {
                 {newAuthor && !message.mine ? (
                   <Link to={`/authors/${message.author.slug}`} className="chat-author">
                     {message.author.alias}
+                    <UserBadge appearance={message.author.appearance} />
                   </Link>
                 ) : null}
                 <MessageItem

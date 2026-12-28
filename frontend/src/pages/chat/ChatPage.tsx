@@ -4,6 +4,7 @@ import { ArrowDown } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 
+import { UserBadge } from '@/features/economy/Cosmetics';
 import {
   CHANNELS,
   type ChannelId,
@@ -160,6 +161,7 @@ export function ChatPage() {
                               >
                                 {message.author.alias}
                               </Link>
+                              <UserBadge appearance={message.author.appearance} />
                               {mine ? ' · ти' : ''}
                             </strong>
                           </header>

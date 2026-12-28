@@ -6,7 +6,8 @@ import { Avatar } from '@/features/shell/AppShell';
 
 import type { Design } from './api';
 import { backdrop } from './backgrounds';
-import { BadgeMark, Bookplate, coverStyle } from './Cosmetics';
+import { BadgeMark } from './Badge';
+import { Bookplate, coverStyle } from './Cosmetics';
 import { MiniPage } from './MiniPage';
 import { type PaperValue, sheetStyle } from './paper';
 import { family, loadFace } from './fonts';
@@ -57,7 +58,7 @@ export function ItemPreview({ item, name = 'Ти' }: { item: Design; name?: stri
         <span className="eco-preview">
           <span className="eco-preview-name">
             {name}
-            <BadgeMark design={item} size={26} />
+            <BadgeMark design={item} size={40} />
           </span>
         </span>
       );

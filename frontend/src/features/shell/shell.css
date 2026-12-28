@@ -163,6 +163,7 @@
 }
 
 .shell-me {
+  position: relative;
   border-radius: var(--radius-pill);
   cursor: pointer;
 }

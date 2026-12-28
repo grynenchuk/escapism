@@ -15,7 +15,7 @@ import { Link, useLocation, useNavigate } from 'react-router';
 import { type Me, useMe, useSignOut } from '@/features/auth/session';
 import { type Appearance, useDesigns } from '@/features/economy/api';
 import { BalanceChip } from '@/features/economy/BalanceChip';
-import { dress, UserBadge } from '@/features/economy/Cosmetics';
+import { dress, PinnedBadge, UserBadge } from '@/features/economy/Cosmetics';
 import { Emblem } from '@/features/economy/Emblem';
 import { ModeSwitch } from '@/features/economy/ModeSwitch';
 import { overlay, usePreview } from '@/features/economy/preview';
@@ -377,6 +377,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             }}
           >
             <Avatar name={alias} appearance={worn} />
+            <PinnedBadge appearance={worn} />
           </button>
         </header>
 

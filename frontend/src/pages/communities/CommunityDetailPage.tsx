@@ -22,6 +22,7 @@ import type { EventItem } from '@/features/events/types';
 import { EVENT_GRID, EventCard } from '@/features/events/EventCard';
 import { PersonPicker } from '@/features/people/PersonPicker';
 import { SpaceFeed } from '@/features/social/SpaceFeed';
+import { UserBadge } from '@/features/economy/Cosmetics';
 import { Avatar } from '@/features/shell/AppShell';
 import { StoryStrip } from '@/features/stories/StoryStrip';
 import { ApiError } from '@/shared/api/errors';
@@ -376,6 +377,7 @@ function Members({ community, status }: { community: Community; status: MemberSt
               <span className="min-w-0 flex-1">
                 <Link to={`/authors/${slug}`} className="font-medium hover:text-margin">
                   {alias}
+                  <UserBadge appearance={appearance} />
                 </Link>
                 {status === 'active' && !(owner && member.role !== 'owner') ? (
                   <small className="block text-quiet">{ROLE_LABELS[member.role]}</small>

@@ -306,7 +306,7 @@
   }
 }
 
-/* The row of rings: a person's is a circle, a community's a rounded square. */
+/* The row of rings. */
 .st-strip {
   display: flex;
   min-width: 0;
@@ -314,8 +314,8 @@
   align-items: flex-start;
   gap: 0.8rem;
   /* The row clips what leaves it, so the room for a frame's glow is inside it, not around it. */
-  margin: -1rem -0.75rem -0.7rem;
-  padding: 1.2rem 0.85rem 1.15rem;
+  margin: -1.35rem -1.25rem -1.05rem;
+  padding: 1.55rem 1.35rem 1.5rem;
   overscroll-behavior-x: contain;
   scrollbar-width: none;
 }
@@ -329,6 +329,7 @@
   text-align: center;
 }
 .st-ring > span {
+  position: relative;
   display: grid;
   width: 3.9rem;
   height: 3.9rem;
@@ -341,9 +342,12 @@
   width: 100%;
   height: 100%;
 }
-.st-ring.is-community > span,
-.st-ring.is-community > span > .feed-avatar {
-  border-radius: 28%;
+/* A wide glow would be cut by the row in a straight line, like a box behind the faces: here it is kept near. */
+.st-ring .cos-frame:is(.is-aura, .is-neon) {
+  --cos-a-frame: none;
+  box-shadow:
+    0 0 0 2px var(--frame-1),
+    0 0 12px 3px color-mix(in srgb, var(--frame-2) 60%, transparent);
 }
 .st-ring.is-seen > span {
   border: 1px solid var(--rule);

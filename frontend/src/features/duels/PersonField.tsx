@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 
+import { UserBadge } from '@/features/economy/Cosmetics';
 import { Avatar } from '@/features/shell/AppShell';
 import { api, unwrap } from '@/shared/api/client';
 import { TextField } from '@/shared/components/TextField';
@@ -48,7 +49,10 @@ export function PersonField({
                 }}
               >
                 <Avatar name={person.alias} size="sm" appearance={person.appearance} />
-                <span>{person.alias}</span>
+                <span>
+                  {person.alias}
+                  <UserBadge appearance={person.appearance} size={14} />
+                </span>
               </button>
             </li>
           ))}

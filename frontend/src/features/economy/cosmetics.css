@@ -1,62 +1,4 @@
-/* Badges, frames and effects. Colours come from the item, as variables. */
-
-.cos-badge {
-  display: inline-grid;
-  flex: none;
-  position: relative;
-  overflow: hidden;
-  width: var(--size);
-  height: var(--size);
-  place-items: center;
-  vertical-align: text-bottom;
-  margin-inline-start: 0.25em;
-  background: linear-gradient(140deg, var(--one), var(--two));
-  color: #ffffff;
-}
-.cos-badge svg {
-  filter: drop-shadow(0 0 1px rgb(0 0 0 / 0.45));
-}
-.cos-badge.is-circle {
-  border-radius: 50%;
-}
-.cos-badge.is-shield {
-  clip-path: polygon(50% 0, 96% 14%, 90% 68%, 50% 100%, 10% 68%, 4% 14%);
-}
-.cos-badge.is-diamond {
-  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
-}
-.cos-badge.is-seal {
-  clip-path: polygon(
-    50% 0,
-    63% 10%,
-    79% 7%,
-    84% 22%,
-    98% 30%,
-    93% 45%,
-    100% 60%,
-    87% 70%,
-    86% 87%,
-    70% 87%,
-    59% 100%,
-    46% 91%,
-    30% 96%,
-    22% 82%,
-    6% 76%,
-    10% 60%,
-    0 47%,
-    11% 35%,
-    9% 19%,
-    25% 16%,
-    34% 2%
-  );
-}
-.cos-badge.is-shiny::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(115deg, transparent 35%, rgb(255 255 255 / 0.7) 50%, transparent 65%);
-  translate: -100% 0;
-}
+/* Frames and effects. Colours come from the item, as variables. */
 
 .cos-frame {
   outline: 2px solid var(--frame-1);
@@ -111,9 +53,6 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .cos-badge.is-shiny::after {
-    animation: cos-shine 3.6s ease-in-out infinite;
-  }
   .cos-effect.is-pulse {
     --cos-a-effect: cos-pulse 2.8s ease-in-out infinite;
   }
@@ -126,16 +65,6 @@
   }
   .cos-effect.is-sparkle::after {
     animation-delay: 1.2s;
-  }
-}
-@keyframes cos-shine {
-  0%,
-  55% {
-    translate: -100% 0;
-  }
-  80%,
-  100% {
-    translate: 100% 0;
   }
 }
 @keyframes cos-pulse {
@@ -168,84 +97,6 @@
   syntax: '<angle>';
   inherits: false;
   initial-value: 0deg;
-}
-
-.cos-badge.is-hexagon {
-  clip-path: polygon(25% 3%, 75% 3%, 100% 50%, 75% 97%, 25% 97%, 0 50%);
-}
-.cos-badge.is-star {
-  clip-path: polygon(
-    50% 0,
-    62% 33%,
-    98% 36%,
-    70% 58%,
-    80% 95%,
-    50% 75%,
-    20% 95%,
-    30% 58%,
-    2% 36%,
-    38% 33%
-  );
-}
-.cos-badge.is-star svg {
-  scale: 0.72;
-  translate: 0 6%;
-}
-.cos-badge.is-heart {
-  clip-path: polygon(
-    50% 96%,
-    12% 60%,
-    2% 38%,
-    6% 18%,
-    20% 6%,
-    36% 6%,
-    50% 20%,
-    64% 6%,
-    80% 6%,
-    94% 18%,
-    98% 38%,
-    88% 60%
-  );
-}
-.cos-badge.is-heart svg {
-  scale: 0.8;
-  translate: 0 -4%;
-}
-.cos-badge.is-squircle {
-  border-radius: 32%;
-}
-
-/* Frosted glass: a highlight across the top and depth at the bottom. */
-.cos-badge.is-glass {
-  background:
-    linear-gradient(180deg, rgb(255 255 255 / 0.5), rgb(255 255 255 / 0) 52%),
-    linear-gradient(140deg, var(--one), var(--two));
-  box-shadow:
-    inset 0 1px 1px rgb(255 255 255 / 0.7),
-    inset 0 -3px 6px rgb(0 0 0 / 0.25);
-}
-/* Polished metal: bands of light, as if turned on a lathe. */
-.cos-badge.is-metal {
-  background: linear-gradient(
-    135deg,
-    var(--two) 0%,
-    var(--one) 28%,
-    #fff8dc 44%,
-    var(--one) 56%,
-    var(--two) 78%,
-    var(--one) 100%
-  );
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.35);
-}
-.cos-badge.is-metal svg {
-  color: color-mix(in srgb, var(--two) 70%, #000000);
-  filter: drop-shadow(0 1px 0 rgb(255 255 255 / 0.6));
-}
-/* A hologram: the colours turn round. */
-.cos-badge.is-holo {
-  background:
-    linear-gradient(180deg, rgb(255 255 255 / 0.35), transparent 55%),
-    conic-gradient(from var(--cos-turn), var(--one), var(--two), var(--three), var(--one));
 }
 
 /* Frames drawn on the border, so the avatar's own picture stays inside. */
@@ -432,9 +283,6 @@
  * plays both. Otherwise the later rule would silence the earlier one.
  */
 @media (prefers-reduced-motion: no-preference) {
-  .cos-badge.is-holo {
-    animation: cos-turn 5s linear infinite;
-  }
   .cos-frame.is-holo {
     --cos-a-frame: cos-turn 6s linear infinite;
   }

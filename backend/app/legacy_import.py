@@ -3,7 +3,7 @@
     python -m app.legacy_import <dump.gz>            count what would be written, change nothing
     python -m app.legacy_import <dump.gz> --apply    write
     python -m app.legacy_import <dump.gz> --only-duels [--apply]    duels and themes of the week alone
-    python -m app.legacy_import <dump.gz> --only-purchases [--apply]    Premium and badges alone
+    python -m app.legacy_import <dump.gz> --only-purchases [--apply]    Premium, badges and unused credits
 
 The dump is only read: no PostgreSQL server for it is needed. Accounts keep their UUID and their Google
 identity, so people sign in as before. Weekly achievements become ordinary ones, earned once, on the date
@@ -411,7 +411,9 @@ def main() -> None:
     parser.add_argument("dump", help="the .gz dump of the old database")
     parser.add_argument("--apply", action="store_true", help="write; without it only count")
     parser.add_argument("--only-duels", action="store_true", help="only duels and the themes of the week")
-    parser.add_argument("--only-purchases", action="store_true", help="only Premium and badges")
+    parser.add_argument(
+        "--only-purchases", action="store_true", help="only Premium, badges and unused credits"
+    )
     arguments = parser.parse_args()
     chosen = run_duels if arguments.only_duels else run_purchases if arguments.only_purchases else run
     asyncio.run(chosen(arguments.dump, arguments.apply))

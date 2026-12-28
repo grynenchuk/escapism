@@ -1,10 +1,12 @@
-import { render } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 
+import { BadgeMark } from './Badge';
+import { BADGE_EMBLEMS } from './badgeEmblems';
 import { Emblem } from './Emblem';
 import { EMBLEMS } from './emblems';
-import { CUT_ICONS } from './icons';
+import { CUT_ICONS, ICONS } from './icons';
 
 test('every glyph the server allows has an emblem, so no emoji is ever shown', () => {
   const designs = readFileSync('../backend/app/modules/shop/designs.py', 'utf8');
@@ -19,4 +21,31 @@ test('an emblem is drawn, not written', () => {
   const { container } = render(<Emblem glyph="🦊" colours={['#ff512f', '#f09819']} premium />);
   expect(container.querySelector('svg')).not.toBeNull();
   expect(container.textContent).toBe('');
+});
+
+test('every badge of the first shop has a picture', () => {
+  const migration = readFileSync('../backend/migrations/versions/0063_old_badges.py', 'utf8');
+  const icons = [...migration.matchAll(/^ {4}\(\d+, ".+?", "(\w+)", "\w+", /gm)].map(
+    (row) => row[1] ?? '',
+  );
+  expect(icons).toHaveLength(50);
+  expect(icons.filter((icon) => !BADGE_EMBLEMS[icon] && !CUT_ICONS[icon] && !ICONS[icon])).toEqual(
+    [],
+  );
+});
+
+test('a badge says its name and draws its figure', () => {
+  const value = {
+    icon: 'rabbit',
+    shape: 'circle',
+    colours: ['#f2ece8', '#94807a'],
+    finish: 'metal',
+  };
+  render(
+    <BadgeMark
+      design={{ slug: 'old-badge-36', category: 'badge', name: 'Кролик', value, preview_url: null }}
+    />,
+  );
+  const badge = screen.getByRole('img', { name: 'Значок «Кролик»' });
+  expect(badge.querySelectorAll('.cos-badge-figure path').length).toBeGreaterThan(8);
 });

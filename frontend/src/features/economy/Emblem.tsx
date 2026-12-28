@@ -6,7 +6,8 @@ import { EMBLEMS, type Facet } from './emblems';
 
 const TURNS = Array.from({ length: 18 }, (_, at) => at * 10);
 
-function Facets({ facets, metal }: { facets: Facet[]; metal: string }) {
+/** The facets of an emblem, painted with the three gradients whose names start with `metal`. */
+export function Facets({ facets, metal }: { facets: Facet[]; metal: string }) {
   return facets.map(([tone, path, turn], at) => (
     <path
       key={at}
@@ -16,30 +17,6 @@ function Facets({ facets, metal }: { facets: Facet[]; metal: string }) {
       transform={turn ? `rotate(${String(turn)} 32 32)` : undefined}
     />
   ));
-}
-
-/** An emblem alone and in one colour, that of the text around it: for badges. */
-export function CutIcon({ glyph, size }: { glyph: string; size: number }) {
-  const { whole = [], half = [] } = EMBLEMS[glyph] ?? {};
-  const cut = (facets: Facet[]) =>
-    facets.map(([tone, path, turn], at) =>
-      tone ? (
-        <path
-          key={at}
-          d={path}
-          fillRule="evenodd"
-          opacity={[1, 1, 0.82, 0.6][tone]}
-          transform={turn ? `rotate(${String(turn)} 32 32)` : undefined}
-        />
-      ) : null,
-    );
-  return (
-    <svg aria-hidden="true" width={size} height={size} viewBox="0 0 64 64" fill="currentColor">
-      {cut(whole)}
-      {cut(half)}
-      <g transform="matrix(-1 0 0 1 64 0)">{cut(half)}</g>
-    </svg>
-  );
 }
 
 /**
