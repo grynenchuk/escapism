@@ -183,7 +183,7 @@ function View({ duel }: { duel: Duel }) {
                               if (open)
                                 event.currentTarget
                                   .closest('section')
-                                  ?.scrollIntoView?.({ block: 'start' });
+                                  ?.scrollIntoView({ block: 'start' });
                               setUnfolded(
                                 open
                                   ? unfolded.filter((slug) => slug !== author.slug)
