@@ -31,6 +31,11 @@ class MySpotlightOut(In):
     voice_won_week: date | None
 
 
+class WeekAuthorOut(In):
+    week: date
+    author: AuthorOut
+
+
 class SpotlightOut(In):
     week: date
     author: AuthorOut | None

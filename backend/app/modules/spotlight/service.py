@@ -18,7 +18,7 @@ from app.modules.awards import service as awards
 from app.modules.awards.models import AwardKind
 from app.modules.publications.schemas import AuthorOut
 from app.modules.spotlight.repository import LIKE, REPOST, SpotlightRepository
-from app.modules.spotlight.schemas import MySpotlightOut, MyWeekWork, SpotlightOut
+from app.modules.spotlight.schemas import MySpotlightOut, MyWeekWork, SpotlightOut, WeekAuthorOut
 from app.modules.users.models import User
 from app.modules.wallet.rewards import ZONE, today
 
@@ -97,6 +97,12 @@ async def mine(session: AsyncSession, user: User) -> MySpotlightOut:
         voice_points=sum(likes * LIKE + reposts * REPOST for *_, likes, reposts in rows),
         voice_won_week=voice_won_week,
     )
+
+
+async def authors(session: AsyncSession) -> list[WeekAuthorOut]:
+    await decide(session)
+    found = await SpotlightRepository(session).authors()
+    return [WeekAuthorOut(week=week, author=AuthorOut.of(profile)) for week, profile in found]
 
 
 async def current(session: AsyncSession) -> SpotlightOut:

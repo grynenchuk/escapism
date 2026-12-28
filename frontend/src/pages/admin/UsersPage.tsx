@@ -11,12 +11,33 @@ import { api, unwrap } from '@/shared/api/client';
 import type { components, operations } from '@/shared/api/schema';
 import { SearchField } from '@/shared/components/SearchField';
 import { TextField } from '@/shared/components/TextField';
+import { plural } from '@/shared/lib/plural';
 import { searchTerm } from '@/shared/lib/search';
 
 type User = components['schemas']['UserListItem'];
 type UsersQuery = NonNullable<operations['users_api_v1_admin_users_get']['parameters']['query']>;
 
 const LIMIT = 30;
+// How long after registering a person is marked as new.
+const NEW_DAYS = 7;
+const DAY_MS = 86_400_000;
+
+/** Whole calendar days since the day of registration: 0 is today. */
+function daysSince(created: string): number {
+  const day = (value: Date) => Date.parse(value.toLocaleDateString('sv-SE'));
+  return Math.round((day(new Date()) - day(new Date(created))) / DAY_MS);
+}
+
+/** The first day of those still marked as new, as the filter by registration takes it. */
+function newSince(): string {
+  return new Date(Date.now() - (NEW_DAYS - 1) * DAY_MS).toLocaleDateString('sv-SE');
+}
+
+function ago(days: number): string {
+  if (days <= 0) return 'сьогодні';
+  if (days === 1) return 'вчора';
+  return `${String(days)} ${plural(days, 'день', 'дні', 'днів')} тому`;
+}
 
 export function UsersPage() {
   const { get, set, offset } = useFilters();
@@ -55,17 +76,30 @@ export function UsersPage() {
           />
         }
         main={
-          <Chips
-            label="Статус"
-            value={status}
-            options={[
-              ['', 'Усі'],
-              ['active', 'Активні'],
-              ['suspended', 'Заблоковані'],
-              ['deactivated', 'Деактивовані'],
-            ]}
-            onChange={filter('status')}
-          />
+          <>
+            <Chips
+              label="Коли зареєструвались"
+              value={get('from') === newSince() && !get('to') ? 'new' : ''}
+              options={[
+                ['', 'За весь час'],
+                ['new', `Нові за ${String(NEW_DAYS)} днів`],
+              ]}
+              onChange={(value) => {
+                set({ from: value ? newSince() : '', to: '', sort: '' });
+              }}
+            />
+            <Chips
+              label="Статус"
+              value={status}
+              options={[
+                ['', 'Усі'],
+                ['active', 'Активні'],
+                ['suspended', 'Заблоковані'],
+                ['deactivated', 'Деактивовані'],
+              ]}
+              onChange={filter('status')}
+            />
+          </>
         }
         chosen={[role, get('works'), get('active'), get('from'), get('to'), get('sort')]}
         onReset={() => {
@@ -149,7 +183,10 @@ export function UsersPage() {
                     <div className="adm-person">
                       <Avatar name={user.alias} />
                       <div>
-                        <Link to={`/admin/users/${user.id}`}>{user.alias}</Link>
+                        <Link to={`/admin/users/${user.id}`}>{user.alias}</Link>{' '}
+                        {daysSince(user.created_at) < NEW_DAYS ? (
+                          <Status tone="warn">Новий</Status>
+                        ) : null}
                         <span className="adm-sub">{user.email}</span>
                       </div>
                     </div>
@@ -171,7 +208,12 @@ export function UsersPage() {
                 {
                   head: 'Реєстрація',
                   numeric: true,
-                  cell: (user) => longDay(user.created_at.slice(0, 10)),
+                  cell: (user) => (
+                    <>
+                      {longDay(user.created_at.slice(0, 10))}
+                      <span className="adm-sub">{ago(daysSince(user.created_at))}</span>
+                    </>
+                  ),
                 },
                 {
                   head: 'Остання активність',

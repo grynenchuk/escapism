@@ -85,6 +85,37 @@ export function DashboardPage() {
               <h2 id="adm-now">Зараз на сайті</h2>
               <Totals data={data} can={can} />
             </section>
+            <Panel
+              title="Нові реєстрації"
+              {...(can('user.view')
+                ? {
+                    actions: (
+                      <Link className="adm-link" to="/admin/users?sort=newest">
+                        Усі користувачі
+                      </Link>
+                    ),
+                  }
+                : {})}
+            >
+              {data.latest_users.length ? (
+                <ul className="adm-stack">
+                  {data.latest_users.map((user) => (
+                    <li key={user.id}>
+                      {can('user.view') ? (
+                        <Link className="adm-link" to={`/admin/users/${user.id}`}>
+                          {user.alias}
+                        </Link>
+                      ) : (
+                        user.alias
+                      )}
+                      <span className="adm-sub">{moment(user.created_at)}</span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <Empty text="Реєстрацій ще немає." />
+              )}
+            </Panel>
             <section aria-labelledby="adm-period" className="adm-block">
               <h2 id="adm-period">За період</h2>
               <PeriodPicker />
@@ -119,26 +150,6 @@ export function DashboardPage() {
               </Panel>
               <Panel title="Найактивніші автори за період" wide>
                 <AuthorRows rows={data.top_authors} short userLinks={can('user.view')} />
-              </Panel>
-              <Panel title="Нові реєстрації">
-                {data.latest_users.length ? (
-                  <ul className="adm-stack">
-                    {data.latest_users.map((user) => (
-                      <li key={user.id}>
-                        {can('user.view') ? (
-                          <Link className="adm-link" to={`/admin/users/${user.id}`}>
-                            {user.alias}
-                          </Link>
-                        ) : (
-                          user.alias
-                        )}
-                        <span className="adm-sub">{moment(user.created_at)}</span>
-                      </li>
-                    ))}
-                  </ul>
-                ) : (
-                  <Empty text="Реєстрацій ще немає." />
-                )}
               </Panel>
               <Panel title="Нові публікації">
                 {data.latest_works.length ? (

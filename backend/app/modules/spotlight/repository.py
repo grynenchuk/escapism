@@ -133,6 +133,17 @@ class SpotlightRepository:
         voice = await self.session.scalar(select(WeekSpotlight.week).where(WeekSpotlight.voice_id == user_id))
         return author, voice
 
+    async def authors(self) -> list[tuple[date, Profile]]:
+        """Everyone who has been the author of the week, the latest first, while the public may see them."""
+        query = (
+            select(WeekSpotlight.week, Profile)
+            .join(Profile, Profile.user_id == WeekSpotlight.author_id)
+            .join(User, User.id == Profile.user_id)
+            .where(Profile.is_public.is_(True), User.status == UserStatus.ACTIVE)
+            .order_by(WeekSpotlight.week.desc())
+        )
+        return [(week, profile) for week, profile in (await self.session.execute(query)).all()]
+
     async def profile(self, user_id: uuid.UUID | None) -> Profile | None:
         """Only while the public may see it."""
         if user_id is None:

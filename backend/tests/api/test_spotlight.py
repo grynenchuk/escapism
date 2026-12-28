@@ -48,6 +48,9 @@ async def test_the_best_of_last_week_are_chosen_and_keep_an_award(
     assert await spotlight(world) == (second, first)
     assert await spotlight(world) == (second, first)
 
+    listed = (await world.client.get(f"{API}/spotlight/authors")).json()
+    assert [row["author"]["slug"] for row in listed] == [second]
+
     awards = (await world.client.get(f"{API}/authors/{second}/awards")).json()
     assert [(a["kind"], a["title"].split(" · ")[0]) for a in awards] == [("laureate", "Автор тижня")]
     awards = (await world.client.get(f"{API}/authors/{first}/awards")).json()

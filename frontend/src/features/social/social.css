@@ -1485,3 +1485,47 @@
   opacity: 0.55;
   cursor: default;
 }
+
+/*
+ * A conversation read at a glance: the time stands by the name instead of at the far edge, and the
+ * lines of one comment keep together, so the gap between two comments is the wider one.
+ */
+.sp-post:not(.is-focus) .sp-post-time {
+  margin-inline-start: 0;
+  font-size: 0.8rem;
+}
+.sp-post:not(.is-focus) .sp-post-time::before {
+  content: '·';
+  margin-inline-end: 0.35rem;
+}
+.sp-post {
+  padding-block: 0.55rem 0;
+}
+.sp-post-replying {
+  margin: 0;
+  font-size: 0.8rem;
+  line-height: 1.3;
+}
+.sp-post-body {
+  line-height: 1.4;
+}
+.sp-post-actions {
+  padding-top: 0;
+  margin-top: 0.1rem;
+}
+.sp-replies .sp-post {
+  padding-block: 0.35rem 0;
+}
+/* A mouse needs less room than a finger. */
+@media (pointer: fine) {
+  .sp-post-actions .sp-action {
+    min-width: 2rem;
+    min-height: 1.9rem;
+  }
+}
+@media (max-width: 30rem) {
+  .sp-replies,
+  .sp-replies-toggle {
+    margin-inline-start: 2rem;
+  }
+}

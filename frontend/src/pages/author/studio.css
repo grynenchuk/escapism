@@ -1016,3 +1016,68 @@
     }
   }
 }
+
+/*
+ * On a phone: the tools come right under the greeting, as a small grid of doors, then the two ways to
+ * write, the latest texts, and only then the goal and progress.
+ */
+.studio-show-all {
+  display: none;
+}
+@media (max-width: 47.99rem) {
+  .studio-columns,
+  .studio-aside {
+    display: contents;
+  }
+  .studio-hero {
+    order: -3;
+  }
+  .studio-quick {
+    order: -2;
+  }
+  .studio-start {
+    order: -1;
+  }
+  .studio-quick h2 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .studio .studio-quick .studio-tools {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin-top: 0;
+  }
+  .studio .studio-quick .studio-tools a {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    align-content: center;
+    gap: 0.3rem;
+    min-height: 4.5rem;
+    padding: 0.5rem 0.25rem;
+    font-size: 0.75rem;
+    line-height: 1.2;
+    text-align: center;
+  }
+  .studio .studio-quick .studio-tools svg {
+    grid-row: auto;
+  }
+  .studio .studio-quick .studio-tools small {
+    display: none;
+  }
+  .studio-quick .studio-more {
+    justify-content: space-between;
+    margin-top: 0.25rem;
+  }
+  .studio-works.is-short > li:nth-child(n + 6) {
+    display: none;
+  }
+  .studio-show-all {
+    display: flex;
+    justify-content: center;
+    width: 100%;
+    min-height: 2.75rem;
+    margin-top: 0.8rem;
+  }
+}

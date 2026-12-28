@@ -29,8 +29,11 @@ from app.modules.jobs.service import Dispatch, commit, enqueue
 from app.modules.mailing import service as mailing
 from app.modules.mailing.letters import LetterKind
 from app.modules.referrals import service as referrals
+from app.modules.social.models import NotificationKind
+from app.modules.social.notify import notify
 from app.modules.users import service as users
 from app.modules.users.models import User
+from app.modules.users.permissions import Permission
 from app.modules.users.service import EmailTaken
 from app.modules.wallet import rewards
 
@@ -90,10 +93,24 @@ async def register(
         users.open_profile(session, user)
     await rewards.award(session, user.id, "welcome", "once")
     await referrals.join(session, user.id, invite)
+    await _tell_admins(session, user)
     await _send_link(session, user, TokenPurpose.VERIFY_EMAIL)
     tokens = await _start(session, settings, user, user_agent)
     await commit(session, dispatch)
     return user, tokens
+
+
+async def _tell_admins(session: AsyncSession, user: User) -> None:
+    """Those who look after people hear of each newcomer. The caller commits."""
+    await notify(
+        session,
+        await users.ids_with(session, Permission.USER_VIEW),
+        user.id,
+        NotificationKind.USER_REGISTERED,
+        group=f"registered:{user.id}",
+        subject=user.profile.alias,
+        link=f"/admin/users/{user.id}",
+    )
 
 
 async def login(
@@ -233,6 +250,7 @@ async def _login_google(
             await rewards.award(session, user.id, "welcome", "once")
             await referrals.join(session, user.id, invite)
             await mailing.request(session, user.id, LetterKind.WELCOME, once=True)
+            await _tell_admins(session, user)
         else:
             if user.google_sub is not None:
                 # This address belongs to an account linked to another Google account.

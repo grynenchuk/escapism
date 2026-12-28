@@ -228,6 +228,7 @@ class NotificationKind(StrEnum):
     EDITORIAL_NOTE = "editorial_note"
     EDITORIAL_PROPOSAL = "editorial_proposal"
     SYSTEM_ALERT = "system_alert"  # to administrators: the server needs attention, or has recovered
+    USER_REGISTERED = "user_registered"  # to administrators: somebody new has joined
 
 
 class NotificationCategory(StrEnum):
@@ -299,6 +300,7 @@ CATEGORY_OF = {
     NotificationKind.EDITORIAL_NOTE: NotificationCategory.DECISIONS,
     NotificationKind.EDITORIAL_PROPOSAL: NotificationCategory.DECISIONS,
     NotificationKind.SYSTEM_ALERT: NotificationCategory.DECISIONS,
+    NotificationKind.USER_REGISTERED: NotificationCategory.DECISIONS,
 }
 
 

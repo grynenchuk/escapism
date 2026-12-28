@@ -113,7 +113,6 @@ export const NAVIGATION: NavItem[] = [
     icon: MessagesSquare,
     group: 'primary',
     also: ['/posts'],
-    tab: 3,
   },
   {
     id: 'write',
@@ -160,6 +159,7 @@ export const NAVIGATION: NavItem[] = [
     label: 'Дуелі',
     icon: Swords,
     group: 'primary',
+    tab: 3,
   },
   {
     id: 'chat',

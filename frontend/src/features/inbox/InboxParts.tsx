@@ -90,6 +90,7 @@ export const KIND: Record<Kind, { icon: LucideIcon; tone: string }> = {
   complaint_decided: { icon: Flag, tone: 'hsl(215 60% 50%)' },
   suggestion_answered: { icon: Lightbulb, tone: 'hsl(35 70% 42%)' },
   system_alert: { icon: Server, tone: 'hsl(350 65% 52%)' },
+  user_registered: { icon: UserPlus, tone: 'hsl(150 45% 38%)' },
   editorial_new: { icon: Feather, tone: 'hsl(265 45% 52%)' },
   editorial_note: { icon: Feather, tone: 'hsl(35 70% 42%)' },
   editorial_proposal: { icon: Feather, tone: 'hsl(35 70% 42%)' },
@@ -113,6 +114,7 @@ const HEADINGS = {
   editorial_note: 'Редакція залишила помітку',
   editorial_proposal: 'Редакція пропонує свій варіант',
   system_alert: 'Сервер',
+  user_registered: 'Новий користувач',
 } satisfies Partial<Record<Kind, string>>;
 type Decision = keyof typeof HEADINGS;
 const isDecision = (kind: Kind): kind is Decision => kind in HEADINGS;

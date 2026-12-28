@@ -9651,6 +9651,41 @@
         }
       }
     },
+    "/api/v1/spotlight/authors": {
+      "get": {
+        "tags": [
+          "showcase"
+        ],
+        "summary": "Week Authors",
+        "operationId": "week_authors_api_v1_spotlight_authors_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/WeekAuthorOut"
+                  },
+                  "type": "array",
+                  "title": "Response Week Authors Api V1 Spotlight Authors Get"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/me/spotlight": {
       "get": {
         "tags": [
@@ -29239,7 +29274,8 @@
           "editorial_new",
           "editorial_note",
           "editorial_proposal",
-          "system_alert"
+          "system_alert",
+          "user_registered"
         ],
         "title": "NotificationKind"
       },
@@ -36962,6 +36998,25 @@
           "slots"
         ],
         "title": "Wear"
+      },
+      "WeekAuthorOut": {
+        "properties": {
+          "week": {
+            "type": "string",
+            "format": "date",
+            "title": "Week"
+          },
+          "author": {
+            "$ref": "#/components/schemas/AuthorOut"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "week",
+          "author"
+        ],
+        "title": "WeekAuthorOut"
       },
       "WheelOut": {
         "properties": {

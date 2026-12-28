@@ -77,6 +77,9 @@ function stateOf(work: Draft): { tone: string; label: string; note: string } {
   return { tone: 'draft', label: 'Чернетка', note: 'Бачиш лише ти' };
 }
 
+// The texts listed on a phone before «Показати всі»; studio.css hides the rest.
+const PHONE_WORKS = 5;
+
 const PROMPTS = [
   'Лист, який ніхто не мав прочитати',
   'Місто, що прокидається без тебе',
@@ -138,6 +141,7 @@ export function AuthorStudio() {
   );
   const [filter, setFilter] = useState<'all' | 'draft' | 'published'>('all');
   const [query, setQuery] = useState('');
+  const [showAll, setShowAll] = useState(false);
   const drafts = useQuery({
     queryKey: ['my-works'],
     queryFn: () => unwrap(api.GET('/api/v1/me/works')),
@@ -341,13 +345,25 @@ export function AuthorStudio() {
               </div>
             ) : null}
 
-            <ul className="studio-works">
+            <ul className={`studio-works ${showAll ? '' : 'is-short'}`}>
               {shown.map((work) => (
                 <li key={work.id}>
                   <WorkTile work={work} canPublish={canPublish} publishHint={publishHint} />
                 </li>
               ))}
             </ul>
+            {/* On a phone only: the list would otherwise push goal and progress far down. */}
+            {!showAll && shown.length > PHONE_WORKS ? (
+              <button
+                type="button"
+                className="studio-act studio-show-all"
+                onClick={() => {
+                  setShowAll(true);
+                }}
+              >
+                Показати всі ({shown.length})
+              </button>
+            ) : null}
           </section>
 
           {/* Open for a newcomer, folded once there are texts of one's own. */}
@@ -355,7 +371,7 @@ export function AuthorStudio() {
         </div>
 
         <aside className="studio-aside" aria-label="Інструменти й поступ">
-          <section className="studio-panel" aria-labelledby="ready-title">
+          <section className="studio-panel studio-quick" aria-labelledby="ready-title">
             <h2 id="ready-title">Інструменти</h2>
             <ul className="studio-tools">
               {AUTHOR_TOOLS.filter(({ to }) => to.startsWith('/author/')).map(

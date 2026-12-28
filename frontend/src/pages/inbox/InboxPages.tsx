@@ -112,6 +112,7 @@ const KIND_LABELS: Record<Kind, string> = {
   editorial_note: 'Помітки редакції',
   editorial_proposal: 'Варіанти редакції',
   system_alert: 'Сервер',
+  user_registered: 'Нові користувачі',
 };
 
 export function NotificationsPage() {
