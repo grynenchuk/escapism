@@ -76,3 +76,25 @@ async def test_nobody_is_chosen_twice_and_own_marks_do_not_count(
         await session.execute(text("update app.week_spotlights set week = week - 70"))
         await session.commit()
     assert await spotlight(world) == (None, slug)  # still a new voice, no longer the author of the week
+
+
+async def test_an_author_sees_their_own_week(
+    world: World, readers: list[httpx.AsyncClient], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    await author(world, world.client, "a@example.com", "Ада")
+    one = await publish(world.client, "Один")
+    await publish(world.client, "Два")
+    await mark(readers[:2], one, "like")
+    await mark(readers[:1], one, "repost")
+    await world.client.put(f"{API}/works/{one['slug']}/like")  # one's own does not count
+
+    mine = (await world.client.get(f"{API}/me/spotlight")).json()
+    assert sorted((work["title"], work["points"]) for work in mine["works"]) == [("Два", 0), ("Один", 5)]
+    assert (mine["average"], mine["voice_points"], mine["voice_eligible"]) == (2.5, 5, True)
+    assert mine["won_week"] is None
+
+    weeks_later(monkeypatch, 1)
+    mine = (await world.client.get(f"{API}/me/spotlight")).json()
+    assert (mine["won_week"], mine["works"], mine["voice_points"]) == (mine["week"], [], 0)
+    async with world.other_client() as guest:
+        assert (await guest.get(f"{API}/me/spotlight")).status_code == 401

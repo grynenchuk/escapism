@@ -1,6 +1,7 @@
 import {
   Award,
   ChartColumn,
+  Crown,
   Drama,
   Gamepad2,
   type LucideIcon,
@@ -41,6 +42,12 @@ export const AUTHOR_TOOLS: { icon: LucideIcon; title: string; text: string; to: 
     title: 'Статистика',
     text: 'Перегляди й вподобайки твоїх публікацій',
     to: '/author/statistics',
+  },
+  {
+    icon: Crown,
+    title: 'Автор тижня',
+    text: 'Як ним стати і твої бали за тиждень',
+    to: '/author/week',
   },
   { icon: Award, title: 'Досягнення', text: 'Нагороди за серії й перші кроки', to: '/rewards' },
   { icon: Trophy, title: 'Конкурси', text: 'Змагайся текстами з іншими авторами', to: '/contests' },

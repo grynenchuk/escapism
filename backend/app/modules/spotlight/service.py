@@ -17,8 +17,9 @@ from app.modules.achievements.signals import touched
 from app.modules.awards import service as awards
 from app.modules.awards.models import AwardKind
 from app.modules.publications.schemas import AuthorOut
-from app.modules.spotlight.repository import SpotlightRepository
-from app.modules.spotlight.schemas import SpotlightOut
+from app.modules.spotlight.repository import LIKE, REPOST, SpotlightRepository
+from app.modules.spotlight.schemas import MySpotlightOut, MyWeekWork, SpotlightOut
+from app.modules.users.models import User
 from app.modules.wallet.rewards import ZONE, today
 
 WEEK = timedelta(days=7)
@@ -68,6 +69,34 @@ async def decide(session: AsyncSession) -> None:
             about = "Найпомітніший серед авторів, які щойно приєдналися."
             await _award(session, voice, AwardKind.DISCOVERY, week, "Новий голос", about)
     await session.commit()
+
+
+async def mine(session: AsyncSession, user: User) -> MySpotlightOut:
+    """Where the person stands in the week that is running, counted as `decide` will count it."""
+    await decide(session)
+    repository, week = SpotlightRepository(session), _week()
+    since, until = _midnight(week), _midnight(week + WEEK)
+    rows = await repository.marks_on(user.id, since, until)
+    works = [
+        MyWeekWork(
+            slug=slug, title=title, likes=likes, reposts=reposts, points=likes * LIKE + reposts * REPOST
+        )
+        for _, slug, title, published, likes, reposts in rows
+        if published is not None and since <= published < until
+    ]
+    won_week, voice_won_week = await repository.won(user.id)
+    return MySpotlightOut(
+        week=week,
+        decided_on=week + WEEK,
+        like_points=LIKE,
+        repost_points=REPOST,
+        works=works,
+        average=sum(work.points for work in works) / len(works) if works else 0,
+        won_week=won_week,
+        voice_eligible=user.created_at >= until - NEW_FOR,
+        voice_points=sum(likes * LIKE + reposts * REPOST for *_, likes, reposts in rows),
+        voice_won_week=voice_won_week,
+    )
 
 
 async def current(session: AsyncSession) -> SpotlightOut:

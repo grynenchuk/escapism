@@ -101,6 +101,38 @@ class SpotlightRepository:
         found: uuid.UUID | None = await self.session.scalar(query)
         return found
 
+    async def marks_on(
+        self, author_id: uuid.UUID, since: datetime, until: datetime
+    ) -> list[tuple[uuid.UUID, str, str, datetime | None, int, int]]:
+        """Each public work of one author with what other people gave it in that time: likes, reposts."""
+        counts = [
+            select(func.count())
+            .where(
+                mark.work_id == Work.id,
+                mark.user_id != author_id,
+                mark.created_at >= since,
+                mark.created_at < until,
+            )
+            .scalar_subquery()
+            for mark in (WorkLike, WorkRepost)
+        ]
+        query = (
+            select(Work.id, Work.slug, Work.title, Work.published_at, *counts)
+            .join(Profile, Profile.user_id == Work.author_id)
+            .join(User, User.id == Work.author_id)
+            .where(public_work_filter(), Work.author_id == author_id)
+            .order_by(Work.published_at.desc())
+        )
+        return [tuple(row) for row in (await self.session.execute(query)).all()]
+
+    async def won(self, user_id: uuid.UUID) -> tuple[date | None, date | None]:
+        """The weeks this person was the author of the week and the new voice."""
+        author = await self.session.scalar(
+            select(WeekSpotlight.week).where(WeekSpotlight.author_id == user_id)
+        )
+        voice = await self.session.scalar(select(WeekSpotlight.week).where(WeekSpotlight.voice_id == user_id))
+        return author, voice
+
     async def profile(self, user_id: uuid.UUID | None) -> Profile | None:
         """Only while the public may see it."""
         if user_id is None:

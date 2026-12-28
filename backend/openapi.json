@@ -9651,6 +9651,37 @@
         }
       }
     },
+    "/api/v1/me/spotlight": {
+      "get": {
+        "tags": [
+          "showcase"
+        ],
+        "summary": "My Spotlight",
+        "operationId": "my_spotlight_api_v1_me_spotlight_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MySpotlightOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/communities": {
       "get": {
         "tags": [
@@ -28809,6 +28840,87 @@
         ],
         "title": "MyRole"
       },
+      "MySpotlightOut": {
+        "properties": {
+          "week": {
+            "type": "string",
+            "format": "date",
+            "title": "Week"
+          },
+          "decided_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Decided On"
+          },
+          "like_points": {
+            "type": "integer",
+            "title": "Like Points"
+          },
+          "repost_points": {
+            "type": "integer",
+            "title": "Repost Points"
+          },
+          "works": {
+            "items": {
+              "$ref": "#/components/schemas/MyWeekWork"
+            },
+            "type": "array",
+            "title": "Works"
+          },
+          "average": {
+            "type": "number",
+            "title": "Average"
+          },
+          "won_week": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Won Week"
+          },
+          "voice_eligible": {
+            "type": "boolean",
+            "title": "Voice Eligible"
+          },
+          "voice_points": {
+            "type": "integer",
+            "title": "Voice Points"
+          },
+          "voice_won_week": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Voice Won Week"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "week",
+          "decided_on",
+          "like_points",
+          "repost_points",
+          "works",
+          "average",
+          "won_week",
+          "voice_eligible",
+          "voice_points",
+          "voice_won_week"
+        ],
+        "title": "MySpotlightOut",
+        "description": "One's own standing in the week that is running. Nobody else's numbers."
+      },
       "MyStatistics": {
         "properties": {
           "start": {
@@ -28862,6 +28974,40 @@
           "works"
         ],
         "title": "MyStatistics"
+      },
+      "MyWeekWork": {
+        "properties": {
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "likes": {
+            "type": "integer",
+            "title": "Likes"
+          },
+          "reposts": {
+            "type": "integer",
+            "title": "Reposts"
+          },
+          "points": {
+            "type": "integer",
+            "title": "Points"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "slug",
+          "title",
+          "likes",
+          "reposts",
+          "points"
+        ],
+        "title": "MyWeekWork"
       },
       "MyWorkNumbers": {
         "properties": {

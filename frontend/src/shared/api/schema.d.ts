@@ -2840,6 +2840,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/spotlight": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My Spotlight */
+        get: operations["my_spotlight_api_v1_me_spotlight_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/communities": {
         parameters: {
             query?: never;
@@ -8819,6 +8836,38 @@ export interface components {
             role: components["schemas"]["TeamRole"];
             status: components["schemas"]["TeamStatus"];
         };
+        /**
+         * MySpotlightOut
+         * @description One's own standing in the week that is running. Nobody else's numbers.
+         */
+        MySpotlightOut: {
+            /**
+             * Week
+             * Format: date
+             */
+            week: string;
+            /**
+             * Decided On
+             * Format: date
+             */
+            decided_on: string;
+            /** Like Points */
+            like_points: number;
+            /** Repost Points */
+            repost_points: number;
+            /** Works */
+            works: components["schemas"]["MyWeekWork"][];
+            /** Average */
+            average: number;
+            /** Won Week */
+            won_week: string | null;
+            /** Voice Eligible */
+            voice_eligible: boolean;
+            /** Voice Points */
+            voice_points: number;
+            /** Voice Won Week */
+            voice_won_week: string | null;
+        };
         /** MyStatistics */
         MyStatistics: {
             /**
@@ -8842,6 +8891,19 @@ export interface components {
             series: components["schemas"]["MyPoint"][];
             /** Works */
             works: components["schemas"]["MyWorkNumbers"][];
+        };
+        /** MyWeekWork */
+        MyWeekWork: {
+            /** Slug */
+            slug: string;
+            /** Title */
+            title: string;
+            /** Likes */
+            likes: number;
+            /** Reposts */
+            reposts: number;
+            /** Points */
+            points: number;
         };
         /** MyWorkNumbers */
         MyWorkNumbers: {
@@ -18364,6 +18426,35 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SpotlightOut"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    my_spotlight_api_v1_me_spotlight_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MySpotlightOut"];
                 };
             };
             /** @description Default Response */

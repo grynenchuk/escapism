@@ -211,7 +211,8 @@
 .chat-list {
   flex: 1;
   min-height: 0;
-  padding: 0.5rem 0 1rem;
+  /* Room at the sides for the glow of an avatar's frame: the list cuts off what reaches past it. */
+  padding: 0.5rem 1.25rem 1rem;
   overflow: hidden auto;
   overscroll-behavior: contain;
   list-style: none;
