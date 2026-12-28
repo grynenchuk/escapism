@@ -32,17 +32,20 @@ export function PromoteButton({
   label?: string;
 }) {
   const [open, setOpen] = useState(false);
+  // What is already being shown cannot be bought again until it ends.
+  const running = useRunning(target);
   return (
     <>
       <button
         type="button"
         className={className}
+        disabled={Boolean(running)}
         onClick={() => {
           setOpen(true);
         }}
       >
         <Megaphone aria-hidden="true" size={18} />
-        <span>{label}</span>
+        <span>{running ? 'Просувається' : label}</span>
       </button>
       {open ? (
         <PromotePanel
@@ -54,6 +57,12 @@ export function PromoteButton({
       ) : null}
     </>
   );
+}
+
+/** The promotion of this post or work that is running now, if there is one. */
+function useRunning(target: Target) {
+  const id = 'post_id' in target ? target.post_id : target.work_id;
+  return usePromotions().data?.items.find((one) => one.target_id === id && one.active);
 }
 
 function PromotePanel({ target, onClose }: { target: Target; onClose: () => void }) {
@@ -68,6 +77,7 @@ function PromotePanel({ target, onClose }: { target: Target; onClose: () => void
 export function PromotePlans({ target, onClose }: { target: Target; onClose: () => void }) {
   const mine = usePromotions();
   const promote = usePromote();
+  const running = useRunning(target);
   const [hours, setHours] = useState(6);
   // Kept across retries, so a repeated press is charged once.
   const [requestId] = useState(() => crypto.randomUUID());
@@ -91,6 +101,8 @@ export function PromotePlans({ target, onClose }: { target: Target; onClose: () 
           </p>
           <Button onClick={onClose}>Чудово</Button>
         </>
+      ) : running ? (
+        <p role="status">Це вже просувається. Ще раз можна буде, коли показ завершиться.</p>
       ) : data ? (
         <>
           <p className="pr-lead">Твоє з’явиться в блоці «Просуваються», де його побачать читачі.</p>

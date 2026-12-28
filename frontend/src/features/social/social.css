@@ -1479,3 +1479,9 @@
   border-block: 1px dashed var(--rule);
   padding-block: 0.5rem;
 }
+
+/* Such as a promotion that is running already. */
+.sp-action:disabled {
+  opacity: 0.55;
+  cursor: default;
+}

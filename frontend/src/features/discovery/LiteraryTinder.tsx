@@ -16,13 +16,13 @@ import { Loader } from '@/shared/components/Loader';
 import { smooth } from '@/shared/lib/smooth';
 import { RichPreview, RichText } from '@/shared/components/RichText';
 
-type Work = components['schemas']['WorkCard'];
+type Work = components['schemas']['AuthorWorkCard'];
 
 /*
  * Literary Tinder: one text at a time — like it, read it or turn to the next. Swipe the card, use the
- * buttons, or the keys (→ like, ← next, ↑ read, Z back). One's own works are not dealt. A text can be
- * liked only the first time it comes up: not after «Назад» or a reshuffle. What was seen stays on this
- * device; the like itself is the work's, as on its page.
+ * buttons, or the keys (→ like, ← next, ↑ read, Z back). One's own works and those
+ * already liked are not dealt; what was only turned past comes back after a reshuffle and can be liked then.
+ * What was seen stays on this device; the like itself is the work's, as on its page.
  */
 
 const KEY = 'escapism.tinder';
@@ -32,8 +32,6 @@ interface Saved {
   seen: Record<string, true | string>;
   /** Order of texts turned past, newest last: what "Повернути" takes back. */
   order?: string[];
-  /** Every text ever turned past, kept through «Назад» and a reshuffle: no second chance to like. */
-  history?: string[];
 }
 
 function load(): Saved {
@@ -58,7 +56,16 @@ const openingOf = (slug: string) => ({
   staleTime: Infinity,
 });
 
-export function LiteraryTinder({ works }: { works: Work[] }) {
+export function LiteraryTinder({
+  works,
+  onMore,
+  onLiked,
+}: {
+  works: Work[];
+  /** Brings more texts; absent when there are no more. */
+  onMore?: (() => void) | undefined;
+  onLiked?: (slug: string) => void;
+}) {
   const [saved, setSaved] = useState(load);
   const [drag, setDrag] = useState({ x: 0, y: 0, active: false });
   // Which way the card is flying off: -1 left, 1 right, 0 it stays.
@@ -75,7 +82,10 @@ export function LiteraryTinder({ works }: { works: Work[] }) {
   const me = useMe().data;
   const navigate = useNavigate();
   const client = useQueryClient();
-  const dealt = works.filter((work) => work.author.slug !== me?.slug);
+  // A liked text stays only when «Назад» has just brought it back.
+  const dealt = works.filter(
+    (work) => work.author.slug !== me?.slug && (!work.liked || work.id === picked),
+  );
   const unseen = dealt.filter((work) => !(work.id in saved.seen));
   const deck = [
     ...unseen.filter((work) => work.id === picked),
@@ -84,7 +94,12 @@ export function LiteraryTinder({ works }: { works: Work[] }) {
   const top = deck[0];
   const order = saved.order ?? [];
   const lastId = order.at(-1);
-  const history = saved.history ?? Object.keys(saved.seen);
+
+  // The next texts are asked for before the deck runs out.
+  const short = deck.length < 5;
+  useEffect(() => {
+    if (short) onMore?.();
+  }, [short, onMore]);
 
   // The card shows the text as it was written, line by line; the next one is ready before its turn.
   const opening = useQuery({ ...openingOf(top?.slug ?? ''), enabled: Boolean(top) });
@@ -110,13 +125,13 @@ export function LiteraryTinder({ works }: { works: Work[] }) {
       unwrap(api.PUT('/api/v1/works/{slug}/tinder-like', { params: { path: { slug } } })),
     onSuccess: (data, slug) => {
       client.setQueryData(['tinder'], data);
+      onLiked?.(slug);
       if (data.rewarded) void client.invalidateQueries({ queryKey: ['wallet'] });
       return client.invalidateQueries({ queryKey: ['work-marks', slug] });
     },
   });
-  const liked = marks.data?.liked === true;
-  const seenBefore = Boolean(top && history.includes(top.id));
-  const canLike = Boolean(top) && !seenBefore && !liked;
+  const liked = marks.data?.liked ?? top?.liked ?? false;
+  const canLike = Boolean(top) && !liked;
 
   const store = (next: Saved) => {
     setSaved(next);
@@ -131,7 +146,6 @@ export function LiteraryTinder({ works }: { works: Work[] }) {
       store({
         seen: { ...saved.seen, [top.id]: true },
         order: [...(saved.order ?? []), top.id].slice(-50),
-        history: history.includes(top.id) ? history : [...history, top.id].slice(-1000),
       });
       setLeaving(0);
       setDrag({ x: 0, y: 0, active: false });
@@ -141,7 +155,7 @@ export function LiteraryTinder({ works }: { works: Work[] }) {
   const undo = () => {
     if (!lastId || leaving) return;
     const seen = Object.fromEntries(Object.entries(saved.seen).filter(([id]) => id !== lastId));
-    store({ seen, order: order.slice(0, -1), history });
+    store({ seen, order: order.slice(0, -1) });
     setPicked(lastId);
     setReading(false);
   };
@@ -241,7 +255,8 @@ export function LiteraryTinder({ works }: { works: Work[] }) {
   } as CSSProperties;
 
   const reset = () => {
-    store({ seen: {}, order: [], history });
+    store({ seen: {}, order: [] });
+    setPicked(null);
   };
 
   const shelf = (
@@ -366,6 +381,8 @@ export function LiteraryTinder({ works }: { works: Work[] }) {
                     </footer>
                   </article>
                 </>
+              ) : onMore ? (
+                <Loader label="Тасуємо колоду…" />
               ) : (
                 <div className="tnd-card tnd-done">
                   <BookOpen aria-hidden="true" size={36} />
@@ -418,18 +435,12 @@ export function LiteraryTinder({ works }: { works: Work[] }) {
               </button>
               <button
                 type="button"
-                className="tnd-act is-like"
+                className={`tnd-act is-like ${liked ? 'is-liked' : ''}`}
                 disabled={!canLike}
                 onClick={love}
-                title={
-                  liked
-                    ? 'Уже вподобано'
-                    : seenBefore
-                      ? 'Цей текст уже траплявся в колоді'
-                      : 'До серця (→)'
-                }
+                title={liked ? 'Уже вподобано' : 'До серця (→)'}
               >
-                <Heart aria-hidden="true" size={24} fill="currentColor" />
+                <Heart aria-hidden="true" size={24} fill={liked ? 'currentColor' : 'none'} />
                 <span>{liked ? 'Вподобано' : 'До серця'}</span>
               </button>
             </div>
@@ -455,8 +466,10 @@ export function LiteraryTinder({ works }: { works: Work[] }) {
 
           <p className="tnd-foot">
             {deck.length
-              ? `Ще ${String(deck.length)} ${plural(deck.length, 'текст', 'тексти', 'текстів')} у колоді`
-              : 'Усе переглянуто'}
+              ? `${onMore ? 'Ще понад' : 'Ще'} ${String(deck.length)} ${plural(deck.length, 'текст', 'тексти', 'текстів')} у колоді`
+              : onMore
+                ? ''
+                : 'Усе переглянуто'}
             <button
               type="button"
               className="tnd-browse"

@@ -74,6 +74,7 @@ class PublicationRepository:
         offset: int,
         author_id: uuid.UUID | None = None,
         followed_by: uuid.UUID | None = None,
+        unliked_by: uuid.UUID | None = None,
     ) -> tuple[list[Work], int]:
         query = self.public_query()
         relevance: tuple[ColumnElement[Any], ...] = ()
@@ -106,6 +107,9 @@ class PublicationRepository:
         if followed_by:
             followed = select(Follow.author_id).where(Follow.follower_id == followed_by)
             query = query.where(Work.author_id.in_(followed))
+        if unliked_by:
+            liked = select(WorkLike.work_id).where(WorkLike.user_id == unliked_by)
+            query = query.where(Work.author_id != unliked_by, Work.id.not_in(liked))
 
         total = (
             await self.session.scalar(select(func.count()).select_from(query.order_by(None).subquery())) or 0

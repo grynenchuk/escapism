@@ -2397,7 +2397,7 @@
           "publishing"
         ],
         "summary": "Works",
-        "description": "With `following`, only works of the authors the reader follows; a visitor follows nobody.",
+        "description": "With `following`, only works of the authors the reader follows; a visitor follows nobody. With\n`unliked`, only what the reader may still like: neither liked already nor their own.",
         "operationId": "works_api_v1_works_get",
         "parameters": [
           {
@@ -2463,6 +2463,16 @@
               "type": "boolean",
               "default": false,
               "title": "Following"
+            }
+          },
+          {
+            "name": "unliked",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Unliked"
             }
           },
           {

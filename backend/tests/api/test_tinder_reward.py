@@ -1,5 +1,7 @@
 """The reward of the Literary Tinder: Sparks for every twentieth text liked there."""
 
+import httpx
+
 from tests.api.conftest import World
 from tests.api.test_communities import API, person
 
@@ -44,3 +46,24 @@ async def test_every_twentieth_like_in_the_tinder_earns_sparks_once(world: World
         history = (await reader.get(f"{API}/me/wallet/transactions")).json()["items"]
         assert [row["amount"] for row in history if "тіндері" in row["note"]] == [50]
         assert await balance() >= unpaid + 50 > before
+
+
+async def test_the_tinder_deals_only_what_can_still_be_liked(world: World) -> None:
+    await person(world, world.client, "author@example.com", "Автор")
+    liked, fresh = [await _publish(world, title) for title in ("Перший", "Другий")]
+
+    async def dealt(client: httpx.AsyncClient) -> set[str]:
+        page = (await client.get(f"{API}/works", params={"unliked": True})).json()
+        assert page["total"] == len(page["items"])
+        return {work["slug"] for work in page["items"]}
+
+    async with world.other_client() as reader, world.other_client() as guest:
+        await person(world, reader, "lesia@example.com", "Леся")
+        assert await dealt(reader) == {liked, fresh}
+        await reader.put(f"{API}/works/{liked}/tinder-like")
+        assert await dealt(reader) == {fresh}
+        await reader.delete(f"{API}/works/{liked}/like")
+        assert await dealt(reader) == {liked, fresh}
+        assert await dealt(guest) == {liked, fresh}
+    # One's own works are not dealt.
+    assert await dealt(world.client) == set()

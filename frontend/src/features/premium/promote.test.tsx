@@ -6,6 +6,7 @@ import { expect, it, vi } from 'vitest';
 
 import { createQueryClient } from '@/app/queryClient';
 
+import { PromoteButton } from './PromoteButton';
 import { PromoteWorks } from './PromoteWorks';
 
 const work = (id: string, title: string) => ({ id, slug: id, title, category: null, minutes: 3 });
@@ -74,4 +75,21 @@ it('offers nothing more once the limit is reached', async () => {
   open({ ...PROMOTIONS, max_active: 1 });
   expect(await screen.findByRole('button', { name: /Ранок/ })).toBeDisabled();
   expect(screen.getByText(/не більше 1/)).toBeInTheDocument();
+});
+
+it('does not offer to promote a post that is being shown already', async () => {
+  vi.spyOn(globalThis, 'fetch').mockImplementation(() =>
+    Promise.resolve(
+      Response.json({
+        ...PROMOTIONS,
+        items: [{ ...PROMOTIONS.items[0], target: 'post', target_id: 'd1' }],
+      }),
+    ),
+  );
+  render(
+    <QueryClientProvider client={createQueryClient()}>
+      <PromoteButton target={{ post_id: 'd1' }} />
+    </QueryClientProvider>,
+  );
+  expect(await screen.findByRole('button', { name: 'Просувається' })).toBeDisabled();
 });

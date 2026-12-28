@@ -62,10 +62,12 @@ async def works(
     format: WorkFormat | None = None,
     sort: Annotated[str, Query(pattern="^(newest|oldest|popular)$")] = "newest",
     following: bool = False,
+    unliked: bool = False,
     limit: Annotated[int, Query(ge=1, le=100)] = 24,
     offset: Annotated[int, Query(ge=0)] = 0,
 ) -> Page[AuthorWorkCard]:
-    """With `following`, only works of the authors the reader follows; a visitor follows nobody."""
+    """With `following`, only works of the authors the reader follows; a visitor follows nobody. With
+    `unliked`, only what the reader may still like: neither liked already nor their own."""
     if following and viewer is None:
         return Page(items=[], total=0)
     found, total = await service.catalogue(
@@ -77,6 +79,7 @@ async def works(
         limit=limit,
         offset=offset,
         followed_by=viewer.id if following and viewer else None,
+        unliked_by=viewer.id if unliked and viewer else None,
     )
     _, counts = await service.categories(session)
     return Page(items=await marks.cards(session, found, viewer, counts), total=total)

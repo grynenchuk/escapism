@@ -736,7 +736,8 @@ export interface paths {
         };
         /**
          * Works
-         * @description With `following`, only works of the authors the reader follows; a visitor follows nobody.
+         * @description With `following`, only works of the authors the reader follows; a visitor follows nobody. With
+         *     `unliked`, only what the reader may still like: neither liked already nor their own.
          */
         get: operations["works_api_v1_works_get"];
         put?: never;
@@ -13542,6 +13543,7 @@ export interface operations {
                 format?: components["schemas"]["WorkFormat"] | null;
                 sort?: string;
                 following?: boolean;
+                unliked?: boolean;
                 limit?: number;
                 offset?: number;
             };

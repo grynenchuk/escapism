@@ -112,6 +112,27 @@ it('names the people who liked the work', async () => {
   );
 });
 
+it('deals what is not liked yet, with an empty heart', async () => {
+  const client = createQueryClient();
+  client.setQueryData(['me'], null);
+  // Turned past once before: it may still be liked after a reshuffle.
+  localStorage.setItem('escapism.tinder', JSON.stringify({ seen: {}, history: ['w1'] }));
+  const loved = { ...WORK, id: 'w2', slug: 'liked', title: 'Уже моє', liked: true };
+  render(
+    <QueryClientProvider client={client}>
+      <MemoryRouter>
+        <LiteraryTinder works={[loved, WORK] as never} />
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+  expect(await screen.findByRole('heading', { name: WORK.title })).toBeInTheDocument();
+  expect(screen.queryByText('Уже моє')).toBeNull();
+  const heart = screen.getByRole('button', { name: 'До серця' });
+  expect(heart).toBeEnabled();
+  expect(heart.querySelector('svg')).toHaveAttribute('fill', 'none');
+  localStorage.clear();
+});
+
 it('deals a poem line by line without opening the work itself', async () => {
   const client = createQueryClient();
   client.setQueryData(['me'], null);

@@ -273,7 +273,12 @@
 .tnd-act.is-like {
   color: var(--margin);
 }
+/* Filled only once the text is liked. */
 .tnd-act.is-like svg {
+  border-color: var(--margin);
+  color: var(--margin);
+}
+.tnd-act.is-like.is-liked svg {
   border-color: var(--margin);
   background: var(--margin);
   color: var(--on-margin);

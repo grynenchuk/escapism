@@ -1,11 +1,13 @@
-import { useQuery } from '@tanstack/react-query';
+import { type InfiniteData, useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft } from 'lucide-react';
+import { useCallback } from 'react';
 import { Link } from 'react-router';
 
 import { LiteraryTinder } from '@/features/discovery/LiteraryTinder';
 import { ErrorState } from '@/shared/components/ErrorState';
 import { Skeleton } from '@/shared/components/Loader';
 import { api, unwrap } from '@/shared/api/client';
+import type { components } from '@/shared/api/schema';
 import { useBack } from '@/shared/lib/useBack';
 
 /*
@@ -13,13 +15,55 @@ import { useBack } from '@/shared/lib/useBack';
  * miss. It is opened from the menu ("Відкриття") and from the card on the home page.
  */
 
+type Deck = components['schemas']['Page_AuthorWorkCard_'];
+
+const DECK = ['tinder-deck'];
+const AT_ONCE = 50;
+
 export function DiscoverPage() {
   const back = useBack('/reader');
-  const catalogue = useQuery({
-    queryKey: ['catalogue', 'discover'],
-    queryFn: () => unwrap(api.GET('/api/v1/works', { params: { query: { limit: 50 } } })),
+  const client = useQueryClient();
+  const catalogue = useInfiniteQuery({
+    queryKey: DECK,
+    queryFn: ({ pageParam }) =>
+      unwrap(
+        api.GET('/api/v1/works', {
+          params: { query: { unliked: true, limit: AT_ONCE, offset: pageParam } },
+        }),
+      ),
+    initialPageParam: 0,
+    // What was liked meanwhile has left the list on the server, so it does not count towards the offset.
+    getNextPageParam: (last: Deck, pages: Deck[]) =>
+      last.items.length < AT_ONCE
+        ? undefined
+        : pages.flatMap((page) => page.items).filter((work) => !work.liked).length,
+    // Dealt anew on each visit, but not reshuffled under the reader's hand.
+    gcTime: 0,
+    staleTime: Infinity,
   });
-  const works = catalogue.data?.items ?? [];
+  const works = [
+    ...new Map(
+      catalogue.data?.pages.flatMap((page) => page.items).map((work) => [work.id, work]),
+    ).values(),
+  ];
+
+  const { fetchNextPage, hasNextPage, isFetchingNextPage, isFetchNextPageError } = catalogue;
+  const more = useCallback(() => {
+    if (!isFetchingNextPage) void fetchNextPage();
+  }, [fetchNextPage, isFetchingNextPage]);
+  const markLiked = (slug: string) => {
+    client.setQueryData<InfiniteData<Deck, number>>(
+      DECK,
+      (data) =>
+        data && {
+          ...data,
+          pages: data.pages.map((page) => ({
+            ...page,
+            items: page.items.map((work) => (work.slug === slug ? { ...work, liked: true } : work)),
+          })),
+        },
+    );
+  };
 
   return (
     <div className="discover">
@@ -27,14 +71,20 @@ export function DiscoverPage() {
         <ArrowLeft aria-hidden="true" size={14} /> Назад
       </Link>
       {catalogue.isPending ? <Skeleton count={1} label="Тасуємо колоду…" /> : null}
-      {catalogue.isError ? (
+      {catalogue.isError && !works.length ? (
         <ErrorState
           compact
           title="Колода не завантажилась"
           onRetry={() => void catalogue.refetch()}
         />
       ) : null}
-      {catalogue.isSuccess ? <LiteraryTinder works={works} /> : null}
+      {catalogue.data ? (
+        <LiteraryTinder
+          works={works}
+          onMore={hasNextPage && !isFetchNextPageError ? more : undefined}
+          onLiked={markLiked}
+        />
+      ) : null}
     </div>
   );
 }
