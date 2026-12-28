@@ -116,12 +116,28 @@ class DuelOut(In):
     can_gather: bool
     my_vote: str | None
     can_vote: bool
+    # A member may still rewrite their text: voting has started and nobody has voted yet.
+    can_edit: bool
     can_moderate: bool
-    # Counted only when the duel is over.
+    # By captain's slug, from the moment voting starts. The winner is named only when it is over.
     votes: dict[str, int] | None
     outcome: DuelOutcome | None
     winner: str | None
     min_votes: int
+
+
+class VoterOut(In):
+    author: AuthorOut
+    # Whether they have an author's page to link to.
+    public: bool
+
+
+class VotersOut(In):
+    """Who voted for the viewer's side: names only once bought."""
+
+    price: int
+    count: int
+    voters: list[VoterOut] | None
 
 
 class RankingRow(In):

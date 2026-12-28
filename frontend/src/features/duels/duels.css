@@ -347,24 +347,74 @@ a.duel-name:hover {
   font-size: 1.2rem;
   font-style: italic;
 }
-.duel-tally {
+/* How the voting stands: the challenger's share in red ink from the left, the rival's from the right. */
+.duel-score {
   display: grid;
-  width: min(100%, 22rem);
+  width: min(100%, 24rem);
   justify-self: center;
-  gap: 0.35rem;
+  gap: 0.25rem;
   color: var(--ink-quiet);
-  font-size: 0.85rem;
+  text-align: center;
 }
-.duel-tally > span {
-  height: 0.3rem;
+.duel-score-bar {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.6rem;
+}
+.duel-score-bar b {
+  color: var(--ink);
+  font-size: 0.95rem;
+  font-variant-numeric: tabular-nums;
+}
+.duel-score-bar > span {
+  display: flex;
+  height: 0.45rem;
+  gap: 2px;
   overflow: hidden;
   border-radius: var(--radius-pill);
+}
+.duel-score-bar > span > span {
+  flex-basis: 0;
+  background: var(--margin);
+}
+.duel-score-bar > span > span + span {
+  background: var(--success);
+}
+.duel-score-bar > span[data-empty] {
   background: var(--rule);
 }
-.duel-tally > span > span {
-  display: block;
-  height: 100%;
-  background: var(--margin);
+.duel-score small {
+  font-size: 0.8rem;
+}
+.duel-row-what .duel-score {
+  width: min(100%, 18rem);
+  justify-self: start;
+  margin-top: 0.25rem;
+}
+.duel-own {
+  color: var(--margin);
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+  font-style: italic;
+}
+.duel-row-go[data-kind='own'] {
+  border-color: color-mix(in srgb, var(--margin) 45%, transparent);
+  color: var(--margin);
+  font-family: var(--font-display);
+  font-size: 0.95rem;
+  font-style: italic;
+}
+.duel-voters ul {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.75rem 1.25rem;
+}
+.duel-voters li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
 }
 .duel-mine {
   color: var(--margin);

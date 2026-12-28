@@ -16,8 +16,9 @@ import {
   useChatActions,
 } from '@/features/chat/chat';
 import { ChatComposer } from '@/features/inbox/ChatComposer';
+import { MessageReactions } from '@/features/inbox/MessageReactions';
 import { MessageShell } from '@/features/inbox/MessageShell';
-import { type ReactionKind, REACTIONS } from '@/features/inbox/reactions';
+import type { ReactionKind } from '@/features/inbox/reactions';
 import { jumpTo, useChatScroll } from '@/features/inbox/useChatScroll';
 import type { RichFieldElement } from '@/shared/components/RichField';
 import { RichText } from '@/shared/components/RichText';
@@ -184,29 +185,7 @@ export function ChatPage() {
                         </p>
                       </div>
                     </MessageShell>
-                    {reactions.length ? (
-                      <div className="chat-reactions">
-                        {reactions.map(({ kind, count, mine: own }) => {
-                          const found = REACTIONS.find((item) => item.kind === kind);
-                          if (!found) return null;
-                          return (
-                            <button
-                              data-kind={kind}
-                              key={kind}
-                              type="button"
-                              className={own ? 'is-on' : ''}
-                              aria-pressed={own}
-                              aria-label={`${found.label}: ${String(count)}`}
-                              onClick={() => {
-                                toggle(kind);
-                              }}
-                            >
-                              <found.Icon aria-hidden="true" size={18} /> {count}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    ) : null}
+                    <MessageReactions reactions={reactions} onToggle={toggle} />
                   </div>
                 </article>
               </li>

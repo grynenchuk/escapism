@@ -148,6 +148,28 @@ export function useRanking(period: Period) {
   });
 }
 
+/** Who voted for one's side: asked only for a member of the duel. */
+export function useVoters(id: string, enabled: boolean) {
+  return useQuery({
+    queryKey: ['duel-voters', id],
+    queryFn: () =>
+      unwrap(api.GET('/api/v1/duels/{duel_id}/voters', { params: { path: { duel_id: id } } })),
+    enabled,
+  });
+}
+
+export function useBuyVoters(id: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: () =>
+      unwrap(api.POST('/api/v1/duels/{duel_id}/voters', { params: { path: { duel_id: id } } })),
+    onSuccess: (voters) => {
+      client.setQueryData(['duel-voters', id], voters);
+      return client.invalidateQueries({ queryKey: ['wallet'] });
+    },
+  });
+}
+
 const THEMES = ['duel-themes'];
 
 export function useThemes() {

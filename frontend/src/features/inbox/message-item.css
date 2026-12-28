@@ -530,7 +530,7 @@
   margin-top: -0.85rem;
   padding-inline: 0.6rem;
 }
-.msg-one .msg-reactions button {
+.msg-reactions button {
   position: relative;
   min-width: 0;
   min-height: 1.6rem;
@@ -539,16 +539,21 @@
   border-radius: 999px;
   background: var(--raised);
 }
-.msg-one .msg-reactions button[aria-pressed='true'] {
+.msg-reactions button[aria-pressed='true'] {
   background: color-mix(in srgb, var(--margin) 28%, var(--raised));
 }
 /* Small to the eye, still easy to hit with a finger. */
 @media (pointer: coarse) {
-  .msg-one .msg-reactions button::after {
+  .msg-reactions button::after {
     position: absolute;
     inset: -0.4rem -0.1rem;
     content: '';
   }
+}
+/* The common chat has no bubble to sit on: the pills stand right under the words. */
+.chat-column .msg-reactions {
+  margin-top: 0;
+  padding-inline: 0;
 }
 /* The pills cover the edge, never the words. */
 .msg-one:has(> .msg-reactions) .msg-bubble {

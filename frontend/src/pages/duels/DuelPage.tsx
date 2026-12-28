@@ -5,9 +5,10 @@ import { useState } from 'react';
 import { Link, useParams } from 'react-router';
 
 import { type Duel, useDuel, useMove } from '@/features/duels/api';
-import { sideOf, Versus } from '@/features/duels/DuelParts';
+import { Score, sideOf, Versus } from '@/features/duels/DuelParts';
 import { deadlineOf, PHASES } from '@/features/duels/labels';
 import { PersonField, slugOf, TeamFields } from '@/features/duels/PersonField';
+import { Voters } from '@/features/duels/Voters';
 import { Writing } from '@/features/duels/Writing';
 import { useMe } from '@/features/auth/session';
 import { ApiError } from '@/shared/api/errors';
@@ -52,8 +53,9 @@ function View({ duel }: { duel: Duel }) {
   ];
   // While people write, the only text the server shows is one's own.
   const myText = duel.my_role && duel.phase === 'writing' ? duel.texts[0] : undefined;
+  const ownText = duel.texts.find((entry) => entry.author_slug === me?.slug);
+  const [editing, setEditing] = useState(false);
   const open = duel.phase === 'voting' || duel.phase === 'finished';
-  const total = Object.values(duel.votes ?? {}).reduce((sum, count) => sum + count, 0);
   const deadline = deadlineOf(duel);
   // On a narrow screen one side is read at a time.
   const [reading, setReading] = useState(duel.challenger.slug);
@@ -71,6 +73,7 @@ function View({ duel }: { duel: Duel }) {
           title={duel.theme}
         />
         <Versus duel={duel} link />
+        <Score duel={duel} />
         {deadline ? <p className="duel-deadline">{deadline}</p> : null}
         {duel.message ? (
           <figure className="duel-message">
@@ -115,8 +118,8 @@ function View({ duel }: { duel: Duel }) {
               saved={move.isSuccess && move.variables.do === 'text'}
               hint={
                 teams
-                  ? 'Інші, навіть твоя команда, побачать його лише під час голосування. Коли подано всі тексти, змінити їх уже не можна.'
-                  : 'Суперник побачить його лише під час голосування. Коли подано обидва тексти, змінити їх уже не можна.'
+                  ? 'Інші, навіть твоя команда, побачать його лише під час голосування. Змінити текст можна, поки ніхто не проголосував.'
+                  : 'Суперник побачить його лише під час голосування. Змінити текст можна, поки ніхто не проголосував.'
               }
               onSave={(title, body) => {
                 move.mutate({ do: 'text', title, body });
@@ -130,6 +133,39 @@ function View({ duel }: { duel: Duel }) {
 
       {open ? (
         <>
+          {duel.can_edit && ownText ? (
+            editing ? (
+              <Writing
+                title={ownText.title}
+                body={ownText.body}
+                busy={move.isPending}
+                saved={false}
+                hint="Зберегти зміни можна, поки ніхто не проголосував."
+                onSave={(title, body) => {
+                  move.mutate(
+                    { do: 'text', title, body },
+                    {
+                      onSuccess: () => {
+                        setEditing(false);
+                      },
+                    },
+                  );
+                }}
+              />
+            ) : (
+              <div className="grid justify-items-center gap-2">
+                <Button
+                  look="secondary"
+                  onClick={() => {
+                    setEditing(true);
+                  }}
+                >
+                  Змінити свій текст
+                </Button>
+                <p className="duel-deadline">Можна, поки ніхто не проголосував.</p>
+              </div>
+            )
+          ) : null}
           <div className="duel-switch" role="group" aria-label="Чий текст читати">
             {sides.map(({ captain }) => (
               <button
@@ -146,9 +182,7 @@ function View({ duel }: { duel: Duel }) {
           </div>
           <div className="duel-pair is-read">
             {sides.map(({ captain, team }) => {
-              const count = duel.votes?.[captain.slug] ?? 0;
               const chosen = duel.my_vote === captain.slug;
-              const written = team.some(({ author }) => duel.submitted.includes(author.slug));
               return (
                 <div
                   key={captain.slug}
@@ -202,14 +236,6 @@ function View({ duel }: { duel: Duel }) {
                       </section>
                     );
                   })}
-                  {duel.votes && written ? (
-                    <div className="duel-tally">
-                      <span aria-hidden="true">
-                        <span style={{ width: `${String(total ? (100 * count) / total : 0)}%` }} />
-                      </span>
-                      <p>голосів: {count}</p>
-                    </div>
-                  ) : null}
                   {duel.can_vote ? (
                     <Button
                       look="secondary"
@@ -228,6 +254,7 @@ function View({ duel }: { duel: Duel }) {
               );
             })}
           </div>
+          {duel.my_role ? <Voters id={duel.id} team={teams} /> : null}
         </>
       ) : null}
 

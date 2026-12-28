@@ -3,8 +3,9 @@
 Two people meet, or two teams of two or three (for a challenge to anyone, see `calls`). A challenge waits
 three days for an answer; the captain who is called names their own team, and everybody named has to agree.
 Then all write, each a text of their own,
-sealed until voting, which starts when every text is in or when the writing time ends. Readers vote for a
-side for three days, once each. A duel in which a side wrote nothing has no winner, and neither has one with
+sealed until voting, which starts when every text is in or when the writing time ends. A text may still change
+until the first vote. Readers vote for a side for three days, once each. A duel in which a side wrote
+nothing has no winner, and neither has one with
 too few votes, so wins cannot be collected from silent or empty duels.
 """
 
@@ -34,6 +35,8 @@ from app.modules.duels.schemas import (
     RankingOut,
     RankingPeriod,
     RankingRow,
+    VoterOut,
+    VotersOut,
 )
 from app.modules.jobs.service import enqueue
 from app.modules.publications import service as publications
@@ -52,6 +55,8 @@ MIN_VOTES = 3
 MIN_WORDS = 5
 MAX_OPEN_CHALLENGES = 3
 RANKED = 50
+# In Sparks, for the names of those who voted for one's side.
+VOTERS_PRICE = 2000
 # Weeks, months and years are counted where the readers are.
 ZONE = ZoneInfo("Europe/Kyiv")
 
@@ -126,10 +131,11 @@ async def _views(session: AsyncSession, rows: Sequence[Duel], viewer: User | Non
         me = _member(duel, viewer)
         captain = viewer is not None and viewer.id in (duel.challenger_id, duel.opponent_id)
         votes, outcome, winner = None, None, None
-        if phase == "finished":
+        if phase in ("voting", "finished"):
             own = {user_id: counts.get((duel.id, user_id), 0) for user_id in _captains(duel)}
-            outcome, won_by = _outcome(duel, submitted, own)
             votes = {slugs[user_id]: count for user_id, count in own.items()}
+        if phase == "finished":
+            outcome, won_by = _outcome(duel, submitted, own)
             winner = slugs[won_by] if won_by else None
         open_to_all = phase in ("voting", "finished")
         out.append(
@@ -181,6 +187,12 @@ async def _views(session: AsyncSession, rows: Sequence[Duel], viewer: User | Non
                     and me is None
                     and viewer.email_verified_at is not None
                     and duel.id not in voted
+                ),
+                can_edit=(
+                    phase == "voting"
+                    and me is not None
+                    and any(text.author_id == me.user_id for text in written)
+                    and not any(counts.get((duel.id, user_id)) for user_id in _captains(duel))
                 ),
                 can_moderate=moderates(viewer) and phase not in ("cancelled", "declined", "expired"),
                 votes=votes,
@@ -531,9 +543,13 @@ async def submit(session: AsyncSession, user: User, duel_id: uuid.UUID, body: Du
     duel = await _found(session, user, duel_id, lock=True)
     if _member(duel, user) is None:
         raise Forbidden("Писати в дуелі можуть тільки її учасники.")
-    if await _phase(session, duel) != "writing":
+    phase = await _phase(session, duel)
+    if phase == "writing":
+        await _write(session, duel, user.id, body.title, body.body, members=len(duel.members))
+    elif phase == "voting":
+        await _rewrite(session, duel, user.id, body)
+    else:
         raise Conflict("Час писати в цій дуелі минув або ще не настав.", "closed")
-    await _write(session, duel, user.id, body.title, body.body, members=len(duel.members))
     await session.commit()
     return await _view(session, duel, user)
 
@@ -549,6 +565,18 @@ async def _write(
         now = datetime.now(UTC)
         duel.writing_close_at, duel.voting_close_at = now, now + VOTING_TIME
         await _schedule(session, duel, duel.voting_close_at)
+
+
+async def _rewrite(session: AsyncSession, duel: Duel, author: uuid.UUID, body: DuelTextIn) -> None:
+    """Until the first vote a text may still change; the voting keeps its deadline. The caller holds the
+    duel's lock, as `vote` does, so no vote slips in between."""
+    repository = DuelRepository(session)
+    if await repository.counts([duel.id]):
+        raise Conflict("Уже є перший голос: текст більше не змінити.", "voted")
+    if all(text.author_id != author for text in await repository.texts([duel.id])):
+        raise Conflict("Час писати в цій дуелі минув.", "closed")
+    check_text(body.body)
+    await repository.put_text(duel.id, author, body.title, body.body)
 
 
 async def vote(session: AsyncSession, user: User, duel_id: uuid.UUID, body: DuelVoteIn) -> DuelOut:
@@ -570,6 +598,51 @@ async def vote(session: AsyncSession, user: User, duel_id: uuid.UUID, body: Duel
     await _recount(session, [user.id])
     await session.commit()
     return await _view(session, duel, user)
+
+
+async def voters(session: AsyncSession, user: User, duel_id: uuid.UUID) -> VotersOut:
+    """Who voted for the viewer's side."""
+    duel, captain = await _own_side(session, user, duel_id)
+    rows = await DuelRepository(session).voters(duel.id, captain)
+    bought = await wallet.bought(session, user.id, _voters_key(duel.id, user.id))
+    return VotersOut(
+        price=VOTERS_PRICE,
+        count=len(rows),
+        voters=[VoterOut(author=AuthorOut.of(row), public=row.is_public) for row in rows] if bought else None,
+    )
+
+
+async def buy_voters(session: AsyncSession, user: User, duel_id: uuid.UUID) -> VotersOut:
+    """A member pays once per duel to see the names, those of later votes included."""
+    duel, captain = await _own_side(session, user, duel_id)
+    if not await DuelRepository(session).voters(duel.id, captain):
+        raise Conflict("За вашу сторону ще ніхто не проголосував.", "no_votes")
+    await wallet.apply(
+        session,
+        user.id,
+        -VOTERS_PRICE,
+        TransactionKind.PURCHASE,
+        "duel_voters",
+        _voters_key(duel.id, user.id),
+        f"Хто проголосував у дуелі «{duel.theme}»",
+    )
+    await session.commit()
+    return await voters(session, user, duel_id)
+
+
+def _voters_key(duel_id: uuid.UUID, user_id: uuid.UUID) -> str:
+    return f"duel-voters:{duel_id}:{user_id}"
+
+
+async def _own_side(session: AsyncSession, user: User, duel_id: uuid.UUID) -> tuple[Duel, uuid.UUID]:
+    """The duel and the captain under whom the votes for the viewer's side are kept."""
+    duel = await _found(session, user, duel_id)
+    me = _member(duel, user)
+    if me is None:
+        raise Forbidden("Це бачать лише учасники дуелі.")
+    if await _phase(session, duel) not in ("voting", "finished"):
+        raise Conflict("Голосування ще не почалося.", "closed")
+    return duel, duel.challenger_id if me.side == Side.CHALLENGER else duel.opponent_id
 
 
 async def _recount(session: AsyncSession, users: list[uuid.UUID]) -> None:

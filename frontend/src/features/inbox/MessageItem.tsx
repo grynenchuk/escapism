@@ -7,8 +7,9 @@ import { RichText } from '@/shared/components/RichText';
 import { plain } from '@/shared/lib/rich';
 
 import { type Attached, Attachment, attachedName } from './Attachment';
+import { MessageReactions } from './MessageReactions';
 import { MessageShell } from './MessageShell';
-import { type ReactionKind, REACTIONS } from './reactions';
+import type { ReactionKind } from './reactions';
 import { jumpTo } from './useChatScroll';
 
 /** What a message looks like, in a private conversation and in a community alike. */
@@ -97,28 +98,7 @@ export function MessageItem({
           ) : null}
         </div>
       </MessageShell>
-      {reactions.length ? (
-        <div className="msg-reactions">
-          {reactions.map((reaction) => {
-            const found = REACTIONS.find((r) => r.kind === reaction.kind);
-            if (!found) return null;
-            return (
-              <button
-                key={reaction.kind}
-                type="button"
-                data-kind={reaction.kind}
-                aria-pressed={reaction.mine}
-                aria-label={`${found.label}: ${String(reaction.count)}`}
-                onClick={() => {
-                  choose(found.kind);
-                }}
-              >
-                <found.Icon aria-hidden="true" size={18} /> {reaction.count}
-              </button>
-            );
-          })}
-        </div>
-      ) : null}
+      <MessageReactions reactions={reactions} onToggle={choose} />
       {message.edited || (receipt && message.mine) ? (
         <small className="msg-state">
           {message.edited ? 'змінено' : null}

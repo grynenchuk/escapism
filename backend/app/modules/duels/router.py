@@ -25,6 +25,7 @@ from app.modules.duels.schemas import (
     ThemeIn,
     ThemeOut,
     ThemesOut,
+    VotersOut,
 )
 
 router = APIRouter(tags=["duels"])
@@ -159,6 +160,17 @@ async def cancel(duel_id: uuid.UUID, user: UserDep, session: SessionDep) -> Duel
 @router.put("/duels/{duel_id}/text")
 async def submit(duel_id: uuid.UUID, body: DuelTextIn, user: UserDep, session: SessionDep) -> DuelOut:
     return await service.submit(session, user, duel_id, body)
+
+
+@router.get("/duels/{duel_id}/voters")
+async def voters(duel_id: uuid.UUID, user: UserDep, session: SessionDep) -> VotersOut:
+    """For a member of the duel: how many voted for their side and, once bought, who."""
+    return await service.voters(session, user, duel_id)
+
+
+@router.post("/duels/{duel_id}/voters")
+async def buy_voters(duel_id: uuid.UUID, user: UserDep, session: SessionDep) -> VotersOut:
+    return await service.buy_voters(session, user, duel_id)
 
 
 @router.post("/duels/{duel_id}/vote")

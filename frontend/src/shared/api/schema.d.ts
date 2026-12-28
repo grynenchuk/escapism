@@ -4268,6 +4268,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/duels/{duel_id}/voters": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Voters
+         * @description For a member of the duel: how many voted for their side and, once bought, who.
+         */
+        get: operations["voters_api_v1_duels__duel_id__voters_get"];
+        put?: never;
+        /** Buy Voters */
+        post: operations["buy_voters_api_v1_duels__duel_id__voters_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/duels/{duel_id}/vote": {
         parameters: {
             query?: never;
@@ -7627,6 +7648,8 @@ export interface components {
             my_vote: string | null;
             /** Can Vote */
             can_vote: boolean;
+            /** Can Edit */
+            can_edit: boolean;
             /** Can Moderate */
             can_moderate: boolean;
             /** Votes */
@@ -11920,6 +11943,24 @@ export interface components {
              * @default
              */
             utm_source: string;
+        };
+        /** VoterOut */
+        VoterOut: {
+            author: components["schemas"]["AuthorOut"];
+            /** Public */
+            public: boolean;
+        };
+        /**
+         * VotersOut
+         * @description Who voted for the viewer's side: names only once bought.
+         */
+        VotersOut: {
+            /** Price */
+            price: number;
+            /** Count */
+            count: number;
+            /** Voters */
+            voters: components["schemas"]["VoterOut"][] | null;
         };
         /** WalletOut */
         WalletOut: {
@@ -22279,6 +22320,68 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DuelOut"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    voters_api_v1_duels__duel_id__voters_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                duel_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VotersOut"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    buy_voters_api_v1_duels__duel_id__voters_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                duel_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VotersOut"];
                 };
             };
             /** @description Default Response */

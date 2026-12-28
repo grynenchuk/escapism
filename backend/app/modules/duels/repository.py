@@ -117,6 +117,21 @@ class DuelRepository:
         )
         return result.first() is not None
 
+    async def voters(self, duel_id: uuid.UUID, choice_id: uuid.UUID) -> Sequence[Profile]:
+        """Who voted for one side, first to last."""
+        query = (
+            select(Profile)
+            .join(DuelVote, DuelVote.voter_id == Profile.user_id)
+            .join(User, User.id == Profile.user_id)
+            .where(
+                DuelVote.duel_id == duel_id,
+                DuelVote.choice_id == choice_id,
+                User.status == UserStatus.ACTIVE,
+            )
+            .order_by(DuelVote.created_at, DuelVote.voter_id)
+        )
+        return (await self.session.scalars(query)).all()
+
     async def votes_cast(self, voter_id: uuid.UUID) -> int:
         found = await self.session.scalar(
             select(func.count()).select_from(DuelVote).where(DuelVote.voter_id == voter_id)

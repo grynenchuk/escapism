@@ -37,6 +37,7 @@ const DUEL: Duel = {
   can_gather: false,
   my_vote: null,
   can_vote: false,
+  can_edit: false,
   can_moderate: false,
   votes: null,
   outcome: null,
@@ -157,6 +158,23 @@ describe('a duel', () => {
     expect(await sentTo(asked, '/vote')?.json()).toEqual({ author_slug: 'bohdan' });
   });
 
+  it('says who is ahead while the voting goes on, and lets a member rewrite', async () => {
+    const texts = [{ author_slug: 'bohdan', title: 'Сніг', body: 'Старі рядки' }];
+    const asked = open(
+      { ...DUEL, phase: 'voting', can_edit: true, votes: { ada: 0, bohdan: 0 }, texts },
+      ME,
+    );
+    expect(await screen.findByText('Голосів ще немає')).toBeInTheDocument();
+    await userEvent.click(await screen.findByRole('button', { name: 'Змінити свій текст' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Зберегти зміни' }));
+    expect(await sentTo(asked, '/text')?.json()).toEqual({ title: 'Сніг', body: 'Старі рядки' });
+  });
+
+  it('names the leader', async () => {
+    open({ ...DUEL, phase: 'voting', my_role: null, votes: { ada: 1, bohdan: 4 } });
+    expect(await screen.findByText('Веде Богдан · 5 голосів')).toBeInTheDocument();
+  });
+
   it('shows the result and no way to vote when it is over', async () => {
     open({
       ...DUEL,
@@ -169,7 +187,8 @@ describe('a duel', () => {
       submitted: ['ada'],
     });
     expect(await screen.findByText('Перемога: Ада')).toBeInTheDocument();
-    expect(screen.getByText(/голосів: 3/)).toBeInTheDocument();
+    expect(screen.getByLabelText('Ада: 3')).toBeInTheDocument();
+    expect(screen.getByText('4 голоси')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Голосую/ })).not.toBeInTheDocument();
   });
 });

@@ -72,6 +72,11 @@ async def balance(session: AsyncSession, user_id: uuid.UUID) -> int:
     return await WalletRepository(session).balance(user_id)
 
 
+async def bought(session: AsyncSession, user_id: uuid.UUID, key: str) -> bool:
+    """Whether what `apply` would pay for under this key is already paid."""
+    return await WalletRepository(session).by_key(user_id, key) is not None
+
+
 async def purchases(
     session: AsyncSession, reason: str, user_id: uuid.UUID | None = None
 ) -> Sequence[WalletTransaction]:

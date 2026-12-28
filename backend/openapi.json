@@ -15178,6 +15178,91 @@
         }
       }
     },
+    "/api/v1/duels/{duel_id}/voters": {
+      "get": {
+        "tags": [
+          "duels"
+        ],
+        "summary": "Voters",
+        "description": "For a member of the duel: how many voted for their side and, once bought, who.",
+        "operationId": "voters_api_v1_duels__duel_id__voters_get",
+        "parameters": [
+          {
+            "name": "duel_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Duel Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VotersOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "duels"
+        ],
+        "summary": "Buy Voters",
+        "operationId": "buy_voters_api_v1_duels__duel_id__voters_post",
+        "parameters": [
+          {
+            "name": "duel_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Duel Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VotersOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        }
+      }
+    },
     "/api/v1/duels/{duel_id}/vote": {
       "post": {
         "tags": [
@@ -25248,6 +25333,10 @@
             "type": "boolean",
             "title": "Can Vote"
           },
+          "can_edit": {
+            "type": "boolean",
+            "title": "Can Edit"
+          },
           "can_moderate": {
             "type": "boolean",
             "title": "Can Moderate"
@@ -25323,6 +25412,7 @@
           "can_gather",
           "my_vote",
           "can_vote",
+          "can_edit",
           "can_moderate",
           "votes",
           "outcome",
@@ -37367,6 +37457,59 @@
           "path"
         ],
         "title": "Visit"
+      },
+      "VoterOut": {
+        "properties": {
+          "author": {
+            "$ref": "#/components/schemas/AuthorOut"
+          },
+          "public": {
+            "type": "boolean",
+            "title": "Public"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "author",
+          "public"
+        ],
+        "title": "VoterOut"
+      },
+      "VotersOut": {
+        "properties": {
+          "price": {
+            "type": "integer",
+            "title": "Price"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          },
+          "voters": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/VoterOut"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Voters"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "price",
+          "count",
+          "voters"
+        ],
+        "title": "VotersOut",
+        "description": "Who voted for the viewer's side: names only once bought."
       },
       "WalletOut": {
         "properties": {

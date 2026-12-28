@@ -10,6 +10,8 @@ from sqlalchemy import update
 from app.modules.duels import service
 from app.modules.duels.models import Duel
 from app.modules.users.models import Role, User
+from app.modules.wallet import service as wallet
+from app.modules.wallet.models import TransactionKind
 from tests.api.conftest import World
 from tests.api.test_communities import API
 from tests.api.test_contests import code, someone
@@ -81,7 +83,17 @@ async def test_a_challenge_is_private_until_accepted_and_texts_sealed_until_voti
     done = await two.put(f"{DUELS}/{duel}/text", json={"title": "Твій", "body": TEXT})
     assert done.json()["phase"] == "voting"
     assert len((await stranger.get(f"{DUELS}/{duel}")).json()["texts"]) == 2
-    assert (await one.put(f"{DUELS}/{duel}/text", json={"title": "Пізно", "body": TEXT})).status_code == 409
+
+    # Until the first vote a text may still change, and the voting keeps its deadline.
+    assert done.json()["can_edit"] is True
+    edited = await one.put(f"{DUELS}/{duel}/text", json={"title": "Краще", "body": TEXT})
+    assert edited.status_code == 200
+    assert edited.json()["voting_close_at"] == done.json()["voting_close_at"]
+    async with someone(world, "r@example.com", "Читач") as reader:
+        await reader.post(f"{DUELS}/{duel}/vote", json={"author_slug": second["slug"]})
+    assert (await one.get(f"{DUELS}/{duel}")).json()["can_edit"] is False
+    late = await one.put(f"{DUELS}/{duel}/text", json={"title": "Пізно", "body": TEXT})
+    assert code(late) == (409, "voted")
 
 
 async def test_readers_choose_once_and_the_winner_is_recorded_once(world: World) -> None:
@@ -95,7 +107,9 @@ async def test_readers_choose_once_and_the_winner_is_recorded_once(world: World)
         async with someone(world, f"r{n}@example.com", f"Читач {n}") as reader:
             voted = await reader.post(f"{DUELS}/{duel}/vote", json=mine)
             assert voted.status_code == 200, voted.text
-            assert voted.json()["votes"] is None  # counted only at the end
+            live = voted.json()
+            assert live["votes"] == {first["slug"]: n + 1, second["slug"]: 0}
+            assert (live["outcome"], live["winner"]) == (None, None)
             assert (await reader.post(f"{DUELS}/{duel}/vote", json=mine)).status_code == 409
 
     assert await end_voting(world, duel) == "win"
@@ -106,6 +120,32 @@ async def test_readers_choose_once_and_the_winner_is_recorded_once(world: World)
     assert "Перша перемога в дуелі" not in earned(await honours(two, second["slug"]))
     async with world.database.session() as session:
         assert await service.close(session, uuid.UUID(duel)) == "nothing to do"
+
+
+async def test_a_member_pays_once_to_see_who_voted_for_them(world: World) -> None:
+    one, first, two, second = await pair(world)
+    duel = await challenge(one, second["slug"])
+    await fight(one, two, duel)
+    url = f"{DUELS}/{duel}/voters"
+    assert (await one.get(url)).json() == {"price": 2000, "count": 0, "voters": None}
+    assert code(await one.post(url))[0] == 409  # nothing to show yet
+
+    async with someone(world, "r@example.com", "Читач") as reader:
+        await reader.post(f"{DUELS}/{duel}/vote", json={"author_slug": first["slug"]})
+        assert (await reader.get(url)).status_code == 403
+    assert code(await one.post(url)) == (409, "insufficient_funds")
+    async with world.database.session() as session:
+        await wallet.apply(
+            session, uuid.UUID(first["id"]), 5000, TransactionKind.ADMIN_GRANT, "admin", "test-grant"
+        )
+        await session.commit()
+
+    for _ in range(2):  # paid once
+        bought = (await one.post(url)).json()
+        assert [row["author"]["alias"] for row in bought["voters"]] == ["Читач"]
+    assert (await one.get(url)).json() == bought
+    assert (await one.get(f"{API}/wallet")).json()["balance"] == 3000
+    assert (await two.get(url)).json()["voters"] is None
 
 
 async def test_silent_and_empty_duels_have_no_winner(world: World) -> None:
