@@ -117,6 +117,12 @@ export function AuthorPage() {
             text="Інші не бачать твоїх творів і коментарів, доки профіль закритий. Відкрити його можна в налаштуваннях."
             back={{ to: '/account', label: 'До налаштувань' }}
           />
+        ) : missing && query.error instanceof ApiError && query.error.code === 'profile_closed' ? (
+          <ErrorState
+            title="Профіль закритий"
+            text="Ця людина ще не відкрила свою сторінку для інших."
+            back={{ to: '/read', label: 'До каталогу' }}
+          />
         ) : missing ? (
           <ErrorState
             title="Такого автора немає"

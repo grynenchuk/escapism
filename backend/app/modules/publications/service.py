@@ -156,9 +156,21 @@ async def home(session: AsyncSession) -> tuple[list[Work], list[Category], dict[
     return works, category_items, category_counts
 
 
+class ProfileClosed(NotFound):
+    """The address is somebody's, but they have not opened their page to others."""
+
+    code = "profile_closed"
+
+    def __init__(self) -> None:
+        super().__init__("Профіль закритий.")
+
+
 async def author(session: AsyncSession, slug: str) -> Profile:
-    profile = await PublicationRepository(session).author_by_slug(slug)
+    repository = PublicationRepository(session)
+    profile = await repository.author_by_slug(slug)
     if profile is None:
+        if await repository.has_closed_profile(slug):
+            raise ProfileClosed()
         raise NotFound("Автора не знайдено.")
     return profile
 

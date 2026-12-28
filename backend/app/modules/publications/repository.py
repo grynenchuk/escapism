@@ -289,6 +289,15 @@ class PublicationRepository:
         )
         return result.one_or_none()
 
+    async def has_closed_profile(self, slug: str) -> bool:
+        """Whether the address belongs to somebody who has not opened their profile."""
+        found = await self.session.scalars(
+            select(Profile.user_id)
+            .join(User, User.id == Profile.user_id)
+            .where(Profile.slug == slug, Profile.is_public.is_(False), User.status == UserStatus.ACTIVE)
+        )
+        return found.first() is not None
+
     async def public_authors(self, limit: int = 8) -> Sequence[Profile]:
         has_work = select(Work.author_id).where(public_work_filter()).distinct()
         result = await self.session.scalars(
