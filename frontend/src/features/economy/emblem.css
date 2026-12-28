@@ -1,9 +1,10 @@
-/* Medallions (Emblem.tsx). The enamel is the item's own colours, taken down to jewel tones. */
+/* Medallions (Emblem.tsx). The enamel is the item's own colours, taken down to the same quiet
+   tones as the badges (badge.css). */
 
 .emblem {
-  --em-lit: color-mix(in srgb, var(--em-one) 52%, #17132a);
-  --em-body: color-mix(in srgb, var(--em-two) 34%, #110e1f);
-  --em-deep: color-mix(in srgb, var(--em-two) 14%, #08060f);
+  --em-lit: color-mix(in srgb, var(--em-one) 40%, #2a2733);
+  --em-body: color-mix(in srgb, var(--em-two) 30%, #15131c);
+  --em-deep: color-mix(in srgb, var(--em-two) 14%, #0a090e);
   display: block;
   position: relative;
   overflow: hidden;
@@ -14,9 +15,9 @@
 /* The same hue at a fixed depth, so that pastel items do not turn grey. */
 @supports (color: oklch(from red l c h)) {
   .emblem {
-    --em-lit: oklch(from var(--em-one) 0.47 min(calc(c * 1.25 + 0.02), 0.15) h);
-    --em-body: oklch(from var(--em-two) 0.27 min(calc(c * 0.7 + 0.03), 0.1) h);
-    --em-deep: oklch(from var(--em-two) 0.13 calc(c * 0.3 + 0.015) h);
+    --em-lit: oklch(from var(--em-one) 0.42 min(calc(c * 0.7 + 0.01), 0.095) h);
+    --em-body: oklch(from var(--em-two) 0.27 min(calc(c * 0.5 + 0.01), 0.07) h);
+    --em-deep: oklch(from var(--em-two) 0.14 min(calc(c * 0.3 + 0.005), 0.035) h);
   }
 }
 .emblem svg {
@@ -28,7 +29,7 @@
   opacity: 0.2;
 }
 .emblem-figure {
-  filter: drop-shadow(0 1.4px 1.2px rgb(0 0 0 / 0.6));
+  filter: drop-shadow(0 1.4px 1.2px rgb(0 0 0 / 0.5));
 }
 .emblem-shade {
   filter: brightness(0.8);
@@ -40,13 +41,13 @@
   content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(115deg, transparent 42%, rgb(255 244 205 / 0.5) 50%, transparent 58%)
+  background: linear-gradient(115deg, transparent 42%, rgb(251 242 220 / 0.28) 50%, transparent 58%)
     no-repeat 130% 0 / 300% 100%;
   pointer-events: none;
 }
 @media (prefers-reduced-motion: no-preference) {
   .emblem.is-premium::after {
-    animation: emblem-glint 7s ease-in-out infinite;
+    animation: emblem-glint 9s ease-in-out infinite;
   }
 }
 @keyframes emblem-glint {

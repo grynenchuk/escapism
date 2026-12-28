@@ -7,6 +7,7 @@ import { BADGE_EMBLEMS } from './badgeEmblems';
 import { Facets } from './Emblem';
 import { EMBLEMS } from './emblems';
 import { CUT_ICONS, ICONS } from './icons';
+import { GOLD, SILVER } from './metals';
 
 interface BadgeValue {
   icon: string;
@@ -44,24 +45,14 @@ const SHAPES: Record<string, [outline: string, figure: number]> = {
   heart: ['M50 96C22 78 2 58 2 34C2 6 36-4 50 19C64-4 98 6 98 34C98 58 78 78 50 96Z', 0.76],
 };
 
-const SILVER = [
-  ['#ffffff', '#d3dae6'],
-  ['#c3ccda', '#8893a8'],
-  ['#8994a9', '#4b566b'],
-] as const;
-const GOLD = [
-  ['#fffbe6', '#f6d47c'],
-  ['#efc25a', '#b87d1f'],
-  ['#b47c24', '#6b4209'],
-] as const;
-
 /** About a centre, so an outline can be set inside itself. */
 const inset = (scale: number) =>
   `translate(${String(50 - 50 * scale)} ${String(50 - 50 * scale)}) scale(${String(scale)})`;
 
 /**
  * A badge as a small piece of jewellery: a bevelled metal rim, jewel enamel and a figure cut from the
- * same metal. The plainest are silver, dearer ones gold, and the rarest have a rim of turning colours.
+ * same metal. The plainest are silver, dearer ones gold, and the rarest have a rim of turning
+ * mother-of-pearl.
  */
 export function BadgeMark({ design, size = 16 }: { design: Design; size?: number }) {
   // Gradients are found by name across the page, so each badge needs its own.
@@ -107,8 +98,12 @@ export function BadgeMark({ design, size = 16 }: { design: Design; size?: number
           </linearGradient>
           {holo ? (
             <linearGradient id={`${id}h`} x1="0" y1="0" x2="1" y2="1">
-              {[one, one, '#ffffff', two, three, '#ffffff', one, two].map((colour, at) => (
-                <stop key={at} offset={at / 7} stopColor={colour} />
+              {['--one', '', '--two', '--three', '', '--one'].map((colour, at) => (
+                <stop
+                  key={at}
+                  offset={at / 5}
+                  stopColor={colour ? `color-mix(in oklab, var(${colour}) 45%, #b9b2c4)` : light[0]}
+                />
               ))}
             </linearGradient>
           ) : null}
@@ -118,8 +113,8 @@ export function BadgeMark({ design, size = 16 }: { design: Design; size?: number
             <stop offset="1" stopColor="var(--bd-deep)" />
           </radialGradient>
           <linearGradient id={`${id}g`} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="#ffffff" stopOpacity="0.42" />
-            <stop offset="1" stopColor="#ffffff" stopOpacity="0.03" />
+            <stop offset="0" stopColor="#ffffff" stopOpacity="0.2" />
+            <stop offset="1" stopColor="#ffffff" stopOpacity="0" />
           </linearGradient>
           {metals.map(([from, to], at) => (
             <linearGradient
@@ -153,9 +148,9 @@ export function BadgeMark({ design, size = 16 }: { design: Design; size?: number
         ) : (
           <path d={outline} fill={`url(#${id}r)`} />
         )}
-        <path d={outline} transform={inset(0.89)} fill={`url(#${id}s)`} />
-        <path d={outline} transform={inset(0.83)} fill={`url(#${id}e)`} />
-        <g clipPath={`url(#${id}c)`} transform={inset(0.83)}>
+        <path d={outline} transform={inset(0.92)} fill={`url(#${id}s)`} />
+        <path d={outline} transform={inset(0.88)} fill={`url(#${id}e)`} />
+        <g clipPath={`url(#${id}c)`} transform={inset(0.88)}>
           <ellipse cx="50" cy="8" rx="62" ry="36" fill={`url(#${id}g)`} />
         </g>
         <g
@@ -174,13 +169,13 @@ export function BadgeMark({ design, size = 16 }: { design: Design; size?: number
           {/* The flag keeps its own colours over the metal. */}
           {icon === 'flag' ? (
             <g opacity="0.82">
-              <path d="M15 10C28 3 42 16 60 8L60 28C42 36 28 23 15 30Z" fill="#2f7fe8" />
-              <path d="M15 30C28 23 42 36 60 28L60 47C42 55 28 42 15 49Z" fill="#ffd028" />
+              <path d="M15 10C28 3 42 16 60 8L60 28C42 36 28 23 15 30Z" fill="#2c5c9e" />
+              <path d="M15 30C28 23 42 36 60 28L60 47C42 55 28 42 15 49Z" fill="#dcb54c" />
             </g>
           ) : null}
           {Icon ? <Icon width={64} height={64} stroke={light[1]} strokeWidth={3} /> : null}
         </g>
-        <path d={outline} fill="none" stroke={dark[1]} strokeWidth="1.6" opacity="0.55" />
+        <path d={outline} fill="none" stroke={dark[1]} strokeWidth="1.4" opacity="0.6" />
         {shine ? (
           <g clipPath={`url(#${id}c)`}>
             <path className="cos-badge-glint" d="M-34-10L-12-10L-40 110L-62 110Z" fill="#ffffff" />

@@ -5,7 +5,10 @@ import { type CSSProperties, useId } from 'react';
 import { type Appearance, type Design, useDesigns } from './api';
 import { tile } from './backgrounds';
 import { BadgeMark } from './Badge';
+import { Facets } from './Emblem';
+import type { Facet } from './emblems';
 import { ICONS } from './icons';
+import { CROWN_GOLD } from './metals';
 
 /* How worn items look. Used next to names everywhere, and by the shop's previews. */
 
@@ -14,29 +17,53 @@ function WornBadge({ slug, size }: { slug: string; size: number }) {
   return design ? <BadgeMark design={design} size={size} /> : null;
 }
 
-/** The crown next to the name of someone with Premium: gold, with three pearls and a ruby. */
+/** The left half of the crown; the right one is its reflection, in shade. */
+const CROWN: Facet[] = [
+  [2, 'M32 11L22 29L6 17L11 41L32 41Z'],
+  [1, 'M6 17L22 29L18 41L11 41Z'],
+  [1, 'M32 11L22 29L32 34Z'],
+  [1, 'M11 44L32 44L32 50L12 50Z'],
+  [1, 'M2.4 13.4a3.6 3.6 0 1 0 7.2 0a3.6 3.6 0 1 0-7.2 0Z'],
+];
+
+/** The crown next to the name of someone with Premium, cut from the same gold as the badges. */
 function PremiumMark({ size }: { size: number }) {
-  // Each crown names its own gradient: a shared name would break when the first one is hidden.
-  const gold = `crown-${useId()}`;
+  // Each crown names its own gradients: a shared name would break when the first one is hidden.
+  const id = `cr${useId().replace(/\W/g, '')}`;
   return (
     <span className="cos-premium" role="img" aria-label="Преміум" title="Преміум">
-      <svg aria-hidden="true" width={size * 1.25} height={size} viewBox="0 0 30 24">
+      <svg aria-hidden="true" width={size * 1.2} height={size} viewBox="0 0 64 53.3">
         <defs>
-          <linearGradient id={gold} x1="0" y1="0" x2="0.4" y2="1">
-            <stop offset="0" stopColor="#ffe9a3" />
-            <stop offset="0.45" stopColor="#f5bd3c" />
-            <stop offset="1" stopColor="#c07a0c" />
-          </linearGradient>
+          {CROWN_GOLD.map(([light, dark], at) => (
+            <linearGradient
+              key={light}
+              id={`${id}${String(at + 1)}`}
+              gradientUnits="userSpaceOnUse"
+              x1="16"
+              y1="2"
+              x2="36"
+              y2="54"
+            >
+              <stop offset="0" stopColor={light} />
+              <stop offset="1" stopColor={dark} />
+            </linearGradient>
+          ))}
         </defs>
-        <g fill={`url(#${gold})`} stroke="#8f5a06" strokeWidth="0.9" strokeLinejoin="round">
-          <path d="M3.6 17.5 2.4 7.2l7 4.6L15 3.6l5.6 8.2 7-4.6-1.2 10.3z" />
-          <rect x="3.6" y="18.6" width="22.8" height="4" rx="1.4" />
-          <circle cx="2.4" cy="6" r="1.8" />
-          <circle cx="15" cy="2.6" r="2" />
-          <circle cx="27.6" cy="6" r="1.8" />
+        {/* A hair of shadow round the metal, or its light side is lost on white paper. */}
+        <g stroke={CROWN_GOLD[2][1]} strokeOpacity="0.8" strokeWidth="2" strokeLinejoin="round">
+          <path d="M6 17L22 29L32 11L42 29L58 17L53 41L11 41ZM11 44L53 44L52 50L12 50ZM2.4 13.4a3.6 3.6 0 1 0 7.2 0a3.6 3.6 0 1 0-7.2 0ZM54.4 13.4a3.6 3.6 0 1 0 7.2 0a3.6 3.6 0 1 0-7.2 0ZM27.8 7a4.2 4.2 0 1 0 8.4 0a4.2 4.2 0 1 0-8.4 0Z" />
         </g>
-        <path d="m15 11.6 2.3 2.9-2.3 2.6-2.3-2.6z" fill="#d6336c" />
-        <path d="M6 14.6 5.4 10.8l3.4 2.2" fill="none" stroke="#fff6d0" strokeLinecap="round" />
+        <Facets facets={CROWN} metal={id} />
+        <g transform="matrix(-1 0 0 1 64 0)" className="emblem-shade">
+          <Facets facets={CROWN} metal={id} />
+        </g>
+        <Facets
+          facets={[
+            [1, 'M27.8 7a4.2 4.2 0 1 0 8.4 0a4.2 4.2 0 1 0-8.4 0Z'],
+            [0, 'M32 24.5L37 31.5L32 38.5L27 31.5Z'],
+          ]}
+          metal={id}
+        />
       </svg>
     </span>
   );
@@ -51,11 +78,13 @@ export function UserBadge({
   size?: number;
 }) {
   const slug = appearance?.['badge'];
+  const premium = Boolean(appearance?.['premium']);
+  if (!slug && !premium) return null;
   return (
-    <>
+    <span className="cos-worn">
       {slug ? <WornBadge slug={slug} size={Math.round(size * 1.3)} /> : null}
-      {appearance?.['premium'] ? <PremiumMark size={size} /> : null}
-    </>
+      {premium ? <PremiumMark size={size} /> : null}
+    </span>
   );
 }
 

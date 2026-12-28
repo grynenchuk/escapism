@@ -1,9 +1,12 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen } from '@testing-library/react';
 import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 
+import { DESIGNS } from './api';
 import { BadgeMark } from './Badge';
 import { BADGE_EMBLEMS } from './badgeEmblems';
+import { UserBadge } from './Cosmetics';
 import { Emblem } from './Emblem';
 import { EMBLEMS } from './emblems';
 import { CUT_ICONS, ICONS } from './icons';
@@ -48,4 +51,27 @@ test('a badge says its name and draws its figure', () => {
   );
   const badge = screen.getByRole('img', { name: 'Значок «Кролик»' });
   expect(badge.querySelectorAll('.cos-badge-figure path').length).toBeGreaterThan(8);
+});
+
+test('the badge and the crown stay together after a name', () => {
+  const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } });
+  const value = {
+    icon: 'crown',
+    shape: 'shield',
+    colours: ['#ffd76a', '#a8690f'],
+    finish: 'metal',
+  };
+  client.setQueryData(DESIGNS, [
+    { slug: 'vip', category: 'badge', name: 'VIP', value, preview_url: null },
+  ]);
+  const show = (appearance: Record<string, string>) => (
+    <QueryClientProvider client={client}>
+      <UserBadge appearance={appearance} />
+    </QueryClientProvider>
+  );
+  const { container, rerender } = render(show({ badge: 'vip', premium: 'yes' }));
+  const badge = screen.getByRole('img', { name: 'Значок «VIP»' });
+  expect(screen.getByRole('img', { name: 'Преміум' }).parentElement).toBe(badge.parentElement);
+  rerender(show({}));
+  expect(container).toBeEmptyDOMElement();
 });

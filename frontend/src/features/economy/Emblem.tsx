@@ -3,6 +3,7 @@ import './emblem.css';
 import { type CSSProperties, useId } from 'react';
 
 import { EMBLEMS, type Facet } from './emblems';
+import { GOLD, SILVER } from './metals';
 
 const TURNS = Array.from({ length: 18 }, (_, at) => at * 10);
 
@@ -37,17 +38,8 @@ export function Emblem({
   const emblem = EMBLEMS[glyph];
   if (!emblem) return null;
   const [one = '#3a3f6b', two = one] = colours;
-  const metals = premium
-    ? [
-        ['#fffbe6', '#f3cf73'],
-        ['#eebf55', '#b67a1c'],
-        ['#b27a22', '#694008'],
-      ]
-    : [
-        ['#ffffff', '#cfd6e2'],
-        ['#bcc5d4', '#8590a5'],
-        ['#7d889e', '#4a5368'],
-      ];
+  const metals = premium ? GOLD : SILVER;
+  const [light, middle, dark] = metals;
   return (
     <span
       className={premium ? 'emblem is-premium' : 'emblem'}
@@ -61,13 +53,13 @@ export function Emblem({
             <stop offset="1" stopColor="var(--em-deep)" />
           </radialGradient>
           <linearGradient id={`${id}r`} x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stopColor={metals[0]?.[0]} />
-            <stop offset="0.3" stopColor={metals[1]?.[0]} />
-            <stop offset="0.52" stopColor={metals[2]?.[1]} />
-            <stop offset="0.72" stopColor={metals[0]?.[1]} />
-            <stop offset="1" stopColor={metals[2]?.[0]} />
+            <stop offset="0" stopColor={light[0]} />
+            <stop offset="0.3" stopColor={middle[0]} />
+            <stop offset="0.52" stopColor={dark[1]} />
+            <stop offset="0.72" stopColor={light[1]} />
+            <stop offset="1" stopColor={dark[0]} />
           </linearGradient>
-          {metals.map(([light, dark], at) => (
+          {metals.map(([from, to], at) => (
             <linearGradient
               key={at}
               id={`${id}m${String(at + 1)}`}
@@ -77,14 +69,14 @@ export function Emblem({
               x2="44"
               y2="60"
             >
-              <stop offset="0" stopColor={light} />
-              <stop offset="1" stopColor={dark} />
+              <stop offset="0" stopColor={from} />
+              <stop offset="1" stopColor={to} />
             </linearGradient>
           ))}
         </defs>
         <circle cx="50" cy="50" r="50" fill={`url(#${id}g)`} />
         {/* The engraving of a banknote: one ellipse turned round and round. */}
-        <g className="emblem-lines" fill="none" stroke={metals[0]?.[1]} strokeWidth="0.35">
+        <g className="emblem-lines" fill="none" stroke={light[1]} strokeWidth="0.35">
           {TURNS.map((turn) => (
             <ellipse
               key={turn}

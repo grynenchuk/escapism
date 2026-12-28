@@ -1654,3 +1654,6 @@
     font-size: 1.3rem;
   }
 }
+.eco-preview-name .cos-badge {
+  margin-inline-start: 0.3em;
+}
