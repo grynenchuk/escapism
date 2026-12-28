@@ -850,6 +850,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/tinder": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Tinder */
+        get: operations["tinder_api_v1_me_tinder_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/works/{slug}/tinder-like": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Add Tinder Like */
+        put: operations["add_tinder_like_api_v1_works__slug__tinder_like_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/works/{slug}/save": {
         parameters: {
             query?: never;
@@ -11217,6 +11251,23 @@ export interface components {
             /** Ttfb */
             ttfb?: number | null;
         };
+        /**
+         * TinderOut
+         * @description How far the reader is towards the next reward of the Literary Tinder.
+         */
+        TinderOut: {
+            /** Progress */
+            progress: number;
+            /** Goal */
+            goal: number;
+            /** Amount */
+            amount: number;
+            /**
+             * Rewarded
+             * @default false
+             */
+            rewarded: boolean;
+        };
         /** TitleGrant */
         TitleGrant: {
             /** Author Slug */
@@ -13722,6 +13773,66 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    tinder_api_v1_me_tinder_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TinderOut"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    add_tinder_like_api_v1_works__slug__tinder_like_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TinderOut"];
+                };
             };
             /** @description Default Response */
             default: {
