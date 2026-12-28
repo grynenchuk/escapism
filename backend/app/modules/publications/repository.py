@@ -11,6 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import InstrumentedAttribute, defer, selectinload, undefer
 from sqlalchemy.sql.elements import ColumnElement
 
+from app.modules.follows.models import Follow
 from app.modules.publications.models import (
     BookCharacter,
     Category,
@@ -20,6 +21,7 @@ from app.modules.publications.models import (
     OutlineNode,
     Tag,
     Work,
+    WorkLike,
     WorkRepost,
     WorkSave,
     WorkTag,
@@ -71,6 +73,7 @@ class PublicationRepository:
         limit: int,
         offset: int,
         author_id: uuid.UUID | None = None,
+        followed_by: uuid.UUID | None = None,
     ) -> tuple[list[Work], int]:
         query = self.public_query()
         relevance: tuple[ColumnElement[Any], ...] = ()
@@ -100,6 +103,9 @@ class PublicationRepository:
             query = query.where(Work.format == format)
         if author_id:
             query = query.where(Work.author_id == author_id)
+        if followed_by:
+            followed = select(Follow.author_id).where(Follow.follower_id == followed_by)
+            query = query.where(Work.author_id.in_(followed))
 
         total = (
             await self.session.scalar(select(func.count()).select_from(query.order_by(None).subquery())) or 0
@@ -107,6 +113,15 @@ class PublicationRepository:
         ordering: tuple[ColumnElement[Any] | InstrumentedAttribute[Any], ...]
         if sort == "oldest":
             ordering = (Work.published_at.asc(), Work.id)
+        elif sort == "popular":
+            likes = (
+                select(func.count())
+                .select_from(WorkLike)
+                .where(WorkLike.work_id == Work.id, WorkLike.user_id != Work.author_id)
+                .correlate(Work)
+                .scalar_subquery()
+            )
+            ordering = (likes.desc(), Work.published_at.desc(), Work.id)
         else:
             ordering = (Work.published_at.desc(), Work.id)
         if author_id:

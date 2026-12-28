@@ -8,9 +8,11 @@ from fastapi import APIRouter, Query, Request, status
 from app.api import rate_limit
 from app.api.dependencies import OptionalUserDep, RedisDep, SessionDep, UserDep
 from app.api.schemas import Page
-from app.modules.duels import service, weekly
+from app.modules.duels import calls, service, weekly
 from app.modules.duels.schemas import (
     AcceptIn,
+    CallIn,
+    CallOut,
     ChallengeIn,
     DuelOut,
     DuelTextIn,
@@ -45,6 +47,30 @@ async def challenge(
 ) -> DuelOut:
     await rate_limit.check(redis, "duel", rate_limit.client_address(request), str(user.id))
     return await service.challenge(session, user, body)
+
+
+@router.get("/duels/calls")
+async def open_calls(session: SessionDep, viewer: OptionalUserDep) -> list[CallOut]:
+    """Challenges to anyone that still wait for a rival."""
+    return await calls.waiting(session, viewer)
+
+
+@router.post("/duels/calls", status_code=status.HTTP_201_CREATED)
+async def call_anyone(
+    body: CallIn, request: Request, user: UserDep, session: SessionDep, redis: RedisDep
+) -> CallOut:
+    await rate_limit.check(redis, "duel", rate_limit.client_address(request), str(user.id))
+    return await calls.open_call(session, user, body)
+
+
+@router.post("/duels/calls/{call_id}/accept")
+async def answer_call(call_id: uuid.UUID, user: UserDep, session: SessionDep) -> DuelOut:
+    return await calls.answer(session, user, call_id)
+
+
+@router.delete("/duels/calls/{call_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def take_call_back(call_id: uuid.UUID, user: UserDep, session: SessionDep) -> None:
+    await calls.take_back(session, user, call_id)
 
 
 @router.get("/duels/ranking")

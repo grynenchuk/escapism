@@ -6,7 +6,11 @@ import { type CSSProperties, useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 
 import { useMe } from '@/features/auth/session';
-import { useCommunities, useCommunityCategories } from '@/features/communities/api';
+import {
+  type CommunitySort,
+  useCommunities,
+  useCommunityCategories,
+} from '@/features/communities/api';
 import { CommunityCard } from '@/features/communities/CommunityCard';
 import { useEvents } from '@/features/events/api';
 import { place } from '@/features/events/labels';
@@ -25,6 +29,7 @@ import { SearchField } from '@/shared/components/SearchField';
 import { plural } from '@/shared/lib/plural';
 import { plain } from '@/shared/lib/rich';
 import { searchTerm } from '@/shared/lib/search';
+import { usePersisted } from '@/shared/lib/usePersisted';
 
 /*
  * The evening room of Escapism: a line from someone's text at the door, then stories, clubs, talks, the
@@ -34,6 +39,13 @@ import { searchTerm } from '@/shared/lib/search';
 type Work = components['schemas']['WorkCard'];
 
 const LONGEST = 150;
+
+const ORDERS: [CommunitySort, string][] = [
+  ['members', 'Найбільше учасників'],
+  ['newest', 'Спершу нові'],
+  ['name', 'За назвою'],
+  ['joined', 'Коли я приєднався(-лась)'],
+];
 
 /** The opening of a text as one saying. The API may cut it mid-word: it ends on a sentence or a word. */
 function lineOf(work: Work): string {
@@ -65,6 +77,10 @@ export function CommunityPage() {
   const signedIn = Boolean(useMe().data);
   const mine = signedIn && params.get('clubs') === 'mine';
   const filtered = Boolean(q || category || mine);
+  // A habit rather than a filter: kept in this browser. When one joined is known only for one's own.
+  const [chosen, setChosen] = usePersisted<CommunitySort>('communities-order', 'members');
+  const orders = ORDERS.filter(([id]) => mine || id !== 'joined');
+  const sort = orders.find(([id]) => id === chosen)?.[0] ?? 'members';
   const narrow = (name: string, value: string) => {
     setParams(
       (before) => {
@@ -98,6 +114,7 @@ export function CommunityPage() {
     ...(q ? { q } : {}),
     ...(category ? { category } : {}),
     ...(mine ? { mine } : {}),
+    sort,
   });
   const events = useEvents({ phase: 'upcoming' }, 4);
   const upcoming = events.data?.pages[0]?.items ?? [];
@@ -192,6 +209,19 @@ export function CommunityPage() {
               ))}
             </SelectField>
           ) : null}
+          <SelectField
+            label="Порядок"
+            value={sort}
+            onChange={(event) => {
+              setChosen(event.target.value as CommunitySort);
+            }}
+          >
+            {orders.map(([id, label]) => (
+              <option key={id} value={id}>
+                {label}
+              </option>
+            ))}
+          </SelectField>
           {signedIn ? (
             <div role="group" aria-label="Чиї спільноти" className="segmented">
               {[false, true].map((own) => (

@@ -90,6 +90,27 @@ class Duel(Base):
     )
 
 
+class DuelCall(Base):
+    """An open challenge, one on one: whoever answers first is the rival. It becomes a duel then and is
+    deleted here, as it is when taken back."""
+
+    __tablename__ = "duel_calls"
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    author_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    theme: Mapped[str] = mapped_column(String(180))
+    message: Mapped[str] = mapped_column(String(500), default="", server_default="")
+    writing_days: Mapped[int] = mapped_column(Integer)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+    author: Mapped[Profile] = relationship(
+        primaryjoin="foreign(DuelCall.author_id) == Profile.user_id", viewonly=True, lazy="selectin"
+    )
+
+    __table_args__ = (CheckConstraint("writing_days between 1 and 14", name="writing_days"),)
+
+
 class DuelMember(Base):
     """Someone on one of the sides. Until they agree, `accepted_at` is null."""
 

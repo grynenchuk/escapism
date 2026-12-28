@@ -11,7 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm.attributes import set_committed_value
 
 from app.core.errors import Conflict, Forbidden, Invalid, NotFound
-from app.core.text import count_words, excerpt, slugify, without_addresses
+from app.core.text import count_words, excerpt, opening, slugify, without_addresses
 from app.modules.analytics import tracking
 from app.modules.publications import chapters as book_chapters
 from app.modules.publications.facts import WorkFacts, facts_of
@@ -45,6 +45,7 @@ async def catalogue(
     limit: int = 24,
     offset: int = 0,
     author_id: uuid.UUID | None = None,
+    followed_by: uuid.UUID | None = None,
 ) -> tuple[list[Work], int]:
     return await PublicationRepository(session).catalogue(
         q=q.strip(),
@@ -54,6 +55,7 @@ async def catalogue(
         limit=limit,
         offset=offset,
         author_id=author_id,
+        followed_by=followed_by,
     )
 
 
@@ -85,6 +87,19 @@ async def get_public(session: AsyncSession, slug: str, visitor: tracking.Visitor
 async def public_work(session: AsyncSession, slug: str) -> Work | None:
     """A public work for another module to refer to. Does not count a view."""
     return await PublicationRepository(session).by_slug(slug)
+
+
+async def opening_of(session: AsyncSession, slug: str) -> str:
+    """How a public work begins, line by line; a book begins with its first chapter. Being dealt a card
+    is not reading, so no view is counted."""
+    repository = PublicationRepository(session)
+    work = await repository.by_slug(slug)
+    if work is None:
+        raise NotFound("Твір не знайдено.")
+    if work.body.strip():
+        return opening(work.body)
+    chapter = await repository.chapter(work.id, 1)
+    return opening(chapter.body) if chapter is not None else ""
 
 
 async def is_public_work_of(session: AsyncSession, user: User, work_id: uuid.UUID) -> bool:

@@ -55,18 +55,19 @@ async def of_contest_public(session: AsyncSession, contest_id: uuid.UUID, slug: 
 
 async def give(
     session: AsyncSession,
-    actor: User,
+    actor: User | None,
     *,
     user_id: uuid.UUID,
     dedupe_key: str,
-    certificate: bool,
+    certificate: bool = False,
     **values: object,
 ) -> Award | None:
-    """In the caller's transaction, which has already decided that the actor may. None if already held."""
+    """In the caller's transaction, which has already decided that the actor may. Without an actor the rules
+    give it, and then there is no certificate. None if already held."""
     award = await AwardRepository(session).add_once(
-        user_id=user_id, dedupe_key=dedupe_key[:300], created_by=actor.id, **values
+        user_id=user_id, dedupe_key=dedupe_key[:300], created_by=actor.id if actor else None, **values
     )
-    if award is not None and certificate:
+    if award is not None and actor is not None and certificate:
         await certificates.for_award(session, actor, award)
     if award is not None and award.kind != AwardKind.PARTICIPANT:
         await _tell(session, award, NotificationKind.HONOUR_GRANTED, award.note)

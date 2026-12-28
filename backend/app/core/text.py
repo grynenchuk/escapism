@@ -63,6 +63,19 @@ def excerpt(value: str, limit: int = 220) -> str:
     return flat[:limit].rsplit(" ", 1)[0].rstrip(" ,.;:—-") + "…"
 
 
+def opening(value: str, limit: int = 1500) -> str:
+    """The beginning of a text with its lines as they were written: a poem stays a poem."""
+    text = value.strip()
+    if len(text) <= limit:
+        return text
+    cut = text[:limit]
+    # A whole line rather than a part of one, unless the lines are as long as paragraphs.
+    at = cut.rfind("\n")
+    if at < limit // 2:
+        at = cut.rfind(" ")
+    return (cut[:at] if at > 0 else cut).rstrip(" \n,.;:—-") + "…"
+
+
 # [words](address), as the application reads it (frontend/src/shared/lib/rich.ts).
 LABELLED = re.compile(
     r"\[([^\[\]\n]+)\]\((@[\w-]{1,90}|(?:https?://|/(?![/\\]))(?:[^\s()<>\"\\]|\([^\s()<>\"\\]*\))*)\)",

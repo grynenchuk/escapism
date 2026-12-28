@@ -3,64 +3,9 @@
   overflow: visible;
 }
 
-.poetic-dandelion {
-  color: #7c7a70;
-}
-.poetic-candle {
-  color: #b4720f;
-}
-.poetic-moon {
-  color: #7269d1;
-}
-.poetic-ripple {
-  color: #2f7fc9;
-}
-.poetic-feather {
-  color: #16835f;
-}
-.poetic-jester {
-  color: #c04470;
-}
-.poetic-cup {
-  color: #bd4f27;
-}
-.poetic-leaf {
-  color: #a24a24;
-}
-
-.poetic-lighthouse {
-  color: #3b7ea6;
-}
-.poetic-hourglass {
-  color: #8a6a3f;
-}
-.poetic-comet {
-  color: #8b5fc7;
-}
-.poetic-mask {
-  color: #a8559a;
-}
-.poetic-plane {
-  color: #4a78b5;
-}
-.poetic-key {
-  color: #9a7a14;
-}
-.poetic-sprout {
-  color: #4d7f23;
-}
-.poetic-umbrella {
-  color: #2f8489;
-}
-
 .poetic-icon * {
   transform-box: fill-box;
   transform-origin: center;
-}
-
-/* The pickers fill a chosen reaction's icon; a line drawing would turn into a blot. */
-button[aria-pressed] > svg.poetic-icon.poetic-icon {
-  fill: none;
 }
 
 /* Still in a feed; alive when asked to, or under the pointer or focus. */
@@ -74,6 +19,9 @@ button[aria-pressed] > svg.poetic-icon.poetic-icon {
   .pi-sway {
     transform-origin: bottom;
     animation: pi-sway 3s ease-in-out infinite;
+  }
+  .pi-beat {
+    animation: pi-beat 1.6s ease-in-out infinite;
   }
   .pi-fly {
     animation: pi-fly 3s ease-out infinite;
@@ -122,6 +70,17 @@ button[aria-pressed] > svg.poetic-icon.poetic-icon {
 @keyframes pi-sway {
   50% {
     transform: rotate(7deg);
+  }
+}
+@keyframes pi-beat {
+  20% {
+    transform: scale(1.12);
+  }
+  40% {
+    transform: scale(0.97);
+  }
+  60% {
+    transform: scale(1);
   }
 }
 @keyframes pi-fly {

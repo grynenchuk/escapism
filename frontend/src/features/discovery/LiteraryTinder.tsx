@@ -52,6 +52,12 @@ function plural(n: number, one: string, few: string, many: string) {
   return many;
 }
 
+const openingOf = (slug: string) => ({
+  queryKey: ['work-opening', slug],
+  queryFn: () => unwrap(api.GET('/api/v1/works/{slug}/opening', { params: { path: { slug } } })),
+  staleTime: Infinity,
+});
+
 export function LiteraryTinder({ works }: { works: Work[] }) {
   const [saved, setSaved] = useState(load);
   const [drag, setDrag] = useState({ x: 0, y: 0, active: false });
@@ -79,6 +85,11 @@ export function LiteraryTinder({ works }: { works: Work[] }) {
   const order = saved.order ?? [];
   const lastId = order.at(-1);
   const history = saved.history ?? Object.keys(saved.seen);
+
+  // The card shows the text as it was written, line by line; the next one is ready before its turn.
+  const opening = useQuery({ ...openingOf(top?.slug ?? ''), enabled: Boolean(top) });
+  const next = deck[1]?.slug;
+  useQuery({ ...openingOf(next ?? ''), enabled: Boolean(next) });
 
   const marks = useQuery({
     queryKey: ['work-marks', top?.slug],
@@ -203,6 +214,13 @@ export function LiteraryTinder({ works }: { works: Work[] }) {
     }
   };
 
+  // The browser took the finger over to scroll the text: neither a swipe nor a tap.
+  const onCancel = () => {
+    if (moveFrame.current !== null) window.cancelAnimationFrame(moveFrame.current);
+    moveFrame.current = null;
+    setDrag({ x: 0, y: 0, active: false });
+  };
+
   const lean = Math.max(-1, Math.min(1, drag.x / THRESHOLD));
   const cardStyle = {
     '--x': leaving ? `${String(leaving * 120)}%` : `${String(drag.x)}px`,
@@ -289,7 +307,7 @@ export function LiteraryTinder({ works }: { works: Work[] }) {
                     onPointerDown={onDown}
                     onPointerMove={onMove}
                     onPointerUp={onUp}
-                    onPointerCancel={onUp}
+                    onPointerCancel={onCancel}
                   >
                     <span className="tnd-stamp tnd-stamp-like" aria-hidden="true">
                       До серця
@@ -300,9 +318,21 @@ export function LiteraryTinder({ works }: { works: Work[] }) {
                     </p>
                     <h2>{top.title}</h2>
                     <p className="tnd-text">
-                      <RichPreview
-                        text={top.excerpt || top.summary || 'Відкрий, щоб прочитати повністю.'}
-                      />
+                      {opening.isPending ? (
+                        <span role="status" className="sr-only">
+                          Відкриваємо текст…
+                        </span>
+                      ) : (
+                        <RichPreview
+                          compact
+                          text={
+                            opening.data?.text ||
+                            top.excerpt ||
+                            top.summary ||
+                            'Відкрий, щоб прочитати повністю.'
+                          }
+                        />
+                      )}
                     </p>
                     <footer className="tnd-card-foot">
                       <span className="tnd-author">
@@ -471,7 +501,7 @@ function TinderReading({ work, onClose }: { work: Work; onClose: () => void }) {
       {full.isPending ? <Loader label="Відкриваємо текст…" /> : null}
       {detail?.body ? (
         <div className="tnd-read-prose">
-          <RichText text={detail.body} />
+          <RichText text={detail.body} compact />
         </div>
       ) : null}
       {detail && !detail.body && detail.chapters.length ? (

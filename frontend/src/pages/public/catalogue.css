@@ -249,6 +249,7 @@
   padding-top: 0.35rem;
 }
 .cat-author,
+.cat-menu,
 .cat-share > * {
   position: relative;
   z-index: 1;
@@ -439,4 +440,12 @@
   .cat-rubrics-row {
     flex-wrap: wrap;
   }
+}
+
+.cat-order {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.6rem 1rem;
+  padding-bottom: 0.75rem;
 }

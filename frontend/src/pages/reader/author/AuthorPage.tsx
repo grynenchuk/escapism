@@ -287,7 +287,7 @@ export function AuthorPage() {
               </>
             ) : (
               <Link className="sp-button" to="/sign-in">
-                Увійди, щоб стежити
+                Увійди, щоб дружити
               </Link>
             )}
           </div>

@@ -140,13 +140,14 @@ async def listing(
     q: str,
     category: str,
     mine: bool,
+    sort: str = "newest",
     limit: int,
     offset: int,
 ) -> tuple[list[CommunityOut], int]:
     if mine and viewer is None:
         return [], 0
     own = viewer.id if mine and viewer else None
-    rows, total = await CommunityRepository(session).search(q, category, own, limit, offset)
+    rows, total = await CommunityRepository(session).search(q, category, own, sort, limit, offset)
     return await _views(session, rows, viewer), total
 
 

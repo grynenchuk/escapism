@@ -29,6 +29,7 @@ export function RegisterPage() {
     retry: false,
   });
   const terms = useId();
+  const visible = useId();
   const [typed, setTyped] = useState<Record<string, string>>({});
   const termsError = fieldError(register.error, 'accept_terms');
 
@@ -36,8 +37,8 @@ export function RegisterPage() {
     <SheetRow className="auth-row" note="Новий аркуш">
       <PageHeading title="Реєстрація" />
       <p className="mt-4 max-w-prose text-quiet">
-        Профіль спершу закритий. Відкрити його й почати публікуватися можна будь-коли в
-        налаштуваннях.
+        Відкритий профіль бачать інші: тебе знаходять у «Людях», а ти публікуєш твори й коментуєш.
+        Змінити це можна будь-коли в налаштуваннях.
       </p>
       <AuthSpread
         aside={
@@ -64,13 +65,20 @@ export function RegisterPage() {
           label="Реєстрація"
           onValues={setTyped}
           onSubmit={(event) => {
-            const { alias = '', email = '', password = '', accept = '' } = formValues(event);
+            const {
+              alias = '',
+              email = '',
+              password = '',
+              accept = '',
+              visible = '',
+            } = formValues(event);
             // The API refuses anything but true, and names the field when the box is left empty.
             const body = {
               alias,
               email,
               password,
               accept_terms: (accept === 'yes') as true,
+              is_public: visible === 'yes',
               ...(invite ? { invite } : {}),
             };
             register.mutate(body, {
@@ -108,6 +116,21 @@ export function RegisterPage() {
             hint="Щонайменше 10 символів. Фраза з кількох слів запам’ятовується легше."
             error={fieldError(register.error, 'password')}
           />
+          <div className="flex items-start gap-3">
+            <input
+              id={visible}
+              name="visible"
+              value="yes"
+              type="checkbox"
+              className="mt-1 size-5 shrink-0 accent-margin"
+            />
+            <label htmlFor={visible}>
+              Відкрити мій профіль
+              <span className="mt-1 block text-sm text-quiet">
+                Інші одразу побачать тебе серед новеньких і зможуть подружитися.
+              </span>
+            </label>
+          </div>
           <div>
             <div className="flex items-start gap-3">
               <input

@@ -8,6 +8,7 @@ import { useMe } from '@/features/auth/session';
 import { useDuels } from '@/features/duels/api';
 import { ChallengeForm } from '@/features/duels/ChallengeForm';
 import { DuelCard } from '@/features/duels/DuelParts';
+import { OpenCalls } from '@/features/duels/OpenCalls';
 import { Ranking } from '@/features/duels/Ranking';
 import { Themes } from '@/features/duels/Themes';
 import { Button } from '@/shared/components/Button';
@@ -18,7 +19,7 @@ import { Masthead } from '@/shared/components/Masthead';
 const RITE = [
   {
     title: 'Виклик',
-    text: 'Назви тему й того, з ким хочеш зійтися: сам на сам або командами до трьох. Суперник вирішує, чи приймати.',
+    text: 'Назви тему й кинь виклик усім: перший, хто прийме, стане суперником. Або поклич когось одного чи цілу команду.',
   },
   {
     title: 'Чисті аркуші',
@@ -57,7 +58,7 @@ export function DuelsPage() {
               <Link to="/sign-in" className="underline">
                 Увійди
               </Link>
-              , щоб викликати когось на дуель або проголосувати.
+              , щоб кинути чи прийняти виклик або проголосувати.
             </p>
           ) : open || tab !== 'duels' ? null : (
             <Button
@@ -65,7 +66,7 @@ export function DuelsPage() {
                 setAsked(true);
               }}
             >
-              <Swords aria-hidden="true" size={16} /> Викликати на дуель
+              <Swords aria-hidden="true" size={16} /> Кинути виклик
             </Button>
           )
         }
@@ -104,6 +105,7 @@ export function DuelsPage() {
               ))}
             </ol>
           )}
+          <OpenCalls />
           {me ? (
             <div className="segmented flex" role="group" aria-label="Які дуелі показати">
               {[false, true].map((own) => (
@@ -140,10 +142,7 @@ export function DuelsPage() {
             <div className="duel-empty">
               <span aria-hidden="true">❦</span>
               <p>{mine ? 'Твої аркуші ще чисті' : 'Дуелей ще немає'}</p>
-              <p>
-                Жодної рукавички не кинуто. Виклич автора на його сторінці або тут — і нехай одна
-                тема прозвучить двома голосами.
-              </p>
+              <p>Назви тему, і нехай вона прозвучить двома голосами.</p>
             </div>
           )}
         </>

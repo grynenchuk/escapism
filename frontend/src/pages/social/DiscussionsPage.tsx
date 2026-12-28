@@ -5,9 +5,11 @@ import {
   BookOpen,
   Hash,
   Highlighter,
+  MessageCircle,
   MessagesSquare,
   PenLine,
   Plus,
+  SearchX,
   Sparkles,
   TrendingUp,
   Users,
@@ -27,13 +29,17 @@ import {
   usePrefetchDiscussions,
 } from '@/features/social/social';
 import { Masthead } from '@/shared/components/Masthead';
+import { SearchField } from '@/shared/components/SearchField';
+import { searchTerm } from '@/shared/lib/search';
+import { usePersisted } from '@/shared/lib/usePersisted';
 
 type Kind = 'all' | DiscussionSubject;
 
 const VIEWS: { id: DiscussionView; label: string; Icon: typeof Hash }[] = [
-  { id: 'friends', label: 'Друзі', Icon: Users },
-  { id: 'trending', label: 'Популярне', Icon: TrendingUp },
   { id: 'new', label: 'Нове', Icon: Sparkles },
+  { id: 'trending', label: 'Популярне', Icon: TrendingUp },
+  { id: 'friends', label: 'Друзі', Icon: Users },
+  { id: 'mine', label: 'Мої', Icon: MessageCircle },
 ];
 
 const KINDS: { id: Kind; label: string }[] = [
@@ -41,6 +47,11 @@ const KINDS: { id: Kind; label: string }[] = [
   { id: 'works', label: 'Про твори' },
   { id: 'topics', label: 'Теми' },
 ];
+
+/** A visitor has neither friends nor conversations of their own. */
+const PERSONAL: DiscussionView[] = ['friends', 'mine'];
+
+const viewOf = (id: string | null) => VIEWS.find((one) => one.id === id)?.id;
 
 const about = (kind: Kind) => (kind === 'all' ? undefined : kind);
 
@@ -51,9 +62,14 @@ const about = (kind: Kind) => (kind === 'all' ? undefined : kind);
 function Choice({
   view,
   kind,
+  guest,
+  searching,
   onPick,
 }: {
   view: DiscussionView;
+  guest: boolean;
+  /** A search looks everywhere, so whose conversations is not asked. */
+  searching: boolean;
   kind: Kind;
   onPick: (view: DiscussionView, kind: Kind) => void;
 }) {
@@ -80,18 +96,20 @@ function Choice({
   };
   return (
     <>
-      <div className="dp-filter" role="group" aria-label="Які розмови показати">
-        {VIEWS.map(({ id, label, Icon }) => (
-          <button
-            key={id}
-            aria-pressed={picked.view === id}
-            {...choice({ view: id, kind: picked.kind })}
-          >
-            <Icon aria-hidden="true" size={16} />
-            {label}
-          </button>
-        ))}
-      </div>
+      {searching ? null : (
+        <div className="dp-filter" role="group" aria-label="Які розмови показати">
+          {VIEWS.filter(({ id }) => !guest || !PERSONAL.includes(id)).map(({ id, label, Icon }) => (
+            <button
+              key={id}
+              aria-pressed={picked.view === id}
+              {...choice({ view: id, kind: picked.kind })}
+            >
+              <Icon aria-hidden="true" size={16} />
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
       <div className="dp-kinds" role="group" aria-label="Про що розмови">
         {KINDS.map(({ id, label }) => (
           <button
@@ -108,12 +126,12 @@ function Choice({
 }
 
 /**
- * Literary discussions in one place, under works and about literature itself: first those that people
- * one follows took part in, then what gathers attention and what is new. Every entry leads to its work
- * or its thread.
+ * Literary discussions in one place, under works and about literature itself: what is new, what gathers
+ * attention, what friends take part in and one's own. Every entry leads to its work or its thread.
  *
- * The state lives in the address (`?new=1` opens the composer, `?view=` and `?kind=` choose), so the "Писати"
- * menu, the back button and shared links all land on the same view.
+ * The state lives in the address (`?new=1` opens the composer, `?view=`, `?kind=` and `?q=` choose), so the
+ * "Писати" menu, the back button and shared links all land on the same view. Without a view in the address
+ * the page opens on the one the reader looked at last.
  */
 export function DiscussionsPage() {
   const me = useMe().data;
@@ -122,10 +140,13 @@ export function DiscussionsPage() {
   const opening = params.get('new') === '1' && Boolean(me);
   const kindParam = params.get('kind');
   const kind: Kind = kindParam === 'works' || kindParam === 'topics' ? kindParam : 'all';
-  const viewParam = params.get('view');
-  const view: DiscussionView =
-    viewParam === 'new' || viewParam === 'trending' ? viewParam : 'friends';
-  const discussions = useDiscussions(tag ? { tag } : { view, about: about(kind) });
+  const [last, setLast] = usePersisted<DiscussionView>('discussions-view', 'new');
+  const wanted = viewOf(params.get('view')) ?? viewOf(last) ?? 'new';
+  const guest = me === null;
+  const view = guest && PERSONAL.includes(wanted) ? 'new' : wanted;
+  const [term, setTerm] = useState(() => params.get('q') ?? '');
+  const q = tag ? '' : (params.get('q') ?? '');
+  const discussions = useDiscussions(tag ? { tag } : { q, view, about: about(kind) });
   const composer = useRef<HTMLElement>(null);
   const panel = useRef<HTMLElement>(null);
 
@@ -139,6 +160,25 @@ export function DiscussionsPage() {
       { replace: true, preventScrollReset: true },
     );
   };
+  // Search as you type, after a short pause, so each keystroke is not a request.
+  useEffect(() => {
+    const next = searchTerm(term);
+    if (next === q || tag) return;
+    const timer = window.setTimeout(() => {
+      setParams(
+        (current) => {
+          const found = new URLSearchParams(current);
+          if (next) found.set('q', next);
+          else found.delete('q');
+          return found;
+        },
+        { replace: true, preventScrollReset: true },
+      );
+    }, 350);
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [term, q, tag, setParams]);
   const setOpening = (open: boolean) => {
     update((next) => {
       if (open) next.set('new', '1');
@@ -155,9 +195,9 @@ export function DiscussionsPage() {
   }, [opening]);
 
   const pick = (nextView: DiscussionView, nextKind: Kind) => {
+    setLast(nextView);
     update((next) => {
-      if (nextView === 'friends') next.delete('view');
-      else next.set('view', nextView);
+      next.set('view', nextView);
       if (nextKind === 'all') next.delete('kind');
       else next.set('kind', nextKind);
     });
@@ -171,13 +211,42 @@ export function DiscussionsPage() {
       <Hash aria-hidden="true" size={40} />
       <strong>Дописів із цією міткою не видно</strong>
     </div>
+  ) : q ? (
+    <div className="sp-empty">
+      <SearchX aria-hidden="true" size={40} />
+      <strong>За запитом «{q}» розмов немає</strong>
+      <p>Спробуй інше слово: шукаємо в темах, текстах, назвах творів та іменах.</p>
+      <button
+        type="button"
+        className="sp-button is-quiet"
+        onClick={() => {
+          setTerm('');
+        }}
+      >
+        <X aria-hidden="true" size={16} /> Очистити пошук
+      </button>
+    </div>
+  ) : view === 'mine' ? (
+    <div className="sp-empty">
+      <MessageCircle aria-hidden="true" size={40} />
+      <strong>Твоїх розмов ще немає</strong>
+      <p>Тут збираються теми, які ти відкриваєш, і розмови, де ти відповідаєш.</p>
+      <button
+        type="button"
+        className="sp-button is-quiet"
+        onClick={() => {
+          pick('new', kind);
+        }}
+      >
+        <Sparkles aria-hidden="true" size={16} /> Переглянути нове
+      </button>
+    </div>
   ) : view === 'friends' ? (
     <div className="sp-empty">
       <Users aria-hidden="true" size={40} />
       <strong>Від друзів поки тихо</strong>
       <p>
-        Тут з’являються розмови, які почали, вподобали чи прокоментували люди, на яких ти
-        підписаний(-а).
+        Тут з’являються розмови, які почали, вподобали чи прокоментували люди, з якими ти дружиш.
       </p>
       <button
         type="button"
@@ -293,8 +362,10 @@ export function DiscussionsPage() {
                     next.delete('new');
                     next.delete('kind');
                     next.delete('tag');
+                    next.delete('q');
                     next.set('view', 'new');
                   });
+                  setTerm('');
                 }}
               />
             </section>
@@ -306,9 +377,28 @@ export function DiscussionsPage() {
                 <strong>#{tag}</strong> <Link to="/discussions?view=new">Усі розмови</Link>
               </p>
             ) : null}
-            {tag ? null : <Choice view={view} kind={kind} onPick={pick} />}
+            {tag ? null : (
+              <>
+                <form
+                  className="dp-search"
+                  role="search"
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    (document.activeElement as HTMLElement | null)?.blur();
+                  }}
+                >
+                  <SearchField
+                    label="Пошук в обговореннях"
+                    placeholder="Тема, твір чи ім’я…"
+                    value={term}
+                    onChange={setTerm}
+                  />
+                </form>
+                <Choice view={view} kind={kind} guest={guest} searching={q !== ''} onPick={pick} />
+              </>
+            )}
 
-            {tag ? null : <PromotedShelf />}
+            {tag || q ? null : <PromotedShelf />}
 
             <div className="dp-feed" aria-busy={discussions.isPlaceholderData}>
               <FeedList query={discussions} empty={empty} />

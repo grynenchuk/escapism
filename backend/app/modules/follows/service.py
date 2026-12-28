@@ -14,7 +14,7 @@ from app.modules.users.models import Profile, User
 async def follow(session: AsyncSession, user: User, slug: str) -> None:
     author = await publications.author(session, slug)
     if author.user_id == user.id:
-        raise Invalid("Не можна стежити за самим собою.", "self_follow")
+        raise Invalid("Не можна дружити із самим собою.", "self_follow")
     repository = FollowRepository(session)
     new = author.user_id not in await repository.followed_among(user.id, [author.user_id])
     await repository.add_once(user.id, author.user_id)
@@ -48,10 +48,13 @@ async def followers(session: AsyncSession, user: User, limit: int, offset: int) 
     return await FollowRepository(session).followers(user.id, limit, offset)
 
 
-async def people(session: AsyncSession, viewer: User, q: str) -> list[tuple[Profile, bool]]:
-    """Public people matching the text, each with whether the viewer already follows them."""
+async def people(
+    session: AsyncSession, viewer: User, q: str, limit: int, offset: int
+) -> list[tuple[Profile, bool]]:
+    """Public people matching the text, or all of them from the newest, each with whether the viewer
+    already follows them."""
     repository = FollowRepository(session)
-    found = await repository.people(viewer.id, q, limit=30)
+    found = await repository.people(viewer.id, q, limit, offset)
     followed = await repository.followed_among(viewer.id, [profile.user_id for profile in found])
     return [(profile, profile.user_id in followed) for profile in found]
 

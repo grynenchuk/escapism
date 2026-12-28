@@ -2,7 +2,7 @@
 
 import httpx
 
-from tests.api.conftest import World
+from tests.api.conftest import PASSWORD, World
 
 API = "/api/v1"
 
@@ -90,3 +90,62 @@ async def test_the_top_counts_readers_likes_and_not_ones_own(world: World) -> No
         top = (await guest.get(f"{API}/people/top")).json()
         assert [(item["slug"], item["likes"]) for item in top] == [(ivan, 1), (marta, 0)]
         assert len((await guest.get(f"{API}/people/top", params={"limit": 1})).json()) == 1
+
+
+async def test_newcomers_lead_the_list_of_people_and_it_opens_page_by_page(world: World) -> None:
+    for at, alias in enumerate(("Ада", "Яна", "Марта")):
+        async with world.other_client() as client:
+            body = {"email": f"p{at}@example.com", "password": PASSWORD, "alias": alias}
+            joined = await client.post(
+                f"{API}/auth/register", json={**body, "accept_terms": True, "is_public": True}
+            )
+            assert joined.json()["is_public"] is True, joined.text
+            assert "author" in joined.json()["roles"]
+    await world.register("closed@example.com", alias="Закрита")
+
+    async def names(**query: int | str) -> list[str]:
+        return [one["alias"] for one in (await world.client.get(f"{API}/people", params=query)).json()]
+
+    assert await names() == ["Марта", "Яна", "Ада"]
+    assert await names(limit=2) == ["Марта", "Яна"]
+    assert await names(limit=2, offset=2) == ["Ада"]
+    assert await names(q="а") == ["Ада", "Марта", "Яна"]
+
+
+async def test_the_catalogue_shows_only_followed_authors_and_the_most_liked_first(world: World) -> None:
+    slugs, works = {}, {}
+    for at, alias in enumerate(("Ада", "Яна")):
+        async with world.other_client() as client:
+            await world.register(f"p{at}@example.com", alias=alias, client=client)
+            slugs[alias] = (await client.patch(f"{API}/me", json={"is_public": True})).json()["slug"]
+            work = (await client.post(f"{API}/me/works", json={"format": "post", "title": alias})).json()
+            await client.patch(f"{API}/manage/works/{work['id']}", json={"body": "Рядок"})
+            assert (await client.post(f"{API}/manage/works/{work['id']}/publish")).status_code == 200
+            works[alias] = work["slug"]
+    await world.register("reader@example.com", alias="Леся")
+    await world.client.put(f"{API}/works/{works['Ада']}/like")
+
+    async def titles(client: httpx.AsyncClient, **query: str | bool) -> list[str]:
+        return [w["title"] for w in (await client.get(f"{API}/works", params=query)).json()["items"]]
+
+    assert await titles(world.client) == ["Яна", "Ада"]
+    assert await titles(world.client, sort="popular") == ["Ада", "Яна"]
+    assert await titles(world.client, following=True) == []
+    await world.client.put(f"{API}/follows/{slugs['Яна']}")
+    assert await titles(world.client, following=True) == ["Яна"]
+    async with world.other_client() as visitor:
+        assert await titles(visitor, following=True) == []
+
+
+async def test_the_opening_of_a_work_keeps_its_lines_and_is_not_a_view(world: World) -> None:
+    await world.register("p@example.com", alias="Ада")
+    await world.client.patch(f"{API}/me", json={"is_public": True})
+    work = (await world.client.post(f"{API}/me/works", json={"format": "post", "title": "Сніг"})).json()
+    poem = "Іде сніг\nтихо\n\nі біло"
+    await world.client.patch(f"{API}/manage/works/{work['id']}", json={"body": poem})
+    where = f"{API}/works/{work['slug']}"
+    async with world.other_client() as reader:
+        assert (await reader.get(f"{where}/opening")).status_code == 404
+        assert (await world.client.post(f"{API}/manage/works/{work['id']}/publish")).status_code == 200
+        assert (await reader.get(f"{where}/opening")).json() == {"text": poem}
+        assert (await reader.get(f"{API}/works")).json()["items"][0]["view_count"] == 0

@@ -34,6 +34,7 @@ from app.modules.referrals.models import Referral
 from app.modules.shop.models import InventoryItem, Rarity, ShopItem
 from app.modules.social.models import Message, Post, PostLike
 from app.modules.social.visibility import is_published
+from app.modules.spotlight.models import WeekSpotlight
 from app.modules.wallet.models import WalletTransaction
 from app.modules.wallet.rewards import COMMENT_MIN_LENGTH
 
@@ -189,7 +190,11 @@ def _queries(me: uuid.UUID) -> dict[str, Select[Any]]:
         .select_from(InventoryItem)
         .join(ShopItem, ShopItem.id == InventoryItem.item_id)
         .where(InventoryItem.user_id == me, ShopItem.rarity.in_((Rarity.LEGENDARY, Rarity.MYTHIC))),
-        "author_weeks": select(count).where(AuctionResult.winner_id == me),
+        # Chosen by the readers, or won at the auction.
+        "author_weeks": select(
+            select(count).where(AuctionResult.winner_id == me).scalar_subquery()
+            + select(count).where(WeekSpotlight.author_id == me).scalar_subquery()
+        ),
         "honours": select(count).where(UserAchievement.user_id == me, UserAchievement.revoked_at.is_(None)),
     }
 

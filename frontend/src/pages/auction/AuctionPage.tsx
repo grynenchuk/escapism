@@ -32,7 +32,7 @@ export function AuctionPage() {
     <div className="eco-page">
       <title>Аукціон · Escapism</title>
       <Masthead
-        title="Аукціон автора тижня"
+        title="Аукціон: тиждень на видноті"
         lead="Найбільша ставка — і весь наступний тиждень тебе бачать на головній, у каталозі та обговореннях."
         actions={
           <>
@@ -56,7 +56,7 @@ export function AuctionPage() {
       {data ? (
         <>
           <section className="eco-panel">
-            <h2>Автор цього тижня</h2>
+            <h2>Хто на видноті цього тижня</h2>
             {data.winner ? (
               <p className="eco-row">
                 <Avatar name={data.winner.alias} appearance={data.winner.appearance} />
@@ -100,6 +100,7 @@ export function AuctionPage() {
           <section className="eco-panel">
             <h2>Правила</h2>
             <ul>
+              <li>Тут місце купують. Автора тижня обирають читачі, і купити це звання не можна.</li>
               <li>Іскорки списуються одразу. Піднімаючи ставку, доплачуєш лише різницю.</li>
               <li>Ставку не можна забрати до кінця торгів.</li>
               <li>Якщо не переможеш — уся ставка повернеться на баланс.</li>

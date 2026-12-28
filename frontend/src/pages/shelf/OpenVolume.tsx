@@ -64,8 +64,23 @@ function aimAtShelf(dialog: HTMLDialogElement, slug: string) {
   set('--from-x', seen ? `${String(centre - book.left - book.width / 2)}px` : null);
   set('--from-y', seen ? `${String(middle - book.top - book.height / 2)}px` : null);
   set('--from-size', seen ? String(size) : null);
-  // On a phone the front cover stands on the shelf, of other proportions than the screen.
-  set('--from-wide', seen ? String(spine.offsetWidth / Math.max(book.width, 1)) : null);
+
+  // On a phone the front cover faces the reader. It keeps its proportions on the way: as wide as the
+  // screen or as tall, whichever comes first, from the left edge, where it is hinged.
+  const wide = Math.min(book.width, (book.height * spine.offsetWidth) / height);
+  const cover = wide / spine.offsetWidth;
+  const aside = (book.width - wide) / 2;
+  set('--cover', String(cover));
+  set('--cover-wide', `${String(spine.offsetWidth)}px`);
+  set('--cover-tall', `${String(height)}px`);
+  set('--crop-x', `${String(book.width - wide)}px`);
+  set('--crop-y', `${String((book.height - height * cover) / 2)}px`);
+  set('--aside', `${String(aside)}px`);
+  set('--from-cover', seen ? String(1 / cover) : null);
+  set(
+    '--from-cover-x',
+    seen ? `${String(centre - book.left - book.width / 2 + aside / cover)}px` : null,
+  );
 }
 
 /**
@@ -245,7 +260,13 @@ export function OpenVolume({
       aria-labelledby="tome-title"
       onClose={onClose}
     >
-      <div className="tome-book">
+      <div
+        className="tome-book"
+        onAnimationEnd={({ target, currentTarget }) => {
+          // Its own flight, not one of the pages in it.
+          if (target === currentTarget && ref.current) ref.current.dataset.settled = '';
+        }}
+      >
         {/* A phone's top bar: the title stays in sight, and the volume is pulled down by it. */}
         <div className="tome-bar" aria-hidden="true">
           <span>{leaf?.title ?? work.title}</span>
@@ -307,7 +328,7 @@ export function OpenVolume({
           {leaf ? (
             <Chapter key={leaf.key} slug={work.slug} leaf={leaf} />
           ) : (
-            <Post work={work} back={back}>
+            <Post work={work} back={back} onDeleted={onClose}>
               {text.isPending ? (
                 <Skeleton count={2} variant="text" label="Розгортаємо сторінку…" />
               ) : null}
@@ -387,7 +408,17 @@ export function OpenVolume({
 }
 
 /** The work as a post: who wrote it and when, the text, what can be done with it, and the talk. */
-function Post({ work, back, children }: { work: Work; back: string; children: ReactNode }) {
+function Post({
+  work,
+  back,
+  onDeleted,
+  children,
+}: {
+  work: Work;
+  back: string;
+  onDeleted: () => void;
+  children: ReactNode;
+}) {
   const scroll = useRef<HTMLElement>(null);
   const { alias, slug, appearance } = work.author;
   return (
@@ -411,6 +442,7 @@ function Post({ work, back, children }: { work: Work; back: string; children: Re
       <div className="tome-text">{children}</div>
       <WorkActions
         work={work}
+        onDeleted={onDeleted}
         onDiscuss={() => {
           // Only the page scrolls: scrollIntoView would also shift the window around it.
           const page = scroll.current;

@@ -128,6 +128,10 @@ class Edition(In):
     reading_url: WebAddress = ""
 
 
+class WorkOpening(In):
+    text: str
+
+
 class WorkPage(WorkCard):
     body: str
     feedback_wanted: str

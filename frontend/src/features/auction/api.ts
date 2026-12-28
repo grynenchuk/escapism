@@ -16,7 +16,7 @@ export function useAuction() {
   });
 }
 
-/** The author featured this week. */
+/** Who won this week at the auction. */
 export function useWeekAuthor() {
   return useQuery({
     queryKey: [...AUCTION, 'winner'],

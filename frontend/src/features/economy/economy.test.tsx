@@ -358,13 +358,18 @@ describe('the month and invitations', () => {
     await userEvent.type(screen.getByLabelText('Псевдонім'), 'Друг');
     await userEvent.type(screen.getByLabelText('Електронна адреса'), 'f@example.com');
     await userEvent.type(screen.getByLabelText('Пароль'), 'довгий пароль 42');
-    await userEvent.click(screen.getByRole('checkbox'));
+    await userEvent.click(screen.getByRole('checkbox', { name: /Умов/i }));
     await userEvent.click(screen.getByRole('button', { name: 'Створити обліковий запис' }));
     await waitFor(() => {
       expect(asked.some((r) => r.url.endsWith('/auth/register'))).toBe(true);
     });
     const sent = asked.find((r) => r.url.endsWith('/auth/register'));
-    expect(await sent?.json()).toMatchObject({ alias: 'Друг', invite: 'abc' });
+    expect(await sent?.json()).toMatchObject({
+      alias: 'Друг',
+      invite: 'abc',
+      // Open only when asked for.
+      is_public: false,
+    });
   });
 });
 

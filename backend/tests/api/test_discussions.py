@@ -87,3 +87,40 @@ async def test_trending_weighs_other_people_and_fades(world: World) -> None:
         assert await _listed(reader, view="trending") == ["Тихе", "Живе", "Давнє"]
         assert await _listed(reader, view="trending", about="works") == []
         assert await _listed(reader, about="topics") == ["Своє", "Тихе", "Живе", "Давнє"]
+
+
+async def test_own_view_keeps_what_one_began_or_answered_by_the_latest_word(world: World) -> None:
+    writer = world.client
+    await publish_profile(world, "Марта", "marta@example.com")
+    ids = {name: await _topic(writer, name) for name in ("Верлібр", "Сонет", "Хоку")}
+    async with world.other_client() as me:
+        await world.register("lesia@example.com", alias="Леся", client=me)
+        await me.patch(f"{API}/me", json={"is_public": True})
+        assert await _listed(me, view="mine") == []
+        for name in ("Верлібр", "Сонет"):
+            answer = {"body": "Згодна", "parent_id": ids[name]}
+            assert (await me.post(f"{API}/posts", json=answer)).status_code == 201
+        assert await _listed(me, view="mine") == ["Сонет", "Верлібр"]
+        # Somebody's later answer brings the conversation back to the top.
+        await writer.post(f"{API}/posts", json={"body": "Дякую", "parent_id": ids["Верлібр"]})
+        assert await _listed(me, view="mine") == ["Верлібр", "Сонет"]
+        first = (await me.get(f"{API}/discussions", params={"view": "mine", "limit": 1})).json()
+        assert await _listed(me, view="mine", limit=1, before=first["next"]) == ["Сонет"]
+    assert await _listed(writer, view="mine") == ["Верлібр", "Сонет", "Хоку"]
+    async with world.other_client() as guest:
+        assert await _listed(guest, view="mine") == []
+
+
+async def test_search_looks_in_topics_texts_and_writers(world: World) -> None:
+    writer = world.client
+    await publish_profile(world, "Марта", "marta@example.com")
+    for topic, body in (("Верлібр", "Чи потрібна рима"), ("Сонет", "Знижка 100% ритму"), ("Хоку", "Тиша")):
+        sent = await writer.post(f"{API}/posts", json={"body": body, "topic": topic})
+        assert sent.status_code == 201, sent.text
+    assert await _listed(writer, q="верлі") == ["Верлібр"]
+    assert await _listed(writer, q="РИМА", view="friends") == ["Верлібр"]
+    assert await _listed(writer, q="100%") == ["Сонет"]
+    assert await _listed(writer, q="%") == ["Сонет"]
+    assert await _listed(writer, q="марта") == ["Хоку", "Сонет", "Верлібр"]
+    assert await _listed(writer, q="марта", about="works") == []
+    assert await _listed(writer, q="нічого такого") == []

@@ -9,6 +9,7 @@ import { PromotedShelf } from '@/features/premium/PromotedShelf';
 import { useMe } from '@/features/auth/session';
 import { Avatar } from '@/features/shell/AppShell';
 import { ShareToStory } from '@/features/stories/ShareToStory';
+import { WorkMenu } from '@/features/works/WorkMenu';
 import { useSearchReport } from '@/features/tracking/useSearchReport';
 import { MoreOnScroll } from '@/shared/components/MoreOnScroll';
 import { api, unwrap } from '@/shared/api/client';
@@ -126,11 +127,24 @@ function CatalogueItem({
               <Send aria-hidden="true" size={17} />
             </ShareToStory>
           </span>
+          <WorkMenu work={work} className="cat-menu" />
         </div>
       </div>
     </li>
   );
 }
+
+type Order = 'newest' | 'popular' | 'oldest';
+const ORDERS: [Order, string][] = [
+  ['newest', 'Нові'],
+  ['popular', 'Популярні'],
+  ['oldest', 'Давні'],
+];
+const TITLES: Record<Order, string> = {
+  newest: 'Нове в каталозі',
+  popular: 'Найулюбленіше',
+  oldest: 'З перших сторінок',
+};
 
 export function CataloguePage() {
   const guest = useMe().data === null;
@@ -227,8 +241,17 @@ export function CataloguePage() {
     else next.delete('rubric');
     setParams(next, { replace: true, preventScrollReset: true });
   };
+  // Whose works and in what order live there too.
+  const friends = !guest && params.get('from') === 'friends';
+  const order = ORDERS.find(([id]) => id === params.get('sort'))?.[0] ?? 'newest';
+  const choose = (name: 'from' | 'sort', value: string) => {
+    const next = new URLSearchParams(params);
+    if (value) next.set(name, value);
+    else next.delete(name);
+    setParams(next, { replace: true, preventScrollReset: true });
+  };
   // How far the reader has opened this very list: another search or rubric starts from the top.
-  const list = `${queryText}|${categoryId}`;
+  const list = `${queryText}|${categoryId}|${order}|${String(friends)}`;
   const [reach, setReach] = useState({ list, limit: PAGE_SIZE });
   const limit = reach.list === list ? reach.limit : PAGE_SIZE;
   const categories = useQuery({
@@ -236,7 +259,7 @@ export function CataloguePage() {
     queryFn: () => unwrap(api.GET('/api/v1/categories')),
   });
   const works = useQuery({
-    queryKey: ['catalogue', queryText, categoryId, limit],
+    queryKey: ['catalogue', queryText, categoryId, order, friends, limit],
     queryFn: () =>
       unwrap(
         api.GET('/api/v1/works', {
@@ -245,6 +268,8 @@ export function CataloguePage() {
               limit,
               ...(queryText ? { q: queryText } : {}),
               ...(categoryId ? { category_id: categoryId } : {}),
+              ...(order === 'newest' ? {} : { sort: order }),
+              ...(friends ? { following: true } : {}),
             },
           },
         }),
@@ -255,7 +280,7 @@ export function CataloguePage() {
   // Only another list dims the one on screen; opening more of the same list does not.
   const more = limit > PAGE_SIZE && works.isPlaceholderData;
   const updating = works.isPlaceholderData && !more;
-  const filtered = Boolean(queryText || categoryId);
+  const filtered = Boolean(queryText || categoryId || friends);
   const rubric = categories.data?.find((category) => category.id === categoryId)?.label;
   const total = works.data?.total;
   const rubricId = rubricOf(categories.data ?? [], categoryId);
@@ -264,7 +289,7 @@ export function CataloguePage() {
   useSearchReport(
     'catalogue',
     queryText,
-    categoryId || works.isPlaceholderData || total === undefined ? undefined : total > 0,
+    categoryId || friends || works.isPlaceholderData || total === undefined ? undefined : total > 0,
   );
 
   const reset = () => {
@@ -274,6 +299,7 @@ export function CataloguePage() {
     const next = new URLSearchParams(params);
     next.delete('q');
     next.delete('rubric');
+    next.delete('from');
     setParams(next, { replace: true, preventScrollReset: true });
   };
 
@@ -388,13 +414,48 @@ export function CataloguePage() {
           <div key="list" className="catalogue-swap">
             <div className="cat-status">
               <h2 id="catalogue-title">
-                {queryText ? `«${queryText}»` : (rubric ?? 'Нове в каталозі')}
+                {queryText
+                  ? `«${queryText}»`
+                  : (rubric ?? (friends ? 'Твори друзів' : TITLES[order]))}
               </h2>
               <p aria-live="polite">
                 {total === undefined
                   ? ''
                   : `${String(total)} ${plural(total, 'твір', 'твори', 'творів')}`}
               </p>
+            </div>
+
+            <div className="cat-order">
+              {guest ? null : (
+                <div className="segmented" role="group" aria-label="Чиї твори">
+                  {[false, true].map((own) => (
+                    <button
+                      key={String(own)}
+                      type="button"
+                      aria-pressed={friends === own}
+                      onClick={() => {
+                        choose('from', own ? 'friends' : '');
+                      }}
+                    >
+                      {own ? 'Друзі' : 'Усі'}
+                    </button>
+                  ))}
+                </div>
+              )}
+              <div className="segmented" role="group" aria-label="Порядок">
+                {ORDERS.map(([id, label]) => (
+                  <button
+                    key={id}
+                    type="button"
+                    aria-pressed={order === id}
+                    onClick={() => {
+                      choose('sort', id === 'newest' ? '' : id);
+                    }}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
             </div>
 
             {works.isPending ? (
@@ -412,7 +473,11 @@ export function CataloguePage() {
               filtered ? (
                 <div className="cat-empty">
                   <strong>Нічого не знайшлося</strong>
-                  <span>Спробуй інше слово або іншу рубрику.</span>
+                  <span>
+                    {friends
+                      ? 'Тут твори авторів, з якими ти дружиш. Знайди своїх у «Людях».'
+                      : 'Спробуй інше слово або іншу рубрику.'}
+                  </span>
                   <button type="button" onClick={reset}>
                     Показати весь каталог
                   </button>
@@ -470,7 +535,7 @@ export function CataloguePage() {
 
       {guest ? (
         <p className="cat-foot">
-          Маєш профіль? <Link to="/sign-in">Увійди</Link>, щоб стежити за авторами й ділитися
+          Маєш профіль? <Link to="/sign-in">Увійди</Link>, щоб дружити з авторами й ділитися
           прочитаним.
         </p>
       ) : null}

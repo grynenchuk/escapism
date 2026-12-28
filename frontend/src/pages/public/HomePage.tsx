@@ -7,6 +7,7 @@ import { Link, Navigate } from 'react-router';
 import { useMe } from '@/features/auth/session';
 import { TopAuthorsBlock } from '@/features/authors/TopAuthors';
 import { ContestBlock } from '@/features/contests/ContestBlock';
+import { SpotlightBlock } from '@/features/spotlight/SpotlightBlock';
 import { PenLine } from '@/shared/components/Ink';
 import { SheetRow } from '@/shared/components/Sheet';
 
@@ -158,6 +159,8 @@ export function HomePage() {
       <MoodPicker />
 
       <LiveSheet />
+
+      <SpotlightBlock className="mx-auto w-full max-w-3xl px-4 pt-12 sm:px-8" />
 
       <TopAuthorsBlock className="mx-auto w-full max-w-3xl px-4 py-12 sm:px-8" />
 

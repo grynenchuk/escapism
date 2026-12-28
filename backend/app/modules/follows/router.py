@@ -52,8 +52,11 @@ async def people(
     user: UserDep,
     session: SessionDep,
     q: Annotated[str, Query(max_length=60)] = "",
+    limit: Annotated[int, Query(ge=1, le=100)] = 30,
+    offset: Annotated[int, Query(ge=0)] = 0,
 ) -> list[PersonOut]:
-    found = await service.people(session, user, q)
+    """Without `q`, everyone with an open profile, the newest first."""
+    found = await service.people(session, user, q, limit, offset)
     return [PersonOut.of(profile, following) for profile, following in found]
 
 

@@ -2,10 +2,12 @@
 
 import uuid
 from collections.abc import Sequence
+from typing import Any
 
-from sqlalchemy import Select, func, or_, select
+from sqlalchemy import ColumnElement, Select, func, or_, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import aliased
 
 from app.modules.communities.models import (
     Community,
@@ -33,6 +35,36 @@ def _alive() -> Select[tuple[Community]]:
     )
 
 
+def _ordering(sort: str, mine: uuid.UUID | None) -> tuple[ColumnElement[Any], ...]:
+    """`joined` is about one's own communities; elsewhere it means nothing and the newest come first."""
+    newest = (Community.created_at.desc(), Community.id.asc())
+    if sort == "members":
+        people = (
+            select(func.count())
+            .select_from(CommunityMember)
+            .join(member := aliased(User), member.id == CommunityMember.user_id)
+            .where(
+                CommunityMember.community_id == Community.id,
+                CommunityMember.status == MemberStatus.ACTIVE,
+                member.status == UserStatus.ACTIVE,
+            )
+            .correlate(Community)
+            .scalar_subquery()
+        )
+        return (people.desc(), *newest)
+    if sort == "name":
+        return (func.lower(Community.name).asc(), Community.id.asc())
+    if sort == "joined" and mine is not None:
+        joined = (
+            select(CommunityMember.joined_at)
+            .where(CommunityMember.community_id == Community.id, CommunityMember.user_id == mine)
+            .correlate(Community)
+            .scalar_subquery()
+        )
+        return (joined.desc().nulls_last(), *newest)
+    return newest
+
+
 class CommunityRepository:
     def __init__(self, session: AsyncSession):
         self.session = session
@@ -46,7 +78,7 @@ class CommunityRepository:
         return rows.first()
 
     async def search(
-        self, q: str, category: str, mine: uuid.UUID | None, limit: int, offset: int
+        self, q: str, category: str, mine: uuid.UUID | None, sort: str, limit: int, offset: int
     ) -> tuple[list[Community], int]:
         """The catalogue leaves hidden communities out. A person's own list has every one of theirs."""
         query = _alive()
@@ -65,9 +97,7 @@ class CommunityRepository:
         if category:
             query = query.where(Community.category == category)
         total = await self.session.scalar(select(func.count()).select_from(query.subquery()))
-        rows = await self.session.scalars(
-            query.order_by(Community.created_at.desc(), Community.id).limit(limit).offset(offset)
-        )
+        rows = await self.session.scalars(query.order_by(*_ordering(sort, mine)).limit(limit).offset(offset))
         return list(rows), total or 0
 
     async def categories(self) -> list[str]:

@@ -4,6 +4,7 @@ import { api, unwrap } from '@/shared/api/client';
 import type { components } from '@/shared/api/schema';
 
 export type Duel = components['schemas']['DuelOut'];
+export type Call = components['schemas']['CallOut'];
 export type Member = Duel['members'][number];
 export type Theme = components['schemas']['ThemeOut'];
 export type ThemeDetail = components['schemas']['ThemeDetail'];
@@ -30,6 +31,51 @@ export function useChallenge() {
     mutationFn: (body: components['schemas']['ChallengeIn']) =>
       unwrap(api.POST('/api/v1/duels', { body })),
     onSuccess: () => client.invalidateQueries({ queryKey: ['duels'] }),
+  });
+}
+
+/** Challenges to anyone that still wait for a rival. */
+export function useCalls() {
+  return useQuery({
+    queryKey: ['duel-calls'],
+    queryFn: () => unwrap(api.GET('/api/v1/duels/calls')),
+  });
+}
+
+function useCallsChange() {
+  const client = useQueryClient();
+  return () =>
+    Promise.all([
+      client.invalidateQueries({ queryKey: ['duel-calls'] }),
+      client.invalidateQueries({ queryKey: ['duels'] }),
+    ]);
+}
+
+export function useOpenCall() {
+  const onSuccess = useCallsChange();
+  return useMutation({
+    mutationFn: (body: components['schemas']['CallIn']) =>
+      unwrap(api.POST('/api/v1/duels/calls', { body })),
+    onSuccess,
+  });
+}
+
+/** Refreshed after a failure too: somebody else may have been faster. */
+export function useAnswerCall() {
+  const onSettled = useCallsChange();
+  return useMutation({
+    mutationFn: (call_id: string) =>
+      unwrap(api.POST('/api/v1/duels/calls/{call_id}/accept', { params: { path: { call_id } } })),
+    onSettled,
+  });
+}
+
+export function useTakeCallBack() {
+  const onSettled = useCallsChange();
+  return useMutation({
+    mutationFn: (call_id: string) =>
+      unwrap(api.DELETE('/api/v1/duels/calls/{call_id}', { params: { path: { call_id } } })),
+    onSettled,
   });
 }
 

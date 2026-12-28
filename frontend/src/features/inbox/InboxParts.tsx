@@ -121,7 +121,7 @@ const isDecision = (kind: Kind): kind is Decision => kind in HEADINGS;
 const VERBS: Record<Exclude<Kind, Decision>, [string, string]> = {
   like: ['реагує на твій допис', 'реагують на твій допис'],
   reply: ['відповідає тобі', 'відповідають тобі'],
-  follow: ['стежить за тобою', 'стежать за тобою'],
+  follow: ['дружить з тобою', 'дружать з тобою'],
   mention: ['згадує тебе', 'згадують тебе'],
   community_invite: ['запрошує тебе в спільноту', 'запрошують тебе в спільноту'],
   event_invite: ['запрошує тебе на подію', 'запрошують тебе на подію'],

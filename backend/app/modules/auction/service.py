@@ -142,7 +142,7 @@ async def bid(session: AsyncSession, user: User, body: Bid) -> AuctionOut:
         raise Forbidden("Щоб брати участь, відкрий профіль для читачів.", "profile_private")
 
     key = f"auction:{body.request_id}"
-    note = f"Ставка {body.amount} на аукціоні автора тижня {week}"
+    note = f"Ставка {body.amount} на аукціоні «Тиждень на видноті» {week}"
     await WalletRepository(session).lock(user.id)
     if done := await WalletRepository(session).by_key(user.id, key):
         if done.note != note:

@@ -1,7 +1,8 @@
 """The rules of a duel.
 
-Two people meet, or two teams of two or three. A challenge waits three days for an answer; the captain who
-is called names their own team, and everybody named has to agree. Then all write, each a text of their own,
+Two people meet, or two teams of two or three (for a challenge to anyone, see `calls`). A challenge waits
+three days for an answer; the captain who is called names their own team, and everybody named has to agree.
+Then all write, each a text of their own,
 sealed until voting, which starts when every text is in or when the writing time ends. Readers vote for a
 side for three days, once each. A duel in which a side wrote nothing has no winner, and neither has one with
 too few votes, so wins cannot be collected from silent or empty duels.
@@ -17,7 +18,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.errors import Conflict, Forbidden, Invalid, NotFound
 from app.core.text import meaningful_words
 from app.modules.audit import service as audit
-from app.modules.duels.models import Duel, DuelMember, DuelStatus, DuelText, Side
+from app.modules.duels.models import Duel, DuelCall, DuelMember, DuelStatus, DuelText, Side
 from app.modules.duels.repository import DuelRepository
 from app.modules.duels.schemas import (
     ChallengeIn,
@@ -303,6 +304,38 @@ async def challenge(session: AsyncSession, user: User, body: ChallengeIn) -> Due
     return await _view(session, duel, user)
 
 
+async def _begin(session: AsyncSession, duel: Duel, now: datetime) -> None:
+    duel.status = DuelStatus.ACCEPTED
+    duel.writing_close_at = now + timedelta(days=duel.writing_days)
+    duel.voting_close_at = duel.writing_close_at + VOTING_TIME
+    await _schedule(session, duel, duel.writing_close_at)
+    await _schedule(session, duel, duel.voting_close_at)
+
+
+async def meet(session: AsyncSession, call: DuelCall, rival: User) -> DuelOut:
+    """An open challenge is answered: the duel starts at once. Commits."""
+    now = datetime.now(UTC)
+    if await DuelRepository(session).open_between(call.author_id, rival.id, now):
+        raise Conflict("Між вами вже є незавершена дуель.", "duplicate")
+    duel = Duel(
+        challenger_id=call.author_id,
+        opponent_id=rival.id,
+        theme=call.theme,
+        message=call.message,
+        writing_days=call.writing_days,
+        team_size=1,
+        respond_by=now,
+    )
+    session.add(duel)
+    await session.flush()
+    session.add(DuelMember(duel_id=duel.id, user_id=call.author_id, side=Side.CHALLENGER, accepted_at=now))
+    session.add(DuelMember(duel_id=duel.id, user_id=rival.id, side=Side.OPPONENT, accepted_at=now))
+    await _begin(session, duel, now)
+    await _tell(session, duel, [call.author_id], rival.id, NotificationKind.DUEL_UPDATE, "accepted")
+    await session.commit()
+    return await _view(session, duel, rival)
+
+
 async def _pending(session: AsyncSession, duel: Duel) -> None:
     if await _phase(session, duel) != "pending":
         raise Conflict("На цей виклик уже не можна відповісти.", "closed")
@@ -348,11 +381,7 @@ async def _accept(session: AsyncSession, user: User, duel: Duel, me: DuelMember,
     agreed = sum(member.accepted_at is not None for member in duel.members)
     everyone = [member.user_id for member in duel.members]
     if agreed == 2 * duel.team_size:
-        duel.status = DuelStatus.ACCEPTED
-        duel.writing_close_at = now + timedelta(days=duel.writing_days)
-        duel.voting_close_at = duel.writing_close_at + VOTING_TIME
-        await _schedule(session, duel, duel.writing_close_at)
-        await _schedule(session, duel, duel.voting_close_at)
+        await _begin(session, duel, now)
         await _tell(session, duel, everyone, user.id, NotificationKind.DUEL_UPDATE, "accepted")
     elif user.id == duel.opponent_id:
         await _tell(

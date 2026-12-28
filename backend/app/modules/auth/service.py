@@ -80,10 +80,14 @@ async def register(
     alias: str,
     user_agent: str,
     invite: str | None = None,
+    *,
+    is_public: bool = False,
 ) -> tuple[User, Tokens]:
     if await users.by_email(session, email):
         raise EmailTaken()
     user = await users.create(session, email, alias, password_hash=await security.hash_password(password))
+    if is_public:
+        users.open_profile(session, user)
     await rewards.award(session, user.id, "welcome", "once")
     await referrals.join(session, user.id, invite)
     await _send_link(session, user, TokenPurpose.VERIFY_EMAIL)

@@ -35,6 +35,7 @@ from app.modules.shop.router import router as shop
 from app.modules.showcase.router import router as showcase
 from app.modules.simulator.router import router as simulator
 from app.modules.social.router import router as social
+from app.modules.spotlight.router import router as spotlight
 from app.modules.stories.router import router as stories
 from app.modules.titles.router import router as titles
 from app.modules.users.router import router as users
@@ -66,6 +67,7 @@ router.include_router(mailing)
 router.include_router(premium)
 router.include_router(auction)
 router.include_router(showcase)
+router.include_router(spotlight)
 router.include_router(communities)
 router.include_router(editorial)
 router.include_router(events)

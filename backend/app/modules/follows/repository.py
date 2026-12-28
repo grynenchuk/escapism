@@ -82,7 +82,9 @@ class FollowRepository:
         )
         return await self._page(base, Follow.created_at, limit, offset)
 
-    async def people(self, viewer_id: uuid.UUID, q: str, limit: int) -> list[Profile]:
+    async def people(self, viewer_id: uuid.UUID, q: str, limit: int, offset: int) -> list[Profile]:
+        """Without a search the newest come first; what was searched for goes by the alphabet."""
+        order = (Profile.alias, Profile.user_id) if q.strip() else (User.created_at.desc(), Profile.user_id)
         pattern = f"%{_escape_like(q.strip())}%"
         rows = await self.session.scalars(
             select(Profile)
@@ -92,8 +94,9 @@ class FollowRepository:
                 *_visible(),
                 Profile.alias.ilike(pattern, escape="\\") | Profile.slug.ilike(pattern, escape="\\"),
             )
-            .order_by(Profile.alias)
+            .order_by(*order)
             .limit(limit)
+            .offset(offset)
         )
         return list(rows)
 

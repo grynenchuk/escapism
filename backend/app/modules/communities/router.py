@@ -1,6 +1,6 @@
 """Communities, membership and community pictures."""
 
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Query, Request, Response, status
 
@@ -34,11 +34,12 @@ async def communities(
     q: Annotated[str, Query(max_length=100)] = "",
     category: Annotated[str, Query(max_length=60)] = "",
     mine: bool = False,
+    sort: Literal["newest", "members", "name", "joined"] = "newest",
     limit: Limit = 24,
     offset: Offset = 0,
 ) -> Page[CommunityOut]:
     items, total = await service.listing(
-        session, viewer, q=q, category=category, mine=mine, limit=limit, offset=offset
+        session, viewer, q=q, category=category, mine=mine, sort=sort, limit=limit, offset=offset
     )
     return Page(items=items, total=total)
 

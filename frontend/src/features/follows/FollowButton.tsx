@@ -30,7 +30,7 @@ export function FollowButton({
       }}
     >
       {shown ? <Check aria-hidden="true" size={14} /> : <UserPlus aria-hidden="true" size={14} />}
-      {shown ? 'Стежу' : 'Стежити'}
+      {shown ? 'Дружу' : 'Дружити'}
     </button>
   );
 }

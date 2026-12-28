@@ -55,7 +55,15 @@ async def register(
 ) -> Me:
     await rate_limit.check(redis, "register", rate_limit.client_address(request), body.email)
     user, tokens = await auth.register(
-        session, settings, dispatch, body.email, body.password, body.alias, _agent(request), body.invite
+        session,
+        settings,
+        dispatch,
+        body.email,
+        body.password,
+        body.alias,
+        _agent(request),
+        body.invite,
+        is_public=body.is_public,
     )
     cookies.set_session(response, settings, tokens.access, tokens.refresh)
     return Me.of(user)

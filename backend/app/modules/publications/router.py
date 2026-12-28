@@ -27,6 +27,7 @@ from app.modules.publications.schemas import (
     WorkCreate,
     WorkDraft,
     WorkMarks,
+    WorkOpening,
     WorkPage,
     WorkUpdate,
 )
@@ -57,12 +58,23 @@ async def works(
     q: Annotated[str, Query(max_length=100)] = "",
     category_id: Annotated[str | None, Query(max_length=90)] = None,
     format: WorkFormat | None = None,
-    sort: Annotated[str, Query(pattern="^(newest|oldest)$")] = "newest",
+    sort: Annotated[str, Query(pattern="^(newest|oldest|popular)$")] = "newest",
+    following: bool = False,
     limit: Annotated[int, Query(ge=1, le=100)] = 24,
     offset: Annotated[int, Query(ge=0)] = 0,
 ) -> Page[AuthorWorkCard]:
+    """With `following`, only works of the authors the reader follows; a visitor follows nobody."""
+    if following and viewer is None:
+        return Page(items=[], total=0)
     found, total = await service.catalogue(
-        session, q=q, category_id=category_id, format=format, sort=sort, limit=limit, offset=offset
+        session,
+        q=q,
+        category_id=category_id,
+        format=format,
+        sort=sort,
+        limit=limit,
+        offset=offset,
+        followed_by=viewer.id if following and viewer else None,
     )
     _, counts = await service.categories(session)
     return Page(items=await marks.cards(session, found, viewer, counts), total=total)
@@ -89,6 +101,11 @@ async def work(
     found = await service.get_public(session, slug, visitor)
     like_count, liked = await marks.likes(session, found.id, viewer)
     return WorkPage.from_work(found, like_count, liked)
+
+
+@router.get("/works/{slug}/opening", tags=["publishing"])
+async def work_opening(slug: str, session: SessionDep) -> WorkOpening:
+    return WorkOpening(text=await service.opening_of(session, slug))
 
 
 @router.get("/works/{slug}/marks", tags=["publishing"])

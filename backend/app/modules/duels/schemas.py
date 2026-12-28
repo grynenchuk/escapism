@@ -26,6 +26,26 @@ class ChallengeIn(In):
     teammates: list[Slug] = Field(default_factory=list, max_length=MAX_TEAM - 1)
 
 
+class CallIn(In):
+    """A challenge to anyone."""
+
+    theme: str = Field(min_length=3, max_length=180)
+    message: str = Field("", max_length=500)
+    writing_days: int = Field(3, ge=1, le=14)
+
+
+class CallOut(In):
+    id: str
+    author: AuthorOut
+    theme: str
+    message: str
+    writing_days: int
+    created_at: datetime
+    expires_at: datetime
+    mine: bool
+    can_moderate: bool
+
+
 class AcceptIn(In):
     # From the captain who is called: the rest of their team.
     teammates: list[Slug] = Field(default_factory=list, max_length=MAX_TEAM - 1)

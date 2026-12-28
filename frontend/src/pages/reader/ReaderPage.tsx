@@ -31,6 +31,7 @@ import { useWorkMarks } from '@/features/works/marks';
 import { canPromote, promotePath } from '@/features/premium/api';
 import { PromotedShelf } from '@/features/premium/PromotedShelf';
 import { Avatar } from '@/features/shell/AppShell';
+import { SpotlightBlock } from '@/features/spotlight/SpotlightBlock';
 import { StoryStrip } from '@/features/stories/StoryStrip';
 import { EchoExplorer } from '@/features/workspaces/EchoExplorer';
 import { api, unwrap } from '@/shared/api/client';
@@ -182,6 +183,7 @@ export function ReaderPage() {
         <div className="rh-side">
           <ContestBlock signedIn compact />
           <HomeHub works={rest.length ? rest : works} />
+          <SpotlightBlock />
           <TopAuthorsBlock />
         </div>
       </div>

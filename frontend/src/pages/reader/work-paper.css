@@ -205,7 +205,7 @@
   .wk > :first-child {
     margin-top: 0;
   }
-  .wk > .wk-back,
+  .wk > .wk-top,
   .wk > .wk-hero {
     grid-column: 1 / -1;
   }

@@ -583,12 +583,13 @@
   .tnd-shelf {
     display: none;
   }
+  /* The text needs the room more than the name of the page, which the menu has just said. */
   .tnd-head {
-    margin: 0 0 0.6rem;
-  }
-  .tnd-head h1 {
-    margin: 0;
-    font-size: 1.35rem;
+    position: absolute;
+    overflow: hidden;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
   }
   .tnd-card.tnd-top,
   .tnd-read {

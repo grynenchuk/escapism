@@ -10,17 +10,17 @@ import { useIsPremium } from '@/features/premium/api';
 import { type Post, type ReactionKind, useReact } from './social';
 
 const KINDS: { kind: ReactionKind; icon: ReactNode; label: string; premium?: boolean }[] = [
-  { kind: 'like', icon: '👍', label: 'Подобається' },
-  { kind: 'love', icon: '❤️', label: 'Чудово' },
-  { kind: 'laugh', icon: '😄', label: 'Смішно' },
-  { kind: 'wow', icon: '😮', label: 'Вражає' },
-  { kind: 'support', icon: '🤝', label: 'Підтримую' },
-  { kind: 'fire', icon: '🔥', label: 'Вогонь', premium: true },
-  { kind: 'crown', icon: '👑', label: 'Корона', premium: true },
-  { kind: 'sparkle', icon: '✨', label: 'Сяйво', premium: true },
-  { kind: 'rofl', icon: '🤣', label: 'Регочу', premium: true },
-  { kind: 'melt', icon: '🥰', label: 'Тану', premium: true },
-  { kind: 'quill', icon: '🖋️', label: 'Перо', premium: true },
+  { kind: 'like', icon: <PoeticIcon kind="thumb" />, label: 'Подобається' },
+  { kind: 'love', icon: <PoeticIcon kind="heart" />, label: 'Чудово' },
+  { kind: 'laugh', icon: <PoeticIcon kind="laugh" />, label: 'Смішно' },
+  { kind: 'wow', icon: <PoeticIcon kind="wow" />, label: 'Вражає' },
+  { kind: 'support', icon: <PoeticIcon kind="support" />, label: 'Підтримую' },
+  { kind: 'fire', icon: <PoeticIcon kind="fire" />, label: 'Вогонь', premium: true },
+  { kind: 'crown', icon: <PoeticIcon kind="crown" />, label: 'Корона', premium: true },
+  { kind: 'sparkle', icon: <PoeticIcon kind="sparkle" />, label: 'Сяйво', premium: true },
+  { kind: 'rofl', icon: <PoeticIcon kind="rofl" />, label: 'Регочу', premium: true },
+  { kind: 'melt', icon: <PoeticIcon kind="melt" />, label: 'Тану', premium: true },
+  { kind: 'quill', icon: <PoeticIcon kind="quill" />, label: 'Перо', premium: true },
   ...POETIC_REACTIONS.map(({ kind, label }) => ({
     kind,
     label,

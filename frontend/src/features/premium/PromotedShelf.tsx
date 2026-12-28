@@ -11,7 +11,7 @@ import { plain } from '@/shared/lib/rich';
 
 import { canPromote, promotePath, usePromoted } from './api';
 
-/** The week's author and what others paid to show. Nothing at all when there is neither. */
+/** Who won the auction of the week and what others paid to show. Nothing at all when there is neither. */
 export function PromotedShelf() {
   const me = useMe().data;
   const { data } = usePromoted();
@@ -28,7 +28,7 @@ export function PromotedShelf() {
         {me ? (
           <nav aria-label="Як сюди потрапити">
             {canPromote(me) ? <Link to={promotePath(me.slug)}>Просунути своє</Link> : null}
-            <Link to="/auction">Стати автором тижня</Link>
+            <Link to="/auction">Тиждень на видноті</Link>
           </nav>
         ) : null}
       </header>
@@ -41,7 +41,7 @@ export function PromotedShelf() {
                 {winner.alias}
                 <UserBadge appearance={winner.appearance} size={14} />
               </strong>
-              <small>Автор тижня · аукціон</small>
+              <small>На видноті · аукціон</small>
             </Link>
           </li>
         ) : null}

@@ -61,7 +61,7 @@ function post(topic: string, friends: unknown = null) {
   };
 }
 
-it('opens on what friends took part in, and asks the server for every other choice', async () => {
+it('opens on what is new, remembers the last choice and searches everywhere', async () => {
   const asked: string[] = [];
   vi.stubGlobal('IntersectionObserver', undefined);
   vi.spyOn(globalThis, 'fetch').mockImplementation((input) => {
@@ -78,7 +78,8 @@ it('opens on what friends took part in, and asks the server for every other choi
       return json({ error: { code: 'not_found', message: 'Немає', fields: {} } }, 404);
     const view = url.searchParams.get('view') ?? '';
     const about = url.searchParams.get('about') ?? 'all';
-    asked.push(`${view}:${about}`);
+    const q = url.searchParams.get('q');
+    asked.push(q ? `search ${q}` : `${view}:${about}`);
     const friends = {
       people: [
         { author: person('Іван', 'ivan'), action: 'replied' },
@@ -87,7 +88,7 @@ it('opens on what friends took part in, and asks the server for every other choi
       count: 4,
     };
     return json({
-      items: [post(`${view} ${about}`, view === 'friends' ? friends : null)],
+      items: [post(q ? `знайдено ${q}` : `${view} ${about}`, view === 'friends' ? friends : null)],
       next: null,
     });
   });
@@ -99,11 +100,14 @@ it('opens on what friends took part in, and asks the server for every other choi
   );
   const user = userEvent.setup();
 
+  expect(await screen.findByText('new all')).toBeInTheDocument();
+  expect(asked).toEqual(['new:all']);
+  await user.click(screen.getByRole('button', { name: 'Друзі' }));
   expect(await screen.findByText('friends all')).toBeInTheDocument();
   expect(screen.getByRole('link', { name: 'Іван' })).toHaveAttribute('href', '/authors/ivan');
   expect(screen.getByRole('link', { name: 'Марта' })).toBeInTheDocument();
   expect(screen.getByText('і ще 2')).toBeInTheDocument();
-  expect(asked).toEqual(['friends:all']);
+  expect(JSON.parse(localStorage.getItem('discussions-view') ?? '')).toBe('friends');
 
   await user.click(screen.getByRole('button', { name: 'Популярне' }));
   expect(await screen.findByText('trending all')).toBeInTheDocument();
@@ -114,5 +118,11 @@ it('opens on what friends took part in, and asks the server for every other choi
   });
   expect(screen.getByRole('button', { name: 'Популярне' })).toHaveAttribute('aria-pressed', 'true');
   // One request a choice, though pointing at a tab already asks for it.
-  expect(asked).toEqual(['friends:all', 'trending:all', 'trending:topics']);
+  expect(asked).toEqual(['new:all', 'friends:all', 'trending:all', 'trending:topics']);
+
+  await user.type(screen.getByRole('searchbox', { name: 'Пошук в обговореннях' }), 'сонет');
+  expect(await screen.findByText('знайдено сонет')).toBeInTheDocument();
+  expect(asked.at(-1)).toBe('search сонет');
+  expect(screen.queryByRole('button', { name: 'Популярне' })).not.toBeInTheDocument();
+  localStorage.removeItem('discussions-view');
 });

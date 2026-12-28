@@ -5,10 +5,13 @@ import type { components } from '@/shared/api/schema';
 
 import type { ImageSlotKind, MemberStatus, MemberUpdate } from './types';
 
+export type CommunitySort = 'members' | 'newest' | 'joined' | 'name';
+
 export interface CommunityFilters {
   q?: string;
   category?: string;
   mine?: boolean;
+  sort?: CommunitySort;
 }
 
 export const PAGE_SIZE = 12;

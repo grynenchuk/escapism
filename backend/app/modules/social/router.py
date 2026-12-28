@@ -68,17 +68,21 @@ async def discussions(
     before: Before = None,
     limit: Limit = 20,
     tag: Annotated[str | None, Query(max_length=50)] = None,
-    view: Literal["new", "trending", "friends"] = "new",
+    view: Literal["new", "trending", "friends", "mine"] = "new",
     about: Literal["works", "topics"] | None = None,
+    q: Annotated[str, Query(max_length=100)] = "",
 ) -> FeedPage:
-    """Newest first, what gathers attention now, or only what people the reader follows took part in.
-    With a tag, `view` and `about` do not apply."""
-    if tag or view == "new":
-        return await posts.discussions(session, user, before, limit, tag, about)
+    """Newest first, what gathers attention now, only what people the reader follows took part in, or
+    only what the reader took part in. With a tag, `view` and `about` do not apply; a search looks
+    through every discussion whatever the `view`."""
+    if tag or q.strip() or view == "new":
+        return await posts.discussions(session, user, before, limit, tag, about, q)
     if view == "trending":
         return await posts.trending_discussions(session, user, about)
     if user is None:
         return FeedPage(items=[], next=None)
+    if view == "mine":
+        return await posts.own_discussions(session, user, before, limit, about)
     return await posts.friends_discussions(session, user, before, limit, about)
 
 

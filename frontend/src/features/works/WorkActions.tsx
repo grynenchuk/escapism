@@ -11,6 +11,7 @@ import { shareLink } from '@/shared/lib/shareLink';
 
 import { JoinDialog } from './JoinDialog';
 import { LikeHeart } from './LikeHeart';
+import { WorkMenu } from './WorkMenu';
 import { useWorkMarks } from './marks';
 
 type Work = components['schemas']['AuthorWorkCard'];
@@ -18,7 +19,16 @@ type Work = components['schemas']['AuthorWorkCard'];
 const COMPACT = new Intl.NumberFormat('uk-UA', { notation: 'compact' });
 
 /** Everything a reader can do with a work without opening it: like, discuss, share, save. */
-export function WorkActions({ work, onDiscuss }: { work: Work; onDiscuss: () => void }) {
+export function WorkActions({
+  work,
+  onDiscuss,
+  onDeleted,
+}: {
+  work: Work;
+  onDiscuss: () => void;
+  /** Called when the reader deletes a work of their own from here. */
+  onDeleted?: () => unknown;
+}) {
   const me = useMe().data;
   const { liked, saved, reposted, toggleLike, toggleSave, toggleRepost } = useWorkMarks(work.slug, {
     liked: work.liked,
@@ -118,6 +128,7 @@ export function WorkActions({ work, onDiscuss }: { work: Work; onDiscuss: () => 
       >
         {copied ? <Check aria-hidden="true" size={18} /> : <Link2 aria-hidden="true" size={18} />}
       </button>
+      <WorkMenu work={work} onDeleted={onDeleted} />
       <span role="status" className="sr-only">
         {copied ? 'Посилання скопійовано' : ''}
       </span>

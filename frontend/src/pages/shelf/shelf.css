@@ -1466,7 +1466,14 @@ html:has(.tome[open]) {
     padding: 3.5rem 1.1rem calc(1.5rem + env(safe-area-inset-bottom));
     border-width: 0 0 0 0.5rem;
     border-radius: 0;
-    background: linear-gradient(90deg, var(--leaf-deep), var(--leaf) 9%);
+    background:
+      linear-gradient(
+        90deg,
+        color-mix(in srgb, var(--fold) 40%, transparent),
+        color-mix(in srgb, var(--fold) 8%, transparent) 9%,
+        transparent 22%
+      ),
+      var(--paper-grain), var(--leaf);
     animation: none;
   }
   .tome-right {
@@ -1579,48 +1586,137 @@ html:has(.tome[open]) {
   }
 }
 
-/* The cover grows from its place to the whole screen and opens like a door seen from the front. */
+/*
+ * On a phone the very cover from the shelf comes into the hands, keeping its proportions, and swings open
+ * on its left edge while the page under it grows to the whole screen. Going back, the same in reverse.
+ */
 @media (max-width: 47.99rem) and (prefers-reduced-motion: no-preference) {
   .tome-book {
     transform-origin: 50% 50%;
-    animation: tome-grow 0.42s cubic-bezier(0.3, 0, 0.15, 1) backwards;
+    animation: tome-take 1.05s backwards;
   }
-  .tome-cover {
-    animation: tome-reveal 0.32s 0.4s ease-in backwards;
+  /* Only while the volume opens: a page turned to later must not unfold again. */
+  .tome:not([data-settled]) .tome-page {
+    animation: tome-unfold 1.05s backwards;
   }
-  .tome-spine,
-  .tome.is-leaving .tome-spine {
+  .tome:not([data-settled]) :is(.tome-bar, .tome-close) {
+    animation: tome-fade 0.3s 0.75s backwards;
+  }
+  .tome:not([data-settled]) .tome-scroll {
+    animation: none;
+  }
+  .tome-cover,
+  .tome.is-leaving .tome-cover {
     display: none;
   }
-  .tome.is-leaving .tome-cover {
-    animation: tome-reveal 0.22s ease-out reverse both;
+  .tome-spine {
+    z-index: 4;
+    inset: var(--crop-y, 0) var(--crop-x, 0) var(--crop-y, 0) 0;
+    width: auto;
+    overflow: visible;
+    background: none;
+    transform-origin: 0 50%;
+    animation: tome-swing 0.55s 0.5s backwards;
+  }
+  .tome-spine > .bc-spine {
+    width: var(--cover-wide, 6rem);
+    height: var(--cover-tall, 9rem);
+    text-align: center;
+    box-shadow: 0 0.35rem 0.9rem rgb(0 0 0 / 0.5);
+    transform: scale(var(--cover, 1));
   }
   .tome.is-leaving .tome-book {
-    animation: tome-shrink 0.36s 0.22s cubic-bezier(0.5, 0, 0.2, 1) both;
+    animation: tome-put 0.8s both;
+  }
+  .tome.is-leaving .tome-page {
+    animation: tome-fold 0.8s both;
+  }
+  .tome.is-leaving :is(.tome-bar, .tome-close) {
+    animation: tome-fade 0.2s reverse both;
+  }
+  .tome.is-leaving .tome-spine {
+    animation: tome-close 0.36s both;
   }
   .tome.is-leaving::backdrop {
-    transition: opacity 0.36s 0.22s;
+    transition: opacity 0.4s 0.36s;
   }
 }
-@keyframes tome-reveal {
+/* From the shelf into the hands, a little short of the whole screen, then up to the eyes. */
+@keyframes tome-take {
   from {
-    transform: none;
-    visibility: visible;
+    transform: translate(var(--from-cover-x, 0px), var(--from-y, 4rem))
+      scale(var(--from-cover, 0.4));
+    animation-timing-function: cubic-bezier(0.25, 0.1, 0.15, 1);
+  }
+  48% {
+    transform: translate(calc(var(--aside, 0px) * 0.8), 0) scale(0.8);
+    animation-timing-function: cubic-bezier(0.45, 0, 0.2, 1);
   }
   to {
-    transform: scaleX(0);
+    transform: translate(0, 0) scale(1);
+  }
+}
+@keyframes tome-put {
+  from {
+    transform: translate(0, 0) scale(1);
+    animation-timing-function: cubic-bezier(0.45, 0, 0.4, 1);
+  }
+  45% {
+    transform: translate(calc(var(--aside, 0px) * 0.8), 0) scale(0.8);
+    animation-timing-function: cubic-bezier(0.5, 0, 0.2, 1);
+  }
+  to {
+    transform: translate(var(--from-cover-x, 0px), var(--from-y, 4rem))
+      scale(var(--from-cover, 0.4));
+  }
+}
+/* The page is no larger than the cover until the cover is off it. The bar above it has its own place. */
+@keyframes tome-unfold {
+  from,
+  52% {
+    clip-path: inset(
+      max(0px, var(--crop-y, 0px) - 3.5rem - env(safe-area-inset-top)) var(--crop-x, 0px)
+        var(--crop-y, 0px) 0 round 0 0.4rem 0.4rem 0
+    );
+    animation-timing-function: cubic-bezier(0.45, 0, 0.2, 1);
+  }
+  to {
+    clip-path: inset(0 0 0 0 round 0 0 0 0);
+  }
+}
+@keyframes tome-fold {
+  from {
+    clip-path: inset(0 0 0 0 round 0 0 0 0);
+    animation-timing-function: cubic-bezier(0.45, 0, 0.4, 1);
+  }
+  38%,
+  to {
+    clip-path: inset(
+      max(0px, var(--crop-y, 0px) - 3.5rem - env(safe-area-inset-top)) var(--crop-x, 0px)
+        var(--crop-y, 0px) 0 round 0 0.4rem 0.4rem 0
+    );
+  }
+}
+/* The right edge comes towards the reader and goes by. */
+@keyframes tome-swing {
+  from {
+    transform: perspective(70rem) rotateY(0deg);
+    visibility: visible;
+    animation-timing-function: cubic-bezier(0.5, 0, 0.7, 0.6);
+  }
+  to {
+    transform: perspective(70rem) rotateY(-92deg);
     visibility: visible;
   }
 }
-@keyframes tome-grow {
+@keyframes tome-close {
   from {
-    transform: translate(var(--from-x, 0px), var(--from-y, 4rem))
-      scale(var(--from-wide, 0.6), var(--from-size, 0.6));
+    transform: perspective(70rem) rotateY(-92deg);
+    visibility: visible;
+    animation-timing-function: cubic-bezier(0.3, 0.4, 0.5, 1);
   }
-}
-@keyframes tome-shrink {
   to {
-    transform: translate(var(--from-x, 0px), var(--from-y, 4rem))
-      scale(var(--from-wide, 0.6), var(--from-size, 0.6));
+    transform: perspective(70rem) rotateY(0deg);
+    visibility: visible;
   }
 }

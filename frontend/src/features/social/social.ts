@@ -58,19 +58,21 @@ export function useWorkDiscussion(slug: string, sort: 'top' | 'new') {
   });
 }
 
-/** Newest first, what gathers attention now, or what people the reader follows took part in. */
-export type DiscussionView = 'new' | 'trending' | 'friends';
+/** Newest first, what gathers attention now, what people the reader follows took part in, or the reader. */
+export type DiscussionView = 'new' | 'trending' | 'friends' | 'mine';
 export type DiscussionSubject = 'works' | 'topics';
 
 interface DiscussionChoice {
   tag?: string;
+  /** Looks through every discussion, whatever the view. */
+  q?: string;
   view?: DiscussionView;
   about?: DiscussionSubject | undefined;
 }
 
-function discussionsQuery({ tag = '', view = 'new', about }: DiscussionChoice) {
+function discussionsQuery({ tag = '', q = '', view = 'new', about }: DiscussionChoice) {
   return infiniteQueryOptions({
-    queryKey: ['discussions', tag, view, about ?? 'all'],
+    queryKey: ['discussions', tag, q ? `search:${q}` : view, about ?? 'all'],
     queryFn: ({ pageParam }) =>
       unwrap(
         api.GET('/api/v1/discussions', {
@@ -80,6 +82,7 @@ function discussionsQuery({ tag = '', view = 'new', about }: DiscussionChoice) {
               view,
               ...(about ? { about } : {}),
               ...(tag ? { tag } : {}),
+              ...(q ? { q } : {}),
               ...(pageParam ? { before: pageParam } : {}),
             },
           },

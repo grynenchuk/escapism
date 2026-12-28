@@ -28,6 +28,7 @@ import app.modules.shop.models
 import app.modules.showcase.models
 import app.modules.simulator.models
 import app.modules.social.models
+import app.modules.spotlight.models
 import app.modules.stories.models
 import app.modules.titles.models
 import app.modules.users.models

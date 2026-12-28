@@ -57,6 +57,7 @@ export function WorkPeek({
       actions={
         <WorkActions
           work={work}
+          onDeleted={onClose}
           onDiscuss={() => {
             toTalk('smooth');
           }}

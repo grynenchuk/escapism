@@ -1,15 +1,19 @@
 import '../reader/reader.css';
 
-import { useQuery } from '@tanstack/react-query';
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useSearchParams } from 'react-router';
 import { useEffect, useState } from 'react';
 
+import { ME, useMe } from '@/features/auth/session';
 import { UserBadge } from '@/features/economy/Cosmetics';
 import { FollowButton } from '@/features/follows/FollowButton';
 import { Avatar } from '@/features/shell/AppShell';
 import { useSearchReport } from '@/features/tracking/useSearchReport';
 import { api, unwrap } from '@/shared/api/client';
+import { Button } from '@/shared/components/Button';
 import { ErrorState } from '@/shared/components/ErrorState';
+import { MoreOnScroll } from '@/shared/components/MoreOnScroll';
+import { Notice } from '@/shared/components/Notice';
 import { SearchField } from '@/shared/components/SearchField';
 import { Skeleton } from '@/shared/components/Loader';
 import { Masthead } from '@/shared/components/Masthead';
@@ -48,7 +52,40 @@ export function PeoplePage() {
           </button>
         ))}
       </div>
+      <ClosedProfile />
       {tab === 'find' ? <FindPeople /> : <FollowList kind={tab} />}
+    </div>
+  );
+}
+
+const PAGE = 30;
+
+/** Somebody with a closed profile is in nobody's list, and may not know it. */
+function ClosedProfile() {
+  const me = useMe().data;
+  const client = useQueryClient();
+  const open = useMutation({
+    mutationFn: () => unwrap(api.PATCH('/api/v1/me', { body: { is_public: true } })),
+    onSuccess: (updated) => {
+      client.setQueryData(ME, updated);
+    },
+  });
+  if (!me || me.is_public) return null;
+  return (
+    <div className="people-closed">
+      <Notice tone="info" title="Тебе тут поки не видно">
+        Твій профіль закритий, тож знайти тебе й подружитися не можуть. Закрити його знову можна
+        будь-коли в <Link to="/account">налаштуваннях</Link>.
+      </Notice>
+      {open.error ? <Notice tone="error" title={open.error.message} /> : null}
+      <Button
+        busy={open.isPending}
+        onClick={() => {
+          open.mutate();
+        }}
+      >
+        Відкрити профіль
+      </Button>
     </div>
   );
 }
@@ -78,11 +115,20 @@ function FindPeople() {
       window.clearTimeout(timer);
     };
   }, [text, setParams]);
-  const people = useQuery({
-    queryKey: ['people', q],
-    queryFn: () => unwrap(api.GET('/api/v1/people', { params: { query: { q } } })),
+  const people = useInfiniteQuery({
+    queryKey: ['people', 'pages', q],
+    queryFn: ({ pageParam }) =>
+      unwrap(
+        api.GET('/api/v1/people', { params: { query: { q, limit: PAGE, offset: pageParam } } }),
+      ),
+    initialPageParam: 0,
+    getNextPageParam: (last, pages) => (last.length === PAGE ? pages.length * PAGE : undefined),
   });
-  useSearchReport('people', q, people.data ? people.data.length > 0 : undefined);
+  // Somebody who joins while one scrolls shifts the pages by one; nobody is shown twice.
+  const found = people.data && [
+    ...new Map(people.data.pages.flat().map((person) => [person.slug, person])).values(),
+  ];
+  useSearchReport('people', q, found ? found.length > 0 : undefined);
   return (
     <section aria-label="Пошук людей" className="people-list">
       <form
@@ -101,11 +147,14 @@ function FindPeople() {
         />
       </form>
       {people.isPending ? <Skeleton variant="row" count={6} label="Шукаємо…" /> : null}
-      {people.isError ? (
+      {people.isError && !found ? (
         <ErrorState title="Не вдалося знайти людей" onRetry={() => void people.refetch()} />
       ) : null}
-      {people.data?.length === 0 ? <p className="people-empty">Нікого не знайшли.</p> : null}
-      {people.data?.map((person) => (
+      {found?.length && !q ? (
+        <h2 className="people-order">Спершу ті, хто щойно приєднався</h2>
+      ) : null}
+      {found?.length === 0 ? <p className="people-empty">Нікого не знайшли.</p> : null}
+      {found?.map((person) => (
         <PersonRow
           key={person.slug}
           alias={person.alias}
@@ -114,6 +163,13 @@ function FindPeople() {
           following={person.following}
         />
       ))}
+      {people.hasNextPage ? (
+        <MoreOnScroll
+          busy={people.isFetchingNextPage}
+          failed={people.isFetchNextPageError}
+          onMore={people.fetchNextPage}
+        />
+      ) : null}
     </section>
   );
 }
@@ -142,7 +198,7 @@ function FollowList({ kind }: { kind: 'following' | 'followers' }) {
   if (rows.length === 0)
     return (
       <p className="people-empty">
-        {kind === 'following' ? 'Ти ще ні за ким не стежиш.' : 'Поки що ніхто не стежить за тобою.'}
+        {kind === 'following' ? 'Ти ще ні з ким не дружиш.' : 'Поки що ніхто не дружить з тобою.'}
       </p>
     );
   return (

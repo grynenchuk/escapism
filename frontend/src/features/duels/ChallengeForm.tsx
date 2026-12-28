@@ -8,7 +8,7 @@ import { FormFoot, FormSection, TextArea } from '@/shared/components/Field';
 import { Notice } from '@/shared/components/Notice';
 import { TextField } from '@/shared/components/TextField';
 
-import { useChallenge } from './api';
+import { useChallenge, useOpenCall, useThemes } from './api';
 import { PersonField, slugOf, TeamFields } from './PersonField';
 
 const DAYS = [
@@ -24,10 +24,18 @@ const SIZES = [
   { value: 3, label: '3 на 3', note: 'трійка на трійку' },
 ];
 
-/** The letter that calls somebody out: a theme, a few words, a rival and a term. */
+const RIVALS = [
+  { anyone: true, label: 'Будь-кого', note: 'хто перший прийме' },
+  { anyone: false, label: 'Когось певного', note: 'людину або команду' },
+];
+
+/** The letter that calls out anyone, or somebody by name: a theme, a few words and a term. */
 export function ChallengeForm({ opponent, onClose }: { opponent: string; onClose: () => void }) {
   const navigate = useNavigate();
   const challenge = useChallenge();
+  const call = useOpenCall();
+  const themes = useThemes().data?.current ?? [];
+  const [anyone, setAnyone] = useState(!opponent);
   const [slug, setSlug] = useState(opponent);
   const [theme, setTheme] = useState('');
   const [message, setMessage] = useState('');
@@ -36,7 +44,9 @@ export function ChallengeForm({ opponent, onClose }: { opponent: string; onClose
   const daysLabel = useId();
   const sizeLabel = useId();
   const rival = slugOf(slug);
-  const size = team.length + 1;
+  const rivalLabel = useId();
+  const size = anyone ? 1 : team.length + 1;
+  const { error, isPending } = anyone ? call : challenge;
   const term = DAYS.find((entry) => entry.value === days)?.label ?? '';
 
   return (
@@ -45,6 +55,10 @@ export function ChallengeForm({ opponent, onClose }: { opponent: string; onClose
       className="duel-form manuscript grid min-w-0 gap-6"
       onSubmit={(event) => {
         event.preventDefault();
+        if (anyone) {
+          call.mutate({ theme, message, writing_days: days }, { onSuccess: onClose });
+          return;
+        }
         challenge.mutate(
           {
             opponent_slug: rival,
@@ -70,6 +84,23 @@ export function ChallengeForm({ opponent, onClose }: { opponent: string; onClose
             setTheme(event.target.value);
           }}
         />
+        {themes.length ? (
+          <div role="group" aria-label="Теми цього тижня" className="duel-hints">
+            <span>Або візьми тему тижня:</span>
+            {themes.map((one) => (
+              <button
+                key={one.id}
+                type="button"
+                aria-pressed={theme === one.title}
+                onClick={() => {
+                  setTheme(one.title);
+                }}
+              >
+                {one.title}
+              </button>
+            ))}
+          </div>
+        ) : null}
         <TextArea
           label="Кілька слів супернику"
           rows={3}
@@ -81,21 +112,20 @@ export function ChallengeForm({ opponent, onClose }: { opponent: string; onClose
         />
       </FormSection>
       <FormSection title="З ким і доки" text="Кому кидаєш рукавичку і скільки часу на рядки.">
-        <div role="radiogroup" aria-labelledby={sizeLabel} className="duel-days">
-          <p id={sizeLabel} className="duel-caps">
-            Скільки на скільки
+        <div role="radiogroup" aria-labelledby={rivalLabel} className="duel-days">
+          <p id={rivalLabel} className="duel-caps">
+            Кого викликаєш
           </p>
           <div>
-            {SIZES.map((entry) => (
-              <label key={entry.value}>
+            {RIVALS.map((entry) => (
+              <label key={entry.label}>
                 <input
                   type="radio"
-                  name="team_size"
+                  name="rival"
                   className="sr-only"
-                  checked={size === entry.value}
+                  checked={anyone === entry.anyone}
                   onChange={() => {
-                    // Whoever is typed already stays, as far as there is room.
-                    setTeam(Array.from({ length: entry.value - 1 }, (_, at) => team[at] ?? ''));
+                    setAnyone(entry.anyone);
                   }}
                 />
                 <strong>{entry.label}</strong>
@@ -104,12 +134,39 @@ export function ChallengeForm({ opponent, onClose }: { opponent: string; onClose
             ))}
           </div>
         </div>
-        <PersonField
-          label={size > 1 ? 'Капітан суперників' : 'Кого викликаєш'}
-          slug={slug}
-          onChange={setSlug}
-        />
-        <TeamFields team={team} onChange={setTeam} />
+        {anyone ? null : (
+          <>
+            <div role="radiogroup" aria-labelledby={sizeLabel} className="duel-days">
+              <p id={sizeLabel} className="duel-caps">
+                Скільки на скільки
+              </p>
+              <div>
+                {SIZES.map((entry) => (
+                  <label key={entry.value}>
+                    <input
+                      type="radio"
+                      name="team_size"
+                      className="sr-only"
+                      checked={size === entry.value}
+                      onChange={() => {
+                        // Whoever is typed already stays, as far as there is room.
+                        setTeam(Array.from({ length: entry.value - 1 }, (_, at) => team[at] ?? ''));
+                      }}
+                    />
+                    <strong>{entry.label}</strong>
+                    <span>{entry.note}</span>
+                  </label>
+                ))}
+              </div>
+            </div>
+            <PersonField
+              label={size > 1 ? 'Капітан суперників' : 'Суперник'}
+              slug={slug}
+              onChange={setSlug}
+            />
+            <TeamFields team={team} onChange={setTeam} />
+          </>
+        )}
         <div role="radiogroup" aria-labelledby={daysLabel} className="duel-days">
           <p id={daysLabel} className="duel-caps">
             Часу на текст
@@ -138,14 +195,24 @@ export function ChallengeForm({ opponent, onClose }: { opponent: string; onClose
           {size > 1 ? 'Твоя команда' : 'Ти'} і{' '}
           <em>
             {size > 1 ? 'команда ' : ''}
-            {rival ? `@${rival}` : size > 1 ? 'суперника' : 'твій суперник'}
+            {anyone
+              ? 'той, хто прийме першим,'
+              : rival
+                ? `@${rival}`
+                : size > 1
+                  ? 'суперника'
+                  : 'твій суперник'}
           </em>{' '}
           напишете на тему <em>«{theme.trim() || '…'}»</em>. На текст — {term}.
-          {size > 1 ? ' Дуель почнеться, коли погодяться всі.' : ''}
+          {anyone
+            ? ' Виклик чекатиме тиждень.'
+            : size > 1
+              ? ' Дуель почнеться, коли погодяться всі.'
+              : ''}
         </p>
-        {challenge.error ? <Notice tone="error" title={challenge.error.message} /> : null}
+        {error ? <Notice tone="error" title={error.message} /> : null}
         <div className="flex flex-wrap justify-center gap-3">
-          <Button type="submit" busy={challenge.isPending}>
+          <Button type="submit" busy={isPending}>
             Кинути виклик
           </Button>
           <Button look="quiet" onClick={onClose}>

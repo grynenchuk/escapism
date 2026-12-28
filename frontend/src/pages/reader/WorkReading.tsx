@@ -19,7 +19,7 @@ import {
 } from 'lucide-react';
 import { type CSSProperties, useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Link, useLocation } from 'react-router';
+import { Link, useLocation, useNavigate } from 'react-router';
 
 import { UserBadge } from '@/features/economy/Cosmetics';
 import { WorkEditorial } from '@/features/editorial/Editorial';
@@ -34,6 +34,7 @@ import { WorkDiscussion } from '@/features/social/WorkDiscussion';
 import { JoinDialog } from '@/features/works/JoinDialog';
 import { LikeHeart } from '@/features/works/LikeHeart';
 import { useWorkMarks } from '@/features/works/marks';
+import { WorkMenu } from '@/features/works/WorkMenu';
 import { PromoteButton } from '@/features/premium/PromoteButton';
 import { useReadingReport } from '@/features/tracking/useReadingReport';
 import { api, unwrap } from '@/shared/api/client';
@@ -133,6 +134,7 @@ export function WorkReading({
   backLabel?: string;
 }) {
   const origin: unknown = useLocation().state;
+  const navigate = useNavigate();
   const query = useQuery({
     queryKey: ['work', slug],
     queryFn: () => unwrap(api.GET('/api/v1/works/{slug}', { params: { path: { slug } } })),
@@ -233,9 +235,12 @@ export function WorkReading({
         document.body,
       )}
 
-      <Link className="wk-back" to={back} preventScrollReset>
-        <ArrowLeft aria-hidden="true" size={16} /> {backLabel}
-      </Link>
+      <div className="wk-top">
+        <Link className="wk-back" to={back} preventScrollReset>
+          <ArrowLeft aria-hidden="true" size={16} /> {backLabel}
+        </Link>
+        <WorkMenu work={work} onDeleted={() => navigate(back, { replace: true })} />
+      </div>
 
       <header className={`wk-hero ${photo ? 'has-photo' : ''}`}>
         {photo ? null : (
@@ -504,7 +509,7 @@ function Follow({ slug, gate, compact }: { slug: string; gate: Gate; compact?: b
         me
           ? undefined
           : () => {
-              gate('стежити за автором', () => undefined);
+              gate('дружити з автором', () => undefined);
             }
       }
     />

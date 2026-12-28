@@ -187,6 +187,14 @@
     flex-basis: 100%;
     max-width: none;
   }
+  /* The two lists to choose from share a line. */
+  .cm-filter > :has(> select) {
+    flex-basis: 8rem;
+    min-width: 0;
+  }
+  .cm-filter > .segmented {
+    width: 100%;
+  }
 }
 /* The name is read on any picture: the foot of the cover is always dark. */
 .club-cover::after {

@@ -310,10 +310,6 @@ function Spine({
         onClick={onTake}
       >
         <SpineFace work={work} />
-        <span className="bc-side" aria-hidden="true">
-          <strong>{title}</strong>
-          <em>{author.alias}</em>
-        </span>
       </button>
     </li>
   );

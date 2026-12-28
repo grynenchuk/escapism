@@ -2397,6 +2397,7 @@
           "publishing"
         ],
         "summary": "Works",
+        "description": "With `following`, only works of the authors the reader follows; a visitor follows nobody.",
         "operationId": "works_api_v1_works_get",
         "parameters": [
           {
@@ -2449,9 +2450,19 @@
             "required": false,
             "schema": {
               "type": "string",
-              "pattern": "^(newest|oldest)$",
+              "pattern": "^(newest|oldest|popular)$",
               "default": "newest",
               "title": "Sort"
+            }
+          },
+          {
+            "name": "following",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Following"
             }
           },
           {
@@ -2578,6 +2589,48 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/WorkPage"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        }
+      }
+    },
+    "/api/v1/works/{slug}/opening": {
+      "get": {
+        "tags": [
+          "publishing"
+        ],
+        "summary": "Work Opening",
+        "operationId": "work_opening_api_v1_works__slug__opening_get",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkOpening"
                 }
               }
             }
@@ -5313,6 +5366,7 @@
           "social"
         ],
         "summary": "People",
+        "description": "Without `q`, everyone with an open profile, the newest first.",
         "operationId": "people_api_v1_people_get",
         "parameters": [
           {
@@ -5324,6 +5378,29 @@
               "maxLength": 60,
               "default": "",
               "title": "Q"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 30,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
             }
           }
         ],
@@ -5528,7 +5605,7 @@
           "social"
         ],
         "summary": "Discussions",
-        "description": "Newest first, what gathers attention now, or only what people the reader follows took part in.\nWith a tag, `view` and `about` do not apply.",
+        "description": "Newest first, what gathers attention now, only what people the reader follows took part in, or\nonly what the reader took part in. With a tag, `view` and `about` do not apply; a search looks\nthrough every discussion whatever the `view`.",
         "operationId": "discussions_api_v1_discussions_get",
         "parameters": [
           {
@@ -5585,7 +5662,8 @@
               "enum": [
                 "new",
                 "trending",
-                "friends"
+                "friends",
+                "mine"
               ],
               "type": "string",
               "default": "new",
@@ -5610,6 +5688,17 @@
                 }
               ],
               "title": "About"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 100,
+              "default": "",
+              "title": "Q"
             }
           }
         ],
@@ -9355,6 +9444,37 @@
         }
       }
     },
+    "/api/v1/spotlight": {
+      "get": {
+        "tags": [
+          "showcase"
+        ],
+        "summary": "Spotlight",
+        "operationId": "spotlight_api_v1_spotlight_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpotlightOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/communities": {
       "get": {
         "tags": [
@@ -9393,6 +9513,22 @@
               "type": "boolean",
               "default": false,
               "title": "Mine"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "newest",
+                "members",
+                "name",
+                "joined"
+              ],
+              "type": "string",
+              "default": "newest",
+              "title": "Sort"
             }
           },
           {
@@ -13780,6 +13916,160 @@
                 }
               }
             }
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        }
+      }
+    },
+    "/api/v1/duels/calls": {
+      "get": {
+        "tags": [
+          "duels"
+        ],
+        "summary": "Open Calls",
+        "description": "Challenges to anyone that still wait for a rival.",
+        "operationId": "open_calls_api_v1_duels_calls_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CallOut"
+                  },
+                  "type": "array",
+                  "title": "Response Open Calls Api V1 Duels Calls Get"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "duels"
+        ],
+        "summary": "Call Anyone",
+        "operationId": "call_anyone_api_v1_duels_calls_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CallIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CallOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/duels/calls/{call_id}/accept": {
+      "post": {
+        "tags": [
+          "duels"
+        ],
+        "summary": "Answer Call",
+        "operationId": "answer_call_api_v1_duels_calls__call_id__accept_post",
+        "parameters": [
+          {
+            "name": "call_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Call Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DuelOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        }
+      }
+    },
+    "/api/v1/duels/calls/{call_id}": {
+      "delete": {
+        "tags": [
+          "duels"
+        ],
+        "summary": "Take Call Back",
+        "operationId": "take_call_back_api_v1_duels_calls__call_id__delete",
+        "parameters": [
+          {
+            "name": "call_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Call Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
           },
           "default": {
             "content": {
@@ -20947,6 +21237,91 @@
           "request_id"
         ],
         "title": "BuyPremium"
+      },
+      "CallIn": {
+        "properties": {
+          "theme": {
+            "type": "string",
+            "maxLength": 180,
+            "minLength": 3,
+            "title": "Theme"
+          },
+          "message": {
+            "type": "string",
+            "maxLength": 500,
+            "title": "Message",
+            "default": ""
+          },
+          "writing_days": {
+            "type": "integer",
+            "maximum": 14.0,
+            "minimum": 1.0,
+            "title": "Writing Days",
+            "default": 3
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "theme"
+        ],
+        "title": "CallIn",
+        "description": "A challenge to anyone."
+      },
+      "CallOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "author": {
+            "$ref": "#/components/schemas/AuthorOut"
+          },
+          "theme": {
+            "type": "string",
+            "title": "Theme"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "writing_days": {
+            "type": "integer",
+            "title": "Writing Days"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Expires At"
+          },
+          "mine": {
+            "type": "boolean",
+            "title": "Mine"
+          },
+          "can_moderate": {
+            "type": "boolean",
+            "title": "Can Moderate"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "author",
+          "theme",
+          "message",
+          "writing_days",
+          "created_at",
+          "expires_at",
+          "mine",
+          "can_moderate"
+        ],
+        "title": "CallOut"
       },
       "Candidate": {
         "properties": {
@@ -31826,6 +32201,11 @@
             "const": true,
             "title": "Accept Terms"
           },
+          "is_public": {
+            "type": "boolean",
+            "title": "Is Public",
+            "default": false
+          },
           "invite": {
             "anyOf": [
               {
@@ -33260,6 +33640,43 @@
           "balance"
         ],
         "title": "SpinOut"
+      },
+      "SpotlightOut": {
+        "properties": {
+          "week": {
+            "type": "string",
+            "format": "date",
+            "title": "Week"
+          },
+          "author": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AuthorOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "voice": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AuthorOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "week",
+          "author",
+          "voice"
+        ],
+        "title": "SpotlightOut"
       },
       "StatsOut": {
         "properties": {
@@ -36626,6 +37043,20 @@
           "reposted"
         ],
         "title": "WorkMarks"
+      },
+      "WorkOpening": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "title": "Text"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "title": "WorkOpening"
       },
       "WorkPage": {
         "properties": {

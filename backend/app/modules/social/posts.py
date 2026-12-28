@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import Literal
 
-from sqlalchemy import Select, delete, func, literal, or_, select, union_all
+from sqlalchemy import ColumnElement, Select, delete, func, literal, or_, select, union_all
 from sqlalchemy import update as sql_update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -337,13 +337,60 @@ async def discussions(
     limit: int,
     tag: str | None = None,
     about: About | None = None,
+    q: str = "",
 ) -> FeedPage:
-    """Every discussion that starts a thread, newest first. With a tag, instead, everything the viewer
-    may read that carries it, replies and places of their own included."""
+    """Every discussion that starts a thread, newest first, or those of them that match the text. With a
+    tag, instead, everything the viewer may read that carries it, replies and places of their own included."""
     if tag:
         tagged = select(PostTag.post_id).where(PostTag.tag == tag.lower())
         return await _page(session, visible_posts(viewer).where(Post.id.in_(tagged)), viewer, before, limit)
-    return await _page(session, _threads(viewer, about), viewer, before, limit)
+    query = _threads(viewer, about)
+    if words := q.strip():
+        query = query.where(_mentions_words(words))
+    return await _page(session, query, viewer, before, limit)
+
+
+def _mentions_words(words: str) -> ColumnElement[bool]:
+    """The topic, the text, the name of the work it is about, or who began it."""
+    escaped = words.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+    pattern = f"%{escaped}%"
+    works = select(Work.id).where(
+        Work.published_at.is_not(None), Work.hidden_at.is_(None), Work.title.ilike(pattern, escape="\\")
+    )
+    writers = select(Profile.user_id).where(Profile.alias.ilike(pattern, escape="\\"))
+    return or_(
+        Post.topic.ilike(pattern, escape="\\"),
+        Post.body.ilike(pattern, escape="\\"),
+        Post.work_id.in_(works),
+        Post.user_id.in_(writers),
+    )
+
+
+async def own_discussions(
+    session: AsyncSession, viewer: User, before: datetime | None, limit: int, about: About | None
+) -> FeedPage:
+    """Discussions the viewer began or answered. The latest word in each, anybody's, orders them, and
+    `next` is its time."""
+    joined = select(Post.root_id).where(Post.user_id == viewer.id, Post.root_id.is_not(None), is_published())
+    answers = (
+        select(Post.root_id.label("thread_id"), func.max(Post.published_at).label("at"))
+        .where(Post.root_id.is_not(None), is_published())
+        .group_by(Post.root_id)
+        .subquery()
+    )
+    latest = func.greatest(Post.published_at, answers.c.at)
+    query = (
+        _threads(viewer, about)
+        .outerjoin(answers, answers.c.thread_id == Post.id)
+        .where(or_(Post.user_id == viewer.id, Post.id.in_(joined)))
+        .add_columns(latest.label("at"))
+    )
+    if before is not None:
+        query = query.where(latest < before)
+    rows = (await session.execute(query.order_by(latest.desc()).limit(limit + 1))).unique().all()
+    shown = rows[:limit]
+    items = await _hydrate(session, [row[0] for row in shown], viewer)
+    return FeedPage(items=items, next=shown[-1][1] if len(rows) > limit else None)
 
 
 async def trending_discussions(session: AsyncSession, viewer: User | None, about: About | None) -> FeedPage:

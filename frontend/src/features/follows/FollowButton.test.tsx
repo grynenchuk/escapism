@@ -10,12 +10,12 @@ const renderButton = (node: React.ReactNode) =>
 
 it('shows the follow state of the author', () => {
   renderButton(<FollowButton slug="marta" following={false} />);
-  expect(screen.getByRole('button', { name: 'Стежити' })).toHaveAttribute('aria-pressed', 'false');
+  expect(screen.getByRole('button', { name: 'Дружити' })).toHaveAttribute('aria-pressed', 'false');
 });
 
 it('a visitor is sent to the guest handler instead of following', async () => {
   const onGuest = vi.fn();
   renderButton(<FollowButton slug="marta" following={false} onGuest={onGuest} />);
-  await userEvent.click(screen.getByRole('button', { name: 'Стежити' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Дружити' }));
   expect(onGuest).toHaveBeenCalledOnce();
 });

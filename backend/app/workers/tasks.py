@@ -13,6 +13,7 @@ from app.modules.analytics import diagnostics
 from app.modules.duels import weekly
 from app.modules.jobs.service import JobRunner
 from app.modules.showcase import service as showcase
+from app.modules.spotlight import service as spotlight
 from app.modules.system import alerts
 from app.workers.celery_app import celery_app
 from app.workers.dispatch import dispatch
@@ -100,6 +101,17 @@ async def _decide_showcase(database: Database) -> None:
 def decide_showcase() -> None:
     process = _current()
     process.loop.run(_decide_showcase(process.jobs.database))
+
+
+async def _decide_spotlight(database: Database) -> None:
+    async with database.session() as session:
+        await spotlight.decide(session)
+
+
+@celery_app.task(name="spotlight.decide")
+def decide_spotlight() -> None:
+    process = _current()
+    process.loop.run(_decide_spotlight(process.jobs.database))
 
 
 async def _turn_duel_week(database: Database) -> None:

@@ -20,7 +20,7 @@
   font-weight: 500;
 }
 
-/* ---- Tabs (Для тебе / Стежу, Дописи / Відповіді / Твори, Усі / Непрочитані) ---- */
+/* ---- Tabs (Для тебе / Дружу, Дописи / Відповіді / Твори, Усі / Непрочитані) ---- */
 .sp-tabs {
   position: sticky;
   z-index: 4;
@@ -382,7 +382,9 @@
   }
 }
 .sp-face {
-  display: inline-block;
+  display: inline-grid;
+  line-height: 0;
+  vertical-align: middle;
 }
 /* One's own reaction comes alive when it is put, and under the pointer in the picker. */
 @media (prefers-reduced-motion: no-preference) {

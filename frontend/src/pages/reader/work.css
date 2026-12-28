@@ -28,6 +28,13 @@
   transition: transform 0.1s linear;
 }
 
+.wk-top {
+  display: flex;
+  min-height: 2.75rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
 .wk-back {
   display: inline-flex;
   align-items: center;

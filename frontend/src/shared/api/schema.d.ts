@@ -734,7 +734,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Works */
+        /**
+         * Works
+         * @description With `following`, only works of the authors the reader follows; a visitor follows nobody.
+         */
         get: operations["works_api_v1_works_get"];
         put?: never;
         post?: never;
@@ -770,6 +773,23 @@ export interface paths {
         };
         /** Work */
         get: operations["work_api_v1_works__slug__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/works/{slug}/opening": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Work Opening */
+        get: operations["work_opening_api_v1_works__slug__opening_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1507,7 +1527,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** People */
+        /**
+         * People
+         * @description Without `q`, everyone with an open profile, the newest first.
+         */
         get: operations["people_api_v1_people_get"];
         put?: never;
         post?: never;
@@ -1580,8 +1603,9 @@ export interface paths {
         };
         /**
          * Discussions
-         * @description Newest first, what gathers attention now, or only what people the reader follows took part in.
-         *     With a tag, `view` and `about` do not apply.
+         * @description Newest first, what gathers attention now, only what people the reader follows took part in, or
+         *     only what the reader took part in. With a tag, `view` and `about` do not apply; a search looks
+         *     through every discussion whatever the `view`.
          */
         get: operations["discussions_api_v1_discussions_get"];
         put?: never;
@@ -2730,6 +2754,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/spotlight": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Spotlight */
+        get: operations["spotlight_api_v1_spotlight_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/communities": {
         parameters: {
             query?: never;
@@ -3781,6 +3822,61 @@ export interface paths {
         /** Challenge */
         post: operations["challenge_api_v1_duels_post"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/duels/calls": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Open Calls
+         * @description Challenges to anyone that still wait for a rival.
+         */
+        get: operations["open_calls_api_v1_duels_calls_get"];
+        put?: never;
+        /** Call Anyone */
+        post: operations["call_anyone_api_v1_duels_calls_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/duels/calls/{call_id}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Answer Call */
+        post: operations["answer_call_api_v1_duels_calls__call_id__accept_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/duels/calls/{call_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Take Call Back */
+        delete: operations["take_call_back_api_v1_duels_calls__call_id__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -6020,6 +6116,50 @@ export interface components {
              * Format: uuid
              */
             request_id: string;
+        };
+        /**
+         * CallIn
+         * @description A challenge to anyone.
+         */
+        CallIn: {
+            /** Theme */
+            theme: string;
+            /**
+             * Message
+             * @default
+             */
+            message: string;
+            /**
+             * Writing Days
+             * @default 3
+             */
+            writing_days: number;
+        };
+        /** CallOut */
+        CallOut: {
+            /** Id */
+            id: string;
+            author: components["schemas"]["AuthorOut"];
+            /** Theme */
+            theme: string;
+            /** Message */
+            message: string;
+            /** Writing Days */
+            writing_days: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /** Mine */
+            mine: boolean;
+            /** Can Moderate */
+            can_moderate: boolean;
         };
         /** Candidate */
         Candidate: {
@@ -9869,6 +10009,11 @@ export interface components {
              * @constant
              */
             accept_terms: true;
+            /**
+             * Is Public
+             * @default false
+             */
+            is_public: boolean;
             /** Invite */
             invite?: string | null;
         };
@@ -10396,6 +10541,16 @@ export interface components {
             item_name: string | null;
             /** Balance */
             balance: number;
+        };
+        /** SpotlightOut */
+        SpotlightOut: {
+            /**
+             * Week
+             * Format: date
+             */
+            week: string;
+            author: components["schemas"]["AuthorOut"] | null;
+            voice: components["schemas"]["AuthorOut"] | null;
         };
         /** StatsOut */
         StatsOut: {
@@ -11565,6 +11720,11 @@ export interface components {
             saved: boolean;
             /** Reposted */
             reposted: boolean;
+        };
+        /** WorkOpening */
+        WorkOpening: {
+            /** Text */
+            text: string;
         };
         /** WorkPage */
         WorkPage: {
@@ -13282,6 +13442,7 @@ export interface operations {
                 category_id?: string | null;
                 format?: components["schemas"]["WorkFormat"] | null;
                 sort?: string;
+                following?: boolean;
                 limit?: number;
                 offset?: number;
             };
@@ -13361,6 +13522,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WorkPage"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    work_opening_api_v1_works__slug__opening_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkOpening"];
                 };
             };
             /** @description Default Response */
@@ -15194,6 +15386,8 @@ export interface operations {
         parameters: {
             query?: {
                 q?: string;
+                limit?: number;
+                offset?: number;
             };
             header?: never;
             path?: never;
@@ -15324,8 +15518,9 @@ export interface operations {
                 before?: string | null;
                 limit?: number;
                 tag?: string | null;
-                view?: "new" | "trending" | "friends";
+                view?: "new" | "trending" | "friends" | "mine";
                 about?: ("works" | "topics") | null;
+                q?: string;
             };
             header?: never;
             path?: never;
@@ -17930,12 +18125,42 @@ export interface operations {
             };
         };
     };
+    spotlight_api_v1_spotlight_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SpotlightOut"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     communities_api_v1_communities_get: {
         parameters: {
             query?: {
                 q?: string;
                 category?: string;
                 mine?: boolean;
+                sort?: "newest" | "members" | "name" | "joined";
                 limit?: number;
                 offset?: number;
             };
@@ -20783,6 +21008,128 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["DuelOut"];
                 };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    open_calls_api_v1_duels_calls_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CallOut"][];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    call_anyone_api_v1_duels_calls_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CallIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CallOut"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    answer_call_api_v1_duels_calls__call_id__accept_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                call_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DuelOut"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    take_call_back_api_v1_duels_calls__call_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                call_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Default Response */
             default: {

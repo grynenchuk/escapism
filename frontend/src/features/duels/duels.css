@@ -584,3 +584,24 @@ a.duel-name:hover {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
+
+/* The themes of the week, offered to whoever has no theme of their own. */
+.duel-hints {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--ink-quiet);
+  font-size: 0.9rem;
+}
+.duel-hints button {
+  min-height: 2.75rem;
+  padding: 0.35rem 0.9rem;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  color: var(--ink);
+}
+.duel-hints button:hover,
+.duel-hints button[aria-pressed='true'] {
+  border-color: var(--margin);
+}

@@ -246,7 +246,7 @@ export function RichText({
 }
 
 /** An excerpt or a description on a card: the marks are drawn, nothing in it can be pressed. */
-export function RichPreview({ text }: { text: string }) {
+export function RichPreview({ text, compact = false }: { text: string; compact?: boolean }) {
   const nodes = useMemo(() => preview(text), [text]);
-  return draw(nodes, BARE);
+  return draw(nodes, compact ? { ...BARE, compact } : BARE);
 }

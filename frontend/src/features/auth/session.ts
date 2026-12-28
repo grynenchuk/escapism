@@ -53,6 +53,7 @@ export function useRegister() {
       password: string;
       alias: string;
       accept_terms: true;
+      is_public: boolean;
       invite?: string;
     }) => unwrap(api.POST('/api/v1/auth/register', { body })),
     onSuccess: signedIn,

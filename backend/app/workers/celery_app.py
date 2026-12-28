@@ -28,6 +28,7 @@ celery_app.conf.update(
         "showcase-decide": {"task": "showcase.decide", "schedule": crontab(minute=1, hour="21,22")},
         # On Mondays in Kyiv it opens a week and decides the last one; other runs find nothing to do.
         "duels-turn-week": {"task": "duels.turn_week", "schedule": crontab(minute=2, hour="21,22")},
+        "spotlight-decide": {"task": "spotlight.decide", "schedule": crontab(minute=3, hour="21,22")},
     },
 )
 

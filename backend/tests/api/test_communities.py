@@ -196,3 +196,26 @@ async def test_community_pictures_are_checked_replaced_and_hidden_with_it(world:
         assert (await visitor.get(second)).status_code == 404
     assert (await world.client.delete(base)).status_code == 204
     assert (await world.client.get(second)).status_code == 404
+
+
+async def test_communities_are_ordered_as_the_reader_likes(world: World) -> None:
+    await person(world, world.client, "owner@example.com", "Марта")
+    first = (await community(world.client, "Яблуня"))["slug"]
+    second = (await community(world.client, "абрикос"))["slug"]
+    async with world.other_client() as reader:
+        await person(world, reader, "reader@example.com", "Леся")
+        for slug in (second, first):
+            assert (await reader.put(f"{API}/communities/{slug}/membership")).status_code == 200
+        async with world.other_client() as another:
+            await person(world, another, "another@example.com", "Яна")
+            await another.put(f"{API}/communities/{first}/membership")
+
+        async def order(**query: str | bool) -> list[str]:
+            page = (await reader.get(f"{API}/communities", params=query)).json()
+            return [item["slug"] for item in page["items"]]
+
+        assert await order() == [second, first]
+        assert await order(sort="members") == [first, second]
+        assert await order(sort="name") == [second, first]
+        assert await order(sort="joined", mine=True) == [first, second]
+        assert await order(sort="joined") == [second, first]

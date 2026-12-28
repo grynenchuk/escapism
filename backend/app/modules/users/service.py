@@ -120,6 +120,14 @@ async def create(
     return user
 
 
+def open_profile(session: AsyncSession, user: User) -> None:
+    """Legacy rule: whoever opens a public profile becomes an author. The caller commits."""
+    user.profile.is_public = True
+    roles = roles_of(user)
+    if Role.AUTHOR not in roles:
+        UserRepository(session).set_roles(user, [*roles, Role.AUTHOR], None)
+
+
 def sign_in(session: AsyncSession, user: User) -> None:
     """Checks that the account may sign in. Signing in brings back a deactivated account."""
     if is_suspended(user):
@@ -192,10 +200,8 @@ async def update_profile(
         profile.slug = slug
     if is_public is not None:
         profile.is_public = is_public
-    roles = roles_of(user)
-    if profile.is_public and Role.AUTHOR not in roles:
-        # Legacy rule: whoever opens a public profile becomes an author.
-        repository.set_roles(user, [*roles, Role.AUTHOR], None)
+    if profile.is_public:
+        open_profile(session, user)
     try:
         await session.commit()
     except IntegrityError as error:

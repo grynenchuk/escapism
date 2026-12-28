@@ -31,3 +31,7 @@ deploy/acme/*
 /backend/backups/
 *.dump
 /media/
+
+# SSH keys kept locally.
+/escapism
+/escapism.pub
