@@ -288,7 +288,14 @@
 
 /* Everyone who is being promoted is here; a long list scrolls inside the shelf. */
 .pr-shelf ul {
-  max-height: 19rem;
+  /* A list that scrolls clips at its edges: it reaches to the shelf's own, so frames glow whole. */
+  margin: -0.6rem -1rem -0.9rem;
+  padding: 0.6rem 1rem 0.9rem;
+  max-height: 20.5rem;
   overflow-y: auto;
   overscroll-behavior: contain;
+}
+.pr-shelf li > a.pr-face {
+  display: flex;
+  flex: none;
 }

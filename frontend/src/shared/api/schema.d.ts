@@ -6080,6 +6080,8 @@ export interface components {
             following: boolean;
             /** Bio */
             bio: string;
+            /** Social Url */
+            social_url: string;
             /** Following Count */
             following_count: number;
             /** Post Count */
@@ -8763,6 +8765,8 @@ export interface components {
             is_public: boolean;
             /** Bio */
             bio: string;
+            /** Social Url */
+            social_url: string;
             /** Roles */
             roles: components["schemas"]["Role"][];
             /** Permissions */
@@ -9976,6 +9980,8 @@ export interface components {
             is_public?: boolean | null;
             /** Bio */
             bio?: string | null;
+            /** Social Url */
+            social_url?: string | null;
             /** Editorial Ok */
             editorial_ok?: boolean | null;
             /** Hide Online */

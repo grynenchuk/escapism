@@ -258,12 +258,32 @@ export function FormatBar({
     return true;
   };
 
-  const apply = (kind: Kind) => {
+  // The words chosen when a button was touched: some phones drop the selection before the click comes.
+  const held = useRef<[number, number] | null>(null);
+  const forget = useRef(0);
+  const hold = () => {
+    window.clearTimeout(forget.current);
     const el = field.current;
-    el?.toggleMark(kind);
+    held.current = el ? [el.selectionStart, el.selectionEnd] : null;
+  };
+  /** The finger is gone: the click, if there is one, comes right after. */
+  const letGo = () => {
+    forget.current = window.setTimeout(() => {
+      held.current = null;
+    }, 400);
+  };
+  const restore = () => {
+    if (held.current) field.current?.setSelectionRange(...held.current);
+    held.current = null;
+  };
+
+  const apply = (kind: Kind) => {
+    restore();
+    field.current?.toggleMark(kind);
   };
 
   const ask = () => {
+    restore();
     const el = field.current;
     if (!el) return;
     const { selectionStart: start, selectionEnd: end } = el;
@@ -307,6 +327,8 @@ export function FormatBar({
     const el = field.current;
     if (!el) return;
     const look = () => {
+      // The bar stays while its button is touched, or there would be nothing to click.
+      if (held.current) return;
       setLayer(touch() ? (el.closest('dialog') ?? document.body) : null);
       setSelected(document.activeElement === el && el.selectionStart !== el.selectionEnd);
     };
@@ -388,7 +410,10 @@ export function FormatBar({
           // The field keeps its selection and the phone its keyboard.
           onPointerDown={(event) => {
             event.preventDefault();
+            hold();
           }}
+          onPointerUp={letGo}
+          onPointerCancel={letGo}
           onClick={() => {
             apply(kind);
           }}
@@ -404,7 +429,10 @@ export function FormatBar({
           aria-expanded={Boolean(linking)}
           onPointerDown={(event) => {
             event.preventDefault();
+            hold();
           }}
+          onPointerUp={letGo}
+          onPointerCancel={letGo}
           onClick={() => {
             if (linking) setLinking(null);
             else ask();

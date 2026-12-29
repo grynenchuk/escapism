@@ -22,6 +22,7 @@ from app.modules.media.models import MediaPurpose
 from app.modules.social.models import NotificationKind
 from app.modules.social.notify import notify
 from app.modules.users.appearance import is_premium
+from app.modules.users.links import web_link
 from app.modules.users.models import LegalDocument, Profile, Role, User, UserStatus
 from app.modules.users.permissions import (
     ADMIN_ROLES,
@@ -209,6 +210,7 @@ async def update_profile(
     bio: str | None = None,
     editorial_ok: bool | None = None,
     hide_online: bool | None = None,
+    social_url: str | None = None,
 ) -> User:
     profile, repository = user.profile, UserRepository(session)
     if hide_online is not None:
@@ -219,6 +221,11 @@ async def update_profile(
         profile.editorial_ok = editorial_ok
     if bio is not None:
         profile.bio = bio.strip()
+    if social_url is not None:
+        link = web_link(social_url)
+        if link is None:
+            raise Invalid("Це не схоже на веб-адресу. Приклад: https://t.me/імʼя", "bad_social_url")
+        profile.social_url = link
     if alias is not None:
         if not alias.strip():
             raise Invalid("Псевдонім не може бути порожнім.", "bad_alias")

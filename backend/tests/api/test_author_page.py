@@ -96,3 +96,14 @@ async def test_several_words_are_found_together_and_a_named_work_comes_first(wor
     # A word of the title comes before a newer work that only has it in the text.
     assert await found("тиша") == ["Між рядками тиші"]
     assert await found("трамваї") == ["Вечірній трамвай"]
+
+
+async def test_the_link_to_a_social_network_is_shown_and_can_be_taken_away(world: World) -> None:
+    slug, _ = await seed_author(world)
+    refused = await world.client.patch(f"{API}/me", json={"social_url": "javascript:alert(1)"})
+    assert refused.status_code == 422, refused.text
+    saved = await world.client.patch(f"{API}/me", json={"social_url": "t.me/marta"})
+    assert saved.json()["social_url"] == "https://t.me/marta"
+    assert (await world.client.get(f"{API}/authors/{slug}")).json()["social_url"] == "https://t.me/marta"
+    await world.client.patch(f"{API}/me", json={"social_url": ""})
+    assert (await world.client.get(f"{API}/authors/{slug}")).json()["social_url"] == ""

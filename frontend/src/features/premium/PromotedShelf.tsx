@@ -5,11 +5,25 @@ import { Link } from 'react-router';
 
 import { useWeekAuthor } from '@/features/auction/api';
 import { useMe } from '@/features/auth/session';
+import type { Appearance } from '@/features/economy/api';
 import { UserBadge } from '@/features/economy/Cosmetics';
 import { Avatar } from '@/features/shell/AppShell';
 import { plain } from '@/shared/lib/rich';
 
 import { canPromote, promotePath, usePromoted } from './api';
+
+/** The face in its frame leads to the person's own page; the words beside it lead to what is shown. */
+function Face({ person }: { person: { alias: string; slug: string; appearance?: Appearance } }) {
+  return (
+    <Link
+      className="pr-face"
+      to={`/authors/${person.slug}`}
+      aria-label={`Профіль: ${person.alias}`}
+    >
+      <Avatar name={person.alias} size="sm" appearance={person.appearance} />
+    </Link>
+  );
+}
 
 /** Who won the auction of the week and what others paid to show. Nothing at all when there is neither. */
 export function PromotedShelf() {
@@ -35,7 +49,7 @@ export function PromotedShelf() {
       <ul>
         {winner ? (
           <li>
-            <Avatar name={winner.alias} size="sm" appearance={winner.appearance} />
+            <Face person={winner} />
             <Link to={`/authors/${winner.slug}`}>
               <strong>
                 {winner.alias}
@@ -47,7 +61,7 @@ export function PromotedShelf() {
         ) : null}
         {works.map((work) => (
           <li key={work.id}>
-            <Avatar name={work.author.alias} size="sm" appearance={work.author.appearance} />
+            <Face person={work.author} />
             <Link to={`/works/${work.slug}`}>
               <strong>{work.title}</strong>
               <small>
@@ -59,7 +73,7 @@ export function PromotedShelf() {
         ))}
         {posts.map((post) => (
           <li key={post.id}>
-            <Avatar name={post.author.alias} size="sm" appearance={post.author.appearance} />
+            <Face person={post.author} />
             <Link to={`/posts/${post.id}`}>
               <strong>{post.title ?? post.topic ?? plain(post.body).slice(0, 80)}</strong>
               <small>

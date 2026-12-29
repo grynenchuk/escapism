@@ -202,6 +202,10 @@ code {
   display: flex;
   flex-wrap: wrap;
   gap: 0.1rem;
+  /* A touch of a button is not a touch of text: the words chosen in the field stay chosen. */
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
 }
 .rt-bar button {
   display: grid;

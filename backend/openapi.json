@@ -21054,6 +21054,10 @@
             "type": "string",
             "title": "Bio"
           },
+          "social_url": {
+            "type": "string",
+            "title": "Social Url"
+          },
           "following_count": {
             "type": "integer",
             "title": "Following Count"
@@ -21094,6 +21098,7 @@
           "followers",
           "following",
           "bio",
+          "social_url",
           "following_count",
           "post_count",
           "mine",
@@ -28581,6 +28586,10 @@
             "type": "string",
             "title": "Bio"
           },
+          "social_url": {
+            "type": "string",
+            "title": "Social Url"
+          },
           "roles": {
             "items": {
               "$ref": "#/components/schemas/Role"
@@ -28642,6 +28651,7 @@
           "slug",
           "is_public",
           "bio",
+          "social_url",
           "roles",
           "permissions",
           "may_publish_directly",
@@ -32000,6 +32010,18 @@
               }
             ],
             "title": "Bio"
+          },
+          "social_url": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Social Url"
           },
           "editorial_ok": {
             "anyOf": [

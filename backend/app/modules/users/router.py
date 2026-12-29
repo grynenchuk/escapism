@@ -45,6 +45,7 @@ async def change_profile(body: ProfileChange, user: UserDep, session: SessionDep
         body.bio,
         body.editorial_ok,
         body.hide_online,
+        body.social_url,
     )
     return Me.of(changed)
 

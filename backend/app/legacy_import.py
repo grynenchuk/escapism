@@ -38,6 +38,7 @@ from app.modules.media.models import MediaPurpose
 from app.modules.social.models import MessageReactionKind
 from app.modules.titles import service as titles
 from app.modules.users import service as users
+from app.modules.users.links import web_link
 from app.modules.users.models import LegalConsent, LegalDocument, Profile, Role, User, UserRole
 
 # Those who built Escapism, by the account they had on the old site: волден and Bright.
@@ -309,6 +310,9 @@ async def _profiles(session: AsyncSession, tables: dict[str, list[Row]], summary
         if story and not profile.bio:
             profile.bio = story[:600]
             summary.bios += 1
+        link = web_link(row.get("social") or "")
+        if link and not profile.social_url:
+            profile.social_url = link
         if not row["photo"] or profile.photo_id is not None:
             continue
         photo = picture(row["photo"])

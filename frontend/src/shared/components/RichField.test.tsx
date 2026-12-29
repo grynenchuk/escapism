@@ -66,6 +66,21 @@ describe('RichField', () => {
     expect(value).toBe('одне два');
   });
 
+  it('marks the words even if the phone drops the selection at the touch of a button', () => {
+    let value = '';
+    render(<Probe start="одне два" onValue={(next) => (value = next)} />);
+    const field = screen.getByRole('textbox', { name: 'Поле' });
+    const words = () => field.querySelector('div')?.firstChild as Node;
+    field.focus();
+    pick(words(), 5, 8);
+    const button = screen.getByRole('button', { name: 'Спойлер' });
+    fireEvent.pointerDown(button);
+    pick(words(), 8, 8);
+    fireEvent.pointerUp(button);
+    fireEvent.click(button);
+    expect(value).toBe('одне ||два||');
+  });
+
   it('takes a style off the words under the pointer', async () => {
     let value = '';
     render(<Probe start="раз **__два три__** чотири" onValue={(next) => (value = next)} />);

@@ -239,6 +239,30 @@
   text-underline-offset: 0.25em;
 }
 
+/* The person's page elsewhere: the address itself, so one sees where it leads. */
+.ap-social {
+  display: inline-flex;
+  min-height: 2.75rem;
+  max-width: 100%;
+  align-items: center;
+  justify-self: start;
+  gap: 0.5rem;
+  color: var(--margin);
+  font-weight: 500;
+}
+.ap-social svg {
+  flex: none;
+}
+.ap-social span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ap-social:hover span {
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+
 /* Prizes: a quiet row of seals. */
 .ap-awards {
   min-width: 0;

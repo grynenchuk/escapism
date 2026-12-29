@@ -7,6 +7,7 @@ import {
   Award as Medal,
   BookOpen,
   Check,
+  ExternalLink,
   Link2,
   type LucideIcon,
   Megaphone,
@@ -320,6 +321,17 @@ export function AuthorPage() {
               <Link to="/account" className="ap-bio-add">
                 <PenLine aria-hidden="true" size={16} /> Додай епіграф: кілька рядків про себе
               </Link>
+            ) : null}
+            {author.social_url ? (
+              <a
+                className="ap-social"
+                href={author.social_url}
+                target="_blank"
+                rel="noopener noreferrer nofollow"
+              >
+                <ExternalLink aria-hidden="true" size={16} />
+                <span>{author.social_url.replace(/^https?:\/\/(www\.)?|\/$/g, '')}</span>
+              </a>
             ) : null}
             <ProfileSummary slug={slug} />
           </div>

@@ -25,6 +25,7 @@ class Me(BaseModel):
     slug: str
     is_public: bool
     bio: str
+    social_url: str
     roles: list[Role]
     permissions: list[Permission]
     may_publish_directly: bool
@@ -52,6 +53,7 @@ class Me(BaseModel):
             slug=profile.slug,
             is_public=profile.is_public,
             bio=profile.bio,
+            social_url=profile.social_url,
             roles=roles_of(user),
             permissions=sorted(permissions_of(user)),
             may_publish_directly=may_publish(standing_of(profile)),
@@ -76,6 +78,7 @@ class ProfileChange(In):
     slug: str | None = Field(None, min_length=3, max_length=40)
     is_public: bool | None = None
     bio: str | None = Field(None, max_length=600)
+    social_url: str | None = Field(None, max_length=500)
     editorial_ok: bool | None = None
     hide_online: bool | None = None
 

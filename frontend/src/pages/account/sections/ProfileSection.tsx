@@ -23,6 +23,7 @@ export function ProfileSection({ me, onDraft }: { me: Me; onDraft: (draft: Draft
       slug: string;
       is_public: boolean;
       bio: string;
+      social_url: string;
       editorial_ok: boolean;
       hide_online?: boolean;
     }) => unwrap(api.PATCH('/api/v1/me', { body })),
@@ -47,6 +48,7 @@ export function ProfileSection({ me, onDraft }: { me: Me; onDraft: (draft: Draft
             editorial_ok: values['editorial_ok'] === 'yes',
             ...(me.premium_until ? { hide_online: values['hide_online'] === 'yes' } : {}),
             bio: values['bio'] ?? '',
+            social_url: values['social_url'] ?? '',
           });
         }}
       >
@@ -77,6 +79,16 @@ export function ProfileSection({ me, onDraft }: { me: Me; onDraft: (draft: Draft
           />
           <small>Показується на твоїй сторінці автора. До 600 символів.</small>
         </label>
+        <TextField
+          label="Соцмережа"
+          name="social_url"
+          inputMode="url"
+          defaultValue={me.social_url}
+          maxLength={500}
+          placeholder="https://t.me/імʼя"
+          hint="Telegram, Instagram або інша. Посилання побачать на твоїй сторінці."
+          error={fieldError(save.error, 'social_url')}
+        />
         <label className="flex items-start gap-3">
           <input
             name="is_public"

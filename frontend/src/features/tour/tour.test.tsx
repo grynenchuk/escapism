@@ -20,6 +20,7 @@ const NEWCOMER: Me = {
   slug: 'lesia',
   is_public: true,
   bio: '',
+  social_url: '',
   roles: ['reader'],
   permissions: ['work.create'],
   may_publish_directly: false,
