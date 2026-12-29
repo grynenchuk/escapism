@@ -210,9 +210,14 @@ export function CommentField({
         }),
       ),
     onSuccess: async (made) => {
-      setText('');
-      onStopAnswering();
-      onSent(made.id);
+      // The viewer may have moved on while the words were on their way: another story stays as it is.
+      if (input.current) {
+        setText('');
+        // Sent from outside the field there is no blur to say that nothing is being written any more.
+        onTyping(document.activeElement === input.current);
+        onStopAnswering();
+        onSent(made.id);
+      }
       await client.invalidateQueries({ queryKey: ['story-comments', storyId] });
       await client.invalidateQueries({ queryKey: ['stories'] });
     },

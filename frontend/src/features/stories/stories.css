@@ -1,3 +1,7 @@
+/* What the styles of a story's text need beyond the faces every page loads. */
+@import '@fontsource-variable/literata/wght-italic.css';
+@import '@fontsource-variable/jetbrains-mono/index.css';
+
 /* Sharing a work to a story, and watching stories full screen. */
 .st-sheet,
 .st-viewer {
@@ -191,7 +195,8 @@
   min-height: 0;
   overflow: hidden;
   container-type: size;
-  touch-action: manipulation;
+  /* Swipes are the viewer's own: left to the browser, it takes the finger over and they never end. */
+  touch-action: pinch-zoom;
   user-select: none;
 }
 .st-tap {
@@ -630,7 +635,6 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   text-shadow: 0 1px 4px rgb(0 0 0 / 0.7);
-  font-family: var(--font-display);
   line-height: 1.2;
   pointer-events: none;
 }
@@ -643,9 +647,10 @@
 .st-text.is-large {
   font-size: 10cqw;
 }
+/* Measured by the frame, as the letters are: otherwise lines would break differently in the editor. */
 .st-text.has-plate {
-  padding: 0.25rem 0.6rem;
-  border-radius: var(--radius-sm);
+  padding: 1.1cqw 2.6cqw;
+  border-radius: 1.5cqw;
   background: rgb(0 0 0 / 0.55);
 }
 .st-text.is-left {
@@ -654,24 +659,29 @@
 .st-text.is-right {
   text-align: right;
 }
+/*
+ * The faces are named here and not taken from the site's variables: those are one and the same hand by
+ * default, and a font bought in the shop would redraw other people's stories for its owner alone. For
+ * the same reason none of them is left to what a device happens to have.
+ */
 .is-font-classic {
-  font-family: var(--font-display);
+  font-family: 'Alegreya Variable', Georgia, serif;
 }
 .is-font-modern {
-  font-family: var(--font-sans);
+  font-family: 'Commissioner Variable', system-ui, sans-serif;
   font-weight: 700;
   letter-spacing: -0.01em;
 }
 .is-font-book {
-  font-family: var(--font-reading);
+  font-family: 'Literata Variable', Georgia, serif;
   font-style: italic;
 }
 .is-font-typewriter {
-  font-family: 'Courier New', ui-monospace, monospace;
+  font-family: 'JetBrains Mono Variable', ui-monospace, monospace;
   font-weight: 700;
 }
 .is-font-headline {
-  font-family: var(--font-sans);
+  font-family: 'Commissioner Variable', system-ui, sans-serif;
   font-weight: 900;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -799,6 +809,10 @@
   color: rgb(255 255 255 / 0.75);
   text-align: center;
   pointer-events: none;
+}
+/* The hidden radios stay in their labels: counted from the window, a chosen one would scroll it away. */
+.st-tools label {
+  position: relative;
 }
 .st-tools {
   display: flex;
@@ -1048,6 +1062,8 @@
 
 .st-preview-stage {
   isolation: isolate;
+  /* Dragging a text must not mark the words of the others. */
+  user-select: none;
 }
 .st-glow {
   position: absolute;
@@ -1167,6 +1183,11 @@ img.st-media[style*='--ratio'] {
 .st-stage .st-error {
   padding-inline: 0.75rem;
   color: #ffc9bf;
+}
+/* The same room around the words as in the viewer. */
+.st-preview-stage > .st-canvas {
+  gap: calc(var(--stage) * 9 / 16 * 0.04);
+  padding: calc(var(--stage) * 9 / 16 * 0.05);
 }
 /* A work, a caption and a link shrink with the frame too, as the texts do, when comments take room. */
 .st-body > .st-canvas {

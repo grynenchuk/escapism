@@ -1,7 +1,7 @@
 import './stories.css';
 
 import { ExternalLink } from 'lucide-react';
-import type { PointerEvent, ReactNode, Ref } from 'react';
+import { type PointerEvent, type ReactNode, type Ref, useRef } from 'react';
 
 import type { components } from '@/shared/api/schema';
 
@@ -25,6 +25,7 @@ export function StoryCanvas({
   texts,
   link,
   video,
+  onPhoto,
   onMove,
   children,
 }: {
@@ -33,18 +34,23 @@ export function StoryCanvas({
   link?: Story['link'];
   /** Given in the viewer: the video plays once, with sound, and reports how far it is. */
   video?: { ref: Ref<HTMLVideoElement>; onTime: (share: number) => void; onEnd: () => void };
+  /** The photo is on the screen, or will never be. */
+  onPhoto?: () => void;
   /** Given in the editor: a text can be dragged to its place. */
   onMove?: (index: number, x: number, y: number) => void;
   children?: ReactNode;
 }) {
+  // From the finger to the middle of the text: it is dragged by the place it was taken by.
+  const grip = useRef({ x: 0, y: 0 });
   const drag = (index: number) => (event: PointerEvent<HTMLElement>) => {
     const box = event.currentTarget.parentElement?.getBoundingClientRect();
     if (!onMove || !box || !event.currentTarget.hasPointerCapture(event.pointerId)) return;
-    const share = (value: number) => Math.round(Math.min(100, Math.max(0, value * 100)));
+    // To a tenth: whole per cents are steps of several pixels, and the text would jerk.
+    const share = (value: number) => Math.round(Math.min(1, Math.max(0, value)) * 1000) / 10;
     onMove(
       index,
-      share((event.clientX - box.left) / box.width),
-      share((event.clientY - box.top) / box.height),
+      share((event.clientX + grip.current.x - box.left) / box.width),
+      share((event.clientY + grip.current.y - box.top) / box.height),
     );
   };
   return (
@@ -78,7 +84,9 @@ export function StoryCanvas({
             // With its proportions known the photo has edges of its own, to be rounded and shaded.
             if (photo.naturalHeight)
               photo.style.setProperty('--ratio', String(photo.naturalWidth / photo.naturalHeight));
+            onPhoto?.();
           }}
+          onError={onPhoto}
         />
       ) : null}
       {children}
@@ -95,7 +103,13 @@ export function StoryCanvas({
             color: item.color,
           }}
           onPointerDown={(event) => {
-            if (onMove) event.currentTarget.setPointerCapture(event.pointerId);
+            if (!onMove) return;
+            const words = event.currentTarget.getBoundingClientRect();
+            grip.current = {
+              x: words.left + words.width / 2 - event.clientX,
+              y: words.top + words.height / 2 - event.clientY,
+            };
+            event.currentTarget.setPointerCapture(event.pointerId);
           }}
           onPointerMove={drag(index)}
         >

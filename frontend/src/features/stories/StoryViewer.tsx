@@ -22,6 +22,20 @@ import { StoryEditor } from './StoryEditor';
 import { StoryCanvas, StoryGlow } from './StoryStage';
 import { StoryViews } from './StoryViews';
 
+/** A press longer than this is reading, not a tap. */
+const HOLD = 350;
+
+/** A browser may refuse sound before the person has touched the page: then the clip goes on without it. */
+async function play(clip: HTMLVideoElement) {
+  try {
+    await clip.play();
+  } catch (error) {
+    if (!(error instanceof DOMException) || error.name !== 'NotAllowedError' || clip.muted) return;
+    clip.muted = true;
+    await clip.play().catch(() => undefined);
+  }
+}
+
 /**
  * Stories full screen: a bar per story fills and moves on, a tap on either side goes back or forward,
  * and holding, typing or reading comments stops the clock.
@@ -55,10 +69,33 @@ export function StoryViewer({
   const order = ids.flatMap((id) => stories.filter((item) => item.id === id));
   const video = useRef<HTMLVideoElement>(null);
   const bar = useRef<HTMLElement>(null);
-  const press = useRef<{ x: number; y: number } | null>(null);
-  const swiped = useRef(false);
+  const press = useRef<{ x: number; y: number; time: number } | null>(null);
+  /** The press was a swipe or a hold, so the click that may follow it is not a tap. */
+  const spent = useRef(false);
+  // The photo that has arrived: until then there is nothing to look at and the clock waits.
+  const [arrived, setArrived] = useState('');
   const at = order.findIndex((item) => item.id === currentId);
   const story = order[at];
+  const go = (id: string) => {
+    setTalking(false);
+    setLooking(false);
+    setTyping(false);
+    setAnswering(null);
+    setCurrentId(id);
+  };
+  // A story may expire or be removed while it is watched: the next one still there takes its place.
+  const heir = story
+    ? undefined
+    : ids.slice(ids.indexOf(currentId) + 1).find((id) => order.some((item) => item.id === id));
+  if (heir) {
+    setEditing(false);
+    go(heir);
+  }
+  const over = !story && !heir;
+  useEffect(() => {
+    // Left open with nothing to show, it would not open again.
+    if (over) onClose();
+  }, [over, onClose]);
 
   useEffect(() => {
     if (ref.current?.open) return;
@@ -73,11 +110,7 @@ export function StoryViewer({
       onClose();
       return;
     }
-    setTalking(false);
-    setLooking(false);
-    setTyping(false);
-    setAnswering(null);
-    setCurrentId(next.id);
+    go(next.id);
   };
 
   const like = useMutation({
@@ -100,7 +133,15 @@ export function StoryViewer({
     },
   });
 
-  const paused = held || typing || talking || looking || editing || asking;
+  const photo = story?.media?.content_type.startsWith('image/') ? story.media.id : '';
+  const paused =
+    held ||
+    typing ||
+    talking ||
+    looking ||
+    editing ||
+    asking ||
+    (photo !== '' && arrived !== photo);
   const unseen = story && !story.seen ? story.id : null;
   useEffect(() => {
     if (!unseen) return;
@@ -110,8 +151,7 @@ export function StoryViewer({
   }, [unseen, client]);
   useEffect(() => {
     if (paused) video.current?.pause();
-    // A browser may refuse sound before the person has touched the page.
-    else void Promise.resolve(video.current?.play()).catch(() => undefined);
+    else if (video.current) void play(video.current);
   }, [paused, currentId]);
 
   if (!story) return null;
@@ -138,6 +178,9 @@ export function StoryViewer({
         if (event.target === event.currentTarget) onClose();
       }}
       onKeyDown={(event) => {
+        // React also reports the keys of the editor, which stands outside this window: there an arrow
+        // would put another story under the changes being made.
+        if (!event.currentTarget.contains(event.target as Node)) return;
         // Arrows typed into a field move the cursor, not the stories.
         if ((event.target as Element).closest('input, textarea, select')) return;
         if (event.key === 'ArrowRight') show(at + 1);
@@ -243,32 +286,40 @@ export function StoryViewer({
           className="st-body"
           onPointerDown={(event) => {
             setHeld(true);
-            swiped.current = false;
-            press.current = { x: event.clientX, y: event.clientY };
+            spent.current = false;
+            press.current = { x: event.clientX, y: event.clientY, time: event.timeStamp };
           }}
           onPointerUp={(event) => {
             setHeld(false);
             const from = press.current;
+            press.current = null;
             if (!from) return;
             const dx = event.clientX - from.x;
             const dy = event.clientY - from.y;
             // Swipe down to leave; sideways to move to the neighbouring ring.
             if (dy > 90 && dy > Math.abs(dx)) {
-              swiped.current = true;
+              spent.current = true;
               onClose();
             } else if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy)) {
-              swiped.current = true;
+              spent.current = true;
               show(dx < 0 ? at - position + own.length : Math.max(0, at - position - 1));
+            } else if (
+              event.timeStamp - from.time > HOLD &&
+              (event.target as Element).closest('.st-tap')
+            ) {
+              // Held to read: the story goes on from where it stopped. A slow press on a link opens it.
+              spent.current = true;
             }
           }}
           onClickCapture={(event) => {
-            if (!swiped.current) return;
-            // A swipe that ended over a link or a side is not a tap on it.
+            // A click of the keyboard, which counts no presses, is always meant.
+            if (!spent.current || event.detail === 0) return;
             event.preventDefault();
             event.stopPropagation();
-            swiped.current = false;
+            spent.current = false;
           }}
           onPointerCancel={() => {
+            press.current = null;
             setHeld(false);
           }}
           onPointerLeave={() => {
@@ -299,6 +350,9 @@ export function StoryViewer({
             media={story.media}
             texts={story.texts}
             link={story.link}
+            onPhoto={() => {
+              setArrived(photo);
+            }}
             video={{
               ref: video,
               onTime: (share) => {
