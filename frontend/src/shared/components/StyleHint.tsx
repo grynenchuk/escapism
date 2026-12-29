@@ -101,7 +101,9 @@ export function StyleHint({
     // The first line of the words, where they run over several.
     const words = shown.node.getClientRects()[0] ?? at;
     const left = words.left + words.width / 2 - at.left - box.current.offsetWidth / 2;
-    box.current.style.top = `${String(words.top - at.top - box.current.offsetHeight - 4)}px`;
+    // Under the words when there is no room over them.
+    const over = words.top - box.current.offsetHeight - 10;
+    box.current.style.top = `${String((over < 8 ? words.bottom + 10 : over) - at.top)}px`;
     box.current.style.left = `${String(
       Math.max(0, Math.min(left, at.width - box.current.offsetWidth)),
     )}px`;

@@ -20,7 +20,8 @@ import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-r
 
 import { type GroupChat, useGroupChats } from '@/features/communities/chat';
 import { GroupChatPane } from '@/features/communities/GroupChat';
-import { ConversationRow, GroupRow, KIND, NoteRow } from '@/features/inbox/InboxParts';
+import { GroupEntry } from '@/features/communities/GroupTopics';
+import { ConversationRow, KIND, NoteRow } from '@/features/inbox/InboxParts';
 import { useMe } from '@/features/auth/session';
 import { attachedName } from '@/features/inbox/Attachment';
 import { ChatComposer } from '@/features/inbox/ChatComposer';
@@ -313,7 +314,15 @@ type Entry =
 const when = (value: string | null) => (value ? Date.parse(value) : 0);
 
 /** One list for everything: people one writes to and the chats of one's communities, the freshest first. */
-function ConversationList({ activeId, activeGroup }: { activeId: string; activeGroup: string }) {
+function ConversationList({
+  activeId,
+  activeGroup,
+  activeTopic,
+}: {
+  activeId: string;
+  activeGroup: string;
+  activeTopic: string;
+}) {
   const chats = useConversations();
   const groups = useGroupChats();
   const open = useOpenConversation();
@@ -505,7 +514,12 @@ function ConversationList({ activeId, activeGroup }: { activeId: string; activeG
               active={entry.chat.id === activeId}
             />
           ) : (
-            <GroupRow key={entry.key} chat={entry.chat} active={entry.chat.slug === activeGroup} />
+            <GroupEntry
+              key={entry.key}
+              chat={entry.chat}
+              active={entry.chat.slug === activeGroup}
+              topicId={activeTopic}
+            />
           ),
         )}
         {strangers.length ? <p className="sp-section-label">Почати розмову</p> : null}
@@ -820,7 +834,7 @@ export function MessagesPage() {
   return (
     <div className={`msg ${id || slug ? 'has-chat' : ''}`}>
       <title>Повідомлення · Escapism</title>
-      <ConversationList activeId={id} activeGroup={slug} />
+      <ConversationList activeId={id} activeGroup={slug} activeTopic={topic} />
       {slug ? (
         <GroupChatPane key={slug} slug={slug} topicId={topic} />
       ) : id ? (

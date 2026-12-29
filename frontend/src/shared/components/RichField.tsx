@@ -44,6 +44,8 @@ export interface RichFieldElement extends HTMLDivElement {
   /** The marked words or the quote that `target` belongs to, with their styles. */
   stylesAt: (target: Node) => { node: HTMLElement; styles: Style[] } | null;
   unmark: (node: HTMLElement, styles: Style[]) => void;
+  /** The styles all the chosen words have, or the ones the next typed word will have. */
+  activeStyles: () => Style[];
 }
 
 const BLOCK = /^(?:DIV|P|LI|BLOCKQUOTE|H[1-6])$/;
@@ -400,7 +402,27 @@ function equip(el: RichFieldElement, changed: (value: string) => void) {
     return { node, styles };
   };
 
+  const activeStyles = (): Style[] => {
+    const [from, to] = selected();
+    const lines = read(el).lines;
+    const styles: Style[] = [];
+    let marks: number;
+    if (from === to)
+      marks =
+        pending?.at === from
+          ? pending.marks
+          : (slice(lines, Math.max(from - 1, 0), from)[0]?.runs[0]?.marks ?? 0);
+    else {
+      const runs = slice(lines, from, to).flatMap((line) => line.runs);
+      marks = runs.length ? runs.reduce((all, run) => all & run.marks, ~0) : 0;
+    }
+    styles.push(...ORDER.filter((mark) => marks & bit(mark)));
+    if (slice(lines, from, to).every((line) => line.quote)) styles.push('quote');
+    return styles;
+  };
+
   Object.defineProperties(el, {
+    activeStyles: { configurable: true, value: activeStyles },
     stylesAt: { configurable: true, value: stylesAt },
     unmark: {
       configurable: true,
@@ -448,6 +470,7 @@ function equip(el: RichFieldElement, changed: (value: string) => void) {
           const around = slice(lines, Math.max(from - 1, 0), from)[0]?.runs[0]?.marks ?? 0;
           const marks = pending?.at === from ? pending.marks : around;
           pending = { at: from, marks: marks ^ bit(kind) };
+          el.dispatchEvent(new Event('select'));
         }
         el.focus();
       },

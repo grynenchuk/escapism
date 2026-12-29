@@ -129,12 +129,23 @@ code {
   position: absolute;
   z-index: 30;
   width: max-content;
-  max-width: min(100%, 24rem);
-  border: 1px solid var(--rule);
-  border-radius: 0.75rem;
-  background: var(--paper);
-  box-shadow: 0 6px 20px rgb(0 0 0 / 18%);
-  padding: 0.2rem;
+  max-width: min(100%, 26rem);
+  border: 1px solid color-mix(in srgb, var(--ink) 12%, transparent);
+  border-radius: 0.9rem;
+  background: color-mix(in srgb, var(--paper) 88%, transparent);
+  -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  backdrop-filter: blur(18px) saturate(1.4);
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 10%),
+    0 12px 32px -8px rgb(0 0 0 / 28%);
+  padding: 0.25rem;
+  animation: rt-pop 0.16s cubic-bezier(0.2, 0.9, 0.3, 1.15);
+}
+@keyframes rt-pop {
+  from {
+    opacity: 0;
+    scale: 0.94;
+  }
 }
 
 /* Whatever a page does with its bars, the floating one stays small and whole. */
@@ -142,6 +153,7 @@ code {
   display: flex;
   flex-wrap: wrap;
   overflow: visible;
+  padding: 0;
 }
 .rt-hint .rt-bar {
   align-items: center;
@@ -152,9 +164,17 @@ code {
   font-size: 0.8rem;
 }
 .rt-anchor > .rt-float > .rt-bar.rt-bar button {
-  width: 2rem;
-  height: 2rem;
+  width: 2.25rem;
+  height: 2.25rem;
   flex: none;
+  border-radius: 0.65rem;
+}
+/* A finger needs more room than a pointer. */
+@media (pointer: coarse) {
+  .rt-anchor > .rt-float.rt-hint > .rt-bar.rt-bar button {
+    width: 2.75rem;
+    height: 2.75rem;
+  }
 }
 
 /* The standing bar of a phone keeps its buttons in one row. */
@@ -163,6 +183,13 @@ code {
     width: auto;
     min-width: 0;
     flex: 1 1 2rem;
+  }
+}
+
+/* The words a phone brings into sight stay clear of the bar above its keyboard. */
+@media (pointer: coarse) {
+  html:has(.rt-field:focus) {
+    scroll-padding-bottom: 5rem;
   }
 }
 
@@ -180,17 +207,38 @@ code {
 .rt-float.is-docked > .rt-bar.rt-bar {
   flex-wrap: nowrap;
   gap: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
 }
 .rt-float.is-docked > .rt-bar.rt-bar button {
   width: auto;
-  min-width: 0;
-  height: 3rem;
-  flex: 1 1 0;
+  /* Never too small for a finger: on a narrow screen the row scrolls instead. */
+  min-width: 2.75rem;
+  height: 2.75rem;
+  flex: 1 0 2.75rem;
   border-radius: 0.7rem;
   color: var(--ink);
 }
 .rt-float.is-docked > .rt-bar.rt-bar button:active {
   background: color-mix(in srgb, var(--margin) 24%, transparent);
+}
+/* The same row as a part of the page, between the field of a chat and the keyboard. */
+.rt-row {
+  padding: 0 0.5rem 0.35rem;
+  animation: rt-dock 0.2s ease-out;
+}
+.rt-row > .rt-bar.rt-bar {
+  flex-wrap: nowrap;
+  gap: 0;
+  overflow-x: auto;
+  padding: 0;
+  scrollbar-width: none;
+}
+.rt-row > .rt-bar.rt-bar button {
+  width: auto;
+  min-width: 2.75rem;
+  height: 2.75rem;
+  flex: 1 0 2.75rem;
 }
 @keyframes rt-dock {
   from {
@@ -219,9 +267,35 @@ code {
   color: var(--ink-quiet);
   cursor: pointer;
 }
-.rt-bar button:hover {
-  background: color-mix(in srgb, var(--margin) 14%, transparent);
-  color: var(--ink);
+.rt-bar button {
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease,
+    scale 0.12s ease;
+}
+.rt-bar button:active {
+  scale: 0.92;
+}
+@media (prefers-reduced-motion: reduce) {
+  .rt-float.rt-float,
+  .rt-row {
+    animation: none;
+  }
+  .rt-bar button {
+    transition: none;
+  }
+}
+/* On a touch screen the hover would stay on the last button pressed and look like a chosen style. */
+@media (hover: hover) {
+  .rt-bar button:hover {
+    background: color-mix(in srgb, var(--margin) 14%, transparent);
+    color: var(--ink);
+  }
+}
+/* A style the chosen words already have. */
+.rt-bar.rt-bar.rt-bar button[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--margin) 20%, transparent);
+  color: var(--margin);
 }
 
 /* Someone named with an @. */

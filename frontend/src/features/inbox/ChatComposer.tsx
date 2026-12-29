@@ -208,7 +208,6 @@ export function ChatComposer({
         </p>
       ) : null}
       <MentionList mentions={mentions} />
-      <FormatBar field={field} onChange={write} />
       <form
         className="msg-compose"
         onSubmit={(event) => {
@@ -356,6 +355,7 @@ export function ChatComposer({
           </>
         )}
       </form>
+      <FormatBar field={field} onChange={write} row />
       <p className="msg-keys">
         Enter — надіслати · Shift+Enter — новий рядок · ↑ — змінити останнє · @ — згадати людину ·
         виділи слова, щоб оформити

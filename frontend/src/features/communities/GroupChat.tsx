@@ -1,6 +1,6 @@
 import './group-chat.css';
 
-import { ArrowDown, ArrowLeft, Hash, Plus, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowLeft, Trash2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router';
 
@@ -15,6 +15,7 @@ import {
   useTopicMessages,
   useTopics,
 } from '@/features/communities/chat';
+import { NewTopic, TopicLink } from '@/features/communities/GroupTopics';
 import { ChatComposer } from '@/features/inbox/ChatComposer';
 import { GroupFace } from '@/features/inbox/InboxParts';
 import { MessageItem } from '@/features/inbox/MessageItem';
@@ -27,14 +28,13 @@ import { askConfirm } from '@/shared/popups/popups';
 
 /**
  * A community's chat as one pane of the messages page: the community on top, its threads as tabs one tap
- * apart, and the thread that is open. Without a thread in the address, the one with most to read opens.
+ * apart (on a wide screen they are in the list of chats instead), and the thread that is open. Without a thread in the address, the one with most to read opens.
  */
 export function GroupChatPane({ slug, topicId }: { slug: string; topicId: string }) {
   const community = useCommunity(slug);
   const topics = useTopics(slug);
   const navigate = useNavigate();
-  const { add, remove } = useTopicManage(slug);
-  const [title, setTitle] = useState('');
+  const { remove } = useTopicManage(slug);
 
   if (community.isPending || topics.isPending)
     return (
@@ -111,55 +111,10 @@ export function GroupChatPane({ slug, topicId }: { slug: string; topicId: string
       {list.length > 1 || staff ? (
         <nav className="gc-topics" aria-label="Гілки чату">
           {list.map((item) => (
-            <Link
-              key={item.id}
-              to={`/messages/c/${slug}/${item.id}`}
-              className="gc-topic"
-              replace
-              aria-current={item.id === open?.id ? 'page' : undefined}
-            >
-              <Hash aria-hidden="true" size={15} />
-              {item.title}
-              {item.unread && item.id !== open?.id ? (
-                <span className="sp-count">{item.unread > 99 ? '99+' : item.unread}</span>
-              ) : null}
-            </Link>
+            <TopicLink key={item.id} slug={slug} topic={item} active={item.id === open?.id} />
           ))}
-          {staff ? (
-            <form
-              className="gc-new"
-              onSubmit={(event) => {
-                event.preventDefault();
-                const wanted = title.trim();
-                if (!wanted || add.isPending) return;
-                add.mutate(wanted, {
-                  onSuccess: (made) => {
-                    setTitle('');
-                    void navigate(`/messages/c/${slug}/${made.id}`, { replace: true });
-                  },
-                });
-              }}
-            >
-              <input
-                aria-label="Назва нової гілки"
-                placeholder="Нова гілка…"
-                maxLength={80}
-                value={title}
-                onChange={(event) => {
-                  setTitle(event.target.value);
-                }}
-              />
-              <button type="submit" aria-label="Створити гілку" disabled={!title.trim()}>
-                <Plus aria-hidden="true" size={18} />
-              </button>
-            </form>
-          ) : null}
+          {staff ? <NewTopic slug={slug} /> : null}
         </nav>
-      ) : null}
-      {add.isError ? (
-        <p className="sp-composer-error" role="alert">
-          {add.error.message}
-        </p>
       ) : null}
 
       {open ? <Thread key={open.id} slug={slug} topic={open} /> : null}

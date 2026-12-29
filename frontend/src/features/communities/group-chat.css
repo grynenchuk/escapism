@@ -108,7 +108,7 @@
   overflow-x: auto;
   border-bottom: 1px solid var(--rule);
   padding: 0.45rem 0.75rem;
-  scrollbar-width: thin;
+  scrollbar-width: none;
 }
 .gc-topic {
   display: inline-flex;
@@ -135,6 +135,84 @@
 }
 .gc-topic .sp-count {
   margin-inline-start: 0.1rem;
+}
+.gc-topic.is-unread {
+  font-weight: 600;
+}
+
+/* The threads under their community in the list of chats. */
+.gc-entry {
+  flex-shrink: 0;
+}
+.gc-entry-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+}
+.gc-fold {
+  display: grid;
+  width: 2.25rem;
+  height: 2.75rem;
+  place-items: center;
+  border: 0;
+  border-radius: 0.6rem;
+  background: transparent;
+  color: var(--ink-quiet);
+  cursor: pointer;
+}
+.gc-fold:hover {
+  background: var(--raised);
+  color: var(--ink);
+}
+.gc-fold svg {
+  transition: rotate 0.2s ease;
+}
+.gc-fold[aria-expanded='true'] svg {
+  rotate: 180deg;
+}
+.gc-side {
+  display: grid;
+  gap: 0.1rem;
+  margin: 0.15rem 0 0.5rem 1.9rem;
+  border-inline-start: 1px solid var(--rule);
+  padding-inline-start: 0.5rem;
+}
+.gc-side .gc-topic {
+  min-width: 0;
+  min-height: 2.5rem;
+  border: 0;
+  border-radius: 0.6rem;
+  padding-inline: 0.6rem;
+}
+.gc-topic > svg {
+  flex: none;
+}
+.gc-side .gc-topic-name {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.gc-side .gc-new input {
+  min-width: 0;
+  flex: 1;
+}
+.gc-side-note {
+  margin: 0;
+  padding: 0.5rem 0.6rem;
+  color: var(--ink-quiet);
+  font-size: 0.85rem;
+}
+/* Beside the list that shows them, the open chat needs no second row of the same threads. */
+@media (min-width: 48rem) {
+  .msg:has(.gc-entry.is-current > .gc-side) .gc-topics {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gc-fold svg {
+    transition: none;
+  }
 }
 .gc-new {
   display: flex;

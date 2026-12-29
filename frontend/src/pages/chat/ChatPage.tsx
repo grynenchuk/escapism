@@ -47,7 +47,8 @@ export function ChatPage() {
 
   useEffect(() => {
     markSeen(channel);
-  }, [channel, messages.length]);
+    // By the last message, not by their number: a full channel always holds the same number of them.
+  }, [channel, lastId]);
 
   const startEditing = (message: Message | undefined) => {
     if (!message) return;
@@ -86,7 +87,11 @@ export function ChatPage() {
                   № {number + 1}
                 </span>
                 <span>{item.name}</span>
-                {unread ? <span className="chat-badge">{unread}</span> : null}
+                {unread ? (
+                  <span className="chat-badge" aria-label={`Непрочитаних: ${String(unread)}`}>
+                    {unread > 99 ? '99+' : unread}
+                  </span>
+                ) : null}
               </button>
             );
           })}

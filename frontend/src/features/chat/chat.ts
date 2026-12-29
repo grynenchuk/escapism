@@ -57,8 +57,11 @@ function subscribe(listener: () => void) {
   };
 }
 
+/** Marks a channel as read. Those never opened start counting now: what comes from here on is news. */
 export function markSeen(channel: ChannelId) {
-  seen = { ...seen, [channel]: Date.now() };
+  const now = Date.now();
+  const first = Object.fromEntries(CHANNELS.map(({ id }) => [id, now]));
+  seen = { ...first, ...seen, [channel]: now };
   localStorage.setItem(SEEN, JSON.stringify(seen));
   listeners.forEach((listener) => {
     listener();
@@ -66,6 +69,33 @@ export function markSeen(channel: ChannelId) {
 }
 
 /* ---- Messages ---- */
+
+/** A channel's messages of others since it was last read; none before the first visit to the chat. */
+const newIn = (all: Message[], channel: ChannelId, since: number | undefined) =>
+  since === undefined
+    ? 0
+    : all.filter(
+        (message) =>
+          message.channel === channel && !message.mine && Date.parse(message.created_at) > since,
+      ).length;
+
+/** What is new in all the channels, for the menu of the site. Asks far less often than the chat itself. */
+export function useChatUnread(): number {
+  const opened = useSyncExternalStore(
+    subscribe,
+    () => seen,
+    () => seen,
+  );
+  const query = useQuery({
+    queryKey: KEY,
+    queryFn: () => unwrap(api.GET('/api/v1/chat/messages')),
+    // Whoever has never opened the chat has nothing to count.
+    enabled: Object.keys(opened).length > 0,
+    refetchInterval: 60_000,
+    select: (all) => CHANNELS.reduce((sum, { id }) => sum + newIn(all, id, opened[id]), 0),
+  });
+  return query.data ?? 0;
+}
 
 /** Everything the chat page and the home widget need to read. */
 export function useChat() {
@@ -81,14 +111,8 @@ export function useChat() {
   });
   const all = query.data ?? [];
   const inChannel = (channel: ChannelId) => all.filter((message) => message.channel === channel);
-  /** A channel never opened shows no number: its whole history is not news. */
-  const unread = (channel: ChannelId) => {
-    const since = opened[channel];
-    if (since === undefined) return 0;
-    return inChannel(channel).filter(
-      (message) => !message.mine && Date.parse(message.created_at) > since,
-    ).length;
-  };
+  /** Before the first visit to the chat there are no numbers: its whole history is not news. */
+  const unread = (channel: ChannelId) => newIn(all, channel, opened[channel]);
   return { inChannel, unread, loading: query.isPending, failed: query.isError };
 }
 

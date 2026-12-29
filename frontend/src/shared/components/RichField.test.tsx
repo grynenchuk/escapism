@@ -61,6 +61,7 @@ describe('RichField', () => {
     pick(field.querySelector('div')?.firstChild as Node, 5, 8);
     await userEvent.click(screen.getByRole('button', { name: 'Жирний' }));
     expect(value).toBe('одне **два**');
+    expect(screen.getByRole('button', { name: 'Жирний' })).toHaveAttribute('aria-pressed', 'true');
     expect(field.textContent).toBe('одне два');
     await userEvent.click(screen.getByRole('button', { name: 'Жирний' }));
     expect(value).toBe('одне два');

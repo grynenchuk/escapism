@@ -14,6 +14,7 @@ import { Link, useLocation, useNavigate } from 'react-router';
 
 import { type Me, useMe, useSignOut } from '@/features/auth/session';
 import { type Appearance, useDesigns } from '@/features/economy/api';
+import { useChatUnread } from '@/features/chat/chat';
 import { BalanceChip } from '@/features/economy/BalanceChip';
 import { dress, PinnedBadge, UserBadge } from '@/features/economy/Cosmetics';
 import { Emblem } from '@/features/economy/Emblem';
@@ -117,7 +118,9 @@ function DressedAvatar({
 /** The one counter style for every menu. Hidden at zero. */
 function Badge({ item }: { item: NavItem }) {
   const counts = useCounts();
+  const chat = useChatUnread();
   const count = {
+    chat,
     messages: counts.messages,
     notifications: counts.notifications,
     administration: counts.requests + counts.complaints + counts.suggestions,
@@ -134,7 +137,7 @@ function Badge({ item }: { item: NavItem }) {
 /** Everything new behind the "Меню" button: notifications and messages that are not on the bar. */
 function MenuBadge() {
   const counts = useCounts();
-  const count = counts.notifications + counts.messages;
+  const count = counts.notifications + counts.messages + useChatUnread();
   if (!count) return null;
   return (
     <span className="shell-badge" aria-label={`${String(count)} нових`}>

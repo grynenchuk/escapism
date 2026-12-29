@@ -125,12 +125,19 @@
   letter-spacing: 0.08em;
 }
 .chat-badge {
+  align-self: center;
+  min-width: 1.35rem;
   margin-left: auto;
-  color: var(--margin);
+  border-radius: 999px;
+  background: var(--margin);
+  padding-inline: 0.35rem;
+  color: var(--on-margin);
   font-family: var(--font-sans);
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-style: normal;
-  font-weight: 600;
+  font-weight: 700;
+  line-height: 1.35rem;
+  text-align: center;
 }
 
 .chat-online {
