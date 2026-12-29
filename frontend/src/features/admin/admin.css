@@ -1121,3 +1121,88 @@
 .adm-rights :checked ~ .adm-rights-on {
   visibility: visible;
 }
+
+/* Seasonal decorations: a sample of the page, and a switch for each effect. */
+.adm-decor {
+  position: relative;
+  overflow: hidden;
+  height: 13rem;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-md);
+  background: var(--paper);
+  font-family: var(--font-display);
+}
+.adm-decor-top {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1rem 1.5rem;
+  border-bottom: 1px solid var(--rule);
+  font-size: 2rem;
+  line-height: 1.2;
+}
+.adm-decor > p {
+  padding: 2.5rem 1rem;
+  color: var(--ink-quiet);
+  font-size: 1.25rem;
+  text-align: center;
+}
+.adm-effect {
+  display: grid;
+  gap: 0.75rem;
+  padding-block: 0.9rem;
+  border-top: 1px solid var(--rule);
+}
+.adm-effect > label {
+  display: grid;
+  grid-template-columns: 1.25rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.6rem 0.9rem;
+  min-height: 2.75rem;
+  cursor: pointer;
+}
+.adm-effect svg {
+  color: var(--margin);
+}
+.adm-effect strong {
+  display: block;
+  font-weight: 600;
+}
+.adm-effect small {
+  color: var(--ink-quiet);
+  font-size: 0.9375rem;
+}
+.adm-effect > .adm-chips {
+  padding-inline-start: 2.15rem;
+}
+.adm-effect [role='switch'] {
+  appearance: none;
+  position: relative;
+  width: 2.9rem;
+  height: 1.6rem;
+  border: 1px solid var(--field);
+  border-radius: 999px;
+  background: var(--raised);
+  cursor: pointer;
+  transition: background var(--motion-fast);
+}
+.adm-effect [role='switch']::after {
+  content: '';
+  position: absolute;
+  top: 0.2rem;
+  left: 0.2rem;
+  width: 1.1rem;
+  height: 1.1rem;
+  border-radius: 999px;
+  background: var(--field);
+  transition: translate var(--motion-fast);
+}
+.adm-effect [role='switch']:checked {
+  border-color: var(--margin);
+  background: var(--margin);
+}
+.adm-effect [role='switch']:checked::after {
+  background: var(--on-margin);
+  translate: 1.3rem 0;
+}

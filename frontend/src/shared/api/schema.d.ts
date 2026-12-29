@@ -5536,6 +5536,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/decor": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Site Decor */
+        get: operations["site_decor_api_v1_decor_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/decor": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Save Site Decor */
+        put: operations["save_site_decor_api_v1_admin_decor_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -7596,6 +7630,15 @@ export interface components {
             /** History */
             history: components["schemas"]["RevisionOut"][];
         };
+        /**
+         * Decor
+         * @description Every effect of the site. To add one: describe it here, give it a value in OFF, and draw it in
+         *     frontend/src/features/decor.
+         */
+        Decor: {
+            snow: components["schemas"]["Snow"];
+            garland: components["schemas"]["Garland"];
+        };
         /** DeleteAccount */
         DeleteAccount: {
             /** Email */
@@ -8311,6 +8354,16 @@ export interface components {
             registered_read: number;
             /** Registered Acted */
             registered_acted: number;
+        };
+        /** Garland */
+        Garland: {
+            /** On */
+            on: boolean;
+            /**
+             * Tone
+             * @enum {string}
+             */
+            tone: "warm" | "festive";
         };
         /**
          * Gender
@@ -9658,7 +9711,7 @@ export interface components {
          * Permission
          * @enum {string}
          */
-        Permission: "work.create" | "work.review" | "work.publish" | "work.feature" | "work.edit_any" | "work.delete_any" | "comment.moderate" | "media.manage" | "taxonomy.manage" | "user.view" | "user.suspend" | "role.assign" | "role.assign_admin" | "settings.manage" | "announce" | "audit.view" | "analytics.view" | "jobs.manage" | "backups.manage" | "economy.manage" | "event.manage_any" | "honours.manage" | "contest.official" | "organizers.manage" | "complaint.review" | "suggestion.review" | "support.manage" | "socials.manage";
+        Permission: "work.create" | "work.review" | "work.publish" | "work.feature" | "work.edit_any" | "work.delete_any" | "comment.moderate" | "media.manage" | "taxonomy.manage" | "user.view" | "user.suspend" | "role.assign" | "role.assign_admin" | "settings.manage" | "announce" | "audit.view" | "analytics.view" | "jobs.manage" | "backups.manage" | "economy.manage" | "event.manage_any" | "honours.manage" | "contest.official" | "organizers.manage" | "complaint.review" | "suggestion.review" | "support.manage" | "socials.manage" | "decor.manage";
         /** Person */
         Person: {
             /**
@@ -10933,6 +10986,16 @@ export interface components {
             label: string;
             /** Value */
             value: number;
+        };
+        /** Snow */
+        Snow: {
+            /** On */
+            on: boolean;
+            /**
+             * Amount
+             * @enum {string}
+             */
+            amount: "light" | "medium" | "thick";
         };
         /**
          * SocialLinksIn
@@ -25220,6 +25283,68 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SocialLinksOut"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    site_decor_api_v1_decor_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Decor"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    save_site_decor_api_v1_admin_decor_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Decor"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Decor"];
                 };
             };
             /** @description Default Response */

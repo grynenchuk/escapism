@@ -13,6 +13,7 @@ import {
 import { Link, useLocation, useNavigate } from 'react-router';
 
 import { type Me, useMe, useSignOut } from '@/features/auth/session';
+import { HeaderDecor, MenuDecor, NameDecor } from '@/features/decor/Decor';
 import { type Appearance, useDesigns } from '@/features/economy/api';
 import { useChatUnread } from '@/features/chat/chat';
 import { BalanceChip } from '@/features/economy/BalanceChip';
@@ -185,6 +186,7 @@ function PersonalMenu({ me, onTour }: { me: Me; onTour: () => void }) {
   const navigate = useNavigate();
   return (
     <div className="shell-menu">
+      <MenuDecor />
       <Link to={`/authors/${me.slug}`} className="shell-menu-person">
         <Avatar name={me.alias} appearance={me.appearance} />
         <span>
@@ -298,7 +300,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   };
 
   return (
-    <div className="feed shell">
+    <div className="feed shell" data-garland-scope="">
       <a href="#content" className="shell-skip">
         Перейти до вмісту
       </a>
@@ -306,6 +308,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <aside className="feed-rail" aria-label="Розділи">
         <Link to="/reader" className="feed-brand">
           ESCAPISM<span>.</span>
+          <NameDecor />
         </Link>
         <nav aria-label="Основні розділи" className="shell-rail-group">
           {nav.primary.map((item) => (
@@ -342,6 +345,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <header className="feed-top">
           <Link to="/reader" className="feed-brand feed-brand-compact">
             ESCAPISM<span>.</span>
+            <NameDecor />
           </Link>
           {/* The catalogue has its own, larger field: a second one above it would only confuse. */}
           {pathname === '/read' ? null : (
@@ -382,6 +386,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <Avatar name={alias} appearance={worn} />
             <PinnedBadge appearance={worn} />
           </button>
+          <HeaderDecor />
         </header>
 
         <main id="content" tabIndex={-1} className="shell-content">

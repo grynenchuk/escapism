@@ -17,6 +17,7 @@ from app.modules.communities.chat_router import me_router as my_group_chats
 from app.modules.communities.chat_router import router as community_chat
 from app.modules.communities.router import router as communities
 from app.modules.contests.router import router as contests
+from app.modules.decor.router import router as decor
 from app.modules.duels.router import router as duels
 from app.modules.editorial.router import router as editorial
 from app.modules.events.router import router as events
@@ -85,3 +86,4 @@ router.include_router(own_analytics)
 router.include_router(collect)
 router.include_router(admin)
 router.include_router(feedback)
+router.include_router(decor)

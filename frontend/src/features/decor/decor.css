@@ -1,0 +1,129 @@
+@keyframes decor-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes garland-glow {
+  from {
+    opacity: 0.25;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* Over the page, but under the header, its menus and every window. */
+.snow {
+  position: fixed;
+  z-index: 10;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  animation: decor-in 1.6s ease-out;
+}
+.snow-inside {
+  position: absolute;
+  z-index: auto;
+}
+
+/* Whatever holds the name of the site fits it closely, so the wire is wound around the letters alone. */
+:has(> .garland) {
+  position: relative;
+  isolation: isolate;
+  width: fit-content;
+}
+/*
+ * In the rail the name stays where it is while the menu scrolls under it: the wire goes on into the
+ * header, which does not move, so neither may the loops. The padding of the name becomes a margin, or
+ * the wire would go around it too.
+ */
+@media (min-width: 64rem) {
+  .feed-rail:has(> .feed-brand > .garland) {
+    overflow-x: hidden;
+  }
+  .feed-rail .feed-brand:has(> .garland) {
+    position: sticky;
+    z-index: 1;
+    /* Counted from inside the padding of the rail: where the name stands anyway. */
+    top: 0;
+    margin-inline: 1rem;
+    padding-inline: 0;
+  }
+  .feed-rail .feed-brand:has(> .garland)::before {
+    content: '';
+    position: absolute;
+    z-index: -2;
+    inset: -2.5rem auto -1rem -2rem;
+    width: 15rem;
+    background: linear-gradient(var(--f-card), var(--f-card)), var(--f-bg);
+    mask-image: linear-gradient(#000 calc(100% - 0.6rem), transparent);
+  }
+  html[data-backdrop] .feed-rail .feed-brand:has(> .garland)::before {
+    background: var(--paper);
+  }
+}
+/* Its zero is the left edge of the name, halfway up; it is drawn outside its own box. */
+.garland {
+  position: absolute;
+  z-index: -1;
+  top: 50%;
+  left: 0;
+  overflow: visible;
+  opacity: 0.6;
+  pointer-events: none;
+  animation: decor-in 1.2s ease-out;
+}
+.garland-thread {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  animation: decor-in 1.2s ease-out;
+}
+/* Under the menu's title, from one edge of the panel to the other, taking almost no room. */
+.garland-strand {
+  display: block;
+  width: calc(100% + 2rem);
+  max-width: none;
+  margin: -0.6rem -1rem -0.75rem;
+  overflow: visible;
+  pointer-events: none;
+}
+/* Set on the drawing, so each shape can still have a fill and a stroke of its own. */
+:is(.garland, .garland-thread, .garland-strand) {
+  fill: none;
+  stroke-width: 1.1;
+  stroke-linecap: round;
+}
+.garland,
+.garland-twine,
+.garland-stem {
+  stroke: color-mix(in srgb, #c39a5c 80%, var(--ink-quiet));
+}
+.garland-twine {
+  stroke-width: 0.6;
+  opacity: 0.5;
+}
+.garland-glow {
+  opacity: 0.7;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .garland-glow {
+    animation: garland-glow 4.8s ease-in-out infinite alternate;
+  }
+  .garland-glow-late {
+    animation-delay: -4.8s;
+  }
+}
+
+@media print {
+  .snow,
+  .garland,
+  .garland-thread,
+  .garland-strand {
+    display: none;
+  }
+}

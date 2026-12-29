@@ -50,7 +50,8 @@ async def database(settings: Settings, migrated: None) -> AsyncIterator[Database
         await connection.execute(
             text(
                 "truncate app.jobs, app.audit_log, app.users, app.media_blobs, "
-                "app.support_page, app.support_methods, app.social_links cascade"
+                "app.support_page, app.support_methods, app.social_links, "
+                "app.site_decor cascade"
             )
         )
     await database.close()

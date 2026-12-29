@@ -19478,6 +19478,78 @@
           }
         }
       }
+    },
+    "/api/v1/decor": {
+      "get": {
+        "tags": [
+          "decor"
+        ],
+        "summary": "Site Decor",
+        "operationId": "site_decor_api_v1_decor_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Decor"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/decor": {
+      "put": {
+        "tags": [
+          "decor"
+        ],
+        "summary": "Save Site Decor",
+        "operationId": "save_site_decor_api_v1_admin_decor_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Decor"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Decor"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -25168,6 +25240,24 @@
         "title": "DecisionsOut",
         "description": "What the curator confirms: the confirmed decisions, or a proposal from the readers' ballots."
       },
+      "Decor": {
+        "properties": {
+          "snow": {
+            "$ref": "#/components/schemas/Snow"
+          },
+          "garland": {
+            "$ref": "#/components/schemas/Garland"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "snow",
+          "garland"
+        ],
+        "title": "Decor",
+        "description": "Every effect of the site. To add one: describe it here, give it a value in OFF, and draw it in\nfrontend/src/features/decor."
+      },
       "DeleteAccount": {
         "properties": {
           "email": {
@@ -27257,6 +27347,29 @@
           "registered_acted"
         ],
         "title": "Funnel"
+      },
+      "Garland": {
+        "properties": {
+          "on": {
+            "type": "boolean",
+            "title": "On"
+          },
+          "tone": {
+            "type": "string",
+            "enum": [
+              "warm",
+              "festive"
+            ],
+            "title": "Tone"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "on",
+          "tone"
+        ],
+        "title": "Garland"
       },
       "Gender": {
         "type": "string",
@@ -30986,7 +31099,8 @@
           "complaint.review",
           "suggestion.review",
           "support.manage",
-          "socials.manage"
+          "socials.manage",
+          "decor.manage"
         ],
         "title": "Permission"
       },
@@ -34565,6 +34679,30 @@
           "value"
         ],
         "title": "Slice"
+      },
+      "Snow": {
+        "properties": {
+          "on": {
+            "type": "boolean",
+            "title": "On"
+          },
+          "amount": {
+            "type": "string",
+            "enum": [
+              "light",
+              "medium",
+              "thick"
+            ],
+            "title": "Amount"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "on",
+          "amount"
+        ],
+        "title": "Snow"
       },
       "SocialLinksIn": {
         "properties": {

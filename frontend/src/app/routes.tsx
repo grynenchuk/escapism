@@ -436,6 +436,12 @@ const authRoutes: RouteObject[] = [
             }),
           },
           {
+            path: 'decor',
+            lazy: async () => ({
+              Component: (await import('@/pages/admin/DecorPage')).DecorPage,
+            }),
+          },
+          {
             path: 'categories',
             lazy: async () => ({
               Component: (await import('@/pages/admin/CategoriesPage')).CategoriesPage,

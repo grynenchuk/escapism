@@ -14,6 +14,7 @@ import {
   MessageSquareText,
   NotebookText,
   Server,
+  Snowflake,
   Star,
   Store,
   Users,
@@ -104,6 +105,13 @@ export const ADMIN_GROUPS: { title: string; sections: AdminSection[] }[] = [
         lead: 'Посилання на сторінці «Де нас шукати». Порожнє поле означає, що мережу не показано.',
         icon: AtSign,
         permission: 'socials.manage',
+      },
+      {
+        to: '/admin/decor',
+        label: 'Оформлення',
+        lead: 'Сезонні прикраси, які бачать усі: сніг і гірлянда. Вмикаються й вимикаються тут.',
+        icon: Snowflake,
+        permission: 'decor.manage',
       },
       {
         to: '/admin/categories',

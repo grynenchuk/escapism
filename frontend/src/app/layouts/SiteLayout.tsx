@@ -2,6 +2,7 @@ import { Link, NavLink, Outlet, ScrollRestoration, useLocation } from 'react-rou
 
 import { AccountLink } from '@/features/auth/AccountLink';
 import { useMe } from '@/features/auth/session';
+import { HeaderDecor, NameDecor, PageDecor } from '@/features/decor/Decor';
 import { FooterLinks } from '@/features/feedback/FooterLinks';
 import { AppShell } from '@/features/shell/AppShell';
 import { isStandalone, navigationFor } from '@/features/shell/navigation';
@@ -25,6 +26,7 @@ export function SiteLayout() {
     <>
       {isIndexable(pathname) ? null : <meta name="robots" content="noindex" />}
       <Frame />
+      <PageDecor />
       <PopupHost />
       <ScrollTop />
     </>
@@ -63,13 +65,14 @@ function GuestFrame() {
         Перейти до вмісту
       </a>
 
-      <header className="sheet-row py-4 lg:py-6">
+      <header className="sheet-row relative py-4 lg:py-6">
         <div className="sheet-body flex items-center justify-between gap-2">
           <Link to="/" className="flex min-h-11 items-center gap-2 sm:gap-3">
             <Mark className="h-6 w-auto text-margin max-[26rem]:hidden sm:h-7" />
             {/* Narrow phones have room for one of the two: the name in full. */}
             <span className="font-display text-xl leading-none font-medium max-[22rem]:text-base sm:text-2xl">
               Escapism
+              <NameDecor />
             </span>
           </Link>
           <div className="flex items-center gap-1 max-[22rem]:gap-0 sm:gap-3">
@@ -91,6 +94,7 @@ function GuestFrame() {
             <ThemeSwitch />
           </div>
         </div>
+        <HeaderDecor />
       </header>
 
       <main id="content" tabIndex={-1} className="grow py-10 outline-none lg:py-20">
