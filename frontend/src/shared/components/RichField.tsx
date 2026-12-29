@@ -477,12 +477,29 @@ function equip(el: RichFieldElement, changed: (value: string) => void) {
     },
   });
 
+  // Phone keyboards type by composing words, which cannot be stopped on the way in: the marks switched
+  // on beforehand are put on the word once it is there.
+  let carried: { at: number; marks: number } | null = null;
   const started = () => {
     composing = true;
+    carried = pending?.at === selected()[0] ? pending : null;
   };
   const ended = () => {
     composing = false;
-    input();
+    const wanted = carried;
+    carried = null;
+    const to = selected()[1];
+    if (!wanted || to <= wanted.at) {
+      input();
+      return;
+    }
+    pending = null;
+    const lines = read(el).lines;
+    const marked = slice(lines, wanted.at, to).map((line) => ({
+      quote: line.quote,
+      runs: line.runs.map((run) => ({ ...run, marks: wanted.marks })),
+    }));
+    take(replace(lines, wanted.at, to, marked), [to, to], true);
   };
   el.addEventListener('beforeinput', before);
   el.addEventListener('input', input);

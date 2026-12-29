@@ -3,6 +3,7 @@ import './entry-form.css';
 
 import { type SyntheticEvent, useId, useRef, useState } from 'react';
 
+import { touchScreen } from '@/shared/lib/touch';
 import { useMe } from '@/features/auth/session';
 import { ApiError } from '@/shared/api/errors';
 import { Button } from '@/shared/components/Button';
@@ -80,7 +81,7 @@ export function EntryForm({
           value={title}
           placeholder="Наприклад, «Перший сніг»"
           // eslint-disable-next-line jsx-a11y/no-autofocus
-          autoFocus={!entry}
+          autoFocus={!entry && !touchScreen()}
           error={titleError}
           onChange={(change) => {
             setTitle(change.target.value);

@@ -559,3 +559,26 @@
 .msg-one:has(> .msg-reactions) .msg-bubble {
   padding-bottom: 0.9rem;
 }
+
+/* After «тільки в мене»: what happened and the way back. */
+.msg-hidden {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin: 0;
+  border-top: 1px solid var(--rule);
+  padding: 0.25rem 0.75rem;
+  color: var(--ink-quiet);
+  font-size: 0.85rem;
+}
+.msg-hidden button {
+  min-height: 2.75rem;
+  flex: none;
+  border: 0;
+  background: transparent;
+  color: var(--margin);
+  font-weight: 700;
+  cursor: pointer;
+}

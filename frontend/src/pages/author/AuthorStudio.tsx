@@ -22,6 +22,7 @@ import {
 import { type CSSProperties, useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 
+import { touchScreen } from '@/shared/lib/touch';
 import { RichPreview } from '@/shared/components/RichText';
 import { useMe } from '@/features/auth/session';
 import { hue } from '@/features/shell/AppShell';
@@ -133,7 +134,8 @@ export function AuthorStudio() {
     if (hash !== '#new') return;
     const field = document.getElementById('draft-title');
     field?.scrollIntoView({ block: 'center' });
-    field?.focus({ preventScroll: true });
+    // On a phone the keyboard waits for a tap on the field.
+    if (!touchScreen()) field?.focus({ preventScroll: true });
   }, [hash, key]);
   const [format, setFormat] = useState<Format>('post');
   const [prompt, setPrompt] = useState<string>(

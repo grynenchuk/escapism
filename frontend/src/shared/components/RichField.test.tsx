@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createRef, useState } from 'react';
 import { describe, expect, it } from 'vitest';
@@ -100,5 +100,24 @@ describe('RichField', () => {
     const field = screen.getByRole('textbox', { name: 'Поле' });
     await userEvent.type(field, 'раз{Enter}два');
     expect(value).toBe('раз\nдва');
+  });
+
+  it('marks a word that a phone keyboard composes after the style was switched on', () => {
+    let value = '';
+    render(<Probe start="" onValue={(next) => (value = next)} />);
+    const field = screen.getByRole<RichFieldElement>('textbox', { name: 'Поле' });
+    field.focus();
+    field.setSelectionRange(0, 0);
+    act(() => {
+      field.toggleMark('bold');
+    });
+    fireEvent.compositionStart(field);
+    const line = field.querySelector('div') ?? field;
+    line.textContent = 'слово';
+    window.getSelection()?.setBaseAndExtent(line.firstChild as Node, 5, line.firstChild as Node, 5);
+    act(() => {
+      fireEvent.compositionEnd(field);
+    });
+    expect(value).toBe('**слово**');
   });
 });

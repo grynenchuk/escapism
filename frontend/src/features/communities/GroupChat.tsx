@@ -17,6 +17,8 @@ import {
 } from '@/features/communities/chat';
 import { NewTopic, TopicLink } from '@/features/communities/GroupTopics';
 import { ChatComposer } from '@/features/inbox/ChatComposer';
+import { HiddenNote } from '@/features/inbox/HiddenNote';
+import { useHiding, withoutHidden } from '@/features/inbox/hidden';
 import { GroupFace } from '@/features/inbox/InboxParts';
 import { MessageItem } from '@/features/inbox/MessageItem';
 import { useChatScroll } from '@/features/inbox/useChatScroll';
@@ -131,7 +133,8 @@ function Thread({ slug, topic }: { slug: string; topic: Topic }) {
   const [editing, setEditing] = useState<ChatPost | null>(null);
   const scroller = useRef<HTMLDivElement>(null);
   const field = useRef<RichFieldElement>(null);
-  const list = messages.data ?? [];
+  const hiding = useHiding();
+  const list = withoutHidden(messages.data ?? [], hiding.gone);
   const lastId = list.at(-1)?.id;
   const scroll = useChatScroll(scroller, lastId, list.at(-1)?.mine ?? false);
 
@@ -164,7 +167,7 @@ function Thread({ slug, topic }: { slug: string; topic: Topic }) {
             onRetry={() => void messages.refetch()}
           />
         ) : null}
-        {messages.data && !list.length ? (
+        {messages.data && !messages.data.length ? (
           <p className="sp-empty">Почніть розмову першими.</p>
         ) : null}
         {list.length ? (
@@ -196,6 +199,11 @@ function Thread({ slug, topic }: { slug: string; topic: Topic }) {
                   onEdit={() => {
                     startEditing(message);
                   }}
+                  onHide={() => {
+                    hiding.hide(message.id);
+                    if (editing?.id === message.id) setEditing(null);
+                    if (replyTo?.id === message.id) setReplyTo(null);
+                  }}
                   onReply={() => {
                     setEditing(null);
                     setReplyTo(message);
@@ -221,6 +229,7 @@ function Thread({ slug, topic }: { slug: string; topic: Topic }) {
           Не вдалося. Спробуй ще раз.
         </p>
       ) : null}
+      <HiddenNote onUndo={hiding.undo} />
       <ChatComposer
         field={field}
         community={slug}

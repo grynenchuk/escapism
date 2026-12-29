@@ -12,10 +12,13 @@ import {
   dayLabel,
   markSeen,
   type Message,
+  seenAt,
   useChat,
   useChatActions,
 } from '@/features/chat/chat';
 import { ChatComposer } from '@/features/inbox/ChatComposer';
+import { HiddenNote } from '@/features/inbox/HiddenNote';
+import { useHiding } from '@/features/inbox/hidden';
 import { MessageReactions } from '@/features/inbox/MessageReactions';
 import { MessageShell } from '@/features/inbox/MessageShell';
 import type { ReactionKind } from '@/features/inbox/reactions';
@@ -40,6 +43,13 @@ export function ChatPage() {
   const list = useRef<HTMLOListElement>(null);
   const input = useRef<RichFieldElement>(null);
   const messages = chat.inChannel(channel);
+  const hiding = useHiding();
+  // Where the reading stopped before this visit to the channel: the line above what is new.
+  const [since, setSince] = useState(() => seenAt('general'));
+  const firstNew =
+    since === undefined
+      ? undefined
+      : messages.find((message) => !message.mine && sentAt(message) > since)?.id;
   const current = CHANNELS.find((item) => item.id === channel) ?? CHANNELS[0];
 
   const lastId = messages.at(-1)?.id;
@@ -77,6 +87,7 @@ export function ChatPage() {
                 aria-current={item.id === channel ? 'true' : undefined}
                 className={item.id === channel ? 'is-on' : ''}
                 onClick={() => {
+                  if (item.id !== channel) setSince(seenAt(item.id));
                   setChannel(item.id);
                   setReply(null);
                   setEditing(null);
@@ -132,6 +143,7 @@ export function ChatPage() {
             return (
               <li key={message.id} className="chat-item">
                 {newDay ? <p className="chat-day">{dayLabel(sentAt(message))}</p> : null}
+                {message.id === firstNew ? <p className="chat-new">Нові повідомлення</p> : null}
                 <article
                   className={`chat-msg ${mine ? 'is-mine' : ''} ${grouped ? 'is-grouped' : ''}`}
                 >
@@ -153,6 +165,11 @@ export function ChatPage() {
                       }}
                       onRemove={() => {
                         actions.remove.mutate(message.id);
+                        if (editing?.id === message.id) setEditing(null);
+                        if (reply?.id === message.id) setReply(null);
+                      }}
+                      onHide={() => {
+                        hiding.hide(message.id);
                         if (editing?.id === message.id) setEditing(null);
                         if (reply?.id === message.id) setReply(null);
                       }}
@@ -217,6 +234,8 @@ export function ChatPage() {
             Не вдалося виконати дію. Спробуй ще раз.
           </p>
         ) : null}
+
+        <HiddenNote onUndo={hiding.undo} />
 
         <ChatComposer
           key={channel}

@@ -1,6 +1,6 @@
 import './message-item.css';
 
-import { Copy, Heart, MoreHorizontal, Pencil, Reply, Trash2 } from 'lucide-react';
+import { Copy, EyeOff, Heart, MoreHorizontal, Pencil, Reply, Trash2 } from 'lucide-react';
 import {
   type KeyboardEvent,
   type MouseEvent,
@@ -50,7 +50,10 @@ export interface MessageShellProps {
   onReact: (kind: ReactionKind) => void;
   onReply: () => void;
   onEdit: () => void;
+  /** Removes it for everyone; offered when `canDelete`. */
   onRemove: () => void;
+  /** Removes it from one's own view only; open to everyone. */
+  onHide: () => void;
   children: ReactNode;
 }
 
@@ -139,7 +142,7 @@ export function MessageShell(props: MessageShellProps) {
     } else if (event.code === 'KeyE' && canEdit) {
       event.preventDefault();
       edit();
-    } else if (event.key === 'Delete' && canDelete) {
+    } else if (event.key === 'Delete') {
       event.preventDefault();
       openFrom(row.current, true);
     } else if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
@@ -265,6 +268,10 @@ export function MessageShell(props: MessageShellProps) {
             close();
             props.onRemove();
           }}
+          onHide={() => {
+            close(false);
+            props.onHide();
+          }}
         />
       ) : null}
     </>
@@ -286,6 +293,7 @@ function ActionsMenu({
   onCopy,
   onAskRemove,
   onRemove,
+  onHide,
 }: {
   menu: Menu;
   text: string;
@@ -301,6 +309,7 @@ function ActionsMenu({
   onCopy: () => void;
   onAskRemove: () => void;
   onRemove: () => void;
+  onHide: () => void;
 }) {
   const canPick = useCanPick(true);
   const box = useRef<HTMLDivElement>(null);
@@ -361,10 +370,20 @@ function ActionsMenu({
         <p className="mx-preview">{plain(text)}</p>
         {menu.confirm ? (
           <div className="mx-confirm">
-            <strong>Видалити повідомлення для всіх?</strong>
-            <button type="button" className="mx-item is-danger" disabled={busy} onClick={onRemove}>
-              <Trash2 aria-hidden="true" size={18} /> Так, видалити
+            <strong>Видалити повідомлення?</strong>
+            <button type="button" className="mx-item" onClick={onHide}>
+              <EyeOff aria-hidden="true" size={18} /> Тільки в мене
             </button>
+            {canDelete ? (
+              <button
+                type="button"
+                className="mx-item is-danger"
+                disabled={busy}
+                onClick={onRemove}
+              >
+                <Trash2 aria-hidden="true" size={18} /> Для всіх
+              </button>
+            ) : null}
             <button type="button" className="mx-item" data-first onClick={onClose}>
               Залишити
             </button>
@@ -405,11 +424,9 @@ function ActionsMenu({
                 <Pencil aria-hidden="true" size={18} /> Редагувати <kbd>E</kbd>
               </button>
             ) : null}
-            {canDelete ? (
-              <button type="button" className="mx-item is-danger" onClick={onAskRemove}>
-                <Trash2 aria-hidden="true" size={18} /> Видалити <kbd>Del</kbd>
-              </button>
-            ) : null}
+            <button type="button" className="mx-item is-danger" onClick={onAskRemove}>
+              <Trash2 aria-hidden="true" size={18} /> Видалити <kbd>Del</kbd>
+            </button>
           </>
         )}
       </div>

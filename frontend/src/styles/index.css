@@ -104,3 +104,14 @@ html[data-look-fade]::view-transition-new(root) {
 .has-picture > span {
   visibility: hidden;
 }
+
+/* On a touch screen nothing is boxed unless a keyboard walks the page; fields keep their own marks. */
+@media (pointer: coarse) {
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+  html:not([data-keys])
+    :focus-visible:not(input, textarea, select, [contenteditable]:not([contenteditable='false'])) {
+    outline: none !important;
+  }
+}

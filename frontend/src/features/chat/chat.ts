@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSyncExternalStore } from 'react';
 
+import { useHidden, withoutHidden } from '@/features/inbox/hidden';
 import type { ReactionKind } from '@/features/inbox/reactions';
 import { api, unwrap } from '@/shared/api/client';
 import type { components } from '@/shared/api/schema';
@@ -79,6 +80,9 @@ const newIn = (all: Message[], channel: ChannelId, since: number | undefined) =>
           message.channel === channel && !message.mine && Date.parse(message.created_at) > since,
       ).length;
 
+/** When a channel was last opened here; undefined before the first visit to the chat. */
+export const seenAt = (channel: ChannelId): number | undefined => seen[channel];
+
 /** What is new in all the channels, for the menu of the site. Asks far less often than the chat itself. */
 export function useChatUnread(): number {
   const opened = useSyncExternalStore(
@@ -86,13 +90,17 @@ export function useChatUnread(): number {
     () => seen,
     () => seen,
   );
+  const gone = useHidden();
   const query = useQuery({
     queryKey: KEY,
     queryFn: () => unwrap(api.GET('/api/v1/chat/messages')),
     // Whoever has never opened the chat has nothing to count.
     enabled: Object.keys(opened).length > 0,
     refetchInterval: 60_000,
-    select: (all) => CHANNELS.reduce((sum, { id }) => sum + newIn(all, id, opened[id]), 0),
+    select: (all) => {
+      const shown = withoutHidden(all, gone);
+      return CHANNELS.reduce((sum, { id }) => sum + newIn(shown, id, opened[id]), 0);
+    },
   });
   return query.data ?? 0;
 }
@@ -109,7 +117,8 @@ export function useChat() {
     queryFn: () => unwrap(api.GET('/api/v1/chat/messages')),
     refetchInterval: 5_000,
   });
-  const all = query.data ?? [];
+  const gone = useHidden();
+  const all = withoutHidden(query.data ?? [], gone);
   const inChannel = (channel: ChannelId) => all.filter((message) => message.channel === channel);
   /** Before the first visit to the chat there are no numbers: its whole history is not news. */
   const unread = (channel: ChannelId) => newIn(all, channel, opened[channel]);

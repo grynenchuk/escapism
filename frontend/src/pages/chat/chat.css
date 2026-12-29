@@ -456,3 +456,34 @@
     padding-bottom: 0;
   }
 }
+
+/* On a phone every channel stays in sight, so no number of new messages hides beyond the edge. */
+@media (max-width: 55.99rem) {
+  .chat-channels {
+    flex-wrap: wrap;
+    overflow: visible;
+  }
+  .chat-channels button {
+    column-gap: 0.35rem;
+  }
+  .chat-channel-no {
+    display: none;
+  }
+}
+
+/* Where the reading stopped the last time. */
+.chat-new {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 0.5rem 0;
+  color: var(--margin);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+.chat-new::before,
+.chat-new::after {
+  content: '';
+  flex: 1;
+  border-top: 1px solid color-mix(in srgb, var(--margin) 45%, transparent);
+}

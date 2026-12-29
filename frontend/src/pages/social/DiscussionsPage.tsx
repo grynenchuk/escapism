@@ -18,6 +18,7 @@ import {
 import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 
+import { touchScreen } from '@/shared/lib/touch';
 import { useMe } from '@/features/auth/session';
 import { Composer } from '@/features/social/Composer';
 import { PromotedShelf } from '@/features/premium/PromotedShelf';
@@ -191,7 +192,9 @@ export function DiscussionsPage() {
     if (!opening) return;
     const field = composer.current;
     field?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-    field?.querySelector<HTMLInputElement>('.sp-composer-topic')?.focus({ preventScroll: true });
+    // On a phone the keyboard waits for a tap on the field.
+    if (!touchScreen())
+      field?.querySelector<HTMLInputElement>('.sp-composer-topic')?.focus({ preventScroll: true });
   }, [opening]);
 
   const pick = (nextView: DiscussionView, nextKind: Kind) => {

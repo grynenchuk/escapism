@@ -60,6 +60,7 @@ describe('files in messages', () => {
     render(
       <>
         <MessageItem
+          onHide={vi.fn()}
           message={{
             id: '1',
             body: '',
@@ -71,6 +72,7 @@ describe('files in messages', () => {
           onEdit={vi.fn()}
         />
         <MessageItem
+          onHide={vi.fn()}
           message={{
             id: '2',
             body: '',

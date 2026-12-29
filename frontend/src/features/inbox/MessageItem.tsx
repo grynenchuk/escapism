@@ -37,6 +37,7 @@ export function MessageItem({
   actions,
   onReply,
   onEdit,
+  onHide,
   tabbable = false,
   canDelete = message.mine,
   receipt = false,
@@ -46,6 +47,7 @@ export function MessageItem({
   onReply: () => void;
   /** The text is changed in the field at the foot of the chat. */
   onEdit: () => void;
+  onHide: () => void;
   tabbable?: boolean;
   canDelete?: boolean;
   /** Ticks under one's own message; only a conversation of two knows who has read it. */
@@ -74,6 +76,7 @@ export function MessageItem({
         onReply={onReply}
         onEdit={onEdit}
         onRemove={actions.remove}
+        onHide={onHide}
       >
         <div className="msg-bubble">
           {quote ? (

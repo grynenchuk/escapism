@@ -27,6 +27,8 @@ import { attachedName } from '@/features/inbox/Attachment';
 import { ChatComposer } from '@/features/inbox/ChatComposer';
 import { FolderEditor } from '@/features/inbox/FolderEditor';
 import { type Folder, MOST_FOLDERS, useFolders } from '@/features/inbox/folders';
+import { HiddenNote } from '@/features/inbox/HiddenNote';
+import { useHiding, withoutHidden } from '@/features/inbox/hidden';
 import { MessageItem } from '@/features/inbox/MessageItem';
 import { useChatScroll } from '@/features/inbox/useChatScroll';
 import { Avatar } from '@/features/shell/AppShell';
@@ -608,7 +610,9 @@ function ChatView({ id }: { id: string }) {
   const backToList = useBack('/messages');
   const head = useConversation(id);
   const messages = useMessages(id);
-  const chatGroups = groupsOf(messages.data ?? []);
+  const hiding = useHiding();
+  const list = withoutHidden(messages.data ?? [], hiding.gone);
+  const chatGroups = groupsOf(list);
   const send = useSendMessage(id);
   const markRead = useReadConversation();
   const edit = useEditMessage(id);
@@ -714,7 +718,7 @@ function ChatView({ id }: { id: string }) {
             <p>Це початок вашої розмови. Привітайся!</p>
           </div>
         ) : null}
-        {messages.data?.length ? (
+        {list.length ? (
           <p className="msg-hint">
             Торкнися повідомлення — реакції й дії. Потягни праворуч — відповідь.
           </p>
@@ -749,6 +753,11 @@ function ChatView({ id }: { id: string }) {
                       },
                       busy: edit.isPending || remove.isPending,
                     }}
+                    onHide={() => {
+                      hiding.hide(message.id);
+                      if (editing?.id === message.id) setEditing(null);
+                      if (replyTo?.id === message.id) setReplyTo(null);
+                    }}
                     onReply={() => {
                       setEditing(null);
                       setReplyTo(message);
@@ -781,6 +790,7 @@ function ChatView({ id }: { id: string }) {
           Не вдалося надіслати. Спробуй ще раз.
         </p>
       ) : null}
+      <HiddenNote onUndo={hiding.undo} />
       <ChatComposer
         field={field}
         editing={editing}
@@ -791,7 +801,7 @@ function ChatView({ id }: { id: string }) {
           if (editing) edit.mutate({ messageId: editing.id, body }, { onSuccess: done });
         }}
         onEditLast={() => {
-          startEditing(messages.data?.findLast((message) => message.mine && message.body));
+          startEditing(list.findLast((message) => message.mine && message.body));
         }}
         answering={
           replyTo?.attachment && !replyTo.body ? attachedName(replyTo.attachment) : replyTo?.body

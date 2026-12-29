@@ -213,8 +213,9 @@ function follow(anchor: HTMLElement, box: HTMLElement) {
  * Buttons and shortcuts that mark the words of a `RichField`. By default the bar floats by the
  * selection and is there only while something is selected (ornaments need no selection, so their
  * button stays); `always` keeps the whole bar above the field, as the editors of long texts need. On a
- * phone the floating bar lies above the keyboard; with `row` it is instead a row of the page where the
- * component stands, there while something is written, so that it never covers the field of a chat.
+ * phone the floating bar lies above the keyboard for as long as the field is written in, so a style can
+ * be switched on before typing; with `row` it is instead a row of the page where the component stands,
+ * so that it never covers the field of a chat.
  */
 export function FormatBar({
   field,
@@ -235,9 +236,11 @@ export function FormatBar({
   row?: boolean;
 }) {
   const [selected, setSelected] = useState(false);
-  // The row of a phone is shown from the first letter: coming with the selection, it would move the words
-  // from under the finger that is choosing them.
+  // The row of a phone comes with the keyboard: coming with the selection, it would move the words from
+  // under the finger that is choosing them.
   const [writing, setWriting] = useState(false);
+  // A phone's keyboard is up for this field.
+  const [typing, setTyping] = useState(false);
   // The styles the chosen words have, as one string so that nothing is drawn again without need.
   const [active, setActive] = useState('');
   // Where the bar of a phone is drawn: over the page, or in the open window the field belongs to.
@@ -343,7 +346,8 @@ export function FormatBar({
       const focused = document.activeElement === el;
       const phone = touch();
       setLayer(phone && !row ? (el.closest('dialog') ?? document.body) : null);
-      setWriting(phone && row && focused && el.value !== '');
+      setWriting(phone && row && focused);
+      setTyping(phone && !row && focused);
       setSelected(focused && el.selectionStart !== el.selectionEnd);
       setActive(focused ? el.activeStyles().join(' ') : '');
     };
@@ -361,7 +365,7 @@ export function FormatBar({
       event.preventDefault();
       run.current(tool.kind);
     };
-    const events = ['select', 'keyup', 'pointerup', 'blur', 'input'] as const;
+    const events = ['select', 'keyup', 'pointerup', 'focus', 'blur', 'input'] as const;
     events.forEach((name) => {
       el.addEventListener(name, look);
     });
@@ -379,7 +383,10 @@ export function FormatBar({
   const anchor = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLDivElement>(null);
   // On a phone the standing bar is under the phone's own menu of a selection, so this one comes too.
-  const floating = !writing && (!always || Boolean(layer)) && (selected || Boolean(linking));
+  const floating =
+    !writing &&
+    (!always || Boolean(layer)) &&
+    (selected || Boolean(linking) || (typing && !always));
   const big = Boolean(layer) || writing;
   const on = active.split(' ');
   useLayoutEffect(() => {
