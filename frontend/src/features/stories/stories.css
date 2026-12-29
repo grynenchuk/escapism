@@ -106,6 +106,9 @@
   background: #111;
   color: #fff;
 }
+.st-viewer:focus {
+  outline: none;
+}
 .st-viewer::backdrop {
   background: rgb(0 0 0 / 0.88);
 }
@@ -175,7 +178,7 @@
   justify-content: center;
   gap: 0.25rem;
   min-width: 2.75rem;
-  min-height: 2.75rem;
+  min-height: 3rem;
 }
 .st-body {
   position: relative;
@@ -186,8 +189,8 @@
   justify-content: center;
   gap: 1rem;
   min-height: 0;
-  padding: 1.25rem;
   overflow: hidden;
+  container-type: size;
   touch-action: manipulation;
   user-select: none;
 }
@@ -230,32 +233,159 @@
   font-size: 1.15rem;
   overflow-wrap: anywhere;
 }
+/* The panel rises from the field and folds back into it; the story above gives and takes the room. */
+.st-drawer {
+  z-index: 2;
+  display: grid;
+  flex: none;
+  grid-template-rows: 0fr;
+  overflow: hidden;
+  opacity: 0;
+  transition:
+    grid-template-rows 0.42s cubic-bezier(0.22, 0.8, 0.24, 1),
+    opacity 0.3s ease;
+}
+.st-drawer.is-open {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  animation: st-rise 0.42s cubic-bezier(0.22, 0.8, 0.24, 1);
+}
+@keyframes st-rise {
+  from {
+    grid-template-rows: 0fr;
+    opacity: 0;
+  }
+}
+.st-foot .st-answering {
+  animation: st-appear 0.25s ease-out;
+}
 .st-comments {
-  max-height: 40%;
-  overflow-y: auto;
-  padding: 0.5rem 0.9rem;
-  background: rgb(0 0 0 / 0.6);
-  font-size: 0.9rem;
-}
-.st-comments li {
   display: flex;
-  align-items: flex-start;
-  gap: 0.5rem;
-  padding-block: 0.3rem;
+  min-height: 0;
+  /* Kept here, not on the drawer: a long list would hit a limit there at once and jump open. */
+  max-height: min(26rem, 58svh);
+  overflow: hidden;
+  flex-direction: column;
+  border-top: 1px solid rgb(255 255 255 / 0.18);
+  border-radius: 1.1rem 1.1rem 0 0;
+  background: rgb(14 10 12 / 0.72);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+  font-size: 0.95rem;
 }
-.st-comments li p {
-  flex: 1;
+.st-comments-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.25rem 0.4rem 0 1rem;
+}
+.st-comments-head h2 {
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  font-weight: 500;
+}
+.st-comments-head button {
+  display: grid;
+  width: 2.75rem;
+  height: 2.75rem;
+  place-items: center;
+}
+.st-comments-note {
+  padding: 0.5rem 1rem 1.25rem;
+  color: rgb(255 255 255 / 0.75);
+  font-family: var(--font-reading);
+  font-style: italic;
+  text-align: center;
+}
+.st-comments > ul {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 1rem 0.5rem;
+}
+.st-comments > ul > li + li {
+  margin-top: 0.5rem;
+}
+.st-comment {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.65rem;
+  padding-top: 0.35rem;
+}
+.st-comment header {
+  display: flex;
   min-width: 0;
+  align-items: center;
+  gap: 0.35rem;
+}
+.st-comment header a {
+  overflow: hidden;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.st-comment time {
+  flex: none;
+  margin-inline-start: 0.15rem;
+  color: rgb(255 255 255 / 0.62);
+  font-size: 0.78rem;
+}
+.st-comment p {
+  font-family: var(--font-reading);
+  line-height: 1.5;
   overflow-wrap: anywhere;
 }
-.st-comments li a {
-  font-weight: 700;
+.st-comment-to {
+  color: #f0c987;
+  font-style: italic;
 }
-.st-comments li button {
+.st-comment footer {
+  display: flex;
+  gap: 0.75rem;
+}
+.st-comment footer button {
+  display: inline-flex;
+  min-width: 2.25rem;
+  min-height: 2.25rem;
+  align-items: center;
+  gap: 0.3rem;
+  color: rgb(255 255 255 / 0.68);
+  font-size: 0.8rem;
+}
+.st-comment footer button:hover {
+  color: #fff;
+}
+/* The answers hang on a thin thread from the words they answer. */
+.st-replies {
+  margin-inline-start: 1.1rem;
+  border-inline-start: 1px solid rgb(240 201 135 / 0.45);
+  padding-inline-start: 1rem;
+}
+.st-foot .st-answering {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding-inline-start: 0.75rem;
+  color: rgb(255 255 255 / 0.8);
+  font-size: 0.85rem;
+}
+.st-answering > svg {
+  flex: none;
+  color: #f0c987;
+}
+.st-answering span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.st-foot form .st-answering button {
   display: grid;
+  width: 2.75rem;
+  height: 2.25rem;
   place-items: center;
-  width: 2rem;
-  height: 2rem;
 }
 .st-foot {
   display: flex;
@@ -264,11 +394,13 @@
   padding: 0.6rem 0.6rem calc(0.6rem + env(safe-area-inset-bottom));
 }
 .st-foot form {
-  display: flex;
   flex: 1;
-  flex-wrap: wrap;
-  gap: 0.25rem;
   min-width: 0;
+}
+/* The button lives inside the field, so the field keeps its width when it appears. */
+.st-field {
+  position: relative;
+  display: flex;
 }
 .st-foot form p {
   width: 100%;
@@ -276,8 +408,8 @@
 .st-foot input {
   flex: 1;
   min-width: 0;
-  min-height: 2.75rem;
-  padding: 0 1rem;
+  min-height: 3rem;
+  padding: 0 3.4rem 0 1rem;
   border: 1px solid rgb(255 255 255 / 0.45);
   border-radius: 999px;
   background: rgb(0 0 0 / 0.3);
@@ -287,8 +419,33 @@
 .st-foot input::placeholder {
   color: rgb(255 255 255 / 0.75);
 }
-.st-foot form button {
-  width: 2.75rem;
+.st-foot .st-send {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
+  display: grid;
+  width: 3rem;
+  place-items: center;
+  border-radius: 999px;
+}
+.st-send > span {
+  display: grid;
+  width: 2.4rem;
+  height: 2.4rem;
+  place-items: center;
+  border-radius: 50%;
+  background: #f0c987;
+  color: #2a1a10;
+  transition:
+    opacity 0.2s ease,
+    scale 0.2s ease;
+}
+.st-send:disabled > span {
+  background: rgb(255 255 255 / 0.14);
+  color: rgb(255 255 255 / 0.55);
+}
+.st-send:active:not(:disabled) > span {
+  scale: 0.92;
 }
 .st-foot button.is-liked {
   color: #ff5a6e;
@@ -390,6 +547,7 @@
   background: linear-gradient(160deg, var(--a), var(--b));
 }
 .st-canvas {
+  container-type: inline-size;
   position: absolute;
   inset: 0;
   display: flex;
@@ -398,6 +556,19 @@
   gap: 1rem;
   overflow: hidden;
   padding: 1.25rem;
+}
+/* The viewer has the editor's 9:16 frame, so what was placed there stays in its place here. */
+.st-body > .st-canvas {
+  inset: 0;
+  width: min(100cqw, 100cqh * 9 / 16);
+  height: min(100cqh, 100cqw * 16 / 9);
+  margin: auto;
+  /* Over the sides that turn the stories, and open to taps only where there is a link. */
+  z-index: 2;
+  pointer-events: none;
+}
+.st-body > .st-canvas :is(.st-work, .st-link) {
+  pointer-events: auto;
 }
 .st-media {
   position: absolute;
@@ -421,13 +592,13 @@
   pointer-events: none;
 }
 .st-text.is-small {
-  font-size: 1rem;
+  font-size: 4.5cqw;
 }
 .st-text.is-medium {
-  font-size: 1.5rem;
+  font-size: 6.7cqw;
 }
 .st-text.is-large {
-  font-size: 2.25rem;
+  font-size: 10cqw;
 }
 .st-text.has-plate {
   padding: 0.25rem 0.6rem;
@@ -828,4 +999,161 @@
 /* The global rule for drawn covers hides their words; here the span is the picture itself. */
 .st-stage.has-picture > .st-backdrop {
   visibility: visible;
+}
+
+/* ---- The look of a story: a photo in its own soft light, like a page read by a lamp ---- */
+
+.st-preview-stage {
+  isolation: isolate;
+}
+.st-glow {
+  position: absolute;
+  inset: -12%;
+  z-index: -2;
+  width: 124%;
+  max-width: none;
+  height: 124%;
+  object-fit: cover;
+  filter: blur(34px) brightness(0.55) saturate(1.25);
+}
+img.st-media[style*='--ratio'] {
+  /* The frame is 9:16, so 177.78cqw is its height. */
+  width: min(100cqw, 177.78cqw * var(--ratio));
+  height: auto;
+  aspect-ratio: var(--ratio);
+  margin: auto;
+  border-radius: 0.6rem;
+  box-shadow: 0 1.2rem 3rem -0.8rem rgb(0 0 0 / 0.65);
+}
+/* The edges darken, so the name, the lines and the field stand out on any photo. */
+.st-stage::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(rgb(0 0 0 / 0.45), transparent 22%, transparent 70%, rgb(0 0 0 / 0.55)),
+    radial-gradient(120% 80% at 50% 50%, transparent 55%, rgb(0 0 0 / 0.35));
+}
+/* A thin line with a leaf at its foot, as around a poem in an old book. */
+.st-frame {
+  position: absolute;
+  inset: 0.4rem 0.6rem 0.6rem;
+  z-index: 1;
+  display: grid;
+  place-items: end center;
+  color: rgb(255 255 255 / 0.7);
+  font-size: 1.1rem;
+  line-height: 0;
+  pointer-events: none;
+}
+.st-frame::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 1px solid rgb(255 255 255 / 0.22);
+  border-radius: 0.4rem;
+  /* The line parts around the leaf. */
+  mask:
+    linear-gradient(#000, #000) top / 100% calc(100% - 2px) no-repeat,
+    linear-gradient(90deg, #000 calc(50% - 1.1rem), transparent 0 calc(50% + 1.1rem), #000 0)
+      bottom / 100% 2px no-repeat;
+}
+.st-viewer .st-bars span {
+  height: 2px;
+  background: rgb(255 255 255 / 0.25);
+}
+.st-viewer .st-bars i {
+  background: linear-gradient(90deg, #fff3d6, #f0c987);
+}
+.st-viewer .st-author strong {
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  text-shadow: 0 1px 6px rgb(0 0 0 / 0.5);
+}
+.st-viewer .st-foot input {
+  border-color: rgb(255 255 255 / 0.3);
+  background: rgb(0 0 0 / 0.28);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+.st-viewer .st-foot input::placeholder {
+  font-family: var(--font-reading);
+  font-style: italic;
+}
+.st-text {
+  line-height: 1.35;
+  text-shadow:
+    0 1px 2px rgb(0 0 0 / 0.55),
+    0 0.1em 0.9em rgb(0 0 0 / 0.55);
+}
+.st-caption {
+  font-style: italic;
+  line-height: 1.5;
+  text-shadow: 0 1px 8px rgb(0 0 0 / 0.6);
+}
+
+/* The photo comes into focus first, the words follow it one after another. */
+@media (prefers-reduced-motion: no-preference) {
+  .st-viewer .st-glow,
+  .st-viewer img.st-media {
+    animation: st-appear 0.9s ease-out both;
+  }
+  .st-viewer :is(.st-text, .st-caption) {
+    animation: st-words 1.1s 0.35s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+  .st-viewer .st-text ~ .st-text {
+    animation-delay: 0.7s;
+  }
+}
+@keyframes st-appear {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes st-words {
+  from {
+    opacity: 0;
+    filter: blur(5px);
+    transform: translateY(0.6rem);
+  }
+}
+/* On the dark of a story the usual red would not be readable. */
+.st-stage .st-error {
+  padding-inline: 0.75rem;
+  color: #ffc9bf;
+}
+/* A work, a caption and a link shrink with the frame too, as the texts do, when comments take room. */
+.st-body > .st-canvas {
+  gap: calc(min(100cqw, 100cqh * 9 / 16) * 0.04);
+  padding: calc(min(100cqw, 100cqh * 9 / 16) * 0.05);
+}
+.st-canvas .st-work {
+  gap: 1.6cqw;
+  padding: 5cqw;
+  font-size: 4.2cqw;
+}
+.st-canvas .st-work strong {
+  font-size: 1.75em;
+}
+.st-canvas .st-work small {
+  font-size: 0.85em;
+}
+.st-canvas .st-caption {
+  font-size: 4.8cqw;
+}
+.st-canvas .st-link {
+  min-height: 11.8cqw;
+  gap: 2cqw;
+  padding: 1.9cqw 4.2cqw;
+  font-size: 4.2cqw;
+}
+.st-canvas .st-link small {
+  font-size: 0.85em;
+}
+.st-canvas .st-link svg {
+  width: 1.1em;
+  height: 1.1em;
 }

@@ -17,7 +17,7 @@ import {
   useUploadStoryFile,
 } from './api';
 import { webAddress } from './link';
-import { StoryCanvas, type StoryWork } from './StoryStage';
+import { StoryCanvas, StoryGlow, type StoryWork } from './StoryStage';
 import { TextLayer } from './TextLayer';
 
 const BACKGROUNDS = [
@@ -125,6 +125,7 @@ export function StoryEditor({
           role="group"
           aria-label="Попередній перегляд"
         >
+          <StoryGlow media={media} />
           <StoryCanvas
             media={media}
             texts={texts}

@@ -1,7 +1,7 @@
 import './stories.css';
 
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { MessageCircle, Pencil, Send, Trash2, Users, X } from 'lucide-react';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { MessageCircle, Pencil, Trash2, Users, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 
@@ -11,13 +11,13 @@ import { Avatar } from '@/features/shell/AppShell';
 import { api, unwrap } from '@/shared/api/client';
 import { coverImage } from '@/shared/lib/coverImage';
 import { usePrefersReducedMotion } from '@/shared/motion';
-import { RichText } from '@/shared/components/RichText';
 import { askConfirm } from '@/shared/popups/popups';
 
 import type { Story } from './api';
 import { byOwner, ownerKey, ownerName } from './group';
+import { type Answering, CommentField, Comments } from './StoryComments';
 import { StoryEditor } from './StoryEditor';
-import { StoryCanvas } from './StoryStage';
+import { StoryCanvas, StoryGlow } from './StoryStage';
 
 /**
  * Stories full screen: a bar per story fills and moves on, a tap on either side goes back or forward,
@@ -40,6 +40,8 @@ export function StoryViewer({
   const [held, setHeld] = useState(false);
   const [typing, setTyping] = useState(false);
   const [talking, setTalking] = useState(false);
+  const [answering, setAnswering] = useState<Answering | null>(null);
+  const [sent, setSent] = useState('');
   const [editing, setEditing] = useState(false);
   const [asking, setAsking] = useState(false);
   // The story whose like was given just now: only that heart beats.
@@ -55,7 +57,10 @@ export function StoryViewer({
   const story = order[at];
 
   useEffect(() => {
-    if (!ref.current?.open) ref.current?.showModal();
+    if (ref.current?.open) return;
+    ref.current?.showModal();
+    // The window itself takes the focus: left to the browser, it goes to the author's name and boxes it.
+    ref.current?.focus();
   }, []);
 
   const show = (index: number) => {
@@ -66,6 +71,7 @@ export function StoryViewer({
     }
     setTalking(false);
     setTyping(false);
+    setAnswering(null);
     setCurrentId(next.id);
   };
 
@@ -118,6 +124,7 @@ export function StoryViewer({
     <dialog
       ref={ref}
       className="st-viewer"
+      tabIndex={-1}
       aria-label={`Історія · ${ownerName(story)}`}
       // The editor inside closing must not close the viewer.
       onClose={(event) => {
@@ -136,6 +143,8 @@ export function StoryViewer({
         {story.work?.cover_url && !story.media ? (
           <span className="st-backdrop" style={coverImage(story.work.cover_url)} />
         ) : null}
+
+        <StoryGlow key={`glow-${story.id}`} media={story.media} />
 
         <div className="st-bars" aria-hidden="true">
           {own.map((item, index) => (
@@ -217,6 +226,12 @@ export function StoryViewer({
           </button>
         </header>
 
+        {remove.isError ? (
+          <p className="st-error" role="alert">
+            Не вдалося видалити історію. {remove.error.message}
+          </p>
+        ) : null}
+
         <div
           className="st-body"
           onPointerDown={(event) => {
@@ -269,7 +284,11 @@ export function StoryViewer({
               show(at + 1);
             }}
           />
+          <span className="st-frame" aria-hidden="true">
+            ❧
+          </span>
           <StoryCanvas
+            key={story.id}
             media={story.media}
             texts={story.texts}
             link={story.link}
@@ -297,14 +316,29 @@ export function StoryViewer({
           </StoryCanvas>
         </div>
 
-        {talking ? <Comments storyId={story.id} /> : null}
+        <Comments
+          key={`comments-${story.id}`}
+          open={talking}
+          storyId={story.id}
+          sent={sent}
+          onReply={setAnswering}
+          onClose={() => {
+            setTalking(false);
+            setAnswering(null);
+          }}
+        />
 
         <footer className="st-foot">
           <CommentField
             key={story.id}
             storyId={story.id}
             onTyping={setTyping}
-            onSent={() => {
+            answering={answering}
+            onStopAnswering={() => {
+              setAnswering(null);
+            }}
+            onSent={(id) => {
+              setSent(id);
               setTalking(true);
             }}
           />
@@ -344,120 +378,5 @@ export function StoryViewer({
         />
       ) : null}
     </dialog>
-  );
-}
-
-function Comments({ storyId }: { storyId: string }) {
-  const client = useQueryClient();
-  const comments = useQuery({
-    queryKey: ['story-comments', storyId],
-    queryFn: () =>
-      unwrap(
-        api.GET('/api/v1/stories/{story_id}/comments', { params: { path: { story_id: storyId } } }),
-      ),
-  });
-  const remove = useMutation({
-    mutationFn: (commentId: string) =>
-      unwrap(
-        api.DELETE('/api/v1/stories/{story_id}/comments/{comment_id}', {
-          params: { path: { story_id: storyId, comment_id: commentId } },
-        }),
-      ),
-    onSuccess: async () => {
-      await client.invalidateQueries({ queryKey: ['story-comments', storyId] });
-      await client.invalidateQueries({ queryKey: ['stories'] });
-    },
-  });
-  return (
-    <section className="st-comments" aria-label="Коментарі">
-      {comments.isPending ? <p>Завантажуємо…</p> : null}
-      {comments.isError ? <p role="alert">{comments.error.message}</p> : null}
-      {comments.data?.length === 0 ? <p>Ще ніхто не відгукнувся.</p> : null}
-      <ul>
-        {comments.data?.map((comment) => (
-          <li key={comment.id}>
-            <p>
-              <Link to={`/authors/${comment.author.slug}`}>{comment.author.alias}</Link>
-              <UserBadge appearance={comment.author.appearance} size={14} />{' '}
-              <RichText text={comment.body} mentions />
-            </p>
-            {comment.can_delete ? (
-              <button
-                type="button"
-                aria-label="Видалити коментар"
-                disabled={remove.isPending}
-                onClick={() => {
-                  remove.mutate(comment.id);
-                }}
-              >
-                <Trash2 aria-hidden="true" size={14} />
-              </button>
-            ) : null}
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
-}
-
-function CommentField({
-  storyId,
-  onTyping,
-  onSent,
-}: {
-  storyId: string;
-  onTyping: (typing: boolean) => void;
-  onSent: () => void;
-}) {
-  const client = useQueryClient();
-  const [text, setText] = useState('');
-  const send = useMutation({
-    mutationFn: () =>
-      unwrap(
-        api.POST('/api/v1/stories/{story_id}/comments', {
-          params: { path: { story_id: storyId } },
-          body: { body: text },
-        }),
-      ),
-    onSuccess: async () => {
-      setText('');
-      onSent();
-      await client.invalidateQueries({ queryKey: ['story-comments', storyId] });
-      await client.invalidateQueries({ queryKey: ['stories'] });
-    },
-  });
-  return (
-    <form
-      onSubmit={(event) => {
-        event.preventDefault();
-        if (text.trim()) send.mutate();
-      }}
-    >
-      {send.isError ? (
-        <p className="st-error" role="alert">
-          {send.error.message}
-        </p>
-      ) : null}
-      <input
-        aria-label="Коментар"
-        placeholder="Відповісти…"
-        value={text}
-        maxLength={500}
-        onFocus={() => {
-          onTyping(true);
-        }}
-        onBlur={() => {
-          onTyping(Boolean(text));
-        }}
-        onChange={(event) => {
-          setText(event.target.value);
-        }}
-      />
-      {text.trim() ? (
-        <button type="submit" aria-label="Надіслати" disabled={send.isPending}>
-          <Send aria-hidden="true" size={18} />
-        </button>
-      ) : null}
-    </form>
   );
 }

@@ -13,6 +13,12 @@ export type StoryWork = Pick<
   'slug' | 'title' | 'author' | 'cover_url'
 >;
 
+/** The photo itself, out of focus, where the photo does not reach. Videos keep the chosen background. */
+export function StoryGlow({ media }: { media: StoryMedia | null }) {
+  if (!media?.content_type.startsWith('image/')) return null;
+  return <img className="st-glow" src={media.url} alt="" draggable={false} />;
+}
+
 /** What a story shows: the same picture in the editor's preview and in the viewer. */
 export function StoryCanvas({
   media,
@@ -62,7 +68,18 @@ export function StoryCanvas({
           onEnded={video?.onEnd}
         />
       ) : media ? (
-        <img className="st-media" src={media.url} alt="" draggable={false} />
+        <img
+          key={media.id}
+          className="st-media"
+          src={media.url}
+          alt=""
+          draggable={false}
+          onLoad={({ currentTarget: photo }) => {
+            // With its proportions known the photo has edges of its own, to be rounded and shaded.
+            if (photo.naturalHeight)
+              photo.style.setProperty('--ratio', String(photo.naturalWidth / photo.naturalHeight));
+          }}
+        />
       ) : null}
       {children}
       {link ? <LinkSticker link={link} live={!onMove} /> : null}
