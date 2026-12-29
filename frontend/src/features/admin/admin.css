@@ -644,8 +644,11 @@
   stroke-linecap: round;
 }
 
+/*
+ * The explanation is laid out against its tile, not against the little button: hanging from the button
+ * it reached past the screen's edge and, hidden or not, made the whole page scroll sideways on a phone.
+ */
 .adm-tip {
-  position: relative;
   display: inline-flex;
 }
 .adm-tip button {
@@ -658,9 +661,9 @@
 .adm-tip [role='tooltip'] {
   position: absolute;
   z-index: 5;
-  top: 100%;
-  inset-inline-start: -4rem;
-  width: 14rem;
+  inset-inline: 0.5rem;
+  max-width: 14rem;
+  margin-top: 1.5rem;
   padding: 0.5rem 0.65rem;
   border: 1px solid var(--rule);
   border-radius: 0.4rem;

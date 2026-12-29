@@ -1,9 +1,10 @@
 """Every query and every new or deleted story for the stories module."""
 
 import uuid
+from collections.abc import Sequence
 from datetime import datetime
 
-from sqlalchemy import Select, delete, func, or_, select
+from sqlalchemy import Select, and_, case, delete, func, or_, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -83,6 +84,57 @@ class StoryRepository:
         await self.session.execute(
             insert(StoryView).values(story_id=story_id, user_id=user_id).on_conflict_do_nothing()
         )
+
+    async def view_counts(self, stories: Sequence[Story]) -> dict[uuid.UUID, int]:
+        """How many active accounts, the maker aside, saw each story."""
+        rows = await self.session.execute(
+            select(StoryView.story_id, func.count())
+            .join(Story, Story.id == StoryView.story_id)
+            .join(User, User.id == StoryView.user_id)
+            .where(
+                StoryView.story_id.in_([story.id for story in stories]),
+                StoryView.user_id != Story.user_id,
+                User.status == UserStatus.ACTIVE,
+            )
+            .group_by(StoryView.story_id)
+        )
+        return {story: count for story, count in rows.all()}
+
+    async def viewers(self, story: Story, limit: int = 200) -> list[tuple[Profile, datetime | None]]:
+        """Viewers with an open profile, the latest first. The time is left out for those who keep
+        their presence to themselves (Premium's `hide_online`)."""
+        hides = and_(Profile.hide_online.is_(True), Profile.premium_until > func.now())
+        seen_at = case((hides, None), else_=StoryView.viewed_at)
+        rows = await self.session.execute(
+            select(Profile, seen_at)
+            .join(StoryView, StoryView.user_id == Profile.user_id)
+            .join(User, User.id == Profile.user_id)
+            .where(
+                StoryView.story_id == story.id,
+                StoryView.user_id != story.user_id,
+                User.status == UserStatus.ACTIVE,
+                Profile.is_public.is_(True),
+            )
+            .order_by(seen_at.desc().nulls_last(), Profile.alias, Profile.user_id)
+            .limit(limit)
+        )
+        return [(profile, at) for profile, at in rows.tuples()]
+
+    async def closed_viewers(self, story: Story) -> int:
+        """Viewers whose profile is closed: counted, never named."""
+        count = await self.session.scalar(
+            select(func.count())
+            .select_from(StoryView)
+            .join(Profile, Profile.user_id == StoryView.user_id)
+            .join(User, User.id == StoryView.user_id)
+            .where(
+                StoryView.story_id == story.id,
+                StoryView.user_id != story.user_id,
+                User.status == UserStatus.ACTIVE,
+                Profile.is_public.is_(False),
+            )
+        )
+        return count or 0
 
     async def expired_with_media(self, before: datetime, limit: int) -> list[Story]:
         rows = await self.session.scalars(

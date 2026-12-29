@@ -24,6 +24,8 @@ import { PersonPicker } from '@/features/people/PersonPicker';
 import { SpaceFeed } from '@/features/social/SpaceFeed';
 import { UserBadge } from '@/features/economy/Cosmetics';
 import { Avatar } from '@/features/shell/AppShell';
+import { useMe } from '@/features/auth/session';
+import { awaited, useStories } from '@/features/stories/api';
 import { StoryStrip } from '@/features/stories/StoryStrip';
 import { ApiError } from '@/shared/api/errors';
 import { Button, ButtonLink } from '@/shared/components/Button';
@@ -39,7 +41,10 @@ import { Refusal } from '@/shared/components/Refusal';
 export function CommunityDetailPage() {
   const { slug = '' } = useParams();
   const community = useCommunity(slug);
-  if (community.isPending) return <Loader full label="Відкриваємо спільноту…" />;
+  // Asked for together with the community, not after it.
+  const stories = useStories({ community: slug }, Boolean(useMe().data));
+  if (community.isPending || (community.isSuccess && awaited(stories)))
+    return <Loader full label="Відкриваємо спільноту…" />;
   if (community.isError) {
     const gone = community.error instanceof ApiError && community.error.status === 404;
     return gone ? (

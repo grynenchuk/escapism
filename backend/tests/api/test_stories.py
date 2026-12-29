@@ -4,6 +4,7 @@ from typing import Any
 
 import pytest
 from pydantic import ValidationError
+from sqlalchemy import text
 
 from app.core.config import get_settings
 from app.modules.stories.schemas import StoryLink
@@ -68,8 +69,8 @@ async def test_a_story_carries_a_web_link_and_a_styled_text(world: World) -> Non
     created = await story(world)
     url = f"{API}/stories/{created['id']}"
     link = {"url": "https://example.com/book", "label": "Моя книжка"}
-    text = {"text": "Нова\nглава", "font": "book", "align": "left"}
-    changed = (await world.client.patch(url, json={"link": link, "texts": [text]})).json()
+    styled = {"text": "Нова\nглава", "font": "book", "align": "left"}
+    changed = (await world.client.patch(url, json={"link": link, "texts": [styled]})).json()
     assert changed["link"] == link
     assert (changed["texts"][0]["font"], changed["texts"][0]["align"]) == ("book", "left")
 
@@ -85,3 +86,40 @@ def test_a_story_may_lead_to_the_sites_own_address_even_without_a_dot() -> None:
     assert StoryLink(url=f"{get_settings().site_url}/posts/1").url
     with pytest.raises(ValidationError):
         StoryLink(url="http://elsewhere/posts/1")
+
+
+async def test_only_the_owner_learns_who_looked_and_closed_profiles_stay_unnamed(world: World) -> None:
+    url = f"{API}/stories/{(await story(world))['id']}"
+    # The owner's own look is not counted.
+    assert (await world.client.put(f"{url}/view")).status_code == 204
+    assert (await world.client.get(f"{url}/views")).json() == {"viewers": [], "closed": 0}
+
+    async with world.other_client() as reader, world.other_client() as quiet:
+        await world.register("reader@example.com", alias="Читач", client=reader)
+        await reader.patch(f"{API}/me", json={"is_public": True})
+        await world.register("quiet@example.com", alias="Тихий", client=quiet)
+        for client in (reader, reader, quiet):
+            assert (await client.put(f"{url}/view")).status_code == 204
+
+        assert (await reader.get(f"{url}/views")).status_code == 403
+        assert (await reader.get(f"{API}/stories")).json()[0]["views"] is None
+
+    listed = (await world.client.get(f"{url}/views")).json()
+    assert [item["author"]["alias"] for item in listed["viewers"]] == ["Читач"]
+    assert listed["viewers"][0]["viewed_at"] is not None
+    assert listed["closed"] == 1
+    assert (await world.client.get(f"{API}/stories")).json()[0]["views"] == 2
+
+
+async def test_a_viewer_who_hides_being_here_is_named_without_the_time(world: World) -> None:
+    url = f"{API}/stories/{(await story(world))['id']}"
+    async with world.other_client() as reader:
+        await world.register("reader@example.com", alias="Читач", client=reader)
+        async with world.database.session() as session:
+            await session.execute(text("update app.profiles set premium_until = now() + interval '1 day'"))
+            await session.commit()
+        hidden = await reader.patch(f"{API}/me", json={"is_public": True, "hide_online": True})
+        assert hidden.status_code == 200, hidden.text
+        assert (await reader.put(f"{url}/view")).status_code == 204
+    [viewer] = (await world.client.get(f"{url}/views")).json()["viewers"]
+    assert (viewer["author"]["alias"], viewer["viewed_at"]) == ("Читач", None)

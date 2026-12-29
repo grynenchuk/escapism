@@ -20,6 +20,13 @@ export function useStories(filters: { community?: string; author?: string } = {}
   });
 }
 
+/**
+ * A page waits for its stories so that they open together; after a failure it goes without them, for
+ * good: the strip asks once more when it appears, and must not send the page back to waiting.
+ */
+export const awaited = (stories: ReturnType<typeof useStories>) =>
+  stories.isLoading && stories.failureCount === 0 && !stories.isFetched;
+
 /** A new story, or a change to one. */
 export function useSaveStory(id?: string) {
   const client = useQueryClient();

@@ -109,6 +109,7 @@ class StoryOut(In):
     likes: int
     liked: bool
     comments: int
+    views: int | None  # null for everyone but those who manage the story
 
     @classmethod
     def of(
@@ -122,6 +123,7 @@ class StoryOut(In):
         likes: int = 0,
         liked: bool = False,
         comments: int = 0,
+        views: int | None = None,
     ) -> "StoryOut":
         media = story.media
         return cls(
@@ -145,7 +147,18 @@ class StoryOut(In):
             likes=likes,
             liked=liked,
             comments=comments,
+            views=views,
         )
+
+
+class StoryViewerOut(In):
+    author: AuthorOut
+    viewed_at: datetime | None  # null: not kept, or the person hides when they are here
+
+
+class StoryViewsOut(In):
+    viewers: list[StoryViewerOut]  # open profiles only, the latest first
+    closed: int  # how many more looked with a closed profile
 
 
 class StoryCommentCreate(In):

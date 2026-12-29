@@ -79,6 +79,11 @@ async def test_a_community_story_belongs_to_the_staff_of_that_community(world: W
         # Staff manage each other's community stories; a member does not.
         assert (await mod.patch(f"{STORIES}/{owners['id']}", json={"caption": "Оновлено"})).status_code == 200
         assert code(await member.delete(url)) == (403, "not_yours")
+        # So is the list of those who looked.
+        assert (await member.put(f"{url}/view")).status_code == 204
+        assert code(await member.get(f"{url}/views")) == (403, "not_yours")
+        looked = (await world.client.get(f"{url}/views")).json()
+        assert len(looked["viewers"]) + looked["closed"] == 1
         # A community's staff have no power over someone's own story.
         own = (await publish(member)).json()
         assert code(await mod.delete(f"{STORIES}/{own['id']}")) == (403, "not_yours")

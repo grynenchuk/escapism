@@ -1487,6 +1487,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/stories/{story_id}/views": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Story Views */
+        get: operations["story_views_api_v1_stories__story_id__views_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/stories/{story_id}/like": {
         parameters: {
             query?: never;
@@ -11149,6 +11166,8 @@ export interface components {
             liked: boolean;
             /** Comments */
             comments: number;
+            /** Views */
+            views: number | null;
         };
         /**
          * StoryText
@@ -11212,6 +11231,19 @@ export interface components {
             /** Background */
             background?: ("plum" | "ink" | "sea" | "sun" | "rose") | null;
             link?: components["schemas"]["StoryLink"] | null;
+        };
+        /** StoryViewerOut */
+        StoryViewerOut: {
+            author: components["schemas"]["AuthorOut"];
+            /** Viewed At */
+            viewed_at: string | null;
+        };
+        /** StoryViewsOut */
+        StoryViewsOut: {
+            /** Viewers */
+            viewers: components["schemas"]["StoryViewerOut"][];
+            /** Closed */
+            closed: number;
         };
         /** SuggestionAnswer */
         SuggestionAnswer: {
@@ -15730,6 +15762,37 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    story_views_api_v1_stories__story_id__views_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                story_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoryViewsOut"];
+                };
             };
             /** @description Default Response */
             default: {

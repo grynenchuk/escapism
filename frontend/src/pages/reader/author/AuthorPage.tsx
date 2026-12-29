@@ -34,7 +34,7 @@ import { useDesigns } from '@/features/economy/api';
 import { Bookplate, coverStyle, dress, UserBadge } from '@/features/economy/Cosmetics';
 import { Emblem } from '@/features/economy/Emblem';
 import { hue, initials, Photo } from '@/features/shell/AppShell';
-import { useStories } from '@/features/stories/api';
+import { awaited, useStories } from '@/features/stories/api';
 import { StoryViewer } from '@/features/stories/StoryViewer';
 import { FeedList } from '@/features/social/FeedList';
 import { useAuthorPosts, useOpenConversation } from '@/features/social/social';
@@ -101,7 +101,7 @@ export function AuthorPage() {
   });
   const isOwnPage = me?.slug === slug;
 
-  if (query.isPending)
+  if (query.isPending || (query.isSuccess && awaited(stories)))
     return (
       <div className="ap">
         <Loader full label="Завантажуємо сторінку автора…" />

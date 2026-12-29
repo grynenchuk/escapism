@@ -14,6 +14,7 @@ from app.core.images import MAX_IMAGE
 from app.modules.media import service as media
 from app.modules.media.models import MediaPurpose
 from app.modules.media.schemas import MediaOut
+from app.modules.publications.schemas import AuthorOut
 from app.modules.stories import service
 from app.modules.stories.models import Story
 from app.modules.stories.schemas import (
@@ -22,6 +23,8 @@ from app.modules.stories.schemas import (
     StoryCreate,
     StoryOut,
     StoryUpdate,
+    StoryViewerOut,
+    StoryViewsOut,
 )
 from app.modules.users.models import User
 
@@ -43,6 +46,7 @@ async def _out(session: AsyncSession, user: User, rows: list[Story]) -> list[Sto
     editable, removable = await service.rights(session, user, rows)
     names = await service.community_names(session, rows)
     seen = await service.seen(session, user, rows)
+    views = await service.view_counts(session, rows, editable)
     return [
         StoryOut.of(
             row,
@@ -53,6 +57,7 @@ async def _out(session: AsyncSession, user: User, rows: list[Story]) -> list[Sto
             likes=likes.get(row.id, 0),
             liked=row.id in liked,
             comments=comments.get(row.id, 0),
+            views=views.get(row.id),
         )
         for row in rows
     ]
@@ -104,6 +109,15 @@ async def delete_story(story_id: uuid.UUID, user: UserDep, session: SessionDep) 
 async def view_story(story_id: uuid.UUID, user: UserDep, session: SessionDep) -> Response:
     await service.view(session, user, story_id)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.get("/stories/{story_id}/views", tags=["community"])
+async def story_views(story_id: uuid.UUID, user: UserDep, session: SessionDep) -> StoryViewsOut:
+    rows, closed = await service.viewers(session, user, story_id)
+    return StoryViewsOut(
+        viewers=[StoryViewerOut(author=AuthorOut.of(profile), viewed_at=at) for profile, at in rows],
+        closed=closed,
+    )
 
 
 @router.put("/stories/{story_id}/like", status_code=status.HTTP_204_NO_CONTENT, tags=["community"])

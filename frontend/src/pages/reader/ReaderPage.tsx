@@ -34,6 +34,7 @@ import { PromotedShelf } from '@/features/premium/PromotedShelf';
 import { OnlineNow } from '@/features/shell/OnlineNow';
 import { Avatar } from '@/features/shell/AppShell';
 import { SpotlightBlock } from '@/features/spotlight/SpotlightBlock';
+import { awaited, useStories } from '@/features/stories/api';
 import { StoryStrip } from '@/features/stories/StoryStrip';
 import { EchoExplorer } from '@/features/workspaces/EchoExplorer';
 import { api, unwrap } from '@/shared/api/client';
@@ -85,6 +86,8 @@ export function ReaderPage() {
     queryKey: ['showcase'],
     queryFn: () => unwrap(api.GET('/api/v1/showcase')),
   });
+  // Asked for together with the rest: the strip itself appears, and would ask, only after it.
+  const stories = useStories({}, Boolean(person));
   const { day, week, recognised, top } = showcase.data ?? {
     day: null,
     week: null,
@@ -98,7 +101,11 @@ export function ReaderPage() {
 
   const [[hello, line]] = useState(() => greeting(new Date().getHours()));
 
-  if (catalogue.isPending || (showcase.isPending && showcase.failureCount === 0)) {
+  if (
+    catalogue.isPending ||
+    (showcase.isPending && showcase.failureCount === 0) ||
+    awaited(stories)
+  ) {
     return (
       <div className="feed-page reader-home-state">
         <Loader full label="Збираємо твою стрічку…" />

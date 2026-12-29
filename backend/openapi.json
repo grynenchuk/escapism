@@ -5138,6 +5138,49 @@
         }
       }
     },
+    "/api/v1/stories/{story_id}/views": {
+      "get": {
+        "tags": [
+          "community"
+        ],
+        "summary": "Story Views",
+        "operationId": "story_views_api_v1_stories__story_id__views_get",
+        "parameters": [
+          {
+            "name": "story_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Story Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoryViewsOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        }
+      }
+    },
     "/api/v1/stories/{story_id}/like": {
       "put": {
         "tags": [
@@ -35099,6 +35142,17 @@
           "comments": {
             "type": "integer",
             "title": "Comments"
+          },
+          "views": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Views"
           }
         },
         "additionalProperties": false,
@@ -35121,7 +35175,8 @@
           "seen",
           "likes",
           "liked",
-          "comments"
+          "comments",
+          "views"
         ],
         "title": "StoryOut"
       },
@@ -35286,6 +35341,54 @@
         "type": "object",
         "title": "StoryUpdate",
         "description": "A field that is left out stays as it is. Null takes the work, the file or the link away."
+      },
+      "StoryViewerOut": {
+        "properties": {
+          "author": {
+            "$ref": "#/components/schemas/AuthorOut"
+          },
+          "viewed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Viewed At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "author",
+          "viewed_at"
+        ],
+        "title": "StoryViewerOut"
+      },
+      "StoryViewsOut": {
+        "properties": {
+          "viewers": {
+            "items": {
+              "$ref": "#/components/schemas/StoryViewerOut"
+            },
+            "type": "array",
+            "title": "Viewers"
+          },
+          "closed": {
+            "type": "integer",
+            "title": "Closed"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "viewers",
+          "closed"
+        ],
+        "title": "StoryViewsOut"
       },
       "SuggestionAnswer": {
         "properties": {

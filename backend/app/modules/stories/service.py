@@ -21,7 +21,7 @@ from app.modules.stories.models import Story, StoryComment
 from app.modules.stories.repository import StoryRepository
 from app.modules.stories.schemas import StoryCreate, StoryUpdate
 from app.modules.users.appearance import is_premium
-from app.modules.users.models import User
+from app.modules.users.models import Profile, User
 from app.modules.users.permissions import Permission, permissions_of
 
 LIFETIME = timedelta(hours=24)
@@ -222,6 +222,26 @@ async def view(session: AsyncSession, user: User, story_id: uuid.UUID) -> None:
     await _visible(repository, user, story_id)
     await repository.view(story_id, user.id)
     await session.commit()
+
+
+async def view_counts(
+    session: AsyncSession, stories: Sequence[Story], managed: set[uuid.UUID]
+) -> dict[uuid.UUID, int]:
+    """For the stories the viewer manages only: nobody else learns how many looked."""
+    own = [story for story in stories if story.id in managed]
+    counts = await StoryRepository(session).view_counts(own) if own else {}
+    return {story.id: counts.get(story.id, 0) for story in own}
+
+
+async def viewers(
+    session: AsyncSession, user: User, story_id: uuid.UUID
+) -> tuple[list[tuple[Profile, datetime | None]], int]:
+    """Who saw a story: for those who manage it. The second number is of closed profiles, unnamed."""
+    repository = StoryRepository(session)
+    story = await _visible(repository, user, story_id)
+    if not await _manages(session, user, story):
+        raise Forbidden("Перегляди бачить лише той, хто керує історією.", "not_yours")
+    return await repository.viewers(story), await repository.closed_viewers(story)
 
 
 async def purge_expired(session: AsyncSession) -> None:

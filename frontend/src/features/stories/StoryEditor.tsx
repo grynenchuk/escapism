@@ -3,6 +3,7 @@ import './stories.css';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { ImagePlus, Link2, Sparkles, Trash2, Type, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 
 import { useIsPremium } from '@/features/premium/api';
 import { api, unwrap } from '@/shared/api/client';
@@ -81,7 +82,8 @@ export function StoryEditor({
     setTexts((current) => current.map((item, at) => (at === index ? { ...item, ...patch } : item)));
   };
 
-  return (
+  // Out of the page's own markup, as the viewer is: the preview must not take the page's styles.
+  return createPortal(
     <dialog
       ref={ref}
       className="st-editor"
@@ -346,7 +348,8 @@ export function StoryEditor({
           </button>
         </div>
       </form>
-    </dialog>
+    </dialog>,
+    document.body,
   );
 }
 

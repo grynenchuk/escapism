@@ -52,6 +52,15 @@ export function StoryStrip({
         </button>
       ) : null}
       {children}
+      {/* Where a page does not wait for the stories, their places are kept. */}
+      {stories.isLoading
+        ? [0, 1, 2].map((place) => (
+            <span key={place} className="st-ring is-waiting" aria-hidden="true">
+              <span />
+              <small>&nbsp;</small>
+            </span>
+          ))
+        : null}
       {groups.map((group) => {
         const story = group.find((item) => !item.seen) ?? group[0];
         if (!story) return null;

@@ -1,8 +1,9 @@
 import './stories.css';
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { MessageCircle, Pencil, Trash2, Users, X } from 'lucide-react';
+import { ChevronUp, Eye, MessageCircle, Pencil, Trash2, Users, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Link } from 'react-router';
 
 import { LikeHeart } from '@/features/works/LikeHeart';
@@ -10,6 +11,7 @@ import { UserBadge } from '@/features/economy/Cosmetics';
 import { Avatar } from '@/features/shell/AppShell';
 import { api, unwrap } from '@/shared/api/client';
 import { coverImage } from '@/shared/lib/coverImage';
+import { plural } from '@/shared/lib/plural';
 import { usePrefersReducedMotion } from '@/shared/motion';
 import { askConfirm } from '@/shared/popups/popups';
 
@@ -18,6 +20,7 @@ import { byOwner, ownerKey, ownerName } from './group';
 import { type Answering, CommentField, Comments } from './StoryComments';
 import { StoryEditor } from './StoryEditor';
 import { StoryCanvas, StoryGlow } from './StoryStage';
+import { StoryViews } from './StoryViews';
 
 /**
  * Stories full screen: a bar per story fills and moves on, a tap on either side goes back or forward,
@@ -40,6 +43,7 @@ export function StoryViewer({
   const [held, setHeld] = useState(false);
   const [typing, setTyping] = useState(false);
   const [talking, setTalking] = useState(false);
+  const [looking, setLooking] = useState(false);
   const [answering, setAnswering] = useState<Answering | null>(null);
   const [sent, setSent] = useState('');
   const [editing, setEditing] = useState(false);
@@ -70,6 +74,7 @@ export function StoryViewer({
       return;
     }
     setTalking(false);
+    setLooking(false);
     setTyping(false);
     setAnswering(null);
     setCurrentId(next.id);
@@ -95,7 +100,7 @@ export function StoryViewer({
     },
   });
 
-  const paused = held || typing || talking || editing || asking;
+  const paused = held || typing || talking || looking || editing || asking;
   const unseen = story && !story.seen ? story.id : null;
   useEffect(() => {
     if (!unseen) return;
@@ -118,7 +123,9 @@ export function StoryViewer({
   const liked = pending ?? story.liked;
   const likes = story.likes + (liked === story.liked ? 0 : liked ? 1 : -1);
 
-  return (
+  // Out of the page's own markup: opened inside a greeting or a card, the story's words would take
+  // that block's font, colour and margins and look different from page to page.
+  return createPortal(
     // Arrow keys move between stories; every action also has a button.
     // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions
     <dialog
@@ -328,17 +335,51 @@ export function StoryViewer({
           }}
         />
 
+        {looking ? (
+          <StoryViews
+            key={`views-${story.id}`}
+            storyId={story.id}
+            onClose={() => {
+              setLooking(false);
+            }}
+          />
+        ) : null}
+
+        {story.views === null ? null : (
+          <button
+            type="button"
+            className="st-views"
+            aria-expanded={looking}
+            onClick={() => {
+              setTalking(false);
+              setAnswering(null);
+              setLooking(!looking);
+            }}
+          >
+            <Eye aria-hidden="true" size={18} />
+            {story.views
+              ? `${String(story.views)} ${plural(story.views, 'перегляд', 'перегляди', 'переглядів')}`
+              : 'Ще без переглядів'}
+            <ChevronUp aria-hidden="true" size={16} />
+          </button>
+        )}
+
         <footer className="st-foot">
           <CommentField
             key={story.id}
             storyId={story.id}
-            onTyping={setTyping}
+            onTyping={(now) => {
+              setTyping(now);
+              // The phone's keyboard needs the room the list takes.
+              if (now) setLooking(false);
+            }}
             answering={answering}
             onStopAnswering={() => {
               setAnswering(null);
             }}
             onSent={(id) => {
               setSent(id);
+              setLooking(false);
               setTalking(true);
             }}
           />
@@ -347,6 +388,7 @@ export function StoryViewer({
             aria-pressed={talking}
             aria-label={`Коментарі: ${String(story.comments)}`}
             onClick={() => {
+              setLooking(false);
               setTalking(!talking);
             }}
           >
@@ -377,6 +419,7 @@ export function StoryViewer({
           }}
         />
       ) : null}
-    </dialog>
+    </dialog>,
+    document.body,
   );
 }
