@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 
 import type { Decor } from './api';
 import { COLOURS, Light, nameSize, useGlow } from './Garland';
-import { type Bulb, bulbs, type Curve, draw, loops, move, wave } from './wire';
+import { type Bulb, bulbs, type Curve, draw, loops, move, wound, wave } from './wire';
 
 /*
  * The wire in front of the name and on along the lower edge of the header, below the search, the buttons
@@ -118,17 +118,21 @@ export function Thread({ tone }: { tone: Tone }) {
 
 const STRAND = 20;
 
-/** A piece of the same wire by itself, from edge to edge. */
+/** A piece of the same wire by itself, wound around the corner of the panel it is in. */
 export function Strand({ tone }: { tone: Tone }) {
   const ref = useRef<SVGSVGElement>(null);
-  const [width, setWidth] = useState(0);
+  const [{ width, top }, setSize] = useState({ width: 0, top: 0 });
 
   useEffect(() => {
     const strand = ref.current;
-    if (!strand || typeof ResizeObserver !== 'function') return;
+    const panel = strand?.closest('dialog');
+    if (!strand || !panel || typeof ResizeObserver !== 'function') return;
     // A closed panel has no width: it is measured when it opens.
     const observer = new ResizeObserver(() => {
-      setWidth(strand.clientWidth);
+      setSize({
+        width: strand.clientWidth,
+        top: panel.getBoundingClientRect().top - strand.getBoundingClientRect().top,
+      });
     });
     observer.observe(strand);
     return () => {
@@ -136,12 +140,15 @@ export function Strand({ tone }: { tone: Tone }) {
     };
   }, []);
 
-  const start = { x: 0, y: 6 };
-  const wire = wave(start, width, STRAND - 7, STRAND - 13);
+  const { across, over } = wound(width, top, 8, STRAND - 7, STRAND - 13);
   const drawing = {
-    wire,
-    twine: wave(start, width, STRAND - 12, STRAND - 8),
-    lights: bulbs(wire, true).filter(({ x }) => x < width - 8),
+    wire: [...across, ...over],
+    twine: [],
+    lights: [
+      ...bulbs(across, true).filter(({ x }) => x > 12),
+      // Where the two run together the lights of one are enough.
+      ...bulbs(over, true).filter(({ x, y }) => y > top + 6 && x < width * 0.68),
+    ],
   };
   return (
     <svg ref={ref} className="garland-strand" height={STRAND} aria-hidden="true">

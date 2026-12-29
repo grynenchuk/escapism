@@ -185,25 +185,68 @@ function PersonalMenu({ me, onTour }: { me: Me; onTour: () => void }) {
   const signOut = useSignOut();
   const navigate = useNavigate();
   return (
-    <div className="shell-menu">
+    <>
       <MenuDecor />
-      <Link to={`/authors/${me.slug}`} className="shell-menu-person">
-        <Avatar name={me.alias} appearance={me.appearance} />
-        <span>
-          <strong>
-            {me.alias}
-            <UserBadge appearance={me.appearance} />
-          </strong>
-          <small>@{me.slug} · мій профіль</small>
-        </span>
-      </Link>
+      <div className="shell-menu">
+        <Link to={`/authors/${me.slug}`} className="shell-menu-person">
+          <Avatar name={me.alias} appearance={me.appearance} />
+          <span>
+            <strong>
+              {me.alias}
+              <UserBadge appearance={me.appearance} />
+            </strong>
+            <small>@{me.slug} · мій профіль</small>
+          </span>
+        </Link>
 
-      {nav.more.some((item) => item.group === 'primary') ? (
-        <nav aria-label="Розділи" className="shell-menu-group shell-menu-sections">
-          <p className="shell-group-title">Розділи</p>
-          {nav.more
-            .filter((item) => item.group === 'primary')
-            .map((item) => (
+        {nav.more.some((item) => item.group === 'primary') ? (
+          <nav aria-label="Розділи" className="shell-menu-group shell-menu-sections">
+            <p className="shell-group-title">Розділи</p>
+            {nav.more
+              .filter((item) => item.group === 'primary')
+              .map((item) => (
+                <NavEntry
+                  key={item.id}
+                  item={item}
+                  me={me}
+                  className="shell-menu-link"
+                  iconSize={19}
+                />
+              ))}
+          </nav>
+        ) : null}
+
+        <nav aria-label="Особисте" className="shell-menu-group">
+          {nav.personal
+            .filter((entry) => entry.id !== 'profile')
+            .map((entry) => (
+              <NavEntry
+                key={entry.id}
+                item={entry}
+                me={me}
+                className="shell-menu-link"
+                iconSize={19}
+              />
+            ))}
+        </nav>
+
+        <nav aria-label="Підтримка і зв'язок" className="shell-menu-group">
+          <p className="shell-group-title">Підтримка і зв'язок</p>
+          {nav.help.map((item) => (
+            <NavEntry key={item.id} item={item} me={me} className="shell-menu-link" iconSize={19} />
+          ))}
+          <button type="button" className="shell-menu-link" onClick={onTour}>
+            <span className="shell-icon">
+              <Compass aria-hidden="true" size={19} />
+            </span>
+            <span>Екскурсія сайтом</span>
+          </button>
+        </nav>
+
+        {nav.workspaces.length ? (
+          <nav aria-label="Робочі простори" className="shell-menu-group">
+            <p className="shell-group-title">Робочі простори</p>
+            {nav.workspaces.map((item) => (
               <NavEntry
                 key={item.id}
                 item={item}
@@ -212,65 +255,30 @@ function PersonalMenu({ me, onTour }: { me: Me; onTour: () => void }) {
                 iconSize={19}
               />
             ))}
-        </nav>
-      ) : null}
+          </nav>
+        ) : null}
 
-      <nav aria-label="Особисте" className="shell-menu-group">
-        {nav.personal
-          .filter((entry) => entry.id !== 'profile')
-          .map((entry) => (
-            <NavEntry
-              key={entry.id}
-              item={entry}
-              me={me}
-              className="shell-menu-link"
-              iconSize={19}
-            />
-          ))}
-      </nav>
+        <div className="shell-menu-group">
+          <p className="shell-group-title">Тема</p>
+          <ModeSwitch />
+        </div>
 
-      <nav aria-label="Підтримка і зв'язок" className="shell-menu-group">
-        <p className="shell-group-title">Підтримка і зв'язок</p>
-        {nav.help.map((item) => (
-          <NavEntry key={item.id} item={item} me={me} className="shell-menu-link" iconSize={19} />
-        ))}
-        <button type="button" className="shell-menu-link" onClick={onTour}>
+        <button
+          type="button"
+          className="shell-menu-link shell-menu-danger"
+          disabled={signOut.isPending}
+          onClick={() => {
+            signOut.mutate(undefined, { onSettled: () => void navigate('/') });
+          }}
+        >
           <span className="shell-icon">
-            <Compass aria-hidden="true" size={19} />
+            <LogOut aria-hidden="true" size={19} />
           </span>
-          <span>Екскурсія сайтом</span>
+          <span>{signOut.isPending ? 'Виходимо…' : 'Вийти'}</span>
         </button>
-      </nav>
-
-      {nav.workspaces.length ? (
-        <nav aria-label="Робочі простори" className="shell-menu-group">
-          <p className="shell-group-title">Робочі простори</p>
-          {nav.workspaces.map((item) => (
-            <NavEntry key={item.id} item={item} me={me} className="shell-menu-link" iconSize={19} />
-          ))}
-        </nav>
-      ) : null}
-
-      <div className="shell-menu-group">
-        <p className="shell-group-title">Тема</p>
-        <ModeSwitch />
+        <LegalLinks className="px-3 pt-2" />
       </div>
-
-      <button
-        type="button"
-        className="shell-menu-link shell-menu-danger"
-        disabled={signOut.isPending}
-        onClick={() => {
-          signOut.mutate(undefined, { onSettled: () => void navigate('/') });
-        }}
-      >
-        <span className="shell-icon">
-          <LogOut aria-hidden="true" size={19} />
-        </span>
-        <span>{signOut.isPending ? 'Виходимо…' : 'Вийти'}</span>
-      </button>
-      <LegalLinks className="px-3 pt-2" />
-    </div>
+    </>
   );
 }
 

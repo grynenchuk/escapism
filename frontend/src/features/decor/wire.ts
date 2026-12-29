@@ -65,6 +65,39 @@ export function wave(start: Point, width: number, low: number, high: number): Cu
   });
 }
 
+/** How far past the right edge of a panel its wire goes: beyond the screen, as if it came from nowhere. */
+const FAR = 240;
+
+/**
+ * Wound around the corner of a panel `width` wide whose top edge is at `top`. The wire crosses the front,
+ * bends around the left edge, passes behind, comes back over the top edge past the title, and goes off to
+ * the right twisted with itself.
+ */
+export function wound(width: number, top: number, first: number, low: number, high: number) {
+  const left = { x: 0, y: first };
+  const at = (x: number, y: number): Point => ({ x, y: first + y });
+  const side = at(-12, 13);
+  const across: Curve[] = [
+    [at(0, 27), at(-7, 26), at(-12, 21), side],
+    [side, at(-12, 5), at(-7, 0), left],
+    ...wave(left, width + FAR, low, high),
+  ];
+
+  const crest = { x: width * 0.47, y: top - 8 };
+  const joint = { x: width * 0.8, y: high };
+  const over: Curve[] = [
+    [
+      { x: crest.x - 13, y: top },
+      { x: crest.x - 12, y: top - 5 },
+      { x: crest.x - 6, y: crest.y },
+      crest,
+    ],
+    [crest, { x: crest.x + 22, y: crest.y }, { x: crest.x + width * 0.06, y: joint.y }, joint],
+    ...wave(joint, width + FAR, low, high),
+  ];
+  return { across, over };
+}
+
 export function draw(curves: Curve[]): string {
   const at = ({ x, y }: Point) => `${x.toFixed(1)} ${y.toFixed(1)}`;
   return curves
