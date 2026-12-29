@@ -8,7 +8,7 @@ from fastapi import APIRouter, Query, Request, status
 from app.api import rate_limit
 from app.api.dependencies import RedisDep, SessionDep, UserDep
 from app.api.schemas import Page
-from app.modules.feedback import complaints, schemas, suggestions, support
+from app.modules.feedback import complaints, schemas, socials, suggestions, support
 from app.modules.feedback.models import ComplaintTarget, SuggestionCategory
 
 router = APIRouter(tags=["feedback"])
@@ -22,6 +22,11 @@ Offset = Annotated[int, Query(ge=0)]
 @router.get("/support")
 async def support_page(session: SessionDep) -> schemas.SupportOut:
     return await support.public(session)
+
+
+@router.get("/socials")
+async def social_links(session: SessionDep) -> schemas.SocialLinksOut:
+    return await socials.public(session)
 
 
 @router.post("/complaints", status_code=CREATED)
@@ -110,3 +115,10 @@ async def save_support_page(
     body: schemas.SupportIn, actor: UserDep, session: SessionDep
 ) -> schemas.SupportOut:
     return await support.save(session, actor, body)
+
+
+@router.put("/admin/socials")
+async def save_social_links(
+    body: schemas.SocialLinksIn, actor: UserDep, session: SessionDep
+) -> schemas.SocialLinksOut:
+    return await socials.save(session, actor, body)

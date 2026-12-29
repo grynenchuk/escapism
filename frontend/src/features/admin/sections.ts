@@ -1,4 +1,5 @@
 import {
+  AtSign,
   ChartColumn,
   Crown,
   Flag,
@@ -96,6 +97,13 @@ export const ADMIN_GROUPS: { title: string; sections: AdminSection[] }[] = [
         lead: 'Публічні дописи й коментарі. Приватні повідомлення й чати сюди не потрапляють.',
         icon: MessageSquareText,
         permission: 'comment.moderate',
+      },
+      {
+        to: '/admin/socials',
+        label: 'Соцмережі',
+        lead: 'Посилання на сторінці «Де нас шукати». Порожнє поле означає, що мережу не показано.',
+        icon: AtSign,
+        permission: 'socials.manage',
       },
       {
         to: '/admin/categories',

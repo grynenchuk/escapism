@@ -114,6 +114,49 @@ describe('supporting the site', () => {
   });
 });
 
+const NONE = { tiktok: '', threads: '', instagram: '', telegram: '', facebook: '' };
+
+describe('where to find us', () => {
+  it('shows a visitor only the networks that are filled in', async () => {
+    server(null, {
+      'GET /api/v1/socials': () => json(200, { ...NONE, telegram: 'https://t.me/escapism' }),
+    });
+    open('/find-us');
+    const list = await screen.findByRole('list', { name: 'Наші соцмережі' });
+    const links = within(list).getAllByRole('link');
+    expect(links).toHaveLength(1);
+    expect(links[0]).toHaveAttribute('href', 'https://t.me/escapism');
+    expect(links[0]).toHaveTextContent('Telegram');
+    const footer = screen.getByRole('navigation', { name: "Зворотний зв'язок" });
+    expect(within(footer).getByRole('link', { name: 'Де нас шукати' })).toBeVisible();
+  });
+
+  it('says so while no network is filled in', async () => {
+    server(null, { 'GET /api/v1/socials': () => json(200, NONE) });
+    open('/find-us');
+    expect(await screen.findByText('Сторінки в соцмережах ще готуються')).toBeVisible();
+    expect(screen.queryByRole('list', { name: 'Наші соцмережі' })).not.toBeInTheDocument();
+  });
+
+  it('is filled and cleared from the administration', async () => {
+    const asked = server(['socials.manage'], {
+      'GET /api/v1/socials': () => json(200, { ...NONE, tiktok: 'https://tiktok.com/@old' }),
+      'PUT /api/v1/admin/socials': () =>
+        json(200, { ...NONE, threads: 'https://threads.net/@escapism' }),
+    });
+    open('/admin/socials');
+    const user = userEvent.setup();
+    await user.clear(await screen.findByRole('textbox', { name: 'TikTok' }));
+    await user.type(screen.getByRole('textbox', { name: 'Threads' }), 'threads.net/@escapism');
+    await user.click(screen.getByRole('button', { name: 'Зберегти' }));
+    await screen.findByText('Посилання збережено');
+    expect(await sent(asked, 'PUT')?.json()).toEqual({ ...NONE, threads: 'threads.net/@escapism' });
+    expect(screen.getByRole('textbox', { name: 'Threads' })).toHaveValue(
+      'https://threads.net/@escapism',
+    );
+  });
+});
+
 describe('complaints and suggestions', () => {
   it('sends a general complaint and shows the refusal of a repeat', async () => {
     let first = true;

@@ -430,6 +430,12 @@ const authRoutes: RouteObject[] = [
             }),
           },
           {
+            path: 'socials',
+            lazy: async () => ({
+              Component: (await import('@/pages/admin/SocialsAdminPage')).SocialsAdminPage,
+            }),
+          },
+          {
             path: 'categories',
             lazy: async () => ({
               Component: (await import('@/pages/admin/CategoriesPage')).CategoriesPage,
@@ -560,6 +566,12 @@ const pages: RouteObject[] = [
             path: 'support',
             lazy: async () => ({
               Component: (await import('@/pages/feedback/SupportPage')).SupportPage,
+            }),
+          },
+          {
+            path: 'find-us',
+            lazy: async () => ({
+              Component: (await import('@/pages/feedback/FindUsPage')).FindUsPage,
             }),
           },
           {

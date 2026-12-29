@@ -61,3 +61,41 @@
   padding-inline-start: 0.75rem;
   white-space: pre-line;
 }
+
+/* «Де нас шукати»: the whole card is the link. */
+.fb-socials {
+  grid-template-columns: repeat(auto-fill, minmax(min(18rem, 100%), 1fr));
+}
+.fb-social {
+  display: grid;
+  height: 100%;
+  min-height: 4.5rem;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 0.9rem;
+  align-items: center;
+}
+.fb-social:hover,
+.fb-social:focus-visible {
+  border-color: var(--margin);
+}
+.fb-social > * {
+  min-width: 0;
+}
+.fb-social-icon {
+  display: grid;
+  width: 2.75rem;
+  height: 2.75rem;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--raised);
+  color: var(--margin);
+}
+.fb-social strong {
+  display: block;
+  font-size: 1.1rem;
+}
+.fb-social small {
+  display: block;
+  color: var(--ink-quiet);
+  font-size: 0.875rem;
+}

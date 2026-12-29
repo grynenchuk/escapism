@@ -2,7 +2,7 @@ import { Link } from 'react-router';
 
 import { HELP_LINKS } from './links';
 
-/** The three ways to reach the people behind the site, under every page. */
+/** Where to find the people behind the site and how to reach them, under every page. */
 export function FooterLinks() {
   return (
     <nav aria-label="Зворотний зв'язок" className="flex flex-wrap gap-x-5">

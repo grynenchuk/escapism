@@ -41,6 +41,7 @@ class Permission(StrEnum):
     COMPLAINT_REVIEW = "complaint.review"
     SUGGESTION_REVIEW = "suggestion.review"
     SUPPORT_MANAGE = "support.manage"  # the "Підтримати" page
+    SOCIALS_MANAGE = "socials.manage"  # the links on "Де нас шукати"
 
 
 P = Permission
@@ -72,6 +73,7 @@ _ADMINISTRATOR = (
         P.ORGANIZERS_MANAGE,
         P.SUGGESTION_REVIEW,
         P.SUPPORT_MANAGE,
+        P.SOCIALS_MANAGE,
     }
 )
 

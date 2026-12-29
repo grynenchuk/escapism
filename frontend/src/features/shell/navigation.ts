@@ -1,4 +1,5 @@
 import {
+  AtSign,
   Award,
   Bell,
   BookOpen,
@@ -268,6 +269,13 @@ export const NAVIGATION: NavItem[] = [
     to: '/rules',
     label: 'Правила',
     icon: ScrollText,
+    group: 'help',
+  },
+  {
+    id: 'socials',
+    to: '/find-us',
+    label: 'Де нас шукати',
+    icon: AtSign,
     group: 'help',
   },
   {

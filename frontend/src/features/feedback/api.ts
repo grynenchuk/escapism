@@ -9,6 +9,10 @@ export function useSupport() {
   return useQuery({ queryKey: ['support'], queryFn: () => unwrap(api.GET('/api/v1/support')) });
 }
 
+export function useSocials() {
+  return useQuery({ queryKey: ['socials'], queryFn: () => unwrap(api.GET('/api/v1/socials')) });
+}
+
 export function useSendComplaint() {
   const client = useQueryClient();
   return useMutation({

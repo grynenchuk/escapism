@@ -14,6 +14,7 @@ from app.modules.feedback.models import (
     SuggestionCategory,
     SuggestionStatus,
 )
+from app.modules.users.links import web_link
 
 # What a queue can be narrowed to; "open" is new and under review together.
 ComplaintFilter = Literal["open", "new", "reviewing", "resolved", "rejected", "all"]
@@ -134,6 +135,32 @@ class AdminSuggestion(SuggestionOut):
 class SuggestionAnswer(In):
     status: SuggestionStatus
     reply: str = Field(default="", max_length=500)
+
+
+class SocialLinksIn(In):
+    """Every network is named, so a save cannot drop one by leaving it out. "" takes it off the page."""
+
+    tiktok: str = Field(max_length=500)
+    threads: str = Field(max_length=500)
+    instagram: str = Field(max_length=500)
+    telegram: str = Field(max_length=500)
+    facebook: str = Field(max_length=500)
+
+    @field_validator("tiktok", "threads", "instagram", "telegram", "facebook")
+    @classmethod
+    def secure_address(cls, value: str) -> str:
+        address = web_link(value)
+        if address is None or (address and not address.lower().startswith("https://")):
+            raise ValueError("Потрібна повна адреса, що починається з https://")
+        return address
+
+
+class SocialLinksOut(BaseModel):
+    tiktok: str = ""
+    threads: str = ""
+    instagram: str = ""
+    telegram: str = ""
+    facebook: str = ""
 
 
 class SupportMethodIn(In):

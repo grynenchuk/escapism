@@ -42,6 +42,7 @@ EXPECTED = {
         "complaint.review",
         "suggestion.review",
         "support.manage",
+        "socials.manage",
     },
     Role.SUPER_ADMINISTRATOR: {p.value for p in Permission},
 }

@@ -5331,6 +5331,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/socials": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Social Links */
+        get: operations["social_links_api_v1_socials_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/complaints": {
         parameters: {
             query?: never;
@@ -5478,6 +5495,23 @@ export interface paths {
         get: operations["editable_support_page_api_v1_admin_support_get"];
         /** Save Support Page */
         put: operations["save_support_page_api_v1_admin_support_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/socials": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Save Social Links */
+        put: operations["save_social_links_api_v1_admin_socials_put"];
         post?: never;
         delete?: never;
         options?: never;
@@ -9607,7 +9641,7 @@ export interface components {
          * Permission
          * @enum {string}
          */
-        Permission: "work.create" | "work.review" | "work.publish" | "work.feature" | "work.edit_any" | "work.delete_any" | "comment.moderate" | "media.manage" | "taxonomy.manage" | "user.view" | "user.suspend" | "role.assign" | "role.assign_admin" | "settings.manage" | "announce" | "audit.view" | "analytics.view" | "jobs.manage" | "backups.manage" | "economy.manage" | "event.manage_any" | "honours.manage" | "contest.official" | "organizers.manage" | "complaint.review" | "suggestion.review" | "support.manage";
+        Permission: "work.create" | "work.review" | "work.publish" | "work.feature" | "work.edit_any" | "work.delete_any" | "comment.moderate" | "media.manage" | "taxonomy.manage" | "user.view" | "user.suspend" | "role.assign" | "role.assign_admin" | "settings.manage" | "announce" | "audit.view" | "analytics.view" | "jobs.manage" | "backups.manage" | "economy.manage" | "event.manage_any" | "honours.manage" | "contest.official" | "organizers.manage" | "complaint.review" | "suggestion.review" | "support.manage" | "socials.manage";
         /** Person */
         Person: {
             /**
@@ -10882,6 +10916,50 @@ export interface components {
             label: string;
             /** Value */
             value: number;
+        };
+        /**
+         * SocialLinksIn
+         * @description Every network is named, so a save cannot drop one by leaving it out. "" takes it off the page.
+         */
+        SocialLinksIn: {
+            /** Tiktok */
+            tiktok: string;
+            /** Threads */
+            threads: string;
+            /** Instagram */
+            instagram: string;
+            /** Telegram */
+            telegram: string;
+            /** Facebook */
+            facebook: string;
+        };
+        /** SocialLinksOut */
+        SocialLinksOut: {
+            /**
+             * Tiktok
+             * @default
+             */
+            tiktok: string;
+            /**
+             * Threads
+             * @default
+             */
+            threads: string;
+            /**
+             * Instagram
+             * @default
+             */
+            instagram: string;
+            /**
+             * Telegram
+             * @default
+             */
+            telegram: string;
+            /**
+             * Facebook
+             * @default
+             */
+            facebook: string;
         };
         /** SpeedRow */
         SpeedRow: {
@@ -24704,6 +24782,35 @@ export interface operations {
             };
         };
     };
+    social_links_api_v1_socials_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SocialLinksOut"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     complain_api_v1_complaints_post: {
         parameters: {
             query?: never;
@@ -25017,6 +25124,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SupportOut"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    save_social_links_api_v1_admin_socials_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SocialLinksIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SocialLinksOut"];
                 };
             };
             /** @description Default Response */

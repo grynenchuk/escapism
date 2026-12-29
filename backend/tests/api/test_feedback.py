@@ -56,6 +56,41 @@ async def test_the_support_page_is_edited_by_administrators_only(world: World) -
         assert (await admin.get(f"{API}/admin/support")).json()["methods"] == []
 
 
+async def test_the_social_links_are_set_by_administrators_only(world: World) -> None:
+    none = {"tiktok": "", "threads": "", "instagram": "", "telegram": "", "facebook": ""}
+    empty = await world.client.get(f"{API}/socials")
+    assert empty.status_code == 200, empty.text
+    assert empty.json() == none
+
+    links = {**none, "telegram": " https://t.me/escapism ", "instagram": "instagram.com/escapism"}
+    await person(world, world.client, "reader@example.com", "Марта")
+    async with (
+        someone(world, "mod@example.com", "Модератор") as (moderator, m),
+        someone(world, "admin@example.com", "Адміністратор") as (admin, a),
+    ):
+        await world.grant(m["id"], Role.MODERATOR)
+        await world.grant(a["id"], Role.ADMINISTRATOR)
+        for client in (world.client, moderator):
+            assert (await client.put(f"{API}/admin/socials", json=links)).status_code == 403
+        for address in ("http://t.me/escapism", "javascript:alert(1)", "https://name@evil.test"):
+            refused = await admin.put(f"{API}/admin/socials", json={**none, "telegram": address})
+            assert refused.status_code == 422, address
+        assert (await admin.put(f"{API}/admin/socials", json={})).status_code == 422
+
+        saved = await admin.put(f"{API}/admin/socials", json=links)
+        assert saved.status_code == 200, saved.text
+        shown = {
+            **none,
+            "telegram": "https://t.me/escapism",
+            "instagram": "https://instagram.com/escapism",
+        }
+        assert saved.json() == shown
+        assert (await world.client.get(f"{API}/socials")).json() == shown
+
+        assert (await admin.put(f"{API}/admin/socials", json=none)).status_code == 200
+        assert (await world.client.get(f"{API}/socials")).json() == none
+
+
 async def test_a_complaint_reaches_the_moderators_and_the_answer_the_reporters(world: World) -> None:
     await person(world, world.client, "author@example.com", "Марта")
     post = await write(world.client, "Купуйте щось негайно", topic="Реклама")

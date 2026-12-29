@@ -54,6 +54,7 @@ describe('navigation', () => {
       'letters',
       'administration',
       'rules',
+      'socials',
       'support',
       'suggest',
       'complaint',

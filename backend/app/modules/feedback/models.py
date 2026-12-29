@@ -153,3 +153,19 @@ class SupportMethod(Base):
     # Card or account numbers and the like: shown as text to copy. No payment happens on the site.
     details: Mapped[str] = mapped_column(String(1000), default="", server_default="")
     hidden: Mapped[bool] = mapped_column(default=False, server_default=text("false"))
+
+
+class SocialLinks(Base):
+    """One row, made the first time the links are saved."""
+
+    __tablename__ = "social_links"
+
+    id: Mapped[int] = mapped_column(SmallInteger, primary_key=True, autoincrement=False)
+    tiktok: Mapped[str] = mapped_column(String(500), default="", server_default="")
+    threads: Mapped[str] = mapped_column(String(500), default="", server_default="")
+    instagram: Mapped[str] = mapped_column(String(500), default="", server_default="")
+    telegram: Mapped[str] = mapped_column(String(500), default="", server_default="")
+    facebook: Mapped[str] = mapped_column(String(500), default="", server_default="")
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+    __table_args__ = (CheckConstraint("id = 1", name="single"),)

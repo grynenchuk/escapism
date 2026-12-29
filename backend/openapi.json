@@ -18827,6 +18827,37 @@
         }
       }
     },
+    "/api/v1/socials": {
+      "get": {
+        "tags": [
+          "feedback"
+        ],
+        "summary": "Social Links",
+        "operationId": "social_links_api_v1_socials_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SocialLinksOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/complaints": {
       "post": {
         "tags": [
@@ -19347,6 +19378,47 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/SupportOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/socials": {
+      "put": {
+        "tags": [
+          "feedback"
+        ],
+        "summary": "Save Social Links",
+        "operationId": "save_social_links_api_v1_admin_socials_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SocialLinksIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SocialLinksOut"
                 }
               }
             }
@@ -30870,7 +30942,8 @@
           "organizers.manage",
           "complaint.review",
           "suggestion.review",
-          "support.manage"
+          "support.manage",
+          "socials.manage"
         ],
         "title": "Permission"
       },
@@ -34449,6 +34522,77 @@
           "value"
         ],
         "title": "Slice"
+      },
+      "SocialLinksIn": {
+        "properties": {
+          "tiktok": {
+            "type": "string",
+            "maxLength": 500,
+            "title": "Tiktok"
+          },
+          "threads": {
+            "type": "string",
+            "maxLength": 500,
+            "title": "Threads"
+          },
+          "instagram": {
+            "type": "string",
+            "maxLength": 500,
+            "title": "Instagram"
+          },
+          "telegram": {
+            "type": "string",
+            "maxLength": 500,
+            "title": "Telegram"
+          },
+          "facebook": {
+            "type": "string",
+            "maxLength": 500,
+            "title": "Facebook"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "tiktok",
+          "threads",
+          "instagram",
+          "telegram",
+          "facebook"
+        ],
+        "title": "SocialLinksIn",
+        "description": "Every network is named, so a save cannot drop one by leaving it out. \"\" takes it off the page."
+      },
+      "SocialLinksOut": {
+        "properties": {
+          "tiktok": {
+            "type": "string",
+            "title": "Tiktok",
+            "default": ""
+          },
+          "threads": {
+            "type": "string",
+            "title": "Threads",
+            "default": ""
+          },
+          "instagram": {
+            "type": "string",
+            "title": "Instagram",
+            "default": ""
+          },
+          "telegram": {
+            "type": "string",
+            "title": "Telegram",
+            "default": ""
+          },
+          "facebook": {
+            "type": "string",
+            "title": "Facebook",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "title": "SocialLinksOut"
       },
       "SpeedRow": {
         "properties": {
