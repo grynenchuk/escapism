@@ -1,16 +1,24 @@
 import './stories.css';
 
 import { Plus } from 'lucide-react';
-import { type CSSProperties, type ReactNode, useState } from 'react';
+import { type CSSProperties, type ReactNode, useEffect, useState } from 'react';
 
 import { useMe } from '@/features/auth/session';
 import { PinnedBadge } from '@/features/economy/Cosmetics';
 import { Avatar, hue } from '@/features/shell/AppShell';
 
-import { useStories } from './api';
+import { type Story, useStories } from './api';
 import { allSeen, byOwner, ownerKey, ownerName } from './group';
 import { StoryEditor } from './StoryEditor';
 import { StoryViewer } from './StoryViewer';
+import { warm } from './warm';
+
+/** The story a ring opens with. */
+const opening = (group: Story[]) => group.find((item) => !item.seen) ?? group[0];
+
+/** How many rings get their first picture in advance, and how long the page itself goes first. */
+const AHEAD = 2;
+const AFTER = 1200;
 
 /**
  * The row of rings. Without `community` it is everyone's stories and "add" makes one's own; with it,
@@ -31,6 +39,17 @@ export function StoryStrip({
   const [viewing, setViewing] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
   const groups = byOwner(stories.data ?? []);
+  const known = stories.data;
+  useEffect(() => {
+    if (!known) return;
+    const timer = window.setTimeout(() => {
+      for (const group of byOwner(known).slice(0, AHEAD))
+        if (!allSeen(group)) warm(opening(group), 'low');
+    }, AFTER);
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [known]);
   if (community && !canAdd && !groups.length) return null;
   return (
     <section
@@ -62,7 +81,7 @@ export function StoryStrip({
           ))
         : null}
       {groups.map((group) => {
-        const story = group.find((item) => !item.seen) ?? group[0];
+        const story = opening(group);
         if (!story) return null;
         const name = ownerName(story);
         const seen = allSeen(group);
@@ -72,6 +91,13 @@ export function StoryStrip({
             type="button"
             className={`st-ring ${seen ? 'is-seen' : ''}`}
             aria-label={`Історії ${story.community ? 'спільноти' : 'автора'} ${name}${seen ? ', переглянуті' : ''}`}
+            // The picture sets off before the tap or the click is over.
+            onPointerEnter={() => {
+              warm(story);
+            }}
+            onPointerDown={() => {
+              warm(story);
+            }}
             onClick={() => {
               setViewing(story.id);
             }}

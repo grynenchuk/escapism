@@ -235,7 +235,8 @@
   line-height: 1.55;
   overflow-wrap: anywhere;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
+  -webkit-line-clamp: 4;
+  white-space: pre-line;
 }
 .cat-card:has(.leaf-lines) .cat-opening[data-echo] {
   display: none;

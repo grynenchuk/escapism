@@ -9,6 +9,7 @@ from app.api.body import IMAGE_BODY, read_body
 from app.api.dependencies import OptionalUserDep, SessionDep, UserDep
 from app.core.images import MAX_IMAGE
 from app.modules.media import service
+from app.modules.media.models import MediaPurpose
 from app.modules.media.schemas import MediaOut
 
 router = APIRouter(tags=["media"])
@@ -33,31 +34,47 @@ def _slice(wanted: str, size: int) -> tuple[int, int] | None:
     return (start, end) if start <= end else None
 
 
+# The most of a video sent in one answer: it begins to play without waiting for the rest, and the player
+# asks for what follows.
+PIECE = 1024 * 1024
+
+
 async def _serve(
-    session: SessionDep, viewer: OptionalUserDep, media_id: uuid.UUID, wanted: str = ""
+    session: SessionDep, viewer: OptionalUserDep, media_id: uuid.UUID, request: Request
 ) -> Response:
-    media, data = await service.read(session, viewer, media_id)
-    # A picture never changes under its address, but who may see it can.
-    headers = {"Cache-Control": "private, max-age=300", "Accept-Ranges": "bytes"}
+    media = await service.readable(session, viewer, media_id)
+    tag = f'"{media.id.hex}"'
+    headers = {
+        "Cache-Control": service.KEEP_STORY if media.purpose == MediaPurpose.STORY else service.KEEP,
+        "Accept-Ranges": "bytes",
+        "ETag": tag,
+    }
+    if tag in request.headers.get("if-none-match", ""):
+        return Response(status_code=status.HTTP_304_NOT_MODIFIED, headers=headers)
     # Video players ask for pieces; some will not play without them.
-    if part := _slice(wanted, len(data)):
+    if part := _slice(request.headers.get("range", ""), media.size):
         start, end = part
-        headers["Content-Range"] = f"bytes {start}-{end}/{len(data)}"
-        return Response(data[start : end + 1], 206, headers, media.content_type)
-    return Response(data, media_type=media.content_type, headers=headers)
+        if media.content_type.startswith("video/"):
+            end = min(end, start + PIECE - 1)
+        headers["Content-Range"] = f"bytes {start}-{end}/{media.size}"
+        data = await service.part(session, media, start, end - start + 1)
+        return Response(data, status.HTTP_206_PARTIAL_CONTENT, headers, media.content_type)
+    return Response(await service.content(session, media), media_type=media.content_type, headers=headers)
 
 
 @router.get("/media/{media_id}", response_class=Response)
 async def media_file(
     media_id: uuid.UUID, request: Request, session: SessionDep, viewer: OptionalUserDep
 ) -> Response:
-    return await _serve(session, viewer, media_id, request.headers.get("range", ""))
+    return await _serve(session, viewer, media_id, request)
 
 
 @router.get("/media/{media_id}/thumb", response_class=Response)
-async def media_thumbnail(media_id: uuid.UUID, session: SessionDep, viewer: OptionalUserDep) -> Response:
+async def media_thumbnail(
+    media_id: uuid.UUID, request: Request, session: SessionDep, viewer: OptionalUserDep
+) -> Response:
     """The picture itself until thumbnails are made."""
-    return await _serve(session, viewer, media_id)
+    return await _serve(session, viewer, media_id, request)
 
 
 @router.delete("/media/{media_id}", status_code=status.HTTP_204_NO_CONTENT)

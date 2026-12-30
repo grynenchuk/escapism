@@ -30,6 +30,7 @@ import { type Folder, MOST_FOLDERS, useFolders } from '@/features/inbox/folders'
 import { HiddenNote } from '@/features/inbox/HiddenNote';
 import { useHiding, withoutHidden } from '@/features/inbox/hidden';
 import { MessageItem } from '@/features/inbox/MessageItem';
+import { drawn, quoteOf } from '@/features/inbox/messages';
 import { useChatScroll } from '@/features/inbox/useChatScroll';
 import { Avatar } from '@/features/shell/AppShell';
 import {
@@ -46,9 +47,7 @@ import {
   useReadNotifications,
   useSendMessage,
   useDeleteConversation,
-  useDeleteMessage,
-  useEditMessage,
-  useReactToMessage,
+  useConversationChanges,
   type Notification,
   useCounts,
 } from '@/features/social/social';
@@ -612,12 +611,10 @@ function ChatView({ id }: { id: string }) {
   const messages = useMessages(id);
   const hiding = useHiding();
   const list = withoutHidden(messages.data ?? [], hiding.gone);
-  const chatGroups = groupsOf(list);
-  const send = useSendMessage(id);
+  const { send, outgoing } = useSendMessage(id);
+  const chatGroups = groupsOf([...list, ...outgoing.map(drawn)]);
   const markRead = useReadConversation();
-  const edit = useEditMessage(id);
-  const react = useReactToMessage(id);
-  const remove = useDeleteMessage(id);
+  const { edit, react, remove, failed } = useConversationChanges(id);
   const erase = useDeleteConversation();
   const navigate = useNavigate();
   const [replyTo, setReplyTo] = useState<ChatMessage | null>(null);
@@ -625,7 +622,18 @@ function ChatView({ id }: { id: string }) {
   const field = useRef<RichFieldElement>(null);
   const [editing, setEditing] = useState<ChatMessage | null>(null);
   const lastId = messages.data?.at(-1)?.id;
-  const scroll = useChatScroll(scroller, lastId, messages.data?.at(-1)?.mine ?? false);
+  const scroll = useChatScroll(
+    scroller,
+    outgoing.at(-1)?.id ?? lastId,
+    outgoing.length > 0 || (messages.data?.at(-1)?.mine ?? false),
+  );
+  const quote = () =>
+    replyTo
+      ? quoteOf(
+          replyTo,
+          replyTo.body || (replyTo.attachment ? attachedName(replyTo.attachment) : ''),
+        )
+      : undefined;
   const startEditing = (message: ChatMessage | undefined) => {
     if (!message) return;
     setReplyTo(null);
@@ -708,7 +716,7 @@ function ChatView({ id }: { id: string }) {
             onRetry={() => void messages.refetch()}
           />
         ) : null}
-        {messages.data && !messages.data.length && other ? (
+        {messages.data && !messages.data.length && !outgoing.length && other ? (
           <div className="sp-empty">
             <Avatar name={other.alias} size="lg" appearance={other.appearance} />
             <strong>
@@ -737,16 +745,17 @@ function ChatView({ id }: { id: string }) {
                     key={message.id}
                     message={message}
                     receipt
+                    outgoing={outgoing.find((item) => item.id === message.id)}
                     tabbable={message.id === lastId}
                     onEdit={() => {
                       startEditing(message);
                     }}
                     actions={{
                       edit: (body, done) => {
-                        edit.mutate({ messageId: message.id, body }, { onSuccess: done });
+                        edit.mutate({ id: message.id, body }, { onSuccess: done });
                       },
                       react: (kind) => {
-                        react.mutate({ messageId: message.id, kind });
+                        react.mutate({ id: message.id, kind });
                       },
                       remove: () => {
                         remove.mutate(message.id);
@@ -780,14 +789,9 @@ function ChatView({ id }: { id: string }) {
         </div>
       ) : null}
 
-      {edit.isError || react.isError || remove.isError || erase.isError ? (
+      {failed || erase.isError ? (
         <p className="sp-composer-error msg-error" role="alert">
           Не вдалося. Спробуй ще раз.
-        </p>
-      ) : null}
-      {send.isError ? (
-        <p className="sp-composer-error msg-error" role="alert">
-          Не вдалося надіслати. Спробуй ще раз.
         </p>
       ) : null}
       <HiddenNote onUndo={hiding.undo} />
@@ -798,7 +802,7 @@ function ChatView({ id }: { id: string }) {
           setEditing(null);
         }}
         onSave={(body, done) => {
-          if (editing) edit.mutate({ messageId: editing.id, body }, { onSuccess: done });
+          if (editing) edit.mutate({ id: editing.id, body }, { onSuccess: done });
         }}
         onEditLast={() => {
           startEditing(list.findLast((message) => message.mine && message.body));
@@ -809,28 +813,16 @@ function ChatView({ id }: { id: string }) {
         onStopAnswering={() => {
           setReplyTo(null);
         }}
-        busy={send.isPending || edit.isPending}
+        busy={edit.isPending}
         onSend={(body, done) => {
-          send.mutate(
-            { body, replyTo: replyTo?.id },
-            {
-              onSuccess: () => {
-                setReplyTo(null);
-                done();
-              },
-            },
-          );
+          send({ body, quote: quote() });
+          setReplyTo(null);
+          done();
         }}
-        onSendFile={(file, body, seconds, done) => {
-          send.mutate(
-            { body, file, seconds, replyTo: replyTo?.id },
-            {
-              onSuccess: () => {
-                setReplyTo(null);
-                done();
-              },
-            },
-          );
+        onSendFile={(file, body, about, done) => {
+          send({ body, file, ...about, quote: quote() });
+          setReplyTo(null);
+          done();
         }}
       />
     </section>

@@ -224,22 +224,6 @@
   overscroll-behavior: contain;
   list-style: none;
 }
-.chat-day {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  margin: 1.25rem 0 0.5rem;
-  color: var(--ink-quiet);
-  font-size: 0.7rem;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-}
-.chat-day::after {
-  content: '';
-  flex: 1;
-  height: 1px;
-  background: var(--rule);
-}
 .chat-empty {
   padding: 3rem 1rem;
   color: var(--ink-quiet);
@@ -249,105 +233,14 @@
   text-align: center;
 }
 
-/* A message: time in the margin, the line itself in reading type. */
-.chat-msg {
-  position: relative;
-  display: grid;
-  grid-template-columns: 3rem minmax(0, 1fr);
-  gap: 0.75rem;
-  margin-top: 0.9rem;
-  padding: 0.2rem 0;
-  animation: home-rise 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+/* The messages themselves are the shared ones (features/inbox/message-item.css). */
+.chat-item {
+  display: flex;
+  flex-direction: column;
+  margin-top: 0.25rem;
 }
-.chat-msg.is-grouped {
-  margin-top: 0.15rem;
-}
-.chat-stamp {
-  padding-top: 0.2rem;
-  color: var(--ink-quiet);
-  font-size: 0.72rem;
-  font-variant-numeric: tabular-nums;
-  text-align: right;
-}
-.chat-msg.is-grouped .chat-stamp {
-  opacity: 0;
-  transition: opacity 0.2s ease;
-}
-.chat-msg.is-grouped:hover .chat-stamp {
-  opacity: 1;
-}
-/* The name is a label over the words, not their first line: its own face, size and ink. */
-.chat-bubble header {
-  margin-bottom: 0.15rem;
-}
-.chat-bubble strong {
-  /* The accent, deepened with ink: apart from the paper and from the words under it, in any theme. */
-  color: color-mix(in srgb, var(--margin) 75%, var(--ink));
-  font-family: var(--font-sans);
-  font-size: 0.92rem;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-}
-/* The name leads to the person's page, and says so under the pointer. */
-.chat-bubble strong a {
-  text-underline-offset: 0.2em;
-}
-.chat-bubble strong a:is(:hover, :focus-visible) {
-  text-decoration: underline;
-}
-.chat-bubble p {
-  font-family: var(--font-reading);
-  font-size: 0.98rem;
-  line-height: 1.6;
-  overflow-wrap: anywhere;
-  white-space: pre-wrap;
-}
-/* Your own lines get a hairline in the margin colour, as an editor marks a passage. */
-.chat-msg.is-mine .chat-bubble {
-  padding-left: 0.75rem;
-  border-left: 1px solid var(--margin);
-}
-.chat-column {
-  min-width: 0;
-}
-.chat-column > .mx-row {
-  border-radius: var(--radius-sm);
-}
-.chat-bubble {
-  padding-block: 0.05rem;
-}
-.chat-quote {
-  display: block;
-  max-width: 100%;
-  margin: 0.15rem 0 0.3rem;
-  padding: 0 0 0 0.6rem;
-  border: 0;
-  border-left: 1px solid var(--field);
-  background: none;
-  color: var(--ink-quiet);
-  cursor: pointer;
-  font-family: var(--font-reading);
-  font-size: 0.85rem;
-  font-style: italic;
-  overflow: hidden;
-  text-align: start;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.chat-quote b {
-  font-style: normal;
-  font-weight: 500;
-}
-
-/* A message is as wide as its words, so the toolbar stands right beside them, however wide the screen. */
-.chat .chat-column > .mx-row {
-  width: fit-content;
-  max-width: 100%;
-}
-@media (hover: hover) {
-  .chat .chat-column > .mx-row {
-    max-width: calc(100% - 7rem);
-  }
+.chat-item.is-first {
+  margin-top: 0.75rem;
 }
 
 /* The field: the shared one, in the reading type of this page. */
@@ -441,10 +334,6 @@
     height: 1px;
     overflow: hidden;
     clip-path: inset(50%);
-  }
-  .chat-msg {
-    grid-template-columns: 2.55rem minmax(0, 1fr);
-    gap: 0.5rem;
   }
 }
 /* While one writes on a phone, the tab bar gives its place to the words. */

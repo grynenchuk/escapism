@@ -1,0 +1,23 @@
+.not-sent {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.15rem 0.75rem;
+  margin: 0.15rem 0 0;
+  color: var(--margin);
+  font-family: var(--font-sans);
+  font-size: 0.8rem;
+  font-style: normal;
+}
+.not-sent button {
+  min-height: 2.25rem;
+  border: 0;
+  background: none;
+  padding: 0;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}

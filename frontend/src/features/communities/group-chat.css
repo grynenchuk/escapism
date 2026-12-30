@@ -42,13 +42,6 @@
   display: flex;
   flex-direction: column;
 }
-.chat-author {
-  padding-inline: 0.4rem;
-  color: var(--margin);
-  font-family: var(--font-display);
-  font-weight: 600;
-}
-
 /* ---- A community's chat inside the list of all chats ---- */
 
 .gc-head-who {

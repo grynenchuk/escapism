@@ -28,6 +28,8 @@ type Work = components['schemas']['AuthorWorkCard'];
 
 const KEY = 'escapism.tinder';
 const THRESHOLD = 100;
+/** How long a card takes to leave. */
+const FLIGHT = 220;
 
 interface Saved {
   seen: Record<string, true | string>;
@@ -107,14 +109,6 @@ export function LiteraryTinder({
   const next = deck[1]?.slug;
   useQuery({ ...openingOf(next ?? ''), enabled: Boolean(next) });
 
-  const marks = useQuery({
-    queryKey: ['work-marks', top?.slug],
-    queryFn: () =>
-      unwrap(
-        api.GET('/api/v1/works/{slug}/marks', { params: { path: { slug: top?.slug ?? '' } } }),
-      ),
-    enabled: Boolean(me && top),
-  });
   // How far the reader is towards the next reward.
   const reward = useQuery({
     queryKey: ['tinder'],
@@ -122,16 +116,29 @@ export function LiteraryTinder({
     enabled: Boolean(me),
   });
   const like = useMutation({
-    mutationFn: (slug: string) =>
-      unwrap(api.PUT('/api/v1/works/{slug}/tinder-like', { params: { path: { slug } } })),
+    // However fast the hand, the likes go one at a time.
+    scope: { id: 'tinder-like' },
+    meta: { free: true },
+    mutationFn: async (slug: string) => {
+      const answer = unwrap(
+        api.PUT('/api/v1/works/{slug}/tinder-like', { params: { path: { slug } } }),
+      );
+      // The card flies off first: taken out of the deck by a quick answer, it would vanish midway.
+      await new Promise((done) => window.setTimeout(done, FLIGHT + 30));
+      return answer;
+    },
     onSuccess: (data, slug) => {
       client.setQueryData(['tinder'], data);
       onLiked?.(slug);
       if (data.rewarded) void client.invalidateQueries({ queryKey: ['wallet'] });
-      return client.invalidateQueries({ queryKey: ['work-marks', slug] });
+      client.setQueryData<components['schemas']['WorkMarks']>(
+        ['work-marks', slug],
+        (marks) => marks && { ...marks, liked: true },
+      );
     },
   });
-  const liked = marks.data?.liked ?? top?.liked ?? false;
+  // The deck says it of every work it deals.
+  const liked = top?.liked ?? false;
   const canLike = Boolean(top) && !liked;
   const [given, setGiven] = useState('');
 
@@ -151,7 +158,7 @@ export function LiteraryTinder({
       });
       setLeaving(0);
       setDrag({ x: 0, y: 0, active: false });
-    }, 220);
+    }, FLIGHT);
   };
 
   const undo = () => {

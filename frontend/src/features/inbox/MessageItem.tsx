@@ -1,8 +1,10 @@
 import './message-item.css';
 
-import { Check, CheckCheck } from 'lucide-react';
+import { Check, CheckCheck, Clock } from 'lucide-react';
 
 import type { components } from '@/shared/api/schema';
+import { isOutgoing, type Outgoing } from '@/shared/api/outgoing';
+import { NotSent } from '@/shared/components/NotSent';
 import { RichText } from '@/shared/components/RichText';
 import { plain } from '@/shared/lib/rich';
 
@@ -41,6 +43,7 @@ export function MessageItem({
   tabbable = false,
   canDelete = message.mine,
   receipt = false,
+  outgoing,
 }: {
   message: ShownMessage;
   actions: MessageActions;
@@ -52,6 +55,8 @@ export function MessageItem({
   canDelete?: boolean;
   /** Ticks under one's own message; only a conversation of two knows who has read it. */
   receipt?: boolean;
+  /** The message while it is on its way, or did not get there. */
+  outgoing?: Outgoing<unknown> | undefined;
 }) {
   const reactions = message.reactions ?? [];
   const chosen = reactions.filter((r) => r.mine).map((r) => r.kind);
@@ -102,11 +107,15 @@ export function MessageItem({
         </div>
       </MessageShell>
       <MessageReactions reactions={reactions} onToggle={choose} />
-      {message.edited || (receipt && message.mine) ? (
+      {outgoing?.failed ? (
+        <NotSent item={outgoing} />
+      ) : message.edited || (receipt && message.mine) ? (
         <small className="msg-state">
           {message.edited ? 'змінено' : null}
           {receipt && message.mine ? (
-            message.read ? (
+            isOutgoing(message.id) ? (
+              <Clock role="img" aria-label="Надсилається" size={14} />
+            ) : message.read ? (
               <CheckCheck role="img" aria-label="Прочитано" size={14} />
             ) : (
               <Check role="img" aria-label="Надіслано" size={14} />

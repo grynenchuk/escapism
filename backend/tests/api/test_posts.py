@@ -10,7 +10,7 @@ import httpx
 from sqlalchemy import func, select, text
 
 from app.modules.social.models import Post
-from tests.api.conftest import World
+from tests.api.conftest import World, count_now
 from tests.api.test_author_page import seed_author
 from tests.api.test_communities import API, PNG, community, person
 from tests.api.test_events import published
@@ -111,6 +111,7 @@ async def test_a_private_communitys_posts_stay_inside_it(world: World) -> None:
         assert (await member.get(f"{API}/posts/{post['id']}")).status_code == 200
         assert (await member.get(f"{API}/media/{picture}")).status_code == 200
         assert SECRET in (await member.get(f"{API}/notifications")).text
+        await count_now(world)
         # Accepted, answered, and achievements: the first post in a community and what came with it.
         assert (await member.get(f"{API}/me/counts")).json()["notifications"] == 5
 

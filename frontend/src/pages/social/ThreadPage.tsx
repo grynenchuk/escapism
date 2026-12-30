@@ -8,7 +8,8 @@ import { useBack } from '@/shared/lib/useBack';
 
 import { Composer } from '@/features/social/Composer';
 import { PostItem } from '@/features/social/PostItem';
-import { useThread } from '@/features/social/social';
+import { PendingPosts } from '@/features/social/PendingPosts';
+import { usePendingPosts, useThread } from '@/features/social/social';
 import { ApiError } from '@/shared/api/errors';
 import { ErrorState } from '@/shared/components/ErrorState';
 import { Skeleton } from '@/shared/components/Loader';
@@ -18,6 +19,8 @@ import { plain } from '@/shared/lib/rich';
 export function ThreadPage() {
   const { id = '' } = useParams();
   const thread = useThread(id);
+  const pending = usePendingPosts({ parent: id });
+  const answers = (thread.data?.replies.length ?? 0) + pending.length;
   const reply = useRef<HTMLDivElement>(null);
 
   const back = useBack('/discussions');
@@ -90,12 +93,13 @@ export function ThreadPage() {
               long={Boolean(thread.data.post.community ?? thread.data.post.event)}
             />
           </div>
-          {thread.data.replies.length ? (
+          {answers ? (
             <>
-              <p className="sp-section-label">Відповіді · {thread.data.replies.length}</p>
+              <p className="sp-section-label">Відповіді · {answers}</p>
               {thread.data.replies.map((post) => (
                 <PostItem key={post.id} post={post} openOnTap />
               ))}
+              <PendingPosts posts={pending} />
             </>
           ) : (
             <div className="sp-empty">

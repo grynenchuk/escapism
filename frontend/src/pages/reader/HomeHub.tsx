@@ -6,8 +6,9 @@ import { type CSSProperties, type SyntheticEvent, useState } from 'react';
 import { Link } from 'react-router';
 
 import { UserBadge } from '@/features/economy/Cosmetics';
-import { clock, useChat, useChatActions } from '@/features/chat/chat';
+import { clock, useChat } from '@/features/chat/chat';
 import type { components } from '@/shared/api/schema';
+import { NotSent } from '@/shared/components/NotSent';
 
 type Work = components['schemas']['WorkCard'];
 
@@ -58,19 +59,14 @@ function TinderDoor({ works }: { works: Work[] }) {
 
 function ChatCorner() {
   const chat = useChat();
-  const { send } = useChatActions();
   const [draft, setDraft] = useState('');
   const last = chat.inChannel('general').slice(-3);
   const submit = (event: SyntheticEvent) => {
     event.preventDefault();
-    send.mutate(
-      { channel: 'general', body: draft },
-      {
-        onSuccess: () => {
-          setDraft('');
-        },
-      },
-    );
+    const body = draft.trim();
+    if (!body) return;
+    chat.send({ channel: 'general', body });
+    setDraft('');
   };
   return (
     <section className="hub-card" aria-labelledby="hub-chat-title">
@@ -79,15 +75,19 @@ function ChatCorner() {
       </p>
       <h2 id="hub-chat-title">Про що зараз говорять</h2>
       <ol className="hub-chat-list">
-        {last.map((message) => (
-          <li key={message.id}>
-            <p>
-              <b>{message.mine ? 'Ти' : message.author.alias}</b>
-              <time>{clock(Date.parse(message.created_at))}</time>
-              <span>{message.body}</span>
-            </p>
-          </li>
-        ))}
+        {last.map((message) => {
+          const unsent = chat.onItsWay(message.id);
+          return (
+            <li key={message.id}>
+              <p>
+                <b>{message.mine ? 'Ти' : message.author.alias}</b>
+                <time>{clock(Date.parse(message.created_at))}</time>
+                <span>{message.body}</span>
+              </p>
+              {unsent ? <NotSent item={unsent} /> : null}
+            </li>
+          );
+        })}
       </ol>
       <form className="hub-chat-form" onSubmit={submit}>
         <label htmlFor="hub-chat-input" className="sr-only">
@@ -102,7 +102,7 @@ function ChatCorner() {
             setDraft(event.target.value);
           }}
         />
-        <button type="submit" aria-label="Надіслати" disabled={!draft.trim() || send.isPending}>
+        <button type="submit" aria-label="Надіслати" disabled={!draft.trim()}>
           <Send aria-hidden="true" size={16} />
         </button>
       </form>

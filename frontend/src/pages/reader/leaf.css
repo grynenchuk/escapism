@@ -36,17 +36,45 @@
   opacity: 0.14;
 }
 .leaf-lines > span {
+  --fits: calc((100cqw - 2.5rem) / (var(--longest, 8) * 0.56));
   display: -webkit-box;
   overflow: hidden;
   font-family: var(--font-display);
-  font-size: clamp(1.1rem, 6cqw, 1.7rem);
+  /* As large as the longest word allows, so that no word is broken. A sign is a little over half an em. */
+  font-size: min(clamp(1.1rem, 6cqw, 1.7rem), var(--fits));
   font-style: italic;
   line-height: 1.32;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
   text-wrap: pretty;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 4;
+  white-space: pre-line;
 }
 :is(a, article):hover > .leaf > img {
   scale: 1.04;
+}
+/* A low leaf has the height for fewer lines: none of them is cut through. */
+@container (max-height: 10rem) {
+  .leaf-lines > span {
+    -webkit-line-clamp: 3;
+  }
+}
+/* Too narrow for words, which came out in pieces: the first letter of the title stands for them. */
+.leaf-initial {
+  display: none;
+}
+@container (max-width: 9rem) {
+  .leaf:not(.book-cover) .leaf-lines {
+    padding: 0;
+    place-content: center;
+  }
+  .leaf:not(.book-cover) .leaf-lines > :not(.leaf-initial) {
+    display: none;
+  }
+  .leaf:not(.book-cover) .leaf-initial {
+    display: block;
+    font-family: var(--font-display);
+    font-size: clamp(2rem, 52cqw, 4.5rem);
+    line-height: 1;
+  }
 }

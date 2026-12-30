@@ -31,6 +31,7 @@ from app.modules.events.schemas import (
     TeamMemberOut,
     Transfer,
 )
+from app.modules.media.service import KEEP as KEEP_MEDIA
 
 router = APIRouter(tags=["events"])
 
@@ -173,7 +174,7 @@ async def event_image(
 ) -> Response:
     data, content_type = await service.image(session, viewer, slug, image_id)
     # A picture never changes under its address, but who may see it can.
-    return Response(data, media_type=content_type, headers={"Cache-Control": "private, max-age=300"})
+    return Response(data, media_type=content_type, headers={"Cache-Control": KEEP_MEDIA})
 
 
 @router.delete("/events/{slug}/images/{image_id}", status_code=status.HTTP_204_NO_CONTENT)

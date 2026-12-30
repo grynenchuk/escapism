@@ -192,7 +192,8 @@
   font-family: var(--font-reading);
   line-height: 1.6;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
+  -webkit-line-clamp: 4;
+  white-space: pre-line;
 }
 .rh-day-author {
   display: flex;
@@ -365,7 +366,8 @@
   font-size: 1.02rem;
   line-height: 1.65;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
+  -webkit-line-clamp: 6;
+  white-space: pre-line;
 }
 .rh-post-actions {
   display: flex;

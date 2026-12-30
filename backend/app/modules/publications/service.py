@@ -11,7 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm.attributes import set_committed_value
 
 from app.core.errors import Conflict, Forbidden, Invalid, NotFound
-from app.core.text import count_words, excerpt, opening, slugify, without_addresses
+from app.core.text import count_words, first_lines, opening, slugify, without_addresses
 from app.modules.analytics import tracking
 from app.modules.publications import chapters as book_chapters
 from app.modules.publications.facts import WorkFacts, facts_of
@@ -380,7 +380,7 @@ async def update_draft(
         work.summary = summary.strip()
     if body is not None:
         work.body = body
-        work.excerpt = excerpt(without_addresses(body))
+        work.excerpt = first_lines(without_addresses(body))
         if work.format == WorkFormat.BOOK:
             book_chapters.recount(work, await repository.chapters_of(work.id))
         else:

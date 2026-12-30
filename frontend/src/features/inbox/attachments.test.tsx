@@ -39,7 +39,12 @@ describe('files in messages', () => {
     field.textContent = 'Дивись';
     fireEvent.input(field);
     fireEvent.click(screen.getByRole('button', { name: 'Надіслати' }));
-    expect(send).toHaveBeenCalledWith(file, 'Дивись', undefined, expect.any(Function));
+    expect(send).toHaveBeenCalledWith(
+      file,
+      'Дивись',
+      { preview: expect.stringMatching(/^data:/) as string },
+      expect.any(Function),
+    );
   });
 
   it('says when the microphone cannot be used', async () => {

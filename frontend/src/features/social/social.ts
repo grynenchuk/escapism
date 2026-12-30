@@ -1,5 +1,6 @@
 import {
   type InfiniteData,
+  type QueryClient,
   infiniteQueryOptions,
   keepPreviousData,
   useInfiniteQuery,
@@ -10,7 +11,9 @@ import {
 
 import { useMe } from '@/features/auth/session';
 import { api, unwrap } from '@/shared/api/client';
+import { KEEP_UNSENT, useOutgoing } from '@/shared/api/outgoing';
 import type { components } from '@/shared/api/schema';
+import { useMessageChanges, useSending, type Written } from '@/features/inbox/messages';
 
 /*
  * Everything social reads and writes: the feed, threads, likes, notifications and conversations.
@@ -168,6 +171,8 @@ export function useLike() {
       like
         ? unwrap(api.PUT('/api/v1/posts/{post_id}/like', { params: { path: { post_id: id } } }))
         : unwrap(api.DELETE('/api/v1/posts/{post_id}/like', { params: { path: { post_id: id } } })),
+    meta: { free: true },
+    scope: { id: 'post-reaction' },
     onMutate: ({ id, like }) => {
       patchPost(client, id, (post) => ({
         ...post,
@@ -185,31 +190,81 @@ export function useLike() {
   });
 }
 
+type NewPost = Partial<PostInput> & { body: string };
+
+const createPost = (body: NewPost) =>
+  unwrap(api.POST('/api/v1/posts', { body: { kind: 'post', status: 'published', ...body } }));
+
+/** Every list a new post belongs to is read again. */
+function afterPost(client: QueryClient, post: Post) {
+  if (post.parent_id)
+    patchPost(client, post.parent_id, (p) => ({ ...p, reply_count: p.reply_count + 1 }));
+  return Promise.all([
+    client.invalidateQueries({ queryKey: ['feed'] }),
+    client.invalidateQueries({ queryKey: ['discussions'] }),
+    client.invalidateQueries({ queryKey: ['space-posts'] }),
+    client.invalidateQueries({ queryKey: ['my-posts'] }),
+    post.work ? client.invalidateQueries({ queryKey: ['work-discussion', post.work.slug] }) : null,
+    client.invalidateQueries({ queryKey: ['author-posts', post.author.slug] }),
+    // Cards on the authors' pages count the comments.
+    client.invalidateQueries({ queryKey: ['author'] }),
+    client.invalidateQueries({ queryKey: ['author-works'] }),
+    client.invalidateQueries({ queryKey: ['author-reposts'] }),
+    post.parent_id ? client.invalidateQueries({ queryKey: ['thread'] }) : null,
+  ]);
+}
+
+/** A post whose writer waits for the answer: a topic, a draft, a post with pictures. */
 export function useCreatePost() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (body: Partial<PostInput> & { body: string }) =>
-      unwrap(api.POST('/api/v1/posts', { body: { kind: 'post', status: 'published', ...body } })),
-    onSuccess: async (post) => {
+    mutationFn: createPost,
+    onSuccess: (post) => afterPost(client, post),
+  });
+}
+
+const COMMENT = ['comment'];
+
+/** A comment or a reply: `usePendingPosts` shows it at once, the server is told meanwhile. */
+export function useSendComment() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationKey: COMMENT,
+    gcTime: KEEP_UNSENT,
+    scope: { id: 'comment' },
+    mutationFn: createPost,
+    onSuccess: (post) => {
+      const without = (posts: Post[]) => posts.filter((item) => item.id !== post.id);
       if (post.parent_id)
-        patchPost(client, post.parent_id, (p) => ({ ...p, reply_count: p.reply_count + 1 }));
-      await Promise.all([
-        client.invalidateQueries({ queryKey: ['feed'] }),
-        client.invalidateQueries({ queryKey: ['discussions'] }),
-        client.invalidateQueries({ queryKey: ['space-posts'] }),
-        client.invalidateQueries({ queryKey: ['my-posts'] }),
-        post.work
-          ? client.invalidateQueries({ queryKey: ['work-discussion', post.work.slug] })
-          : null,
-        client.invalidateQueries({ queryKey: ['author-posts', post.author.slug] }),
-        // Cards on the authors' pages count the comments.
-        client.invalidateQueries({ queryKey: ['author'] }),
-        client.invalidateQueries({ queryKey: ['author-works'] }),
-        client.invalidateQueries({ queryKey: ['author-reposts'] }),
-        post.parent_id ? client.invalidateQueries({ queryKey: ['thread'] }) : null,
-      ]);
+        client.setQueriesData<Thread>({ queryKey: ['thread'] }, (data) =>
+          data?.post.id === post.parent_id
+            ? { ...data, replies: [...without(data.replies), post] }
+            : data,
+        );
+      else if (post.work)
+        client.setQueriesData<InfiniteData<FeedPage>>(
+          { queryKey: ['work-discussion', post.work.slug] },
+          (data) =>
+            data && {
+              ...data,
+              pages: data.pages.map((page, index) => ({
+                ...page,
+                items: index ? without(page.items) : [post, ...without(page.items)],
+              })),
+            },
+        );
+      void afterPost(client, post);
     },
   });
+}
+
+/** One's comments on their way to a work, or replies on their way to a post. */
+export function usePendingPosts(to: { work: string } | { parent: string }) {
+  return useOutgoing<NewPost>(COMMENT).filter(({ variables }) =>
+    'work' in to
+      ? !variables.parent_id && variables.work_slug === to.work
+      : variables.parent_id === to.parent,
+  );
 }
 
 /* ---------------------------------------------------------------- communities and events */
@@ -290,6 +345,9 @@ export function useReact() {
         ? unwrap(api.PUT('/api/v1/posts/{post_id}/reaction', { ...params, body: { kind } }))
         : unwrap(api.DELETE('/api/v1/posts/{post_id}/reaction', params));
     },
+    meta: { free: true },
+    // Quick taps reach the server in the order they were made.
+    scope: { id: 'post-reaction' },
     onMutate: ({ id, kind }) => {
       apply(id, kind);
     },
@@ -341,8 +399,28 @@ export function useDeletePost() {
   return useMutation({
     mutationFn: (id: string) =>
       unwrap(api.DELETE('/api/v1/posts/{post_id}', { params: { path: { post_id: id } } })),
-    onSuccess: async () => {
-      await Promise.all([
+    // Gone from the lists at once. A page about this very post stays until the server agrees.
+    onMutate: (id) => {
+      for (const key of LISTS)
+        client.setQueriesData<InfiniteData<FeedPage>>(
+          { queryKey: key },
+          (data) =>
+            data && {
+              ...data,
+              pages: data.pages.map((page) => ({
+                ...page,
+                items: page.items.filter((post) => post.id !== id),
+              })),
+            },
+        );
+      client.setQueriesData<Thread>(
+        { queryKey: ['thread'] },
+        (data) => data && { ...data, replies: data.replies.filter((post) => post.id !== id) },
+      );
+    },
+    // Whether it is gone or refused, the server has the truth.
+    onSettled: () => {
+      void Promise.all([
         client.invalidateQueries({ queryKey: ['feed'] }),
         client.invalidateQueries({ queryKey: ['discussions'] }),
         client.invalidateQueries({ queryKey: ['work-discussion'] }),
@@ -409,6 +487,7 @@ export function useReadNotifications() {
   return useMutation({
     mutationFn: (ids?: string[]) =>
       unwrap(api.POST('/api/v1/notifications/read', { body: ids ? { ids } : {} })),
+    meta: { free: true },
     onMutate: (ids) => {
       client.setQueriesData<InfiniteData<Notification[]>>(
         { queryKey: ['notifications'] },
@@ -501,25 +580,16 @@ export function useOpenConversation() {
   });
 }
 
+/** Writing in a conversation, and what is on its way there. */
 export function useSendMessage(id: string) {
-  const client = useQueryClient();
-  return useMutation({
-    mutationFn: async ({
-      body,
-      replyTo,
-      file,
-      seconds,
-    }: {
-      body: string;
-      replyTo?: string | undefined;
-      /** A picture or a voice recording, uploaded first. */
-      file?: File;
-      seconds?: number | undefined;
-    }) => {
+  const at = { params: { path: { conversation_id: id } } };
+  return useSending<ChatMessage, Written>(
+    ['messages', id],
+    async ({ body, quote, file, seconds }) => {
       const uploaded = file
         ? await unwrap(
             api.POST('/api/v1/conversations/{conversation_id}/attachments', {
-              params: { path: { conversation_id: id } },
+              ...at,
               // The body is the file itself, not JSON.
               body: file as unknown as string,
               bodySerializer: (raw) => raw,
@@ -529,80 +599,48 @@ export function useSendMessage(id: string) {
         : null;
       return unwrap(
         api.POST('/api/v1/conversations/{conversation_id}/messages', {
-          params: { path: { conversation_id: id } },
+          ...at,
           body: {
             body,
-            ...(replyTo ? { reply_to: replyTo } : {}),
+            ...(quote ? { reply_to: quote.id } : {}),
             ...(uploaded ? { attachment_id: uploaded.id } : {}),
             ...(seconds ? { seconds } : {}),
           },
         }),
       );
     },
-    onSuccess: (message) => {
-      client.setQueryData<ChatMessage[]>(['messages', id], (data) => [...(data ?? []), message]);
-      void client.invalidateQueries({ queryKey: ['conversations'] });
-    },
-  });
+    [['conversations']],
+  );
 }
 
-export function useEditMessage(conversationId: string) {
-  const client = useQueryClient();
-  return useMutation({
-    mutationFn: ({ messageId, body }: { messageId: string; body: string }) =>
-      unwrap(
-        api.PATCH('/api/v1/conversations/{conversation_id}/messages/{message_id}', {
-          params: { path: { conversation_id: conversationId, message_id: messageId } },
-          body: { body },
-        }),
-      ),
-    onSuccess: (edited) => {
-      client.setQueryData<ChatMessage[]>(['messages', conversationId], (data) =>
-        data?.map((message) => (message.id === edited.id ? edited : message)),
-      );
-      void client.invalidateQueries({ queryKey: ['conversations'] });
-    },
+export function useConversationChanges(id: string) {
+  const at = (message: string) => ({
+    params: { path: { conversation_id: id, message_id: message } },
   });
-}
-
-export function useReactToMessage(conversationId: string) {
-  const client = useQueryClient();
-  return useMutation({
-    mutationFn: ({
-      messageId,
-      kind,
-    }: {
-      messageId: string;
-      kind: components['schemas']['MessageReactionKind'] | null;
-    }) =>
-      unwrap(
-        api.PUT('/api/v1/conversations/{conversation_id}/messages/{message_id}/reaction', {
-          params: { path: { conversation_id: conversationId, message_id: messageId } },
-          body: { kind },
-        }),
-      ),
-    onSuccess: (changed) => {
-      client.setQueryData<ChatMessage[]>(['messages', conversationId], (data) =>
-        data?.map((message) => (message.id === changed.id ? changed : message)),
-      );
+  return useMessageChanges(
+    ['messages', id],
+    {
+      edit: (message, body) =>
+        unwrap(
+          api.PATCH('/api/v1/conversations/{conversation_id}/messages/{message_id}', {
+            ...at(message),
+            body: { body },
+          }),
+        ),
+      react: (message, kind) =>
+        unwrap(
+          api.PUT('/api/v1/conversations/{conversation_id}/messages/{message_id}/reaction', {
+            ...at(message),
+            body: { kind },
+          }),
+        ),
+      remove: (message) =>
+        unwrap(
+          api.DELETE('/api/v1/conversations/{conversation_id}/messages/{message_id}', at(message)),
+        ),
     },
-  });
-}
-
-export function useDeleteMessage(conversationId: string) {
-  const client = useQueryClient();
-  return useMutation({
-    mutationFn: (messageId: string) =>
-      unwrap(
-        api.DELETE('/api/v1/conversations/{conversation_id}/messages/{message_id}', {
-          params: { path: { conversation_id: conversationId, message_id: messageId } },
-        }),
-      ),
-    onSuccess: () => {
-      void client.invalidateQueries({ queryKey: ['messages', conversationId] });
-      void client.invalidateQueries({ queryKey: ['conversations'] });
-    },
-  });
+    [['conversations']],
+  );
 }
 
 /** Takes the conversation away from this person only; the other one keeps it. */
@@ -635,6 +673,7 @@ export function useReadConversation() {
           params: { path: { conversation_id: id } },
         }),
       ),
+    meta: { free: true },
     onMutate: (id) => {
       client.setQueryData<Conversation[]>(['conversations'], (data) =>
         data?.map((chat) => (chat.id === id ? { ...chat, unread: 0 } : chat)),

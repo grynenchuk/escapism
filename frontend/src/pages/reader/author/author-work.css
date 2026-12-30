@@ -57,7 +57,7 @@
   font-size: 5rem;
 }
 .author-work > .leaf .leaf-lines > span {
-  font-size: clamp(0.9rem, 12cqw, 1.2rem);
+  font-size: min(clamp(0.9rem, 12cqw, 1.2rem), var(--fits));
   line-height: 1.2;
 }
 
@@ -124,10 +124,11 @@
   overflow-wrap: anywhere;
   text-wrap: pretty;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
+  -webkit-line-clamp: 4;
+  white-space: pre-line;
 }
 .author-feed .author-work-opening {
-  -webkit-line-clamp: 4;
+  -webkit-line-clamp: 6;
 }
 .author-work-tags {
   display: flex;

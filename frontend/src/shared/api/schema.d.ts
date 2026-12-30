@@ -303,6 +303,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/chat/reads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Chat Reads
+         * @description Until when each channel is read; empty for whoever has never opened the chat.
+         */
+        get: operations["chat_reads_api_v1_chat_reads_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/chat/channels/{channel}/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Read Chat Channel */
+        post: operations["read_chat_channel_api_v1_chat_channels__channel__read_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/chat/channels/{channel}/messages": {
         parameters: {
             query?: never;
@@ -6691,6 +6728,17 @@ export interface components {
          * @enum {string}
          */
         Channel: "general" | "reading" | "writing" | "offtop";
+        /**
+         * ChannelRead
+         * @description The time of the newest message seen, by the clock of the server that gave it.
+         */
+        ChannelRead: {
+            /**
+             * Until
+             * Format: date-time
+             */
+            until: string;
+        };
         /** ChapterCreate */
         ChapterCreate: {
             /**
@@ -12983,6 +13031,70 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ChatroomMessageOut"][];
                 };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    chat_reads_api_v1_chat_reads_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: string;
+                    };
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    read_chat_channel_api_v1_chat_channels__channel__read_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                channel: components["schemas"]["Channel"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChannelRead"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Default Response */
             default: {

@@ -544,3 +544,98 @@
   border-radius: 999px;
   background: var(--success);
 }
+
+/* ---- One's own page changed where it stands ---- */
+
+.ap-portrait {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-area: ring;
+  align-self: start;
+  justify-items: center;
+}
+.ap-ring.is-own {
+  grid-area: auto;
+  cursor: pointer;
+  font: inherit;
+}
+.ap-camera {
+  position: absolute;
+  z-index: 2;
+  top: calc(clamp(-4rem, -6vw, -2.5rem) + clamp(5.5rem, 15vw, 10rem) - 2.1rem);
+  left: 0;
+  display: grid;
+  width: 2.5rem;
+  height: 2.5rem;
+  place-items: center;
+  border: 3px solid var(--paper);
+  border-radius: 999px;
+  background: var(--margin);
+  color: var(--on-margin);
+  cursor: pointer;
+}
+.ap-camera:disabled {
+  cursor: progress;
+  opacity: 0.6;
+}
+.ap-photo-drop {
+  min-height: 2.75rem;
+  border: 0;
+  background: none;
+  color: var(--ink-quiet);
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.85rem;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.ap-photo-error {
+  max-width: 10rem;
+  margin: 0.35rem 0 0;
+  color: var(--margin);
+  font-size: 0.85rem;
+  text-align: center;
+}
+.ap-fields {
+  display: grid;
+  max-width: 36rem;
+  gap: 1rem;
+}
+.ap-field-bio textarea {
+  display: block;
+  width: 100%;
+  border: 1px solid var(--field);
+  border-radius: var(--radius-sm);
+  background: var(--paper);
+  padding: 0.6rem 0.75rem;
+  color: inherit;
+  font-family: var(--font-reading);
+  font-size: 1rem;
+  line-height: 1.6;
+  resize: vertical;
+}
+.ap-field-bio small {
+  display: block;
+  color: var(--ink-quiet);
+  text-align: end;
+}
+.ap-more-settings {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  justify-self: start;
+  color: var(--ink-quiet);
+  font-size: 0.9rem;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+button.ap-bio-add {
+  border: 0;
+  background: none;
+  padding: 0;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 500;
+  text-align: start;
+}

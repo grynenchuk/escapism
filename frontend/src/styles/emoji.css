@@ -1,0 +1,24 @@
+/*
+ * Emoji the computer itself cannot draw: Windows has no picture for the newer ones and shows flags as
+ * letters. Cut from Noto Color Emoji (assets/emoji/OFL.txt). The system's own come first, so a part is
+ * fetched only where a sign of it is on the page and nothing else draws it.
+ */
+@font-face {
+  font-family: 'Escapism Flags';
+  src: url('../assets/emoji/emoji-flags.woff2') format('woff2');
+  font-display: swap;
+  unicode-range: U+1F1E6-1F1FF;
+}
+@font-face {
+  font-family: 'Escapism Emoji';
+  src: url('../assets/emoji/emoji-new.woff2') format('woff2');
+  font-display: swap;
+  unicode-range:
+    U+1F6D5-1F6DF, U+1F6FB-1F6FC, U+1F7F0, U+1F90C, U+1F972, U+1F977-1F979, U+1F9A3-1F9A4,
+    U+1F9AB-1F9AD, U+1F9CB-1F9CC, U+1FA70-1FAFF;
+}
+:root {
+  /* Flags stand before Segoe, which has letters for them. */
+  --emoji:
+    'Apple Color Emoji', 'Noto Color Emoji', 'Escapism Flags', 'Segoe UI Emoji', 'Escapism Emoji';
+}

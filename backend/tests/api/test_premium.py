@@ -10,7 +10,7 @@ from sqlalchemy import update
 
 from app.modules.premium.models import Promotion
 from app.modules.users.models import Profile
-from tests.api.conftest import World
+from tests.api.conftest import World, count_now
 from tests.api.test_communities import API, community, person
 from tests.api.test_economy import balance, buy, give, shop, wear
 from tests.api.test_honours import publish, writer
@@ -156,6 +156,7 @@ async def test_only_ones_own_public_things_can_be_promoted(world: World) -> None
     made = await community(world.client, privacy="private")
     secret = await write(world.client, community=made["slug"])
     open_post = await write(world.client, topic="Осінь")
+    await count_now(world)
 
     assert (await promote(world.client, 200, post_id=secret["id"])).status_code == 404
     assert (await promote(world.client, 200, work_id=str(uuid.uuid4()))).status_code == 404

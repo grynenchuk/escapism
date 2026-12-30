@@ -31,6 +31,9 @@ export function useSessionChange() {
   const client = useQueryClient();
   return (me: Me | null) => {
     client.removeQueries({ predicate: (query) => query.queryKey[0] !== ME[0] });
+    // Nor do the words the previous person could not send wait for the next one.
+    const mutations = client.getMutationCache();
+    for (const unsent of mutations.findAll({ status: 'error' })) mutations.remove(unsent);
     client.setQueryData(ME, me);
     void client.invalidateQueries({ queryKey: SESSIONS });
   };

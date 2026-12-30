@@ -1,34 +1,16 @@
 """Achievements for what people do besides publishing, and the job that counts them."""
 
 import httpx
-from sqlalchemy import func, select, update
+from sqlalchemy import select
 
 from app.modules.achievements import rules
 from app.modules.achievements.models import Achievement
-from app.modules.achievements.signals import REFRESH_JOB
-from app.modules.jobs.models import Job, JobStatus
-from tests.api.conftest import World
+from tests.api.conftest import World, count_now
 from tests.api.test_communities import API, person
 from tests.api.test_honours import OTHER_POEM, POEM, earned, honours, publish, writer
 from tests.api.test_reader_achievements import REMARK, numbers, say, work_slug
 
 CHAT = f"{API}/chat/channels/general/messages"
-
-
-async def count_now(world: World) -> int:
-    """Runs the waiting counts as if their time had come."""
-    async with world.database.session() as session:
-        due = (
-            update(Job)
-            .where(Job.kind == REFRESH_JOB, Job.status == JobStatus.PENDING)
-            .values(run_after=func.now())
-            .returning(Job.id)
-        )
-        found = list(await session.scalars(due))
-        await session.commit()
-    world.announced.sent.extend(found)
-    await world.run_jobs()
-    return len(found)
 
 
 async def ok(response: httpx.Response) -> None:

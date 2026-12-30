@@ -4,13 +4,14 @@ a moderator."""
 import uuid
 from datetime import UTC, datetime
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete, func, select
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import Forbidden, Invalid, NotFound
 from app.modules.achievements.signals import touched
 from app.modules.audit import service as audit
-from app.modules.chatroom.models import Channel, ChatroomMessage, ChatroomReaction
+from app.modules.chatroom.models import Channel, ChatroomMessage, ChatroomReaction, ChatroomRead
 from app.modules.chatroom.schemas import ChatroomMessageOut
 from app.modules.publications.schemas import AuthorOut
 from app.modules.reactions import service as reactions
@@ -155,3 +156,29 @@ async def react(
         current.kind = kind
     await session.commit()
     return (await _outs(session, user, [message]))[0]
+
+
+async def reads(session: AsyncSession, user: User) -> dict[Channel, datetime]:
+    rows = await session.execute(
+        select(ChatroomRead.channel, ChatroomRead.read_until).where(ChatroomRead.user_id == user.id)
+    )
+    return {Channel(channel): until for channel, until in rows}
+
+
+async def read(session: AsyncSession, user: User, channel: Channel, until: datetime) -> None:
+    """Marks never go back: a device that was asleep may tell of an older message later."""
+    until = min(until, datetime.now(UTC))
+    # On the first visit the other channels begin here too: their whole past is not news.
+    await session.execute(
+        insert(ChatroomRead)
+        .values([{"user_id": user.id, "channel": each, "read_until": until} for each in Channel])
+        .on_conflict_do_nothing()
+    )
+    mark = insert(ChatroomRead).values(user_id=user.id, channel=channel, read_until=until)
+    await session.execute(
+        mark.on_conflict_do_update(
+            index_elements=[ChatroomRead.user_id, ChatroomRead.channel],
+            set_={"read_until": func.greatest(ChatroomRead.read_until, mark.excluded.read_until)},
+        )
+    )
+    await session.commit()

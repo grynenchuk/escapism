@@ -5,8 +5,9 @@ import { Link } from 'react-router';
 import { useMe } from '@/features/auth/session';
 
 import { Composer } from './Composer';
+import { PendingPosts } from './PendingPosts';
 import { PostItem } from './PostItem';
-import { type Post, useThread, useWorkDiscussion } from './social';
+import { type Post, usePendingPosts, useThread, useWorkDiscussion } from './social';
 import { MoreOnScroll } from '@/shared/components/MoreOnScroll';
 
 /**
@@ -35,6 +36,7 @@ export function ThreadItem({
   // Whom the field under the thread answers; null while there is no field.
   const [answering, setAnswering] = useState<Post['author'] | null>(null);
   const thread = useThread(open ? post.id : '');
+  const pending = usePendingPosts({ parent: post.id });
   const reply = (to: Post) => {
     if (guest) {
       gate();
@@ -88,6 +90,7 @@ export function ThreadItem({
               }}
             />
           ))}
+          <PendingPosts posts={pending} />
           {answering ? (
             <Composer
               key={answering.slug}
@@ -109,6 +112,10 @@ export function ThreadItem({
           <Link to={`/posts/${post.id}`} className="sp-replies-open">
             Відкрити всю розмову
           </Link>
+        </div>
+      ) : pending.length ? (
+        <div className="sp-replies">
+          <PendingPosts posts={pending} />
         </div>
       ) : null}
     </>
@@ -137,7 +144,8 @@ export function WorkDiscussion({
   const [sort, setSort] = useState<'top' | 'new'>('new');
   const query = useWorkDiscussion(slug, sort);
   const posts = query.data?.pages.flatMap((page) => page.items) ?? [];
-  const total = posts.reduce((sum, post) => sum + 1 + post.reply_count, 0);
+  const pending = usePendingPosts({ work: slug });
+  const total = posts.reduce((sum, post) => sum + 1 + post.reply_count, pending.length);
 
   return (
     <section id="discussion" className="wk-discussion" aria-labelledby="talk-title">
@@ -195,7 +203,7 @@ export function WorkDiscussion({
           </button>
         </p>
       ) : null}
-      {query.data && !posts.length ? (
+      {query.data && !total ? (
         <div className="sp-empty">
           <MessageCircle aria-hidden="true" size={36} />
           <p>
@@ -203,6 +211,7 @@ export function WorkDiscussion({
           </p>
         </div>
       ) : null}
+      <PendingPosts posts={pending.toReversed()} />
       {posts.map((post) => (
         <ThreadItem key={post.id} post={post} guest={guest} gate={gate} />
       ))}

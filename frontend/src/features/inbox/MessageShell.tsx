@@ -15,6 +15,7 @@ import { createPortal } from 'react-dom';
 
 import { type ReactionKind, REACTIONS } from './reactions';
 import { useCanPick } from '@/features/reactions/owned';
+import { isOutgoing } from '@/shared/api/outgoing';
 import { plain } from '@/shared/lib/rich';
 
 /*
@@ -191,6 +192,8 @@ export function MessageShell(props: MessageShellProps) {
         className="mx-row"
         data-message-id={id}
         data-menu={menu ? '' : undefined}
+        // The server does not know it yet: there is nothing to answer or react to.
+        inert={isOutgoing(id)}
         role="group"
         aria-label={`Повідомлення: ${plain(text).slice(0, 80)}`}
         aria-keyshortcuts="Enter R E Delete"

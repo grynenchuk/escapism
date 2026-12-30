@@ -15,12 +15,13 @@ import { plural } from '@/shared/lib/plural';
 import { usePrefersReducedMotion } from '@/shared/motion';
 import { askConfirm } from '@/shared/popups/popups';
 
-import type { Story } from './api';
+import { patchStory, type Story } from './api';
 import { byOwner, ownerKey, ownerName } from './group';
 import { type Answering, CommentField, Comments } from './StoryComments';
 import { StoryEditor } from './StoryEditor';
 import { StoryCanvas, StoryGlow } from './StoryStage';
 import { StoryViews } from './StoryViews';
+import { warm } from './warm';
 
 /** A press longer than this is reading, not a tap. */
 const HOLD = 350;
@@ -59,7 +60,6 @@ export function StoryViewer({
   const [talking, setTalking] = useState(false);
   const [looking, setLooking] = useState(false);
   const [answering, setAnswering] = useState<Answering | null>(null);
-  const [sent, setSent] = useState('');
   const [editing, setEditing] = useState(false);
   const [asking, setAsking] = useState(false);
   // The story whose like was given just now: only that heart beats.
@@ -113,6 +113,14 @@ export function StoryViewer({
     go(next.id);
   };
 
+  // Shown at once, before the server answers.
+  const mark = (id: string, liked: boolean) => {
+    patchStory(client, id, (item) =>
+      item.liked === liked
+        ? item
+        : { ...item, liked, likes: Math.max(0, item.likes + (liked ? 1 : -1)) },
+    );
+  };
   const like = useMutation({
     mutationFn: ({ id, liked }: { id: string; liked: boolean }) => {
       const params = { path: { story_id: id } };
@@ -122,7 +130,15 @@ export function StoryViewer({
           : api.DELETE('/api/v1/stories/{story_id}/like', { params }),
       );
     },
-    onSettled: () => client.invalidateQueries({ queryKey: ['stories'] }),
+    meta: { free: true },
+    // Taps in a row reach the server in the same order.
+    scope: { id: 'story-like' },
+    onMutate: ({ id, liked }) => {
+      mark(id, liked);
+    },
+    onError: (_error, { id, liked }) => {
+      mark(id, !liked);
+    },
   });
   const remove = useMutation({
     mutationFn: (id: string) =>
@@ -147,8 +163,21 @@ export function StoryViewer({
     if (!unseen) return;
     void api
       .PUT('/api/v1/stories/{story_id}/view', { params: { path: { story_id: unseen } } })
-      .then(() => client.invalidateQueries({ queryKey: ['stories'] }));
+      .then(({ response }) => {
+        if (response.ok) patchStory(client, unseen, (item) => ({ ...item, seen: true }));
+      })
+      // Not counted this time: it will be when the story is opened again.
+      .catch(() => undefined);
   }, [unseen, client]);
+  // The next ones come while this one is watched, but not before it: it needs the network first.
+  const ready = Boolean(story) && (photo === '' || arrived === photo);
+  const ahead = useRef<Story[]>([]);
+  useEffect(() => {
+    ahead.current = order.slice(at + 1, at + 3);
+  });
+  useEffect(() => {
+    if (ready) for (const item of ahead.current) warm(item);
+  }, [ready, currentId]);
   useEffect(() => {
     if (paused) video.current?.pause();
     else if (video.current) void play(video.current);
@@ -158,10 +187,7 @@ export function StoryViewer({
   const clip = story.media?.content_type.startsWith('video/') ?? false;
   const own = order.filter((item) => ownerKey(item) === ownerKey(story));
   const position = own.findIndex((item) => item.id === story.id);
-  // Shown at once, before the server answers.
-  const pending = like.isPending && like.variables.id === story.id ? like.variables.liked : null;
-  const liked = pending ?? story.liked;
-  const likes = story.likes + (liked === story.liked ? 0 : liked ? 1 : -1);
+  const { liked, likes } = story;
 
   // Out of the page's own markup: opened inside a greeting or a card, the story's words would take
   // that block's font, colour and margins and look different from page to page.
@@ -381,7 +407,6 @@ export function StoryViewer({
           key={`comments-${story.id}`}
           open={talking}
           storyId={story.id}
-          sent={sent}
           onReply={setAnswering}
           onClose={() => {
             setTalking(false);
@@ -431,8 +456,8 @@ export function StoryViewer({
             onStopAnswering={() => {
               setAnswering(null);
             }}
-            onSent={(id) => {
-              setSent(id);
+            talking={talking}
+            onTalk={() => {
               setLooking(false);
               setTalking(true);
             }}
@@ -454,7 +479,6 @@ export function StoryViewer({
             aria-pressed={liked}
             aria-label="Подобається"
             className={liked ? 'is-liked' : ''}
-            disabled={like.isPending}
             onClick={() => {
               setBurst(liked ? '' : story.id);
               like.mutate({ id: story.id, liked: !liked });

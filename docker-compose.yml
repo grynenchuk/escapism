@@ -79,7 +79,10 @@ services:
       <<: *environment
       # The visitor's address comes from nginx, the only thing that can reach this port.
       FORWARDED_ALLOW_IPS: "*"
-    command: ["uvicorn", "--factory", "app.main:create_app", "--host", "0.0.0.0", "--port", "8000", "--no-access-log", "--proxy-headers"]
+      # For each process below: 3 x (10 + 10 in a rush) stays well under the 100 the database allows.
+      ESC_DATABASE_POOL_SIZE: "10"
+    # Several processes, so that one heavy request does not hold up everyone else's.
+    command: ["uvicorn", "--factory", "app.main:create_app", "--host", "0.0.0.0", "--port", "8000", "--workers", "3", "--timeout-worker-healthcheck", "30", "--no-access-log", "--proxy-headers"]
     networks: [data, web]
     # Uploaded pictures. Back this up together with the database.
     volumes: ["media:/srv/media", "backups:/srv/backups"]

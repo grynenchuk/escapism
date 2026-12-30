@@ -1,27 +1,52 @@
 import { useEffect } from 'react';
 
+import { isWriting, KEYBOARD } from './useKeyboard';
+
 /** Hides the app's top bar and tab bar on phones while a conversation is open: the chat is the screen. */
 export function useFullScreenChat(active: boolean) {
   useEffect(() => {
     if (!active) return;
     const root = document.documentElement;
     root.classList.add('is-chat-open');
-    // iOS lays the keyboard over the page instead of shrinking it: follow what is actually visible.
     const view = window.visualViewport;
+    const whole = () => {
+      root.style.removeProperty('--chat-height');
+      root.style.removeProperty('--chat-top');
+    };
+    // iOS lays the keyboard over the page instead of shrinking it: then the chat takes what is visible.
+    // Only then: once the keyboard is gone Safari may go on reporting where the page had been moved to,
+    // also after a return from another app, and the head of the chat would hang in the middle of the screen
+    // with the field below its edge.
     const fit = () => {
-      if (!view || view.scale > 1) return;
+      if (!view || view.scale > 1.01) return;
+      const covered = root.clientHeight - view.height;
+      if (!isWriting() || covered < KEYBOARD) {
+        whole();
+        return;
+      }
       root.style.setProperty('--chat-height', `${String(view.height)}px`);
-      root.style.setProperty('--chat-top', `${String(view.offsetTop)}px`);
+      root.style.setProperty('--chat-top', `${String(Math.min(view.offsetTop, covered))}px`);
+    };
+    // The focus goes from one field to another through a moment without any.
+    const left = () => {
+      window.requestAnimationFrame(fit);
     };
     fit();
     view?.addEventListener('resize', fit);
     view?.addEventListener('scroll', fit);
+    document.addEventListener('focusin', fit);
+    document.addEventListener('focusout', left);
+    document.addEventListener('visibilitychange', fit);
+    window.addEventListener('pageshow', fit);
     return () => {
       root.classList.remove('is-chat-open');
-      root.style.removeProperty('--chat-height');
-      root.style.removeProperty('--chat-top');
+      whole();
       view?.removeEventListener('resize', fit);
       view?.removeEventListener('scroll', fit);
+      document.removeEventListener('focusin', fit);
+      document.removeEventListener('focusout', left);
+      document.removeEventListener('visibilitychange', fit);
+      window.removeEventListener('pageshow', fit);
     };
   }, [active]);
 }

@@ -24,11 +24,7 @@ async def follow(session: AsyncSession, user: User, slug: str) -> None:
         from app.modules.social.service import notify_follow
 
         await notify_follow(session, author.user_id, user.id)
-        # Imported here: the honours count followers, so they import this module.
-        from app.modules.achievements import service as honours
-
-        await honours.refresh(session, author.user_id)
-        await touched(session, user.id)
+        await touched(session, author.user_id, user.id)
     await session.commit()
 
 

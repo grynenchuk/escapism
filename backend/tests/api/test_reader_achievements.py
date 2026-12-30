@@ -10,7 +10,7 @@ from app.modules.achievements.models import AuthorStats
 from app.modules.achievements.service import RECOUNT_JOB
 from app.modules.jobs.models import Job
 from app.modules.publications.models import Work
-from tests.api.conftest import World
+from tests.api.conftest import World, count_now
 from tests.api.test_communities import API, person
 from tests.api.test_contest_jury import jury_contest
 from tests.api.test_contests import CONTESTS, contest, enter, move_to, someone, vote
@@ -84,16 +84,20 @@ async def test_remarks_quotes_and_reposts_count_works_of_others_once(world: Worl
     async with world.other_client() as reader:
         await person(world, reader, "r@example.com", "Роман")
         await say(reader, body="Гарно", work_slug=slug)
+        await count_now(world)
         assert (await numbers(world, reader))["reviewed_works"] == 0
         for _ in range(2):
             await say(reader, body=REMARK, work_slug=slug)
+        await count_now(world)
         saved = await numbers(world, reader)
         assert (saved["reviewed_works"], saved["quoted_works"]) == (1, 0)
         await say(reader, body=REMARK, work_slug=slug, quote="Тихий вечір пада")
         assert (await reader.put(f"{API}/works/{slug}/repost")).status_code == 204
+        await count_now(world)
         saved = await numbers(world, reader)
         assert (saved["reviewed_works"], saved["quoted_works"], saved["reposts"]) == (1, 1, 1)
     await say(world.client, body=REMARK, work_slug=slug)
+    await count_now(world)
     assert (await numbers(world, world.client))["reviewed_works"] == 0  # one's own work
 
 
@@ -154,7 +158,7 @@ async def test_an_achievement_pays_once_by_its_rarity(world: World) -> None:
     assert len([row for row in again if row["reason"] == "honour"]) == 1
 
 
-async def test_likes_and_followers_count_for_the_author_at_once(world: World) -> None:
+async def test_likes_and_followers_count_for_the_author_soon(world: World) -> None:
     me = await writer(world, world.client, "a@example.com", "Ада")
     slug = await work_slug(world, await publish(world.client, POEM))
     assert (await world.client.put(f"{API}/works/{slug}/like")).status_code == 204
@@ -164,6 +168,8 @@ async def test_likes_and_followers_count_for_the_author_at_once(world: World) ->
             assert (await reader.put(f"{API}/works/{slug}/like")).status_code == 204
         followed = await reader.put(f"{API}/follows/{me['slug']}")
         assert followed.status_code == 204, followed.text
+    # Nobody waits for the count: a job makes it.
+    await count_now(world)
     saved = await numbers(world, world.client)
     assert (saved["likes_received"], saved["followers"]) == (1, 1)  # one's own like is not counted
 

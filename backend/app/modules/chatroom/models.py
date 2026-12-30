@@ -48,3 +48,15 @@ class ChatroomReaction(Base):
         ForeignKey("users.id", ondelete="CASCADE"), primary_key=True, index=True
     )
     kind: Mapped[str] = mapped_column(String(12))
+
+
+class ChatroomRead(Base):
+    """Until when a person has read a channel, the same on all their devices."""
+
+    __tablename__ = "chatroom_reads"
+
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    channel: Mapped[str] = mapped_column(String(10), primary_key=True)
+    read_until: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+    __table_args__ = (CheckConstraint(one_of("channel", Channel), name="channel"),)

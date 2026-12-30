@@ -10,29 +10,36 @@ import {
   type ChannelId,
   clock,
   dayLabel,
-  markSeen,
   type Message,
-  seenAt,
   useChat,
   useChatActions,
+  useMarkRead,
+  useReads,
 } from '@/features/chat/chat';
 import { ChatComposer } from '@/features/inbox/ChatComposer';
 import { HiddenNote } from '@/features/inbox/HiddenNote';
 import { useHiding } from '@/features/inbox/hidden';
-import { MessageReactions } from '@/features/inbox/MessageReactions';
-import { MessageShell } from '@/features/inbox/MessageShell';
-import type { ReactionKind } from '@/features/inbox/reactions';
-import { jumpTo, useChatScroll } from '@/features/inbox/useChatScroll';
+import { MessageItem } from '@/features/inbox/MessageItem';
+import { quoteOf } from '@/features/inbox/messages';
+import { isOutgoing } from '@/shared/api/outgoing';
+import { useChatScroll } from '@/features/inbox/useChatScroll';
 import type { RichFieldElement } from '@/shared/components/RichField';
-import { RichText } from '@/shared/components/RichText';
-import { plain } from '@/shared/lib/rich';
 
 /*
  * The common chat: everyone in one room, with a few themed channels. Messages from the same person in a
- * row are grouped, days are separated, any message can be answered or reacted to.
+ * row are grouped, days are separated. The messages are the same ones as in every other chat.
  */
 
 const sentAt = (message: Message) => Date.parse(message.created_at);
+
+/** Whether a message goes on what stands before it: the same day, or the same person a moment later. */
+function follows(before: Message | undefined, message: Message, what: 'day' | 'group'): boolean {
+  if (!before || dayLabel(sentAt(before)) !== dayLabel(sentAt(message))) return false;
+  if (what === 'day') return true;
+  return (
+    before.author.slug === message.author.slug && sentAt(message) - sentAt(before) < 5 * 60_000
+  );
+}
 
 export function ChatPage() {
   const chat = useChat();
@@ -45,25 +52,34 @@ export function ChatPage() {
   const messages = chat.inChannel(channel);
   const hiding = useHiding();
   // Where the reading stopped before this visit to the channel: the line above what is new.
-  const [since, setSince] = useState(() => seenAt('general'));
-  const firstNew =
-    since === undefined
-      ? undefined
-      : messages.find((message) => !message.mine && sentAt(message) > since)?.id;
+  const reads = useReads().data;
+  const markRead = useMarkRead();
+  const [since, setSince] = useState<string | null>();
+  if (since === undefined && reads) setSince(reads.general ?? null);
+  const firstNew = since
+    ? messages.find((message) => !message.mine && sentAt(message) > Date.parse(since))?.id
+    : undefined;
   const current = CHANNELS.find((item) => item.id === channel) ?? CHANNELS[0];
 
   const lastId = messages.at(-1)?.id;
+  const lastKnown = messages.findLast((message) => !isOutgoing(message.id))?.id;
   const scroll = useChatScroll(list, lastId, messages.at(-1)?.mine ?? false);
 
+  const { newest } = chat;
+  const known = reads !== undefined;
   useEffect(() => {
-    markSeen(channel);
-    // By the last message, not by their number: a full channel always holds the same number of them.
-  }, [channel, lastId]);
+    if (known && newest) markRead(channel, newest);
+  }, [channel, known, newest, markRead]);
 
   const startEditing = (message: Message | undefined) => {
     if (!message) return;
     setReply(null);
     setEditing(message);
+  };
+  /** What is gone is neither answered nor edited any more. */
+  const forget = (id: string) => {
+    if (editing?.id === id) setEditing(null);
+    if (reply?.id === id) setReply(null);
   };
   const answer = (message: Message) => {
     setEditing(null);
@@ -87,7 +103,7 @@ export function ChatPage() {
                 aria-current={item.id === channel ? 'true' : undefined}
                 className={item.id === channel ? 'is-on' : ''}
                 onClick={() => {
-                  if (item.id !== channel) setSince(seenAt(item.id));
+                  if (item.id !== channel) setSince(reads?.[item.id] ?? null);
                   setChannel(item.id);
                   setReply(null);
                   setEditing(null);
@@ -125,91 +141,60 @@ export function ChatPage() {
           aria-live="polite"
         >
           {messages.map((message, at) => {
-            const prev = messages[at - 1];
-            const newDay = !prev || dayLabel(sentAt(prev)) !== dayLabel(sentAt(message));
-            const grouped =
-              !newDay &&
-              prev.author.slug === message.author.slug &&
-              sentAt(message) - sentAt(prev) < 5 * 60_000 &&
-              !message.reply_to;
             const mine = message.mine;
-            const reactions = message.reactions ?? [];
-            const chosen = reactions.filter((item) => item.mine).map((item) => item.kind);
-            const quote = message.reply_to;
-            /** A second press on one's own reaction takes it back. */
-            const toggle = (kind: ReactionKind) => {
-              actions.react.mutate({ id: message.id, kind: chosen.includes(kind) ? null : kind });
-            };
+            const day = dayLabel(sentAt(message));
+            const newDay = !follows(messages[at - 1], message, 'day');
+            const first = !follows(messages[at - 1], message, 'group') || message.id === firstNew;
+            const next = messages[at + 1];
+            const last = !next || !follows(message, next, 'group') || next.id === firstNew;
             return (
-              <li key={message.id} className="chat-item">
-                {newDay ? <p className="chat-day">{dayLabel(sentAt(message))}</p> : null}
+              <li key={message.id} className={`chat-item ${first ? 'is-first' : ''}`}>
+                {newDay ? <p className="msg-day">{day}</p> : null}
                 {message.id === firstNew ? <p className="chat-new">Нові повідомлення</p> : null}
-                <article
-                  className={`chat-msg ${mine ? 'is-mine' : ''} ${grouped ? 'is-grouped' : ''}`}
-                >
-                  <time className="chat-stamp">{clock(sentAt(message))}</time>
-                  <div className="chat-column">
-                    <MessageShell
-                      id={message.id}
-                      text={message.body}
-                      chosen={chosen}
-                      canEdit={mine}
-                      canDelete={message.can_delete}
-                      tabbable={message.id === lastId}
-                      onReact={toggle}
-                      onReply={() => {
-                        answer(message);
-                      }}
-                      onEdit={() => {
-                        startEditing(message);
-                      }}
-                      onRemove={() => {
-                        actions.remove.mutate(message.id);
-                        if (editing?.id === message.id) setEditing(null);
-                        if (reply?.id === message.id) setReply(null);
-                      }}
-                      onHide={() => {
-                        hiding.hide(message.id);
-                        if (editing?.id === message.id) setEditing(null);
-                        if (reply?.id === message.id) setReply(null);
-                      }}
+                <div className={`msg-group ${mine ? 'is-mine' : ''}`}>
+                  {first && !mine ? (
+                    <Link
+                      to={`/authors/${message.author.slug}`}
+                      className="chat-author"
+                      title="Перейти на сторінку"
                     >
-                      <div className="chat-bubble">
-                        {grouped ? null : (
-                          <header>
-                            <strong>
-                              <Link
-                                to={`/authors/${message.author.slug}`}
-                                title="Перейти на сторінку"
-                              >
-                                {message.author.alias}
-                              </Link>
-                              <UserBadge appearance={message.author.appearance} />
-                              {mine ? ' · ти' : ''}
-                            </strong>
-                          </header>
-                        )}
-                        {quote ? (
-                          <button
-                            type="button"
-                            className="chat-quote"
-                            tabIndex={-1}
-                            title="До повідомлення"
-                            onClick={(event) => {
-                              jumpTo(event.currentTarget, quote.id);
-                            }}
-                          >
-                            <b>{quote.author}</b> {plain(quote.body)}
-                          </button>
-                        ) : null}
-                        <p>
-                          <RichText text={message.body} mentions />
-                        </p>
-                      </div>
-                    </MessageShell>
-                    <MessageReactions reactions={reactions} onToggle={toggle} />
-                  </div>
-                </article>
+                      {message.author.alias}
+                      <UserBadge appearance={message.author.appearance} />
+                    </Link>
+                  ) : null}
+                  <MessageItem
+                    message={message}
+                    outgoing={chat.onItsWay(message.id)}
+                    canDelete={message.can_delete}
+                    tabbable={message.id === lastKnown}
+                    actions={{
+                      edit: (body, done) => {
+                        actions.edit.mutate({ id: message.id, body }, { onSuccess: done });
+                      },
+                      react: (kind) => {
+                        actions.react.mutate({ id: message.id, kind });
+                      },
+                      remove: () => {
+                        actions.remove.mutate(message.id);
+                        forget(message.id);
+                      },
+                      busy: actions.edit.isPending || actions.remove.isPending,
+                    }}
+                    onReply={() => {
+                      answer(message);
+                    }}
+                    onEdit={() => {
+                      startEditing(message);
+                    }}
+                    onHide={() => {
+                      hiding.hide(message.id);
+                      forget(message.id);
+                    }}
+                  />
+                  {last ? (
+                    <time dateTime={message.created_at}>{clock(sentAt(message))}</time>
+                  ) : null}
+                </div>
               </li>
             );
           })}
@@ -253,19 +238,13 @@ export function ChatPage() {
             if (editing) actions.edit.mutate({ id: editing.id, body }, { onSuccess: done });
           }}
           onEditLast={() => {
-            startEditing(messages.findLast((message) => message.mine));
+            startEditing(messages.findLast((message) => message.mine && !isOutgoing(message.id)));
           }}
-          busy={actions.send.isPending || actions.edit.isPending}
+          busy={actions.edit.isPending}
           onSend={(body, done) => {
-            actions.send.mutate(
-              { channel, body, replyTo: reply?.id },
-              {
-                onSuccess: () => {
-                  setReply(null);
-                  done();
-                },
-              },
-            );
+            chat.send({ channel, body, quote: reply ? quoteOf(reply) : undefined });
+            setReply(null);
+            done();
           }}
         />
       </section>

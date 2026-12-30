@@ -665,23 +665,23 @@
  * the same reason none of them is left to what a device happens to have.
  */
 .is-font-classic {
-  font-family: 'Alegreya Variable', Georgia, serif;
+  font-family: 'Alegreya Variable', Georgia, serif, var(--emoji);
 }
 .is-font-modern {
-  font-family: 'Commissioner Variable', system-ui, sans-serif;
+  font-family: 'Commissioner Variable', system-ui, sans-serif, var(--emoji);
   font-weight: 700;
   letter-spacing: -0.01em;
 }
 .is-font-book {
-  font-family: 'Literata Variable', Georgia, serif;
+  font-family: 'Literata Variable', Georgia, serif, var(--emoji);
   font-style: italic;
 }
 .is-font-typewriter {
-  font-family: 'JetBrains Mono Variable', ui-monospace, monospace;
+  font-family: 'JetBrains Mono Variable', ui-monospace, monospace, var(--emoji);
   font-weight: 700;
 }
 .is-font-headline {
-  font-family: 'Commissioner Variable', system-ui, sans-serif;
+  font-family: 'Commissioner Variable', system-ui, sans-serif, var(--emoji);
   font-weight: 900;
   letter-spacing: 0.06em;
   text-transform: uppercase;

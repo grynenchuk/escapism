@@ -189,6 +189,31 @@ class PublicationRepository:
         result = await self.session.scalars(query)
         return result.unique().one_or_none()
 
+    async def marked_by(
+        self,
+        slug: str,
+        user_id: uuid.UUID,
+        marks: Sequence[type[WorkLike] | type[WorkSave] | type[WorkRepost]],
+    ) -> tuple[bool, ...] | None:
+        """Which of these marks the person put on a public work; None when there is no such work."""
+        put = [
+            select(mark.work_id)
+            .where(mark.work_id == Work.id, mark.user_id == user_id)
+            .correlate(Work)
+            .exists()
+            for mark in marks
+        ]
+        row = (
+            await self.session.execute(
+                select(*put)
+                .select_from(Work)
+                .join(Profile, Profile.user_id == Work.author_id)
+                .join(User, User.id == Work.author_id)
+                .where(public_work_filter(), Work.slug == slug)
+            )
+        ).first()
+        return tuple(row) if row is not None else None
+
     async def chapter(self, work_id: uuid.UUID, position: int) -> Chapter | None:
         statement = (
             select(Chapter)

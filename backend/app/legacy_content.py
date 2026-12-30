@@ -21,7 +21,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 import app.modules.contests.models
 import app.modules.events.models  # noqa: F401  (posts point at these tables)
 from app.core.errors import Invalid
-from app.core.text import count_words, excerpt, slugify, without_addresses
+from app.core.text import count_words, excerpt, first_lines, slugify, without_addresses
 from app.legacy_dump import Row, moment, picture, rich_text
 from app.modules.achievements.models import AuthorStats
 from app.modules.communities.models import (
@@ -272,7 +272,7 @@ class _Import:
                 title=title[:180],
                 summary=summary[:800],
                 body=body,
-                excerpt=excerpt(without_addresses(body)),
+                excerpt=first_lines(without_addresses(body)),
                 category_id=self.rubric(row, category),
                 feedback_wanted=feedback_of(row),
                 edition=edition or {},

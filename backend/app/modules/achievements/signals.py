@@ -18,11 +18,14 @@ STRETCH = timedelta(minutes=10)
 MARGIN = timedelta(seconds=15)
 
 
-async def touched(session: AsyncSession, user_id: uuid.UUID) -> None:
+async def touched(session: AsyncSession, *people: uuid.UUID) -> None:
     """Asks for a count when the current stretch ends. Call it last before the caller's commit: it holds
-    the job's key until then."""
+    the job's key until then. Everyone an action concerns goes in one call, so that the keys are always
+    taken in one order and two actions cannot wait for each other."""
     now = datetime.now(UTC).timestamp()
     stretch = STRETCH.total_seconds()
     slot = int(now // stretch)
     delay = timedelta(seconds=(slot + 1) * stretch - now) + MARGIN
-    await enqueue(session, REFRESH_JOB, {"user": str(user_id)}, f"{REFRESH_JOB}:{slot}:{user_id}", delay)
+    for user_id in sorted(set(people)):
+        key = f"{REFRESH_JOB}:{slot}:{user_id}"
+        await enqueue(session, REFRESH_JOB, {"user": str(user_id)}, key, delay)

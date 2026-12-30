@@ -1,0 +1,196 @@
+/* What was written for an event: sheets side by side, each opening with its own first lines. */
+.ew {
+  container-type: inline-size;
+  display: grid;
+  gap: 1rem;
+}
+.ew-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.35rem 1rem;
+  margin: 0;
+  color: var(--ink-quiet);
+  font-size: 0.95rem;
+}
+.ew-note strong {
+  color: var(--ink);
+}
+.ew-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+@container (min-width: 44rem) {
+  .ew-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  /* The last of an odd number does not leave a hole beside it. */
+  .ew-card:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+}
+.ew-card {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-lg);
+  /* The colour is the author's own, the same everywhere; the paper stays opaque under the falling snow. */
+  background:
+    radial-gradient(90% 9rem at 0% 0%, hsl(var(--h) 45% 55% / 0.13), transparent), var(--raised);
+  transition:
+    border-color var(--motion-base),
+    box-shadow var(--motion-base),
+    translate var(--motion-base);
+}
+.ew-cover {
+  height: 9rem;
+  flex: none;
+}
+.ew-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1.1rem 1.25rem 0.9rem;
+}
+.ew-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+.ew-author {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  min-width: 0;
+  min-height: 2.75rem;
+  align-items: center;
+  gap: 0.65rem;
+  color: var(--ink);
+  text-decoration: none;
+}
+.ew-author > span:last-child {
+  display: grid;
+  min-width: 0;
+  line-height: 1.25;
+}
+.ew-author strong {
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ew-author:hover strong {
+  color: var(--margin);
+}
+.ew-author time {
+  color: var(--ink-quiet);
+  font-size: 0.82rem;
+}
+.ew-menu {
+  position: relative;
+  z-index: 1;
+}
+.ew-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.45rem, 1.3rem + 0.6vw, 1.8rem);
+  font-weight: 500;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+.ew-title a {
+  color: var(--ink);
+  text-decoration: underline transparent 1px;
+  text-underline-offset: 0.16em;
+  transition: text-decoration-color var(--motion-fast);
+}
+/* The title covers the card: one big target, with the author and the menu above it. */
+.ew-title a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.ew-title a:focus-visible {
+  outline: none;
+}
+.ew-card:has(.ew-title a:focus-visible) {
+  outline: 2px solid var(--margin);
+  outline-offset: 2px;
+}
+/* The first lines as the author set them. */
+.ew-text {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 8;
+  margin: 0;
+  border-inline-start: 2px solid hsl(var(--h) 45% 55% / 0.55);
+  padding-inline-start: 0.9rem;
+  color: color-mix(in srgb, var(--ink) 84%, var(--paper));
+  font-family: var(--font-reading);
+  font-size: 1.05rem;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+.ew-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem 0.9rem;
+  margin-top: auto;
+  border-top: 1px solid var(--rule);
+  padding-top: 0.7rem;
+  color: var(--ink-quiet);
+  font-size: 0.85rem;
+}
+.ew-foot > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+.ew-rubric {
+  color: var(--margin);
+  font-weight: 600;
+}
+.ew-read {
+  margin-inline-start: auto;
+  color: var(--ink);
+  font-weight: 600;
+}
+.ew-read svg {
+  transition: translate var(--motion-fast);
+}
+@media (hover: hover) {
+  .ew-card:hover {
+    border-color: hsl(var(--h) 40% 55% / 0.7);
+    box-shadow: 0 18px 36px -26px color-mix(in srgb, var(--ink) 45%, transparent);
+    translate: 0 -2px;
+  }
+  .ew-card:hover .ew-title a {
+    text-decoration-color: var(--margin);
+  }
+  .ew-card:hover .ew-read svg {
+    translate: 3px 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ew-card,
+  .ew-read svg {
+    transition: none;
+  }
+  .ew-card:hover,
+  .ew-card:hover .ew-read svg {
+    translate: none;
+  }
+}

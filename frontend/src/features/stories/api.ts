@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { api, unwrap } from '@/shared/api/client';
 import type { components } from '@/shared/api/schema';
@@ -10,6 +10,8 @@ export type StoryMedia = components['schemas']['StoryMedia'];
 export type StoryInput = components['schemas']['StoryCreate'];
 
 const MAX_VIDEO = 15 * 1024 * 1024;
+/** A story fills a phone's screen and no more; it is opened on the go, so it has to be light. */
+const FOR_STORY = { light: 250 * 1024, sides: [1920, 1600, 1200, 900], webp: true };
 
 export function useStories(filters: { community?: string; author?: string } = {}, enabled = true) {
   return useQuery({
@@ -26,6 +28,13 @@ export function useStories(filters: { community?: string; author?: string } = {}
  */
 export const awaited = (stories: ReturnType<typeof useStories>) =>
   stories.isLoading && stories.failureCount === 0 && !stories.isFetched;
+
+/** Changes one story wherever it is shown, without asking the server for all of them again. */
+export function patchStory(client: QueryClient, id: string, change: (story: Story) => Story) {
+  client.setQueriesData<Story[]>({ queryKey: ['stories'] }, (stories) =>
+    stories?.map((story) => (story.id === id ? change(story) : story)),
+  );
+}
 
 /** A new story, or a change to one. */
 export function useSaveStory(id?: string) {
@@ -52,7 +61,7 @@ export function useUploadStoryFile() {
     mutationFn: async (chosen: File) => {
       const video = chosen.type.startsWith('video/');
       if (video && chosen.size > MAX_VIDEO) throw new Error('Відео має бути до 15 МБ.');
-      const file = video ? chosen : await shrinkImage(chosen);
+      const file = video ? chosen : await shrinkImage(chosen, FOR_STORY);
       return unwrap(
         api.POST('/api/v1/stories/media', {
           // The body is the file itself, not JSON.

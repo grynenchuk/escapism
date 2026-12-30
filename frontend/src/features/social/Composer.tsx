@@ -18,6 +18,7 @@ import {
   type Space,
   useCreatePost,
   useDeleteMedia,
+  useSendComment,
   useUploadMedia,
 } from './social';
 
@@ -79,6 +80,7 @@ export function Composer({
 }) {
   const me = useMe().data;
   const create = useCreatePost();
+  const comment = useSendComment();
   const [text, setText] = useState(initialText);
   const [topic, setTopic] = useState('');
   const [title, setTitle] = useState('');
@@ -141,34 +143,36 @@ export function Composer({
         }
       : {};
 
+  const clear = () => {
+    setText('');
+    setTopic('');
+    setTitle('');
+    setLink('');
+    setLinking(false);
+    setAnnounce(false);
+    setMode('published');
+    setWhen('');
+    setPictures([]);
+    setPreviewing(false);
+    onClearQuote?.();
+    onDone?.();
+  };
+
   const submit = () => {
     if (!ready) return;
-    create.mutate(
-      {
-        body: text.trim(),
-        ...(parentId ? { parent_id: parentId } : {}),
-        ...(work ? { work_slug: work.slug } : workSlug ? { work_slug: workSlug } : {}),
-        ...(quote ? { quote } : {}),
-        ...(withTopic ? { topic: topic.trim() } : {}),
-        ...placed(),
-      },
-      {
-        onSuccess: () => {
-          setText('');
-          setTopic('');
-          setTitle('');
-          setLink('');
-          setLinking(false);
-          setAnnounce(false);
-          setMode('published');
-          setWhen('');
-          setPictures([]);
-          setPreviewing(false);
-          onClearQuote?.();
-          onDone?.();
-        },
-      },
-    );
+    const post = {
+      body: text.trim(),
+      ...(parentId ? { parent_id: parentId } : {}),
+      ...(work ? { work_slug: work.slug } : workSlug ? { work_slug: workSlug } : {}),
+      ...(quote ? { quote } : {}),
+      ...(withTopic ? { topic: topic.trim() } : {}),
+      ...placed(),
+    };
+    // A comment appears in its thread at once; whatever has more to it waits for the server.
+    if ((parentId ?? workSlug) && !space && !withTopic) {
+      comment.mutate(post);
+      clear();
+    } else create.mutate(post, { onSuccess: clear });
   };
 
   if (!me) return null;

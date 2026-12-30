@@ -52,7 +52,7 @@
 }
 
 .book-cover .leaf-lines > span {
-  font-size: clamp(0.8rem, 13cqw, 1.3rem);
+  font-size: min(clamp(0.8rem, 13cqw, 1.3rem), var(--fits));
 }
 
 @media (hover: hover) {

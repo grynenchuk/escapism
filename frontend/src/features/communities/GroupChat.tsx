@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router';
 
 import { UserBadge } from '@/features/economy/Cosmetics';
+import { useMe } from '@/features/auth/session';
 import { useCommunity } from '@/features/communities/api';
 import {
   type ChatPost,
@@ -21,6 +22,7 @@ import { HiddenNote } from '@/features/inbox/HiddenNote';
 import { useHiding, withoutHidden } from '@/features/inbox/hidden';
 import { GroupFace } from '@/features/inbox/InboxParts';
 import { MessageItem } from '@/features/inbox/MessageItem';
+import { drawn, quoteOf } from '@/features/inbox/messages';
 import { useChatScroll } from '@/features/inbox/useChatScroll';
 import { clock, dayLabel } from '@/features/social/social';
 import type { RichFieldElement } from '@/shared/components/RichField';
@@ -136,7 +138,12 @@ function Thread({ slug, topic }: { slug: string; topic: Topic }) {
   const hiding = useHiding();
   const list = withoutHidden(messages.data ?? [], hiding.gone);
   const lastId = list.at(-1)?.id;
-  const scroll = useChatScroll(scroller, lastId, list.at(-1)?.mine ?? false);
+  const me = useMe().data;
+  const { send, outgoing } = actions;
+  const shown: ChatPost[] = me
+    ? [...list, ...outgoing.map((item) => ({ ...drawn(item), author: me, can_delete: false }))]
+    : list;
+  const scroll = useChatScroll(scroller, shown.at(-1)?.id, shown.at(-1)?.mine ?? false);
 
   // What arrives in an open thread is read; the lists and the badge hear of it.
   const { mutate: read } = markRead;
@@ -167,7 +174,7 @@ function Thread({ slug, topic }: { slug: string; topic: Topic }) {
             onRetry={() => void messages.refetch()}
           />
         ) : null}
-        {messages.data && !messages.data.length ? (
+        {messages.data && !messages.data.length && !outgoing.length ? (
           <p className="sp-empty">Почніть розмову першими.</p>
         ) : null}
         {list.length ? (
@@ -176,8 +183,8 @@ function Thread({ slug, topic }: { slug: string; topic: Topic }) {
             згадати учасника.
           </p>
         ) : null}
-        {list.map((message, index) => {
-          const before = list[index - 1];
+        {shown.map((message, index) => {
+          const before = shown[index - 1];
           const day = dayLabel(message.created_at);
           const newDay = !before || dayLabel(before.created_at) !== day;
           const newAuthor = newDay || before.author.slug !== message.author.slug;
@@ -193,6 +200,7 @@ function Thread({ slug, topic }: { slug: string; topic: Topic }) {
                 ) : null}
                 <MessageItem
                   message={message}
+                  outgoing={outgoing.find((item) => item.id === message.id)}
                   actions={actions.forMessage(message.id)}
                   canDelete={message.can_delete}
                   tabbable={message.id === lastId}
@@ -224,7 +232,7 @@ function Thread({ slug, topic }: { slug: string; topic: Topic }) {
           </button>
         </div>
       ) : null}
-      {actions.failed || actions.send.isError ? (
+      {actions.failed ? (
         <p className="sp-composer-error msg-error" role="alert">
           Не вдалося. Спробуй ще раз.
         </p>
@@ -247,17 +255,11 @@ function Thread({ slug, topic }: { slug: string; topic: Topic }) {
         onStopAnswering={() => {
           setReplyTo(null);
         }}
-        busy={actions.send.isPending}
+        busy={false}
         onSend={(body, done) => {
-          actions.send.mutate(
-            { body, replyTo: replyTo?.id },
-            {
-              onSuccess: () => {
-                setReplyTo(null);
-                done();
-              },
-            },
-          );
+          send({ body, quote: replyTo ? quoteOf(replyTo) : undefined });
+          setReplyTo(null);
+          done();
         }}
       />
     </>

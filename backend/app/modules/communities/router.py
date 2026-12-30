@@ -20,6 +20,7 @@ from app.modules.communities.schemas import (
     MemberUpdate,
     Removal,
 )
+from app.modules.media.service import KEEP as KEEP_MEDIA
 
 router = APIRouter(tags=["communities"])
 
@@ -137,7 +138,7 @@ async def community_image(
 ) -> Response:
     data, content_type = await service.image(session, viewer, slug, kind)
     # A new picture gets a new address (?v=), but who may see it can change.
-    return Response(data, media_type=content_type, headers={"Cache-Control": "private, max-age=300"})
+    return Response(data, media_type=content_type, headers={"Cache-Control": KEEP_MEDIA})
 
 
 @router.delete("/communities/{slug}/images/{kind}", status_code=status.HTTP_204_NO_CONTENT)

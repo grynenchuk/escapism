@@ -15,9 +15,9 @@ import {
   PenLine,
   Repeat2,
   Reply,
-  Settings,
   Swords,
   Trophy,
+  UserRoundPen,
 } from 'lucide-react';
 import { type CSSProperties, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
@@ -47,6 +47,7 @@ import { shareLink } from '@/shared/lib/shareLink';
 
 import { AuthorReposts } from './AuthorReposts';
 import { AuthorWorks } from './AuthorWorks';
+import { AboutFields, EditActions, NameFields, OwnPortrait, useProfileEdit } from './ProfileEdit';
 
 type Tab = 'works' | 'reposts' | 'honours' | 'discussions' | 'replies';
 
@@ -100,6 +101,11 @@ export function AuthorPage() {
     retry: (count, error) => !(error instanceof ApiError && error.status === 404) && count < 2,
   });
   const isOwnPage = me?.slug === slug;
+  const [changing, setChanging] = useState(false);
+  const edit = useProfileEdit(() => {
+    setChanging(false);
+  });
+  const editing = isOwnPage && changing;
 
   if (query.isPending || (query.isSuccess && awaited(stories)))
     return (
@@ -176,9 +182,11 @@ export function AuthorPage() {
   const plate = designs?.get(author.appearance['bookplate'] ?? '');
 
   const own = stories.data ?? [];
-  const portrait = (
+  const portrait = (preview: string | null = null) => (
     <span className={`ap-avatar ${dressed.className}`} style={dressed.style} aria-hidden="true">
-      {author.appearance['photo'] ? (
+      {preview ? (
+        <img className="feed-avatar-photo" src={preview} alt="" />
+      ) : author.appearance['photo'] ? (
         <Photo id={author.appearance['photo']} />
       ) : dressed.emblem ? (
         <Emblem {...dressed.emblem} />
@@ -219,7 +227,20 @@ export function AuthorPage() {
         </button>
         <div className="ap-person">
           {/* With a story up, the ring lights up and the portrait opens it. */}
-          {own.length ? (
+          {isOwnPage ? (
+            <OwnPortrait
+              me={me}
+              editing={editing}
+              portrait={portrait}
+              onStories={
+                own[0]
+                  ? () => {
+                      setViewing(own[0]?.id ?? null);
+                    }
+                  : undefined
+              }
+            />
+          ) : own.length ? (
             <button
               type="button"
               className="ap-ring has-story"
@@ -228,10 +249,10 @@ export function AuthorPage() {
                 setViewing(own[0]?.id ?? null);
               }}
             >
-              {portrait}
+              {portrait()}
             </button>
           ) : (
-            <span className="ap-ring">{portrait}</span>
+            <span className="ap-ring">{portrait()}</span>
           )}
           {author.online ? (
             <span
@@ -241,71 +262,94 @@ export function AuthorPage() {
               title="Зараз на сайті"
             />
           ) : null}
+          {editing ? edit.form : null}
           <div className="ap-name">
-            <h1>
+            {editing ? <NameFields me={me} save={edit.save} /> : null}
+            <h1 className={editing ? 'sr-only' : undefined}>
               {author.alias}
               <UserBadge appearance={author.appearance} size={32} />
             </h1>
-            <p className="ap-handle">@{author.slug}</p>
-            <QualificationLine slug={slug} />
-          </div>
-          <div className={`ap-actions ${isOwnPage ? 'is-own' : ''}`}>
-            {isOwnPage ? (
+            {editing ? null : (
               <>
-                {me.permissions.includes('work.create') ? (
-                  <Link to="/author" className="sp-button">
-                    <PenLine aria-hidden="true" size={18} /> <span>Написати</span>
+                <p className="ap-handle">@{author.slug}</p>
+                <QualificationLine slug={slug} />
+              </>
+            )}
+          </div>
+          {editing ? (
+            <EditActions
+              save={edit.save}
+              onCancel={() => {
+                edit.save.reset();
+                setChanging(false);
+              }}
+            />
+          ) : (
+            <div className={`ap-actions ${isOwnPage ? 'is-own' : ''}`}>
+              {isOwnPage ? (
+                <>
+                  {me.permissions.includes('work.create') ? (
+                    <Link to="/author" className="sp-button">
+                      <PenLine aria-hidden="true" size={18} /> <span>Написати</span>
+                    </Link>
+                  ) : null}
+                  {author.works.total ? (
+                    <button
+                      type="button"
+                      className="sp-button is-quiet"
+                      onClick={() => {
+                        setPromoting(true);
+                      }}
+                    >
+                      <Megaphone aria-hidden="true" size={18} /> <span>Просунути</span>
+                    </button>
+                  ) : null}
+                  <Link to="/contests/new" className="sp-button is-quiet">
+                    <Trophy aria-hidden="true" size={18} /> <span>Конкурс</span>
                   </Link>
-                ) : null}
-                {author.works.total ? (
                   <button
                     type="button"
                     className="sp-button is-quiet"
+                    aria-label="Редагувати профіль"
                     onClick={() => {
-                      setPromoting(true);
+                      setChanging(true);
                     }}
                   >
-                    <Megaphone aria-hidden="true" size={18} /> <span>Просунути</span>
+                    <UserRoundPen aria-hidden="true" size={18} /> <span>Редагувати</span>
                   </button>
-                ) : null}
-                <Link to="/contests/new" className="sp-button is-quiet">
-                  <Trophy aria-hidden="true" size={18} /> <span>Конкурс</span>
+                </>
+              ) : me ? (
+                <>
+                  <FollowButton slug={slug} following={author.following} />
+                  <button
+                    type="button"
+                    className="sp-button is-quiet"
+                    disabled={openChat.isPending}
+                    onClick={() => {
+                      openChat.mutate(slug, {
+                        onSuccess: (chat) => void navigate(`/messages/${chat.id}`),
+                      });
+                    }}
+                  >
+                    <MessageCircle aria-hidden="true" size={16} /> Написати
+                  </button>
+                  <Link to={`/duels?opponent=${slug}`} className="sp-button is-quiet">
+                    <Swords aria-hidden="true" size={16} /> Дуель
+                  </Link>
+                  <ReportButton
+                    targetType="profile"
+                    target={slug}
+                    label="Поскаржитись на профіль"
+                    className="sp-button is-quiet"
+                  />
+                </>
+              ) : (
+                <Link className="sp-button" to="/sign-in">
+                  Увійди, щоб дружити
                 </Link>
-                <Link to="/account" className="sp-button is-quiet">
-                  <Settings aria-hidden="true" size={18} /> <span>Редагувати</span>
-                </Link>
-              </>
-            ) : me ? (
-              <>
-                <FollowButton slug={slug} following={author.following} />
-                <button
-                  type="button"
-                  className="sp-button is-quiet"
-                  disabled={openChat.isPending}
-                  onClick={() => {
-                    openChat.mutate(slug, {
-                      onSuccess: (chat) => void navigate(`/messages/${chat.id}`),
-                    });
-                  }}
-                >
-                  <MessageCircle aria-hidden="true" size={16} /> Написати
-                </button>
-                <Link to={`/duels?opponent=${slug}`} className="sp-button is-quiet">
-                  <Swords aria-hidden="true" size={16} /> Дуель
-                </Link>
-                <ReportButton
-                  targetType="profile"
-                  target={slug}
-                  label="Поскаржитись на профіль"
-                  className="sp-button is-quiet"
-                />
-              </>
-            ) : (
-              <Link className="sp-button" to="/sign-in">
-                Увійди, щоб дружити
-              </Link>
-            )}
-          </div>
+              )}
+            </div>
+          )}
           <dl className="ap-stats">
             {stats.map(([value, label]) => (
               <div key={label}>
@@ -315,25 +359,37 @@ export function AuthorPage() {
             ))}
           </dl>
           <div className="ap-about">
-            {author.bio ? (
-              <p className="ap-bio">{author.bio}</p>
-            ) : isOwnPage ? (
-              <Link to="/account" className="ap-bio-add">
-                <PenLine aria-hidden="true" size={16} /> Додай епіграф: кілька рядків про себе
-              </Link>
-            ) : null}
-            {author.social_url ? (
-              <a
-                className="ap-social"
-                href={author.social_url}
-                target="_blank"
-                rel="noopener noreferrer nofollow"
-              >
-                <ExternalLink aria-hidden="true" size={16} />
-                <span>{author.social_url.replace(/^https?:\/\/(www\.)?|\/$/g, '')}</span>
-              </a>
-            ) : null}
-            <ProfileSummary slug={slug} />
+            {editing ? (
+              <AboutFields me={me} save={edit.save} />
+            ) : (
+              <>
+                {author.bio ? (
+                  <p className="ap-bio">{author.bio}</p>
+                ) : isOwnPage ? (
+                  <button
+                    type="button"
+                    className="ap-bio-add"
+                    onClick={() => {
+                      setChanging(true);
+                    }}
+                  >
+                    <PenLine aria-hidden="true" size={16} /> Додай епіграф: кілька рядків про себе
+                  </button>
+                ) : null}
+                {author.social_url ? (
+                  <a
+                    className="ap-social"
+                    href={author.social_url}
+                    target="_blank"
+                    rel="noopener noreferrer nofollow"
+                  >
+                    <ExternalLink aria-hidden="true" size={16} />
+                    <span>{author.social_url.replace(/^https?:\/\/(www\.)?|\/$/g, '')}</span>
+                  </a>
+                ) : null}
+                <ProfileSummary slug={slug} />
+              </>
+            )}
           </div>
           <AwardsBadges slug={slug} />
         </div>

@@ -636,6 +636,90 @@
         }
       }
     },
+    "/api/v1/chat/reads": {
+      "get": {
+        "tags": [
+          "chat"
+        ],
+        "summary": "Chat Reads",
+        "description": "Until when each channel is read; empty for whoever has never opened the chat.",
+        "operationId": "chat_reads_api_v1_chat_reads_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "propertyNames": {
+                    "$ref": "#/components/schemas/Channel"
+                  },
+                  "type": "object",
+                  "title": "Response Chat Reads Api V1 Chat Reads Get"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/chat/channels/{channel}/read": {
+      "post": {
+        "tags": [
+          "chat"
+        ],
+        "summary": "Read Chat Channel",
+        "operationId": "read_chat_channel_api_v1_chat_channels__channel__read_post",
+        "parameters": [
+          {
+            "name": "channel",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Channel"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChannelRead"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        }
+      }
+    },
     "/api/v1/chat/channels/{channel}/messages": {
       "post": {
         "tags": [
@@ -22596,6 +22680,22 @@
           "offtop"
         ],
         "title": "Channel"
+      },
+      "ChannelRead": {
+        "properties": {
+          "until": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Until"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "until"
+        ],
+        "title": "ChannelRead",
+        "description": "The time of the newest message seen, by the clock of the server that gave it."
       },
       "ChapterCreate": {
         "properties": {

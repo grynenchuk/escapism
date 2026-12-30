@@ -745,16 +745,6 @@ async def _tell_mentioned(session: AsyncSession, post: Post, answered: uuid.UUID
     )
 
 
-async def _count(session: AsyncSession, post: Post) -> None:
-    """A post that is out may earn its writer an achievement."""
-    if post.status != PostStatus.PUBLISHED:
-        return
-    # Imported here: the honours count posts, so they import this module.
-    from app.modules.achievements import service as honours
-
-    await honours.refresh(session, post.user_id)
-
-
 async def create(session: AsyncSession, user: User, body: PostCreate) -> PostOut:
     text = body.body.strip()
     topic = (body.topic or "").strip() or None
@@ -817,9 +807,11 @@ async def create(session: AsyncSession, user: User, body: PostCreate) -> PostOut
     await _tell_mentioned(session, post, parent.user_id if parent else None)
     if post.status == PostStatus.PUBLISHED and len(text) >= rewards.COMMENT_MIN_LENGTH:
         await rewards.award(session, user.id, "comment", str(post.id))
-    await _count(session, post)
-    if post.work is not None and post.work.author_id != user.id:
-        await touched(session, post.work.author_id)
+    # A comment may earn something for its writer and for the author of the work; it does not wait for it.
+    people = {user.id} if post.status == PostStatus.PUBLISHED else set()
+    if post.work is not None:
+        people.add(post.work.author_id)
+    await touched(session, *people)
     await session.commit()
     return await _one(session, user, post.id)
 
@@ -895,8 +887,8 @@ async def update(session: AsyncSession, user: User, post_id: uuid.UUID, body: Po
     if post.parent_id is not None:
         answered = await session.scalar(select(Post.user_id).where(Post.id == post.parent_id))
     await _tell_mentioned(session, post, answered)
-    if not out:
-        await _count(session, post)
+    if not out and post.status == PostStatus.PUBLISHED:
+        await touched(session, post.user_id)
     await session.commit()
     session.expire(post, ["media"])
     return await _one(session, user, post_id)

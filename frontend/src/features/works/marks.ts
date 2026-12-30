@@ -24,6 +24,7 @@ function useSetMark(slug: string, mark: Mark) {
     mutationKey,
     // Quick clicks reach the server in the order they were made.
     scope: { id: mutationKey.join(':') },
+    meta: { free: true },
     mutationFn: (on: boolean) => {
       if (mark === 'like')
         return unwrap(

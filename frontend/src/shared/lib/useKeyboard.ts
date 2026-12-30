@@ -5,7 +5,10 @@ const WRITES =
   'textarea, [contenteditable]:not([contenteditable="false"]), input:not([type="radio"], [type="checkbox"], [type="range"], [type="color"], [type="file"], [type="button"], [type="submit"], [type="reset"])';
 
 /** The browser's own bars move by up to about 100px; every keyboard is taller than this. */
-const KEYBOARD = 150;
+export const KEYBOARD = 150;
+
+/** Someone is in a field that needs the keyboard. */
+export const isWriting = () => document.activeElement?.matches(WRITES) ?? false;
 
 /**
  * Marks the page while the on-screen keyboard is really up, so that the tab bar gives it its place.
@@ -22,7 +25,7 @@ export function useKeyboard() {
     let { width, height: full } = view;
     const check = () => {
       if (view.scale > 1.01) return;
-      const writing = document.activeElement?.matches(WRITES) ?? false;
+      const writing = isWriting();
       if (!writing || view.width !== width) {
         // The keyboard may still be on its way down here; the next resize puts the full height right.
         ({ width, height: full } = view);
@@ -37,7 +40,7 @@ export function useKeyboard() {
     };
     // From one field to the next the keyboard stays and nothing changes size.
     const entered = () => {
-      const writing = document.activeElement?.matches(WRITES) ?? false;
+      const writing = isWriting();
       if (writing && full - view.height > KEYBOARD) root.classList.add('is-keyboard-open');
     };
     view.addEventListener('resize', check);

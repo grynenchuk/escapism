@@ -1,14 +1,13 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRef } from 'react';
 
 import { fieldError, Form, FormError, formValues } from '@/features/auth/AuthForm';
-import { type Me, ME } from '@/features/auth/session';
+import { useSavePhoto, useSaveProfile } from '@/features/auth/profile';
+import type { Me } from '@/features/auth/session';
 import { Avatar } from '@/features/shell/AppShell';
-import { api, unwrap } from '@/shared/api/client';
 import { Button } from '@/shared/components/Button';
 import { Notice } from '@/shared/components/Notice';
 import { TextField } from '@/shared/components/TextField';
-import { IMAGE_TYPES, shrinkImage } from '@/shared/lib/shrinkImage';
+import { IMAGE_TYPES } from '@/shared/lib/shrinkImage';
 
 import { Section } from './Section';
 
@@ -16,23 +15,7 @@ import { Section } from './Section';
 export type Draft = Record<string, string> | null;
 
 export function ProfileSection({ me, onDraft }: { me: Me; onDraft: (draft: Draft) => void }) {
-  const client = useQueryClient();
-  const save = useMutation({
-    mutationFn: (body: {
-      alias: string;
-      slug: string;
-      is_public: boolean;
-      bio: string;
-      social_url: string;
-      editorial_ok: boolean;
-      hide_online?: boolean;
-    }) => unwrap(api.PATCH('/api/v1/me', { body })),
-    onSuccess: (updated) => {
-      client.setQueryData(ME, updated);
-      // The server may tidy what was typed; the cover shows what was saved.
-      onDraft(null);
-    },
-  });
+  const save = useSaveProfile();
   return (
     <Section title="Профіль">
       <PhotoField me={me} />
@@ -41,15 +24,23 @@ export function ProfileSection({ me, onDraft }: { me: Me; onDraft: (draft: Draft
         onValues={onDraft}
         onSubmit={(event) => {
           const values = formValues(event);
-          save.mutate({
-            alias: values['alias'] ?? '',
-            slug: values['slug'] ?? '',
-            is_public: values['is_public'] === 'yes',
-            editorial_ok: values['editorial_ok'] === 'yes',
-            ...(me.premium_until ? { hide_online: values['hide_online'] === 'yes' } : {}),
-            bio: values['bio'] ?? '',
-            social_url: values['social_url'] ?? '',
-          });
+          save.mutate(
+            {
+              alias: values['alias'] ?? '',
+              slug: values['slug'] ?? '',
+              is_public: values['is_public'] === 'yes',
+              editorial_ok: values['editorial_ok'] === 'yes',
+              ...(me.premium_until ? { hide_online: values['hide_online'] === 'yes' } : {}),
+              bio: values['bio'] ?? '',
+              social_url: values['social_url'] ?? '',
+            },
+            {
+              // The server may tidy what was typed; the cover shows what was saved.
+              onSuccess: () => {
+                onDraft(null);
+              },
+            },
+          );
         }}
       >
         <TextField
@@ -152,30 +143,10 @@ export function ProfileSection({ me, onDraft }: { me: Me; onDraft: (draft: Draft
 }
 
 function PhotoField({ me }: { me: Me }) {
-  const client = useQueryClient();
   const input = useRef<HTMLInputElement>(null);
-  const saved = (updated: Me) => {
-    client.setQueryData(ME, updated);
-  };
-  const upload = useMutation({
-    mutationFn: async (file: File) => {
-      const picture = await shrinkImage(file);
-      return unwrap(
-        api.PUT('/api/v1/me/photo', {
-          body: picture as unknown as string,
-          bodySerializer: (body: unknown) => body as BodyInit,
-          headers: { 'Content-Type': picture.type },
-        }),
-      );
-    },
-    onSuccess: saved,
-  });
-  const remove = useMutation({
-    mutationFn: () => unwrap(api.DELETE('/api/v1/me/photo')),
-    onSuccess: saved,
-  });
-  const busy = upload.isPending || remove.isPending;
-  const error = upload.error ?? remove.error;
+  const photo = useSavePhoto();
+  const busy = photo.isPending;
+  const error = photo.error;
   const has = Boolean(me.appearance['photo']);
   return (
     <div className="flex flex-wrap items-center gap-3">
@@ -189,7 +160,7 @@ function PhotoField({ me }: { me: Me }) {
         onChange={(event) => {
           const file = event.target.files?.[0];
           event.target.value = '';
-          if (file) upload.mutate(file);
+          if (file) photo.mutate(file);
         }}
       />
       <Button type="button" disabled={busy} onClick={() => input.current?.click()}>
@@ -200,7 +171,7 @@ function PhotoField({ me }: { me: Me }) {
           type="button"
           disabled={busy}
           onClick={() => {
-            remove.mutate();
+            photo.mutate(null);
           }}
         >
           Прибрати

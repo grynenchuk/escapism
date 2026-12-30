@@ -31,6 +31,10 @@ DAILY_UPLOADS = 60
 DAILY_VIDEOS = 10
 DAILY_MESSAGE_FILES = 100
 CLEANUP_BATCH = 500
+# A file never changes under its address, but who may see it can: a kept copy is shown at once and checked
+# again behind the scenes. A story lives a day or two, so a copy of it is good for as long as it is shown.
+KEEP = "private, max-age=300, stale-while-revalidate=86400"
+KEEP_STORY = "private, max-age=86400"
 
 Reader = Callable[[AsyncSession, User | None, uuid.UUID], Awaitable[bool]]
 _readers: dict[str, Reader] = {}
@@ -112,13 +116,21 @@ async def upload(
     return MediaOut.of(media)
 
 
-async def read(session: AsyncSession, viewer: User | None, media_id: uuid.UUID) -> tuple[Media, bytes]:
+async def part(session: AsyncSession, media: Media, start: int, length: int) -> bytes:
+    data = await DatabaseStorage(session).part(media.storage_key, start, length)
+    if data is None:
+        raise NotFound("Зображення не знайдено.")
+    return data
+
+
+async def readable(session: AsyncSession, viewer: User | None, media_id: uuid.UUID) -> Media:
+    """The file's description, if this person may see it. The bytes are read apart, and only when needed."""
     media = await MediaRepository(session).get(media_id)
     if media is not None:
         own = viewer is not None and media.owner_id == viewer.id and media.purpose == MediaPurpose.POST
         reader = _readers.get(media.purpose)
         if own or (reader is not None and await reader(session, viewer, media.id)):
-            return media, await content(session, media)
+            return media
     raise NotFound("Зображення не знайдено.")
 
 

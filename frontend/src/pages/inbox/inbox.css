@@ -135,46 +135,6 @@
 .msg-chat-body > .sp-empty {
   margin-block: auto;
 }
-.msg-day {
-  align-self: center;
-  margin: 0.75rem 0 0.25rem;
-  border-radius: 999px;
-  background: var(--raised);
-  padding: 0.2rem 0.75rem;
-  color: var(--ink-quiet);
-  font-size: 0.78rem;
-  font-weight: 600;
-}
-.msg-group {
-  display: flex;
-  align-self: stretch;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0.2rem;
-}
-.msg-group.is-mine {
-  align-items: flex-end;
-}
-.msg-bubble {
-  margin: 0;
-  border-radius: 1.1rem;
-  background: var(--raised);
-  padding: 0.55rem 0.9rem;
-  color: var(--ink);
-  line-height: 1.45;
-  overflow-wrap: anywhere;
-  white-space: pre-wrap;
-}
-.msg-group.is-mine .msg-bubble {
-  background: var(--ink);
-  color: var(--paper);
-}
-.msg-group time {
-  padding-inline: 0.4rem;
-  color: var(--ink-quiet);
-  font-size: 0.72rem;
-}
-
 .msg-error {
   padding: 0 1rem 0.5rem;
 }

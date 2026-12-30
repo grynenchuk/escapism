@@ -64,10 +64,15 @@ export function ChatComposer({
   /** In a community's chat, @ suggests its members. */
   community?: string;
   busy: boolean;
-  /** Calls `done` once the message is accepted, so a failed one stays in the field. */
+  /** Calls `done` once the message is in the thread, on its way or accepted, and the field is free. */
   onSend: (body: string, done: () => void) => void;
-  /** Where pictures and voice messages can be sent; `seconds` is the length of a recording. */
-  onSendFile?: (file: File, body: string, seconds: number | undefined, done: () => void) => void;
+  /** Where pictures and voice messages can be sent: a recording has its length, a picture a preview. */
+  onSendFile?: (
+    file: File,
+    body: string,
+    about: { seconds?: number | undefined; preview?: string },
+    done: () => void,
+  ) => void;
 }) {
   const [text, setText] = useState('');
   const [change, setChange] = useState<{ id: string; text: string } | null>(null);
@@ -106,7 +111,7 @@ export function ChatComposer({
     if (busy || !files) return;
     const made = await voice.finish();
     // The words being typed stay in the field: a recording is sent by itself.
-    if (made) files(made.file, '', made.seconds, voice.discard);
+    if (made) files(made.file, '', { seconds: made.seconds }, voice.discard);
   };
 
   const write = (next: string) => {
@@ -141,7 +146,7 @@ export function ChatComposer({
         setEmoji(false);
         setPicture(null);
       };
-      if (chosen && files) files(chosen.file, body, undefined, sent);
+      if (chosen && files) files(chosen.file, body, { preview: chosen.preview }, sent);
       else onSend(body, sent);
     }
     field.current?.focus();

@@ -13,6 +13,7 @@ from sqlalchemy import func, make_url, select, update
 from app.core.config import Settings
 from app.core.images import image_size
 from app.infrastructure.database import Base
+from app.modules.media import router as media_router
 from app.modules.media import service as media_service
 from app.modules.media.models import Media, MediaBlob
 from app.workers.handlers import HANDLERS, MEDIA_REFERENCES
@@ -152,3 +153,33 @@ def test_pictures_stored_before_the_shared_store_move_into_it_and_back(
         command.upgrade(alembic_config, "head")
         with psycopg.connect(url.render_as_string(hide_password=False), autocommit=True) as connection:
             connection.execute("truncate app.users, app.communities cascade")
+
+
+async def test_a_kept_copy_is_checked_without_sending_the_file_again(world: World) -> None:
+    await person(world, world.client, "a@example.com", "Ада")
+    url = (await world.client.post(f"{API}/media", content=SIZED, headers=PNG_HEADERS)).json()["url"]
+    tag = (await world.client.get(url)).headers["etag"]
+    again = await world.client.get(url, headers={"If-None-Match": tag})
+    assert (again.status_code, again.content) == (304, b"")
+    async with world.other_client() as visitor:
+        assert (await visitor.get(url, headers={"If-None-Match": tag})).status_code == 404
+
+
+async def test_a_long_video_is_sent_in_pieces(world: World, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(media_router, "PIECE", 100)
+    await person(world, world.client, "a@example.com", "Ада")
+    clip = b"\0\0\0\x18ftypmp42" + bytes(range(250))
+    made = await world.client.post(
+        f"{API}/stories/media", content=clip, headers={"Content-Type": "video/mp4"}
+    )
+    url, got = made.json()["url"], b""
+    while len(got) < len(clip):
+        piece = await world.client.get(url, headers={"Range": f"bytes={len(got)}-"})
+        assert piece.status_code == 206
+        assert piece.headers["content-range"].startswith(f"bytes {len(got)}-")
+        assert 0 < len(piece.content) <= 100
+        got += piece.content
+    assert got == clip
+    assert (await world.client.get(url)).content == clip
+    tail = await world.client.get(url, headers={"Range": "bytes=-5"})
+    assert tail.content == clip[-5:]

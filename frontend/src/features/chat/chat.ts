@@ -1,14 +1,15 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useSyncExternalStore } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useCallback } from 'react';
 
 import { useHidden, withoutHidden } from '@/features/inbox/hidden';
-import type { ReactionKind } from '@/features/inbox/reactions';
+import { useMe } from '@/features/auth/session';
+import { drawn, useMessageChanges, useSending, type Written } from '@/features/inbox/messages';
 import { api, unwrap } from '@/shared/api/client';
 import type { components } from '@/shared/api/schema';
 
 /*
- * The common chat: one room for everyone, split into a few themed channels. Messages live on the server;
- * only the time each channel was last opened is kept on this device.
+ * The common chat: one room for everyone, split into a few themed channels. Until when each channel is
+ * read is kept on the server, so that what is read on a phone is read on a computer as well.
  */
 
 export type ChannelId = 'general' | 'reading' | 'writing' | 'offtop';
@@ -34,84 +35,91 @@ export type Message = components['schemas']['ChatroomMessageOut'];
 
 const KEY = ['chatroom'];
 
-/* ---- When each channel was last opened, for the unread numbers ---- */
+/* ---- Until when each channel is read, for the unread numbers ---- */
 
-type Seen = Partial<Record<ChannelId, number>>;
+/** Until when each channel is read, by the server's clock; empty before the first visit to the chat. */
+export type Reads = Partial<Record<ChannelId, string>>;
 
-const SEEN = 'escapism.chat.seen';
+const READS = ['chatroom-reads'];
 
-function load(): Seen {
-  try {
-    return JSON.parse(localStorage.getItem(SEEN) ?? '{}') as Seen;
-  } catch {
-    return {};
-  }
-}
-
-let seen: Seen = typeof localStorage === 'undefined' ? {} : load();
-const listeners = new Set<() => void>();
-
-function subscribe(listener: () => void) {
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
-}
-
-/** Marks a channel as read. Those never opened start counting now: what comes from here on is news. */
-export function markSeen(channel: ChannelId) {
-  const now = Date.now();
-  const first = Object.fromEntries(CHANNELS.map(({ id }) => [id, now]));
-  seen = { ...first, ...seen, [channel]: now };
-  localStorage.setItem(SEEN, JSON.stringify(seen));
-  listeners.forEach((listener) => {
-    listener();
+export const useReads = () => {
+  const me = useMe().data;
+  return useQuery({
+    queryKey: READS,
+    queryFn: async (): Promise<Reads> => unwrap(api.GET('/api/v1/chat/reads')),
+    enabled: Boolean(me),
+    refetchInterval: 60_000,
   });
+};
+
+/** Marks a channel as read up to a message: here at once, and on the person's other devices after. */
+export function useMarkRead() {
+  const client = useQueryClient();
+  return useCallback(
+    (channel: ChannelId, until: string) => {
+      const known = client.getQueryData<Reads>(READS);
+      const before = known?.[channel];
+      if (before && Date.parse(before) >= Date.parse(until)) return;
+      // An answer already on its way does not know of this yet.
+      void client.cancelQueries({ queryKey: READS });
+      // On the first visit the other channels begin here too: their whole past is not news.
+      const first = Object.fromEntries(CHANNELS.map(({ id }) => [id, until]));
+      client.setQueryData<Reads>(READS, { ...first, ...known, [channel]: until });
+      unwrap(
+        api.POST('/api/v1/chat/channels/{channel}/read', {
+          params: { path: { channel } },
+          body: { until },
+        }),
+      ).catch(() => {
+        // Not saved: ask what the server holds, so that the number tells the truth.
+        void client.invalidateQueries({ queryKey: READS });
+      });
+    },
+    [client],
+  );
 }
 
 /* ---- Messages ---- */
 
 /** A channel's messages of others since it was last read; none before the first visit to the chat. */
-const newIn = (all: Message[], channel: ChannelId, since: number | undefined) =>
+const newIn = (all: Message[], channel: ChannelId, since: string | undefined) =>
   since === undefined
     ? 0
     : all.filter(
         (message) =>
-          message.channel === channel && !message.mine && Date.parse(message.created_at) > since,
+          message.channel === channel &&
+          !message.mine &&
+          Date.parse(message.created_at) > Date.parse(since),
       ).length;
 
-/** When a channel was last opened here; undefined before the first visit to the chat. */
-export const seenAt = (channel: ChannelId): number | undefined => seen[channel];
-
-/** What is new in all the channels, for the menu of the site. Asks far less often than the chat itself. */
+/**
+ * What has come to any channel since the last visit to the chat, for the menu of the site. Opening the
+ * chat clears it; the channels not looked into keep their own numbers there. Asks far less often than
+ * the chat itself.
+ */
 export function useChatUnread(): number {
-  const opened = useSyncExternalStore(
-    subscribe,
-    () => seen,
-    () => seen,
-  );
+  const reads = Object.values(useReads().data ?? {});
+  const visited = reads.length ? Math.max(...reads.map((at) => Date.parse(at))) : undefined;
   const gone = useHidden();
   const query = useQuery({
     queryKey: KEY,
     queryFn: () => unwrap(api.GET('/api/v1/chat/messages')),
     // Whoever has never opened the chat has nothing to count.
-    enabled: Object.keys(opened).length > 0,
+    enabled: visited !== undefined,
     refetchInterval: 60_000,
-    select: (all) => {
-      const shown = withoutHidden(all, gone);
-      return CHANNELS.reduce((sum, { id }) => sum + newIn(shown, id, opened[id]), 0);
-    },
+    select: (all) =>
+      visited === undefined
+        ? 0
+        : withoutHidden(all, gone).filter(
+            (message) => !message.mine && Date.parse(message.created_at) > visited,
+          ).length,
   });
   return query.data ?? 0;
 }
 
 /** Everything the chat page and the home widget need to read. */
 export function useChat() {
-  const opened = useSyncExternalStore(
-    subscribe,
-    () => seen,
-    () => seen,
-  );
+  const opened = useReads().data ?? {};
   const query = useQuery({
     queryKey: KEY,
     queryFn: () => unwrap(api.GET('/api/v1/chat/messages')),
@@ -119,69 +127,53 @@ export function useChat() {
   });
   const gone = useHidden();
   const all = withoutHidden(query.data ?? [], gone);
-  const inChannel = (channel: ChannelId) => all.filter((message) => message.channel === channel);
+  const me = useMe().data;
+  const { send, outgoing } = useSendToChat();
+  /** The messages of a channel, one's own that are still on their way last. */
+  const inChannel = (channel: ChannelId): Message[] => [
+    ...all.filter((message) => message.channel === channel),
+    ...outgoing.flatMap((item) =>
+      me && item.variables.channel === channel
+        ? [{ ...drawn(item), channel, author: me, can_delete: false }]
+        : [],
+    ),
+  ];
   /** Before the first visit to the chat there are no numbers: its whole history is not news. */
   const unread = (channel: ChannelId) => newIn(all, channel, opened[channel]);
-  return { inChannel, unread, loading: query.isPending, failed: query.isError };
+  return {
+    /** The time of the newest message in the whole chat, seen by whoever has the chat open. */
+    newest: query.data?.reduce<string | undefined>(
+      (last, { created_at: at }) => (last && Date.parse(last) >= Date.parse(at) ? last : at),
+      undefined,
+    ),
+    inChannel,
+    unread,
+    send,
+    onItsWay: (id: string) => outgoing.find((item) => item.id === id),
+    loading: query.isPending,
+    failed: query.isError,
+  };
 }
 
+const useSendToChat = () =>
+  useSending<Message, Written & { channel: ChannelId }>(KEY, ({ channel, body, quote }) =>
+    unwrap(
+      api.POST('/api/v1/chat/channels/{channel}/messages', {
+        params: { path: { channel } },
+        body: { body, ...(quote ? { reply_to: quote.id } : {}) },
+      }),
+    ),
+  );
+
 export function useChatActions() {
-  const client = useQueryClient();
-  const refresh = () => client.invalidateQueries({ queryKey: KEY });
-
-  const send = useMutation({
-    mutationFn: ({
-      channel,
-      body,
-      replyTo,
-    }: {
-      channel: ChannelId;
-      body: string;
-      replyTo?: string | undefined;
-    }) =>
-      unwrap(
-        api.POST('/api/v1/chat/channels/{channel}/messages', {
-          params: { path: { channel } },
-          body: { body, ...(replyTo ? { reply_to: replyTo } : {}) },
-        }),
-      ),
-    onSuccess: refresh,
+  const at = (id: string) => ({ params: { path: { message_id: id } } });
+  return useMessageChanges(KEY, {
+    edit: (id, body) =>
+      unwrap(api.PATCH('/api/v1/chat/messages/{message_id}', { ...at(id), body: { body } })),
+    react: (id, kind) =>
+      unwrap(api.PUT('/api/v1/chat/messages/{message_id}/reaction', { ...at(id), body: { kind } })),
+    remove: (id) => unwrap(api.DELETE('/api/v1/chat/messages/{message_id}', at(id))),
   });
-  const edit = useMutation({
-    mutationFn: ({ id, body }: { id: string; body: string }) =>
-      unwrap(
-        api.PATCH('/api/v1/chat/messages/{message_id}', {
-          params: { path: { message_id: id } },
-          body: { body },
-        }),
-      ),
-    onSuccess: refresh,
-  });
-  const react = useMutation({
-    mutationFn: ({ id, kind }: { id: string; kind: ReactionKind | null }) =>
-      unwrap(
-        api.PUT('/api/v1/chat/messages/{message_id}/reaction', {
-          params: { path: { message_id: id } },
-          body: { kind },
-        }),
-      ),
-    onSuccess: refresh,
-  });
-  const remove = useMutation({
-    mutationFn: (id: string) =>
-      unwrap(
-        api.DELETE('/api/v1/chat/messages/{message_id}', { params: { path: { message_id: id } } }),
-      ),
-    onSuccess: refresh,
-  });
-
-  return {
-    send,
-    edit,
-    react,
-    remove,
-    failed: send.isError || edit.isError || react.isError || remove.isError,
-  };
 }
 
 export function clock(at: number): string {

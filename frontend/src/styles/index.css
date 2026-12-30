@@ -1,5 +1,6 @@
 @import 'tailwindcss';
 @import './tokens.css';
+@import './emoji.css';
 @import './boot.css';
 @import './sheet.css';
 @import './ink.css';
@@ -25,9 +26,9 @@
   --color-warning: var(--warning);
 
   /* The faces are variables of their own, so the shop's fonts can replace them. */
-  --font-display: var(--face-display); /* titles of works and pages */
-  --font-reading: var(--face-reading); /* the works themselves */
-  --font-sans: var(--face-sans); /* the interface */
+  --font-display: var(--face-display), var(--emoji); /* titles of works and pages */
+  --font-reading: var(--face-reading), var(--emoji); /* the works themselves */
+  --font-sans: var(--face-sans), var(--emoji); /* the interface */
 
   --text-title: clamp(2.25rem, 1.5rem + 3.4vw, 4.25rem);
   --text-title--line-height: 1.02;

@@ -23,7 +23,10 @@ export function createQueryClient(): QueryClient {
     mutationCache: new MutationCache({
       onError,
       // Many actions pay Sparks (writing, publishing, following), so the balance is looked at again.
-      onSuccess: () => void client.invalidateQueries({ queryKey: WALLET }),
+      // Those marked `free` never do: a like or a glance must not cost one more request.
+      onSuccess: (_data, _variables, _context, mutation) => {
+        if (!mutation.meta?.['free']) void client.invalidateQueries({ queryKey: WALLET });
+      },
     }),
     defaultOptions: { queries: { staleTime: 60_000, retry: shouldRetry } },
   });

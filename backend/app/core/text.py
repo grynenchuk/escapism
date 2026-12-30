@@ -63,6 +63,16 @@ def excerpt(value: str, limit: int = 220) -> str:
     return flat[:limit].rsplit(" ", 1)[0].rstrip(" ,.;:—-") + "…"
 
 
+def first_lines(value: str, limit: int = 220) -> str:
+    """An excerpt of a work with its lines kept: a poem on a card is still a poem."""
+    lines = [re.sub(r"[^\S\n]+", " ", line).strip() for line in value.strip().splitlines()]
+    # One empty line between stanzas, however many there were.
+    text = re.sub(r"\n{3,}", "\n\n", "\n".join(lines))
+    if len(text) <= limit:
+        return text
+    return re.sub(r"\s+\S*$", "", text[:limit]).rstrip(" \n,.;:—-") + "…"
+
+
 def opening(value: str, limit: int = 1500) -> str:
     """The beginning of a text with its lines as they were written: a poem stays a poem."""
     text = value.strip()

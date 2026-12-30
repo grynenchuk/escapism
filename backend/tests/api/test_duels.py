@@ -144,7 +144,7 @@ async def test_a_member_pays_once_to_see_who_voted_for_them(world: World) -> Non
         bought = (await one.post(url)).json()
         assert [row["author"]["alias"] for row in bought["voters"]] == ["Читач"]
     assert (await one.get(url)).json() == bought
-    assert (await one.get(f"{API}/wallet")).json()["balance"] == 3000
+    assert (await one.get(f"{API}/me/wallet")).json()["balance"] == 3100  # with the welcome gift
     assert (await two.get(url)).json()["voters"] is None
 
 

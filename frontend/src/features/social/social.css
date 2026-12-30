@@ -1344,6 +1344,13 @@
   box-shadow: 0 10px 30px rgb(0 0 0 / 18%);
   padding: 0.5rem;
 }
+/* A computer has the room for all of them at once. */
+@media (min-width: 48rem) and (min-height: 40rem) {
+  .sp-reaction-picker {
+    width: min(30rem, 100%);
+    max-height: none;
+  }
+}
 .sp-reaction-picker button {
   min-width: 0;
   min-height: 2.5rem;
@@ -1542,4 +1549,9 @@
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
+}
+
+/* Keeps the place of the row of actions, so that nothing moves when the server accepts a comment. */
+.sp-post-soon {
+  min-height: 2.25rem;
 }

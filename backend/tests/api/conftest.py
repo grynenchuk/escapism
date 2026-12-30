@@ -11,13 +11,16 @@ import httpx
 import pytest
 from fastapi import FastAPI
 from redis.asyncio import Redis
+from sqlalchemy import func, update
 
 from app.api.middleware import RequestContext
 from app.core.config import Settings
 from app.infrastructure import email
 from app.infrastructure.database import Database
 from app.main import create_api
+from app.modules.achievements.signals import REFRESH_JOB
 from app.modules.auth.google import GoogleAccount, GoogleError
+from app.modules.jobs.models import Job, JobStatus
 from app.modules.jobs.service import JobRunner
 from app.modules.users.models import Role
 from app.modules.users.permissions import roles_of
@@ -112,3 +115,20 @@ async def world(settings: Settings, database: Database, tmp_path: Path) -> Async
     transport = httpx.ASGITransport(RequestContext(api), raise_app_exceptions=False)
     async with api.router.lifespan_context(api), _client(transport) as client:
         yield World(client, api, database, settings, announced, google)
+
+
+async def count_now(world: World) -> int:
+    """Runs the waiting counts as if their time had come."""
+    async with world.database.session() as session:
+        due = (
+            update(Job)
+            .where(Job.kind == REFRESH_JOB, Job.status == JobStatus.PENDING)
+            # A new key: in life the next stretch has one of its own, and here it may be the same.
+            .values(run_after=func.now(), dedupe_key=func.concat(Job.dedupe_key, ":", func.gen_random_uuid()))
+            .returning(Job.id)
+        )
+        found = list(await session.scalars(due))
+        await session.commit()
+    world.announced.sent.extend(found)
+    await world.run_jobs()
+    return len(found)

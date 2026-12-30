@@ -7,7 +7,7 @@ the reader. A repost is public: the work appears on the page of the person who s
 import uuid
 from collections.abc import Mapping, Sequence
 
-from sqlalchemy import delete, exists, func, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -40,12 +40,12 @@ async def _public(session: AsyncSession, slug: str) -> Work:
 
 
 async def marks(session: AsyncSession, user: User, slug: str) -> WorkMarks:
-    """Whether the reader liked, saved and shared the work."""
-    work = await _public(session, slug)
-    liked, saved, reposted = [
-        bool(await session.scalar(select(exists().where(mark.work_id == work.id, mark.user_id == user.id))))
-        for mark in (WorkLike, WorkSave, WorkRepost)
-    ]
+    """Whether the reader liked, saved and shared the work. Asked for on every page of a work, so it is one
+    query that does not read the text."""
+    row = await PublicationRepository(session).marked_by(slug, user.id, (WorkLike, WorkSave, WorkRepost))
+    if row is None:
+        raise NotFound("Твір не знайдено.")
+    liked, saved, reposted = row
     return WorkMarks(liked=liked, saved=saved, reposted=reposted)
 
 
@@ -99,7 +99,8 @@ async def _tell(session: AsyncSession, work: Work, user: User, liked: bool) -> N
 
 async def set_mark(session: AsyncSession, user: User, slug: str, mark: Mark, on: bool) -> None:
     """Puts or takes back a mark. Saying the same thing twice changes nothing."""
-    await _set_mark(session, user, slug, mark, on)
+    _, _, people = await _set_mark(session, user, slug, mark, on)
+    await touched(session, *people)
     await session.commit()
 
 
@@ -123,16 +124,22 @@ async def tinder_like(session: AsyncSession, user: User, slug: str) -> TinderOut
     like that is new, of someone else's work, counts, and each work once."""
     from app.modules.wallet import rewards
 
-    work, added_new = await _set_mark(session, user, slug, WorkLike, True)
+    work, added_new, people = await _set_mark(session, user, slug, WorkLike, True)
     paid = 0
     if added_new and work.author_id != user.id:
         paid = await rewards.count_tinder_like(session, user.id, work.id)
+    await touched(session, *people)
     await session.commit()
     return await tinder(session, user, paid > 0)
 
 
-async def _set_mark(session: AsyncSession, user: User, slug: str, mark: Mark, on: bool) -> tuple[Work, bool]:
-    """The work, and whether the mark is new. The caller commits."""
+async def _set_mark(
+    session: AsyncSession, user: User, slug: str, mark: Mark, on: bool
+) -> tuple[Work, bool, set[uuid.UUID]]:
+    """The work, whether the mark is new, and whose honours it counts for. The caller passes those people to
+    `touched` and commits: counting them here would make every like wait for it, and hold the author's
+    wallet meanwhile."""
+    people: set[uuid.UUID] = set()
     work = await _public(session, slug)
     if on and mark is WorkRepost and work.author_id == user.id:
         raise Invalid("Це твій твір: він уже на твоїй сторінці.", "own_work")
@@ -144,14 +151,8 @@ async def _set_mark(session: AsyncSession, user: User, slug: str, mark: Mark, on
             .returning(mark.work_id)
         )
         added_new = added.first() is not None
-        counted = {WorkRepost: user.id, WorkLike: work.author_id}.get(mark)
-        if added_new and counted and not (mark is WorkLike and counted == user.id):
-            # Imported here: the honours count reposts and likes, so they import this module.
-            from app.modules.achievements import service as honours
-
-            await honours.refresh(session, counted)
-        if added_new and mark is not WorkRepost and work.author_id != user.id:
-            await touched(session, user.id)
+        if added_new and work.author_id != user.id:
+            people = {user.id, work.author_id} if mark is WorkLike else {user.id}
         if added_new and mark is WorkLike:
             await _tell(session, work, user, True)
     else:
@@ -159,7 +160,7 @@ async def _set_mark(session: AsyncSession, user: User, slug: str, mark: Mark, on
         added_new = False
         if mark is WorkLike:
             await _tell(session, work, user, False)
-    return work, added_new
+    return work, added_new, people
 
 
 async def repost_count(session: AsyncSession, user_id: uuid.UUID) -> int:
