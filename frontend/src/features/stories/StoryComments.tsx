@@ -340,6 +340,9 @@ export function CommentField({
           onPointerDown={(event) => {
             event.preventDefault();
           }}
+          onMouseDown={(event) => {
+            event.preventDefault();
+          }}
         >
           <span>
             <Send aria-hidden="true" size={18} />

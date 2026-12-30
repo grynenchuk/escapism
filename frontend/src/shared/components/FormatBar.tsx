@@ -164,28 +164,42 @@ function chosenWords(): DOMRect | null {
   return range && 'getBoundingClientRect' in range ? range.getBoundingClientRect() : null;
 }
 
-/** Room for the phone's own menu of a selection, above the words, and for its handles, below them. */
-const MENU = 60;
+/** Room for the phone's own menu of a selection (Copy, Paste), above the words, and for its handles, below. */
+const MENU = 76;
 const HANDLES = 28;
 
 /**
- * On a phone the bar lies right above the keyboard, always in the same place. Only when it would cover the
- * chosen words does it move: over them, clear of the phone's own menu, or else under them.
+ * Where the bar of a phone goes: right above the keyboard, always in the same place, unless it would be
+ * under the chosen words or the phone's own menu, which lies over everything. Then it stands over both.
  */
+export function barTop(
+  { ceiling, floor }: { ceiling: number; floor: number },
+  bar: number,
+  words: Pick<DOMRect, 'top' | 'bottom' | 'height'> | null,
+): number {
+  const top = floor - bar - 8;
+  if (!words?.height || words.top >= floor || words.bottom <= ceiling) return top;
+  // The phone's menu moves under the words when they are at the very top.
+  const over = words.top - ceiling >= MENU;
+  const busy = {
+    from: over ? words.top - MENU : words.top,
+    to: words.bottom + HANDLES + (over ? 0 : MENU),
+  };
+  if (busy.to <= top) return top;
+  const above = busy.from - bar;
+  if (above >= ceiling + 8) return Math.min(above, top);
+  // No room beside them: then over the words themselves, on the side where the menu is not.
+  return over ? top : ceiling + 8;
+}
+
+/** Puts the bar of a phone in its place. */
 function dock(box: HTMLElement) {
   const view = window.visualViewport;
   const ceiling = view?.offsetTop ?? 0;
   const floor = ceiling + (view?.height ?? window.innerHeight);
   const width = view?.width ?? window.innerWidth;
   const words = chosenWords();
-  let top = floor - box.offsetHeight - 8;
-  if (words?.height && words.top < floor && words.bottom + HANDLES > top) {
-    const above = words.top - MENU - box.offsetHeight;
-    // The phone's menu itself moves under the words when they are at the very top.
-    const below = words.bottom + HANDLES + (words.top - ceiling < MENU ? MENU : 0);
-    if (above >= ceiling + 8) top = Math.min(above, top);
-    else if (below <= top) top = below;
-  }
+  const top = barTop({ ceiling, floor }, box.offsetHeight, words);
   const left = (view?.offsetLeft ?? 0) + (width - box.offsetWidth) / 2;
   // A window with a transform moves what is fixed inside it: measured from where zero really is.
   box.style.top = '0px';
@@ -437,6 +451,9 @@ export function FormatBar({
             event.preventDefault();
             hold();
           }}
+          onMouseDown={(event) => {
+            event.preventDefault();
+          }}
           onPointerUp={letGo}
           onPointerCancel={letGo}
           onClick={() => {
@@ -455,6 +472,9 @@ export function FormatBar({
           onPointerDown={(event) => {
             event.preventDefault();
             hold();
+          }}
+          onMouseDown={(event) => {
+            event.preventDefault();
           }}
           onPointerUp={letGo}
           onPointerCancel={letGo}

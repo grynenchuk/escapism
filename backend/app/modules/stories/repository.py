@@ -166,11 +166,15 @@ class StoryRepository:
             {story: count for story, count in comments.all()},
         )
 
-    async def like(self, story_id: uuid.UUID, user_id: uuid.UUID) -> None:
-        # Two taps at once must not fail.
-        await self.session.execute(
-            insert(StoryLike).values(story_id=story_id, user_id=user_id).on_conflict_do_nothing()
+    async def like(self, story_id: uuid.UUID, user_id: uuid.UUID) -> bool:
+        """Whether the like is new. Two taps at once must not fail."""
+        added = await self.session.scalar(
+            insert(StoryLike)
+            .values(story_id=story_id, user_id=user_id)
+            .on_conflict_do_nothing()
+            .returning(StoryLike.user_id)
         )
+        return added is not None
 
     async def unlike(self, story_id: uuid.UUID, user_id: uuid.UUID) -> None:
         await self.session.execute(
@@ -193,6 +197,15 @@ class StoryRepository:
             select(StoryComment).where(StoryComment.id == comment_id, StoryComment.story_id == story_id)
         )
         return rows.unique().first()
+
+    async def talkers(self, story_id: uuid.UUID, slugs: set[str]) -> set[uuid.UUID]:
+        """Of the people with these addresses, those who have written under the story."""
+        rows = await self.session.scalars(
+            select(Profile.user_id)
+            .join(StoryComment, StoryComment.user_id == Profile.user_id)
+            .where(StoryComment.story_id == story_id, func.lower(Profile.slug).in_(slugs))
+        )
+        return set(rows)
 
     def add_comment(self, comment: StoryComment) -> None:
         self.session.add(comment)

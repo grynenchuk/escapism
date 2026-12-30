@@ -1,7 +1,9 @@
 import './stories.css';
 
 import { Plus } from 'lucide-react';
+import { useQueryClient } from '@tanstack/react-query';
 import { type CSSProperties, type ReactNode, useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router';
 
 import { useMe } from '@/features/auth/session';
 import { PinnedBadge } from '@/features/economy/Cosmetics';
@@ -38,6 +40,16 @@ export function StoryStrip({
   const stories = useStories(community ? { community: community.slug } : {}, Boolean(me));
   const [viewing, setViewing] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
+  // A notification leads to the story it is about: /reader?story=…, with `talk` to its comments.
+  const client = useQueryClient();
+  const [params, setParams] = useSearchParams();
+  const asked = community ? null : params.get('story');
+  const found = asked !== null && stories.data?.some((item) => item.id === asked);
+  useEffect(() => {
+    // What was said there is newer than what this page may remember.
+    if (asked) void client.invalidateQueries({ queryKey: ['story-comments', asked] });
+  }, [asked, client]);
+  const open = viewing ?? (found ? asked : null);
   const groups = byOwner(stories.data ?? []);
   const known = stories.data;
   useEffect(() => {
@@ -115,6 +127,11 @@ export function StoryStrip({
         );
       })}
       {stories.isError ? <p className="st-note">Історії не завантажились.</p> : null}
+      {asked && !viewing && stories.isSuccess && !stories.isFetching && !found ? (
+        <p className="st-note" role="status">
+          Цієї історії вже немає.
+        </p>
+      ) : null}
       {adding ? (
         <StoryEditor
           community={community}
@@ -123,12 +140,15 @@ export function StoryStrip({
           }}
         />
       ) : null}
-      {viewing ? (
+      {open ? (
         <StoryViewer
+          key={open}
           stories={stories.data ?? []}
-          start={viewing}
+          start={open}
+          talk={!viewing && params.has('talk')}
           onClose={() => {
             setViewing(null);
+            if (asked) setParams({}, { replace: true });
           }}
         />
       ) : null}

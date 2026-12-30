@@ -12,11 +12,14 @@ from typing import Any
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import Forbidden, Invalid, NotFound
+from app.core.text import mentioned_slugs
 from app.modules.audit import service as audit
 from app.modules.communities import service as communities
 from app.modules.media import service as media_service
 from app.modules.media.models import MediaPurpose
 from app.modules.publications import service as publications
+from app.modules.social.models import NotificationKind
+from app.modules.social.notify import forget, notify, take_back
 from app.modules.stories.models import Story, StoryComment
 from app.modules.stories.repository import StoryRepository
 from app.modules.stories.schemas import StoryCreate, StoryUpdate
@@ -211,6 +214,7 @@ async def delete(session: AsyncSession, user: User, story_id: uuid.UUID) -> None
         audit.record(session, user, "story.community_delete", "community", story.community_id, story.caption)
     elif moderated:
         audit.record(session, user, "story.moderate_delete", "user", story.user_id, story.caption)
+    await forget(session, _groups(story_id))
     await StoryRepository(session).remove(story)
     if media is not None:
         await media_service.discard(session, [media])
@@ -278,13 +282,37 @@ async def _visible(repository: StoryRepository, user: User, story_id: uuid.UUID)
     return story
 
 
+def _groups(story_id: uuid.UUID) -> tuple[str, str, str]:
+    """What notifications of a story are gathered by: its likes, its comments, the answers under it."""
+    return f"story-like:{story_id}", f"story-comment:{story_id}", f"story-reply:{story_id}"
+
+
+async def _tell(
+    repository: StoryRepository,
+    story: Story,
+    people: set[uuid.UUID],
+    actor: User,
+    kind: NotificationKind,
+    group: str,
+    note: str = "",
+) -> None:
+    if story.community_id is not None:
+        # Whoever has left a closed community hears no more of what is said in it.
+        people = {person for person in people if await repository.visible(person, story.id)}
+    talk = "" if kind == NotificationKind.STORY_LIKE else "&talk=1"
+    link = f"/reader?story={story.id}{talk}"
+    await notify(repository.session, people, actor.id, kind, group=group, note=note, link=link)
+
+
 async def like(session: AsyncSession, user: User, story_id: uuid.UUID, liked: bool) -> None:
     repository = StoryRepository(session)
-    await _visible(repository, user, story_id)
-    if liked:
-        await repository.like(story_id, user.id)
-    else:
+    story = await _visible(repository, user, story_id)
+    group, _, _ = _groups(story_id)
+    if not liked:
         await repository.unlike(story_id, user.id)
+        await take_back(session, user.id, [group])
+    elif await repository.like(story_id, user.id):
+        await _tell(repository, story, {story.user_id}, user, NotificationKind.STORY_LIKE, group)
     await session.commit()
 
 
@@ -301,9 +329,16 @@ async def comment(session: AsyncSession, user: User, story_id: uuid.UUID, body: 
     if not user.profile.is_public:
         raise Forbidden("Щоб коментувати, відкрий свій профіль для читачів.", "profile_required")
     repository = StoryRepository(session)
-    await _visible(repository, user, story_id)
+    story = await _visible(repository, user, story_id)
     item = StoryComment(story_id=story_id, user_id=user.id, body=body)
     repository.add_comment(item)
+    _, comments, replies = _groups(story_id)
+    # An answer opens with the person's address. One comment is told to each person once.
+    named = mentioned_slugs(body)
+    answered = await repository.talkers(story_id, named) if named else set()
+    await _tell(repository, story, answered, user, NotificationKind.STORY_REPLY, replies, body)
+    maker = {story.user_id} - answered
+    await _tell(repository, story, maker, user, NotificationKind.STORY_COMMENT, comments, body)
     await session.commit()
     await session.refresh(item, ["created_at", "author"])
     return item
@@ -319,4 +354,5 @@ async def delete_comment(
     if item is None or (item.user_id != user.id and not await _manages(session, user, story)):
         raise NotFound("Коментар не знайдено.")
     await repository.remove_comment(item)
+    await take_back(session, item.user_id, _groups(story_id)[1:], item.body)
     await session.commit()

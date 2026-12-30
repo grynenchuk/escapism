@@ -7,7 +7,9 @@ export function watchKeys(root: HTMLElement = document.documentElement) {
   document.addEventListener(
     'keydown',
     (event) => {
-      if (event.key === 'Tab' || event.key.startsWith('Arrow')) root.dataset.keys = '';
+      // Chrome says "keydown" without a key when it fills in a saved name and password.
+      const key = event.key as string | undefined;
+      if (key === 'Tab' || key?.startsWith('Arrow')) root.dataset.keys = '';
     },
     true,
   );

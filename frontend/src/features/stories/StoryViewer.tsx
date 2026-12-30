@@ -44,11 +44,14 @@ async function play(clip: HTMLVideoElement) {
 export function StoryViewer({
   stories,
   start,
+  talk = false,
   onClose,
 }: {
   stories: Story[];
   /** The story to open with. */
   start: string;
+  /** With its comments open. */
+  talk?: boolean;
   onClose: () => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -57,7 +60,7 @@ export function StoryViewer({
   const [currentId, setCurrentId] = useState(start);
   const [held, setHeld] = useState(false);
   const [typing, setTyping] = useState(false);
-  const [talking, setTalking] = useState(false);
+  const [talking, setTalking] = useState(talk);
   const [looking, setLooking] = useState(false);
   const [answering, setAnswering] = useState<Answering | null>(null);
   const [editing, setEditing] = useState(false);

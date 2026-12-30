@@ -31,10 +31,15 @@ const EMOJI = [
   '✍️',
 ];
 
-/** Taps on the buttons around the field must not close the phone's keyboard. */
-const keepFocus = (event: { preventDefault: () => void }) => {
+const stay = (event: { preventDefault: () => void }) => {
   event.preventDefault();
 };
+/**
+ * Taps on the buttons around the field must not close the phone's keyboard. Safari moves the focus on
+ * `mousedown` whatever became of `pointerdown`; the buttons then slid from under the finger with the
+ * keyboard, and every other tap was lost.
+ */
+const keepFocus = { onPointerDown: stay, onMouseDown: stay };
 
 /** The field of a chat: whom one is answering or what is being changed, emoji, and the send button. */
 export function ChatComposer({
@@ -81,6 +86,7 @@ export function ChatComposer({
   const [picture, setPicture] = useState<{ file: File; preview: string } | null>(null);
   const [refused, setRefused] = useState('');
   const chooser = useRef<HTMLInputElement>(null);
+  const foot = useRef<HTMLDivElement>(null);
   const voice = useVoiceRecorder();
   const files = editing ? undefined : onSendFile;
   const chosen = files ? picture : null;
@@ -121,6 +127,18 @@ export function ChatComposer({
 
   const mentions = useMentions({ field, value, write, community });
 
+  // A tap anywhere else puts the emoji away. On `click`: sooner, the page would move under the finger.
+  useEffect(() => {
+    if (!emoji) return;
+    const elsewhere = (event: MouseEvent) => {
+      if (!foot.current?.contains(event.target as Node)) setEmoji(false);
+    };
+    document.addEventListener('click', elsewhere, true);
+    return () => {
+      document.removeEventListener('click', elsewhere, true);
+    };
+  }, [emoji]);
+
   const editingId = editing?.id;
   useEffect(() => {
     const el = field.current;
@@ -153,7 +171,7 @@ export function ChatComposer({
   };
 
   return (
-    <div className="msg-foot">
+    <div className="msg-foot" ref={foot}>
       {editing ? (
         <div className="msg-answering">
           <Pencil aria-hidden="true" size={16} />
@@ -181,7 +199,7 @@ export function ChatComposer({
             <button
               key={sign}
               type="button"
-              onPointerDown={keepFocus}
+              {...keepFocus}
               onClick={() => {
                 write(value + sign);
               }}
@@ -254,7 +272,7 @@ export function ChatComposer({
               className="msg-emoji-toggle"
               aria-label="Смайлики"
               aria-expanded={emoji}
-              onPointerDown={keepFocus}
+              {...keepFocus}
               onClick={() => {
                 setEmoji(!emoji);
               }}
@@ -269,7 +287,7 @@ export function ChatComposer({
                   aria-label="Додати фото"
                   title="Додати фото"
                   disabled={busy}
-                  onPointerDown={keepFocus}
+                  {...keepFocus}
                   onClick={() => {
                     chooser.current?.click();
                   }}
@@ -348,7 +366,7 @@ export function ChatComposer({
                 className="msg-send"
                 aria-label={editing ? 'Зберегти' : 'Надіслати'}
                 disabled={(!value.trim() && !chosen) || busy}
-                onPointerDown={keepFocus}
+                {...keepFocus}
               >
                 {editing ? (
                   <Check aria-hidden="true" size={20} />

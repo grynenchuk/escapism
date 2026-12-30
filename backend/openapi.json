@@ -30048,7 +30048,10 @@
           "editorial_note",
           "editorial_proposal",
           "system_alert",
-          "user_registered"
+          "user_registered",
+          "story_like",
+          "story_comment",
+          "story_reply"
         ],
         "title": "NotificationKind"
       },

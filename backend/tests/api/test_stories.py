@@ -2,6 +2,7 @@
 
 from typing import Any
 
+import httpx
 import pytest
 from pydantic import ValidationError
 from sqlalchemy import text
@@ -123,3 +124,48 @@ async def test_a_viewer_who_hides_being_here_is_named_without_the_time(world: Wo
         assert (await reader.put(f"{url}/view")).status_code == 204
     [viewer] = (await world.client.get(f"{url}/views")).json()["viewers"]
     assert (viewer["author"]["alias"], viewer["viewed_at"]) == ("Читач", None)
+
+
+async def told(client: httpx.AsyncClient) -> list[tuple[str, int, str]]:
+    notes = (await client.get(f"{API}/notifications")).json()
+    return [
+        (note["kind"], note["count"], note["note"]) for note in notes if note["kind"].startswith("story_")
+    ]
+
+
+async def test_likes_comments_and_answers_are_told_to_whom_they_concern(world: World) -> None:
+    created = await story(world)
+    url = f"{API}/stories/{created['id']}"
+    async with world.other_client() as reader, world.other_client() as other:
+        for client, name in ((reader, "Читач"), (other, "Інша")):
+            await world.register(f"{name}@example.com", alias=name, client=client)
+            await client.patch(f"{API}/me", json={"is_public": True})
+            await client.put(f"{url}/like")
+        # One's own like and comment are news to nobody.
+        await world.client.put(f"{url}/like")
+        assert await told(world.client) == [("story_like", 2, "")]
+        note = (await world.client.get(f"{API}/notifications")).json()[0]
+        assert note["link"] == f"/reader?story={created['id']}"
+        assert {person["alias"] for person in note["actors"]} == {"Читач", "Інша"}
+
+        # A like taken back takes its notification with it; the same one put twice is told once.
+        await other.delete(f"{url}/like")
+        await world.client.post(f"{API}/notifications/read", json={})
+        await reader.put(f"{url}/like")
+        assert await told(world.client) == [("story_like", 1, "")]
+
+        said = (await reader.post(f"{url}/comments", json={"body": "Гарно"})).json()
+        assert ("story_comment", 1, "Гарно") in await told(world.client)
+        slug = said["author"]["slug"]
+        # An answer is told to the person answered, and as a comment to whoever made the story.
+        answer = (await other.post(f"{url}/comments", json={"body": f"@{slug} Так"})).json()
+        assert await told(reader) == [("story_reply", 1, f"@{slug} Так")]
+        assert ("story_comment", 2, f"@{slug} Так") in await told(world.client)
+        # Somebody who has said nothing here is not called by name.
+        await reader.post(f"{url}/comments", json={"body": f"@{answer['author']['slug']}-ні привіт"})
+        assert await told(other) == []
+
+        await other.delete(f"{url}/comments/{answer['id']}")
+        assert await told(reader) == []
+        assert (await world.client.delete(url)).status_code == 204
+        assert await told(world.client) == []

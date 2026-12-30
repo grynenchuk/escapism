@@ -236,6 +236,9 @@ class NotificationKind(StrEnum):
     EDITORIAL_PROPOSAL = "editorial_proposal"
     SYSTEM_ALERT = "system_alert"  # to administrators: the server needs attention, or has recovered
     USER_REGISTERED = "user_registered"  # to administrators: somebody new has joined
+    STORY_LIKE = "story_like"
+    STORY_COMMENT = "story_comment"  # to whoever made the story
+    STORY_REPLY = "story_reply"  # to whoever is answered under a story
 
 
 class NotificationCategory(StrEnum):
@@ -308,6 +311,9 @@ CATEGORY_OF = {
     NotificationKind.EDITORIAL_PROPOSAL: NotificationCategory.DECISIONS,
     NotificationKind.SYSTEM_ALERT: NotificationCategory.DECISIONS,
     NotificationKind.USER_REGISTERED: NotificationCategory.DECISIONS,
+    NotificationKind.STORY_LIKE: NotificationCategory.REACTIONS,
+    NotificationKind.STORY_COMMENT: NotificationCategory.REPLIES,
+    NotificationKind.STORY_REPLY: NotificationCategory.REPLIES,
 }
 
 

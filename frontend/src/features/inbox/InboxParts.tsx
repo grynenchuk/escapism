@@ -91,6 +91,9 @@ export const KIND: Record<Kind, { icon: LucideIcon; tone: string }> = {
   suggestion_answered: { icon: Lightbulb, tone: 'hsl(35 70% 42%)' },
   system_alert: { icon: Server, tone: 'hsl(350 65% 52%)' },
   user_registered: { icon: UserPlus, tone: 'hsl(150 45% 38%)' },
+  story_like: { icon: Heart, tone: 'hsl(350 65% 52%)' },
+  story_comment: { icon: MessageCircle, tone: 'hsl(215 60% 50%)' },
+  story_reply: { icon: MessageCircle, tone: 'hsl(215 60% 50%)' },
   editorial_new: { icon: Feather, tone: 'hsl(265 45% 52%)' },
   editorial_note: { icon: Feather, tone: 'hsl(35 70% 42%)' },
   editorial_proposal: { icon: Feather, tone: 'hsl(35 70% 42%)' },
@@ -123,6 +126,9 @@ const isDecision = (kind: Kind): kind is Decision => kind in HEADINGS;
 const VERBS: Record<Exclude<Kind, Decision>, [string, string]> = {
   like: ['реагує на твій допис', 'реагують на твій допис'],
   reply: ['відповідає тобі', 'відповідають тобі'],
+  story_like: ['вподобує твою історію', 'вподобали твою історію'],
+  story_comment: ['коментує твою історію', 'коментують твою історію'],
+  story_reply: ['відповідає тобі під історією', 'відповідають тобі під історією'],
   follow: ['дружить з тобою', 'дружать з тобою'],
   mention: ['згадує тебе', 'згадують тебе'],
   community_invite: ['запрошує тебе в спільноту', 'запрошують тебе в спільноту'],
@@ -250,12 +256,15 @@ export function NoteRow({ note, onOpen }: { note: Notification; onOpen?: () => v
           <small className="sp-row-note">
             {note.kind === 'request_new'
               ? `«${note.note}»`
-              : note.kind === 'honour_granted' ||
-                  note.kind === 'complaint_decided' ||
-                  note.kind === 'suggestion_answered' ||
-                  note.kind === 'system_alert'
-                ? note.note
-                : `Причина: ${note.note}`}
+              : note.kind === 'story_comment' || note.kind === 'story_reply'
+                ? // The address an answer opens with says nothing new to the one answered.
+                  `«${plain(note.note).replace(/^@[\w-]+\s+/, '')}»`
+                : note.kind === 'honour_granted' ||
+                    note.kind === 'complaint_decided' ||
+                    note.kind === 'suggestion_answered' ||
+                    note.kind === 'system_alert'
+                  ? note.note
+                  : `Причина: ${note.note}`}
           </small>
         ) : null}
         {note.snippet ? <small>«{plain(note.snippet).slice(0, 140)}»</small> : null}

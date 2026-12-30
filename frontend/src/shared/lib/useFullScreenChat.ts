@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 
-import { isWriting, KEYBOARD } from './useKeyboard';
+import { isWriting, KEYBOARD, SLIDES } from './useKeyboard';
 
 /** Hides the app's top bar and tab bar on phones while a conversation is open: the chat is the screen. */
 export function useFullScreenChat(active: boolean) {
@@ -28,16 +28,22 @@ export function useFullScreenChat(active: boolean) {
       root.style.setProperty('--chat-top', `${String(Math.min(view.offsetTop, covered))}px`);
     };
     // The focus goes from one field to another through a moment without any.
+    // The last sizes come late, sometimes with no event to tell of them.
+    let timers: number[] = [];
     const left = () => {
       window.requestAnimationFrame(fit);
+      timers.forEach((timer) => {
+        window.clearTimeout(timer);
+      });
+      timers = SLIDES.map((after) => window.setTimeout(fit, after));
     };
     fit();
     view?.addEventListener('resize', fit);
     view?.addEventListener('scroll', fit);
     document.addEventListener('focusin', fit);
     document.addEventListener('focusout', left);
-    document.addEventListener('visibilitychange', fit);
-    window.addEventListener('pageshow', fit);
+    document.addEventListener('visibilitychange', left);
+    window.addEventListener('pageshow', left);
     return () => {
       root.classList.remove('is-chat-open');
       whole();
@@ -45,8 +51,11 @@ export function useFullScreenChat(active: boolean) {
       view?.removeEventListener('scroll', fit);
       document.removeEventListener('focusin', fit);
       document.removeEventListener('focusout', left);
-      document.removeEventListener('visibilitychange', fit);
-      window.removeEventListener('pageshow', fit);
+      document.removeEventListener('visibilitychange', left);
+      window.removeEventListener('pageshow', left);
+      timers.forEach((timer) => {
+        window.clearTimeout(timer);
+      });
     };
   }, [active]);
 }

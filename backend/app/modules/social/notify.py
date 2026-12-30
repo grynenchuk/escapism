@@ -100,6 +100,23 @@ async def retract(session: AsyncSession, user_id: uuid.UUID, group: str) -> None
     )
 
 
+async def take_back(
+    session: AsyncSession, actor_id: uuid.UUID, groups: Iterable[str], note: str = ""
+) -> None:
+    """What this person did is undone: a like taken back, or the comment with these words removed."""
+    statement = delete(Notification).where(
+        Notification.actor_id == actor_id, Notification.group_key.in_(list(groups))
+    )
+    if note:
+        statement = statement.where(Notification.note == note[:500])
+    await session.execute(statement)
+
+
+async def forget(session: AsyncSession, groups: Iterable[str]) -> None:
+    """The thing itself is gone, and with it everything said about it to anyone."""
+    await session.execute(delete(Notification).where(Notification.group_key.in_(list(groups))))
+
+
 async def settle_request(session: AsyncSession, group: str, actor_id: uuid.UUID | None = None) -> None:
     """A request was decided or withdrawn: nobody is asked about it any more."""
     statement = delete(Notification).where(

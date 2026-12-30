@@ -115,6 +115,9 @@ const KIND_LABELS: Record<Kind, string> = {
   editorial_proposal: 'Варіанти редакції',
   system_alert: 'Сервер',
   user_registered: 'Нові користувачі',
+  story_like: 'Вподобання історій',
+  story_comment: 'Коментарі до історій',
+  story_reply: 'Відповіді під історіями',
 };
 
 export function NotificationsPage() {
