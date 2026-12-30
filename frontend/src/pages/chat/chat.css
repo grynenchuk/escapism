@@ -361,18 +361,3 @@
 }
 
 /* Where the reading stopped the last time. */
-.chat-new {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  margin: 0.5rem 0;
-  color: var(--margin);
-  font-size: 0.8rem;
-  font-weight: 600;
-}
-.chat-new::before,
-.chat-new::after {
-  content: '';
-  flex: 1;
-  border-top: 1px solid color-mix(in srgb, var(--margin) 45%, transparent);
-}

@@ -22,14 +22,18 @@ COPY . .
 USER escapism
 
 FROM tooling AS dependencies
-RUN uv sync --locked --no-dev --no-cache
+RUN uv sync --locked --no-dev --no-cache --compile-bytecode
 
 # Only the installed packages and the application: no package manager, tests or development tools.
 FROM client AS production
+# Nothing can write bytecode in a running container, so all of it is compiled here: Python itself comes without
+# any. Otherwise every start, health checks included, compiles everything it imports again.
+RUN python -m compileall -q -j 0 /usr/local/lib/python3.13
 COPY --from=dependencies /venv /venv
 COPY alembic.ini ./
 COPY migrations ./migrations
 COPY app ./app
+RUN python -m compileall -q -j 0 app migrations
 # Uploaded pictures and copies of the database; a volume mounted on either takes this owner.
 RUN mkdir media backups && chown escapism media backups
 USER escapism

@@ -1,4 +1,4 @@
-import { BookOpen, Eye, ImagePlus, Link2, PenLine, X } from 'lucide-react';
+import { BookOpen, Eye, ImagePlus, Link2, Mic, PenLine, X } from 'lucide-react';
 import { useId, useRef, useState } from 'react';
 
 import { useMe } from '@/features/auth/session';
@@ -21,6 +21,8 @@ import {
   useSendComment,
   useUploadMedia,
 } from './social';
+import { type PostVoice, VoiceCard } from './VoiceCard';
+import { VoiceMaker } from './VoiceMaker';
 
 const LIMIT = 1000;
 /** Inside a community or an event a post may be longer. */
@@ -91,6 +93,9 @@ export function Composer({
   const [when, setWhen] = useState('');
   const [pictures, setPictures] = useState<Media[]>([]);
   const [problem, setProblem] = useState('');
+  const [voicing, setVoicing] = useState(false);
+  const [voice, setVoice] = useState<PostVoice | null>(null);
+  const [recording, setRecording] = useState(false);
   const [previewing, setPreviewing] = useState(false);
   const [sending, setSending] = useState(false);
   const upload = useUploadMedia();
@@ -105,12 +110,14 @@ export function Composer({
   // A picture or a link is enough for a post of a community or an event.
   const something =
     text.trim().length > 0 ||
+    voice !== null ||
     (space !== undefined && (pictures.length > 0 || link.trim().length > 0));
   const ready =
     something &&
     left >= 0 &&
     !create.isPending &&
     !sending &&
+    !recording &&
     (mode !== 'scheduled' || when !== '') &&
     (!withTopic || topic.trim().length > 0);
 
@@ -153,6 +160,8 @@ export function Composer({
     setMode('published');
     setWhen('');
     setPictures([]);
+    setVoice(null);
+    setVoicing(false);
     setPreviewing(false);
     onClearQuote?.();
     onDone?.();
@@ -166,6 +175,16 @@ export function Composer({
       ...(work ? { work_slug: work.slug } : workSlug ? { work_slug: workSlug } : {}),
       ...(quote ? { quote } : {}),
       ...(withTopic ? { topic: topic.trim() } : {}),
+      ...(voice
+        ? {
+            voice: {
+              media_id: voice.id,
+              seconds: voice.seconds,
+              wave: voice.wave,
+              caption: voice.caption.trim(),
+            },
+          }
+        : {}),
       ...placed(),
     };
     // A comment appears in its thread at once; whatever has more to it waits for the server.
@@ -182,6 +201,22 @@ export function Composer({
       : create.error
         ? 'Не вдалося надіслати.'
         : '';
+
+  const voiceButton =
+    (space !== undefined || withTopic) && !voicing ? (
+      <button
+        type="button"
+        className="sp-composer-tool"
+        title="Прочитати вголос"
+        aria-label="Додати голос"
+        onClick={() => {
+          setPreviewing(false);
+          setVoicing(true);
+        }}
+      >
+        <Mic aria-hidden="true" size={19} />
+      </button>
+    ) : null;
 
   return (
     <form
@@ -296,9 +331,12 @@ export function Composer({
                 ))}
               </ul>
             ) : null}
-            <p className="sp-post-body">
-              <RichText text={text.trim()} mentions tags />
-            </p>
+            {text.trim() ? (
+              <p className="sp-post-body">
+                <RichText text={text.trim()} mentions tags />
+              </p>
+            ) : null}
+            {voice ? <VoiceCard voice={voice} author={me.alias} /> : null}
           </section>
         ) : null}
         {work ? (
@@ -330,6 +368,17 @@ export function Composer({
               </li>
             ))}
           </ul>
+        ) : null}
+        {voicing && !previewing ? (
+          <VoiceMaker
+            voice={voice}
+            author={me.alias}
+            onChange={setVoice}
+            onBusy={setRecording}
+            onClose={() => {
+              setVoicing(false);
+            }}
+          />
         ) : null}
         {space && linking ? (
           <div className="sp-composer-extras">
@@ -386,6 +435,7 @@ export function Composer({
                   }}
                 />
               </label>
+              {voiceButton}
               <button
                 type="button"
                 className="sp-composer-tool"
@@ -424,7 +474,8 @@ export function Composer({
               </select>
             </div>
           ) : null}
-          {something || previewing ? (
+          {space ? null : voiceButton}
+          {(something || previewing) && !recording ? (
             <button
               type="button"
               className="sp-composer-tool sp-composer-look"

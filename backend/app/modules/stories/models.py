@@ -22,11 +22,16 @@ class Story(Base):
     user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
     community_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("communities.id", ondelete="CASCADE"))
     work_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("works.id", ondelete="CASCADE"))
+    # A post or a comment shown as a card.
+    post_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("posts.id", ondelete="CASCADE"))
     media_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("media.id"))
     caption: Mapped[str] = mapped_column(String(240), default="", server_default="")
     # Text placed over the story: see StoryText.
     texts: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, default=list, server_default=text("'[]'"))
     background: Mapped[str] = mapped_column(String(10), default="plum", server_default="plum")
+    # Where the card of the work or the post was put: see StoryPlace. Null: in the middle.
+    card: Mapped[dict[str, float] | None] = mapped_column(JSONB(none_as_null=True))
+    frame: Mapped[str] = mapped_column(String(10), default="", server_default="")
     # A link the viewer may open: see StoryLink.
     link: Mapped[dict[str, str] | None] = mapped_column(JSONB(none_as_null=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
@@ -41,11 +46,14 @@ class Story(Base):
 
     __table_args__ = (
         CheckConstraint(
-            "work_id is not null or media_id is not null or jsonb_array_length(texts) > 0", name="content"
+            "work_id is not null or media_id is not null or jsonb_array_length(texts) > 0 "
+            "or post_id is not null",
+            name="content",
         ),
         Index("ix_stories_expires_created", "expires_at", "created_at"),
         Index("ix_stories_user_created", "user_id", "created_at"),
         Index("ix_stories_community_id", "community_id"),
+        Index("ix_stories_post_id", "post_id"),
         Index("uq_stories_media_id", "media_id", unique=True),
     )
 

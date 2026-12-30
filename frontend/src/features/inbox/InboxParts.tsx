@@ -46,6 +46,8 @@ import {
 import { smooth } from '@/shared/lib/smooth';
 import { plain } from '@/shared/lib/rich';
 
+import { inLine } from './postLink';
+
 /*
  * Rows for notifications and conversations, shared by the top-bar popups and the full pages, and the
  * popups themselves. On phones the top-bar buttons open the full pages instead of a squeezed popup.
@@ -177,7 +179,11 @@ function names(note: Notification): ReactNode {
 
 function subjectOf(note: Notification): string {
   const { type, title } = note.target;
+  if (note.kind === 'mention' && note.link && !title)
+    return note.link.startsWith('/chat') ? ' у загальному чаті' : ' в історії';
   if (!title || type === 'profile' || type === 'post') return '';
+  // Named in a chat or on a story, not in a post.
+  if (note.kind === 'mention' && note.link) return ` у чаті «${title}»`;
   // Inside a community or an event, say where the post is.
   if (ABOUT_POST.includes(note.kind))
     return type === 'community' ? ` у спільноті «${title}»` : ` у події «${title}»`;
@@ -247,7 +253,7 @@ export function NoteRow({ note, onOpen }: { note: Notification; onOpen?: () => v
                     ? 'вподобали твій твір'
                     : 'вподобує твій твір'
                   : VERBS[note.kind][note.count > 1 ? 1 : 0]}
-              {note.subject ? `: ${note.subject}` : subjectOf(note)}
+              {note.subject && note.kind !== 'mention' ? `: ${note.subject}` : subjectOf(note)}
               {note.work_title ? <> до «{note.work_title}»</> : null}
             </>
           )}
@@ -256,15 +262,17 @@ export function NoteRow({ note, onOpen }: { note: Notification; onOpen?: () => v
           <small className="sp-row-note">
             {note.kind === 'request_new'
               ? `«${note.note}»`
-              : note.kind === 'story_comment' || note.kind === 'story_reply'
-                ? // The address an answer opens with says nothing new to the one answered.
-                  `«${plain(note.note).replace(/^@[\w-]+\s+/, '')}»`
-                : note.kind === 'honour_granted' ||
-                    note.kind === 'complaint_decided' ||
-                    note.kind === 'suggestion_answered' ||
-                    note.kind === 'system_alert'
-                  ? note.note
-                  : `Причина: ${note.note}`}
+              : note.kind === 'mention'
+                ? `«${inLine(plain(note.note)).slice(0, 140)}»`
+                : note.kind === 'story_comment' || note.kind === 'story_reply'
+                  ? // The address an answer opens with says nothing new to the one answered.
+                    `«${plain(note.note).replace(/^@[\w-]+\s+/, '')}»`
+                  : note.kind === 'honour_granted' ||
+                      note.kind === 'complaint_decided' ||
+                      note.kind === 'suggestion_answered' ||
+                      note.kind === 'system_alert'
+                    ? note.note
+                    : `Причина: ${note.note}`}
           </small>
         ) : null}
         {note.snippet ? <small>«{plain(note.snippet).slice(0, 140)}»</small> : null}
@@ -318,7 +326,7 @@ export function GroupRow({
         </strong>
         <small>
           {chat.last_message
-            ? `${chat.last_author ?? ''}: ${plain(chat.last_message)}`
+            ? `${chat.last_author ?? ''}: ${inLine(plain(chat.last_message))}`
             : 'У чаті ще тихо'}
         </small>
       </span>
@@ -360,7 +368,7 @@ export function ConversationRow({
         </strong>
         <small>
           {chat.last_mine ? 'Ти: ' : ''}
-          {chat.last_message ? plain(chat.last_message) : 'Розмова без повідомлень'}
+          {chat.last_message ? inLine(plain(chat.last_message)) : 'Розмова без повідомлень'}
         </small>
       </span>
       <span className="sp-row-meta">

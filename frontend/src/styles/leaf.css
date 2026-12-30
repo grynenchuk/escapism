@@ -1,0 +1,76 @@
+/*
+ * A leaf of paper with a line of gold: a post or a work in a chat, a voice in a post. By day it is cream
+ * paper and a morning sky, by night a dark page and stars over water.
+ */
+:root {
+  --leaf:
+    radial-gradient(90% 60% at 100% 0%, rgb(226 178 98 / 0.2), transparent),
+    linear-gradient(165deg, #fffcf5, #f8ecd8);
+  --leaf-sky:
+    radial-gradient(1.5px 1.5px at 12% 22%, rgb(178 128 48 / 0.6), transparent),
+    radial-gradient(1.2px 1.2px at 58% 26%, rgb(178 128 48 / 0.5), transparent),
+    radial-gradient(1.6px 1.6px at 76% 14%, rgb(178 128 48 / 0.6), transparent),
+    radial-gradient(1.2px 1.2px at 91% 34%, rgb(178 128 48 / 0.5), transparent),
+    radial-gradient(80% 90% at 85% 0%, rgb(240 170 120 / 0.28), transparent),
+    linear-gradient(170deg, #fffaf0, #fbeedb 60%, #f3dfc8);
+  --leaf-ink: #2e2219;
+  --leaf-quiet: #66533f;
+  --leaf-gold: #7d4f0e;
+  --leaf-line: rgb(168 118 40 / 0.5);
+  --leaf-faint: rgb(168 118 40 / 0.14);
+  --leaf-reed: rgb(94 66 32 / 0.28);
+  --leaf-heard: linear-gradient(#d49a3e, #9a661a);
+  --leaf-moon: #b37a22;
+  --leaf-glow: rgb(214 154 62 / 0.6);
+  --leaf-wrong: #9c2f2f;
+}
+[data-theme='dark'] {
+  --leaf:
+    radial-gradient(90% 60% at 100% 0%, rgb(240 201 135 / 0.15), transparent),
+    linear-gradient(165deg, #2a1d2b, #130d18);
+  --leaf-sky:
+    radial-gradient(1px 1px at 12% 22%, #fff8e6, transparent),
+    radial-gradient(1.2px 1.2px at 34% 12%, rgb(255 248 230 / 0.8), transparent),
+    radial-gradient(1px 1px at 58% 26%, rgb(255 248 230 / 0.7), transparent),
+    radial-gradient(1.4px 1.4px at 76% 14%, #fff8e6, transparent),
+    radial-gradient(1px 1px at 91% 34%, rgb(255 248 230 / 0.75), transparent),
+    radial-gradient(1px 1px at 45% 40%, rgb(255 248 230 / 0.5), transparent),
+    radial-gradient(80% 90% at 85% 0%, rgb(240 201 135 / 0.16), transparent),
+    linear-gradient(170deg, #1d2038, #171426 60%, #0e0c17);
+  --leaf-ink: #f6efe3;
+  --leaf-quiet: rgb(246 239 227 / 0.78);
+  --leaf-gold: #f0c987;
+  --leaf-line: rgb(240 201 135 / 0.5);
+  --leaf-faint: rgb(240 201 135 / 0.16);
+  --leaf-reed: rgb(246 239 227 / 0.34);
+  --leaf-heard: linear-gradient(#fbe7bd, #d9a95c);
+  --leaf-moon: #fbe7bd;
+  --leaf-glow: rgb(251 231 189 / 0.85);
+  --leaf-wrong: #ffc2b8;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --leaf:
+      radial-gradient(90% 60% at 100% 0%, rgb(240 201 135 / 0.15), transparent),
+      linear-gradient(165deg, #2a1d2b, #130d18);
+    --leaf-sky:
+      radial-gradient(1px 1px at 12% 22%, #fff8e6, transparent),
+      radial-gradient(1.2px 1.2px at 34% 12%, rgb(255 248 230 / 0.8), transparent),
+      radial-gradient(1px 1px at 58% 26%, rgb(255 248 230 / 0.7), transparent),
+      radial-gradient(1.4px 1.4px at 76% 14%, #fff8e6, transparent),
+      radial-gradient(1px 1px at 91% 34%, rgb(255 248 230 / 0.75), transparent),
+      radial-gradient(1px 1px at 45% 40%, rgb(255 248 230 / 0.5), transparent),
+      radial-gradient(80% 90% at 85% 0%, rgb(240 201 135 / 0.16), transparent),
+      linear-gradient(170deg, #1d2038, #171426 60%, #0e0c17);
+    --leaf-ink: #f6efe3;
+    --leaf-quiet: rgb(246 239 227 / 0.78);
+    --leaf-gold: #f0c987;
+    --leaf-line: rgb(240 201 135 / 0.5);
+    --leaf-faint: rgb(240 201 135 / 0.16);
+    --leaf-reed: rgb(246 239 227 / 0.34);
+    --leaf-heard: linear-gradient(#fbe7bd, #d9a95c);
+    --leaf-moon: #fbe7bd;
+    --leaf-glow: rgb(251 231 189 / 0.85);
+    --leaf-wrong: #ffc2b8;
+  }
+}

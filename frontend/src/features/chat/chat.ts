@@ -1,4 +1,4 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback } from 'react';
 
 import { useHidden, withoutHidden } from '@/features/inbox/hidden';
@@ -34,6 +34,8 @@ export const CHANNELS: [Channel, ...Channel[]] = [
 export type Message = components['schemas']['ChatroomMessageOut'];
 
 const KEY = ['chatroom'];
+/** Of a message still on its way: nothing can be done to it yet. */
+const PLAIN = { can_delete: false, moderator: false, pinned: false, can_pin: false };
 
 /* ---- Until when each channel is read, for the unread numbers ---- */
 
@@ -123,6 +125,8 @@ export function useChat() {
   const query = useQuery({
     queryKey: KEY,
     queryFn: () => unwrap(api.GET('/api/v1/chat/messages')),
+    // What is new since the last visit is told by a fresh answer, not by what was kept.
+    refetchOnMount: 'always',
     refetchInterval: 5_000,
   });
   const gone = useHidden();
@@ -134,7 +138,7 @@ export function useChat() {
     ...all.filter((message) => message.channel === channel),
     ...outgoing.flatMap((item) =>
       me && item.variables.channel === channel
-        ? [{ ...drawn(item), channel, author: me, can_delete: false }]
+        ? [{ ...drawn(item), channel, author: me, ...PLAIN }]
         : [],
     ),
   ];
@@ -151,6 +155,8 @@ export function useChat() {
     send,
     onItsWay: (id: string) => outgoing.find((item) => item.id === id),
     loading: query.isPending,
+    /** The messages are what the server holds now, not what was kept from before. */
+    fresh: query.isFetchedAfterMount,
     failed: query.isError,
   };
 }
@@ -173,6 +179,33 @@ export function useChatActions() {
     react: (id, kind) =>
       unwrap(api.PUT('/api/v1/chat/messages/{message_id}/reaction', { ...at(id), body: { kind } })),
     remove: (id) => unwrap(api.DELETE('/api/v1/chat/messages/{message_id}', at(id))),
+  });
+}
+
+const PINS = ['chatroom-pins'];
+
+/** What the moderators keep in sight in every channel. */
+export const useChatPins = () =>
+  useQuery({
+    queryKey: PINS,
+    queryFn: () => unwrap(api.GET('/api/v1/chat/pins')),
+    refetchInterval: 30_000,
+  });
+
+export function usePinInChat() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, pinned }: { id: string; pinned: boolean }) => {
+      const at = { params: { path: { message_id: id } } };
+      return pinned
+        ? unwrap(api.PUT('/api/v1/chat/messages/{message_id}/pin', at))
+        : unwrap(api.DELETE('/api/v1/chat/messages/{message_id}/pin', at));
+    },
+    onSuccess: () =>
+      Promise.all([
+        client.invalidateQueries({ queryKey: PINS }),
+        client.invalidateQueries({ queryKey: KEY }),
+      ]),
   });
 }
 

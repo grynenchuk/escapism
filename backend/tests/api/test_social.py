@@ -226,7 +226,9 @@ async def test_group_chats_gather_unread_and_tell_those_who_are_mentioned(world:
 
         # Only the member who was named is told, and not the author of the message.
         notes = (await reader.get(f"{API}/notifications")).json()
-        assert [(n["kind"], n["target"]["slug"]) for n in notes] == [("mention", slug)]
+        assert [(n["kind"], n["subject"]) for n in notes] == [("mention", "Поети")]
+        assert notes[0]["link"].startswith(f"/messages/c/{slug}/{general}?message=")
+        assert notes[0]["note"].startswith("Вітаю, @")
         assert (await world.client.get(f"{API}/notifications")).json() == []
 
         assert (await reader.post(f"{topics}/{general}/read")).status_code == 204

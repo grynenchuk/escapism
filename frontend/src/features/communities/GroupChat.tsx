@@ -1,6 +1,6 @@
 import './group-chat.css';
 
-import { ArrowDown, ArrowLeft, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowLeft, Megaphone, Pin, PinOff, Trash2, VolumeX } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router';
 
@@ -14,6 +14,8 @@ import {
   useTopicActions,
   useTopicManage,
   useTopicMessages,
+  useTopicOrder,
+  useTopicPins,
   useTopics,
 } from '@/features/communities/chat';
 import { NewTopic, TopicLink } from '@/features/communities/GroupTopics';
@@ -23,12 +25,30 @@ import { useHiding, withoutHidden } from '@/features/inbox/hidden';
 import { GroupFace } from '@/features/inbox/InboxParts';
 import { MessageItem } from '@/features/inbox/MessageItem';
 import { drawn, quoteOf } from '@/features/inbox/messages';
+import type { MessageExtra } from '@/features/inbox/MessageShell';
+import { ChatWindow, PinBar } from '@/features/inbox/PinBar';
+import { UnreadLine } from '@/features/inbox/UnreadLine';
 import { useChatScroll } from '@/features/inbox/useChatScroll';
+import { useUnread } from '@/features/inbox/useUnread';
 import { clock, dayLabel } from '@/features/social/social';
 import type { RichFieldElement } from '@/shared/components/RichField';
 import { ErrorState } from '@/shared/components/ErrorState';
 import { Skeleton } from '@/shared/components/Loader';
 import { askConfirm } from '@/shared/popups/popups';
+
+/** Of a message still on its way: nothing can be done to it yet. */
+const PLAIN = {
+  can_delete: false,
+  pinned: false,
+  can_pin: false,
+  can_mute: false,
+  muted: false,
+};
+const ROLES: Record<string, string | undefined> = {
+  owner: 'власник',
+  admin: 'адміністратор',
+  moderator: 'модератор',
+};
 
 /**
  * A community's chat as one pane of the messages page: the community on top, its threads as tabs one tap
@@ -38,7 +58,7 @@ export function GroupChatPane({ slug, topicId }: { slug: string; topicId: string
   const community = useCommunity(slug);
   const topics = useTopics(slug);
   const navigate = useNavigate();
-  const { remove } = useTopicManage(slug);
+  const { remove, update } = useTopicManage(slug);
 
   if (community.isPending || topics.isPending)
     return (
@@ -87,6 +107,34 @@ export function GroupChatPane({ slug, topicId }: { slug: string; topicId: string
             </small>
           </span>
         </Link>
+        {open && host ? (
+          <button
+            type="button"
+            className="sp-action"
+            aria-pressed={open.staff_only}
+            aria-label="Пишуть лише керівники"
+            title={
+              open.staff_only
+                ? 'Зараз пишуть лише керівники. Дозволити всім'
+                : 'Зробити гілкою новин: писатимуть лише керівники'
+            }
+            disabled={update.isPending}
+            onClick={() => {
+              const staff_only = !open.staff_only;
+              void askConfirm({
+                title: staff_only ? 'Гілка новин?' : 'Дозволити писати всім?',
+                message: staff_only
+                  ? `У гілці «${open.title}» писатимуть лише власник, адміністратори й модератори. Читати зможуть усі.`
+                  : `У гілці «${open.title}» знову писатимуть усі учасники.`,
+                confirmLabel: 'Так',
+              }).then((yes) => {
+                if (yes) update.mutate({ id: open.id, staff_only });
+              });
+            }}
+          >
+            <Megaphone aria-hidden="true" size={18} />
+          </button>
+        ) : null}
         {open && host && list.length > 1 ? (
           <button
             type="button"
@@ -131,6 +179,9 @@ function Thread({ slug, topic }: { slug: string; topic: Topic }) {
   const messages = useTopicMessages(slug, topic.id);
   const actions = useTopicActions(slug, topic.id);
   const markRead = useReadTopic(slug);
+  const pins = useTopicPins(slug, topic.id).data ?? [];
+  const { pin, mute, error: refused } = useTopicOrder(slug, topic.id);
+  const [muting, setMuting] = useState<ChatPost['author'] | null>(null);
   const [replyTo, setReplyTo] = useState<ChatPost | null>(null);
   const [editing, setEditing] = useState<ChatPost | null>(null);
   const scroller = useRef<HTMLDivElement>(null);
@@ -141,15 +192,25 @@ function Thread({ slug, topic }: { slug: string; topic: Topic }) {
   const me = useMe().data;
   const { send, outgoing } = actions;
   const shown: ChatPost[] = me
-    ? [...list, ...outgoing.map((item) => ({ ...drawn(item), author: me, can_delete: false }))]
+    ? [...list, ...outgoing.map((item) => ({ ...drawn(item), author: me, ...PLAIN }))]
     : list;
-  const scroll = useChatScroll(scroller, shown.at(-1)?.id, shown.at(-1)?.mine ?? false);
+  // Where the reading stopped before this visit; the thread itself hears at once that it is read.
+  const [since] = useState(topic.read_until);
+  const unread = useUnread(topic.id, list, since, messages.isFetchedAfterMount);
+  const { settled } = unread;
+  const scroll = useChatScroll(
+    scroller,
+    shown.at(-1)?.id,
+    shown.at(-1)?.mine ?? false,
+    unread.first,
+    settled,
+  );
 
   // What arrives in an open thread is read; the lists and the badge hear of it.
   const { mutate: read } = markRead;
   useEffect(() => {
-    if (lastId) read(topic.id);
-  }, [topic.id, lastId, read]);
+    if (lastId && settled) read(topic.id);
+  }, [topic.id, lastId, settled, read]);
 
   const startEditing = (message: ChatPost | undefined) => {
     if (!message) return;
@@ -157,8 +218,74 @@ function Thread({ slug, topic }: { slug: string; topic: Topic }) {
     setEditing(message);
   };
 
+  const extrasOf = (message: ChatPost): MessageExtra[] => [
+    ...(message.can_pin
+      ? [
+          {
+            label: message.pinned ? 'Відкріпити' : 'Закріпити',
+            icon: message.pinned ? PinOff : Pin,
+            onSelect: () => {
+              pin.mutate({ id: message.id, pinned: !message.pinned });
+            },
+          },
+        ]
+      : []),
+    ...(message.can_mute
+      ? [
+          {
+            label: message.muted ? 'Повернути слово' : 'Попросити тиші…',
+            icon: VolumeX,
+            onSelect: () => {
+              if (message.muted) mute.mutate({ who: message.author.slug, hours: null });
+              else setMuting(message.author);
+            },
+          },
+        ]
+      : []),
+  ];
+
   return (
     <>
+      <PinBar
+        pins={pins}
+        thread={scroller}
+        onUnpin={(id) => {
+          pin.mutate({ id, pinned: false });
+        }}
+      />
+      {muting ? (
+        <ChatWindow
+          title="Попросити тиші"
+          onClose={() => {
+            setMuting(null);
+          }}
+        >
+          <div className="mute-choices">
+            <p>
+              {muting.alias} читатиме чат, але не писатиме в жодній гілці. Вихід зі спільноти цього
+              не скасує. На скільки?
+            </p>
+            {(
+              [
+                [1, 'На годину'],
+                [24, 'На добу'],
+                [168, 'На тиждень'],
+              ] as const
+            ).map(([hours, label]) => (
+              <button
+                key={hours}
+                type="button"
+                onClick={() => {
+                  mute.mutate({ who: muting.slug, hours });
+                  setMuting(null);
+                }}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </ChatWindow>
+      ) : null}
       <div
         className="msg-chat-body"
         ref={scroller}
@@ -187,15 +314,21 @@ function Thread({ slug, topic }: { slug: string; topic: Topic }) {
           const before = shown[index - 1];
           const day = dayLabel(message.created_at);
           const newDay = !before || dayLabel(before.created_at) !== day;
-          const newAuthor = newDay || before.author.slug !== message.author.slug;
+          const firstNew = message.id === unread.first;
+          const newAuthor = newDay || firstNew || before.author.slug !== message.author.slug;
           return (
             <div key={message.id} className="chat-line">
               {newDay ? <p className="msg-day">{day}</p> : null}
+              {firstNew ? <UnreadLine total={unread.ids.length} /> : null}
               <div className={`msg-group ${message.mine ? 'is-mine' : ''}`}>
                 {newAuthor && !message.mine ? (
                   <Link to={`/authors/${message.author.slug}`} className="chat-author">
                     {message.author.alias}
                     <UserBadge appearance={message.author.appearance} />
+                    {message.role && ROLES[message.role] ? (
+                      <span className="chat-role">{ROLES[message.role]}</span>
+                    ) : null}
+                    {message.muted ? <span className="chat-role">мовчить</span> : null}
                   </Link>
                 ) : null}
                 <MessageItem
@@ -203,7 +336,9 @@ function Thread({ slug, topic }: { slug: string; topic: Topic }) {
                   outgoing={outgoing.find((item) => item.id === message.id)}
                   actions={actions.forMessage(message.id)}
                   canDelete={message.can_delete}
+                  fresh={unread.ids.includes(message.id)}
                   tabbable={message.id === lastId}
+                  extras={extrasOf(message)}
                   onEdit={() => {
                     startEditing(message);
                   }}
@@ -232,36 +367,44 @@ function Thread({ slug, topic }: { slug: string; topic: Topic }) {
           </button>
         </div>
       ) : null}
-      {actions.failed ? (
+      {actions.failed || refused ? (
         <p className="sp-composer-error msg-error" role="alert">
-          Не вдалося. Спробуй ще раз.
+          {refused?.message ?? 'Не вдалося. Спробуй ще раз.'}
         </p>
       ) : null}
       <HiddenNote onUndo={hiding.undo} />
-      <ChatComposer
-        field={field}
-        community={slug}
-        editing={editing}
-        onStopEditing={() => {
-          setEditing(null);
-        }}
-        onSave={(body, done) => {
-          if (editing) actions.forMessage(editing.id).edit(body, done);
-        }}
-        onEditLast={() => {
-          startEditing(list.findLast((message) => message.mine));
-        }}
-        answering={replyTo?.body}
-        onStopAnswering={() => {
-          setReplyTo(null);
-        }}
-        busy={false}
-        onSend={(body, done) => {
-          send({ body, quote: replyTo ? quoteOf(replyTo) : undefined });
-          setReplyTo(null);
-          done();
-        }}
-      />
+      {!topic.can_write ? (
+        <p className="chat-closed">
+          {topic.muted_until
+            ? `Керівники спільноти попросили тебе помовчати до ${new Date(topic.muted_until).toLocaleString('uk-UA', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}.`
+            : 'Це гілка новин: пишуть лише керівники спільноти.'}
+        </p>
+      ) : (
+        <ChatComposer
+          field={field}
+          community={slug}
+          editing={editing}
+          onStopEditing={() => {
+            setEditing(null);
+          }}
+          onSave={(body, done) => {
+            if (editing) actions.forMessage(editing.id).edit(body, done);
+          }}
+          onEditLast={() => {
+            startEditing(list.findLast((message) => message.mine));
+          }}
+          answering={replyTo?.body}
+          onStopAnswering={() => {
+            setReplyTo(null);
+          }}
+          busy={false}
+          onSend={(body, done) => {
+            send({ body, quote: replyTo ? quoteOf(replyTo) : undefined });
+            setReplyTo(null);
+            done();
+          }}
+        />
+      )}
     </>
   );
 }

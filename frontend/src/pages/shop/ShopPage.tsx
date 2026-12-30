@@ -466,18 +466,24 @@ function ItemCard({
             Ціна: <Amount value={item.price} />
           </p>
         ) : null}
-        <Button
-          look="quiet"
-          aria-pressed={trying}
-          aria-label={trying ? 'Прибрати перегляд' : undefined}
-          onClick={() => {
-            if (trying) stopTrying();
-            else tryOn(item.category, item);
-          }}
-        >
-          {trying ? 'Прибрати' : 'Приміряти'}
-        </Button>
-        {item.owned ? (
+        {item.category === 'story' ? null : (
+          <Button
+            look="quiet"
+            aria-pressed={trying}
+            aria-label={trying ? 'Прибрати перегляд' : undefined}
+            onClick={() => {
+              if (trying) stopTrying();
+              else tryOn(item.category, item);
+            }}
+          >
+            {trying ? 'Прибрати' : 'Приміряти'}
+          </Button>
+        )}
+        {item.owned && item.category === 'story' ? (
+          <ButtonLink to="/community" look="secondary">
+            До історій
+          </ButtonLink>
+        ) : item.owned ? (
           <Button
             look={item.equipped ? 'secondary' : 'primary'}
             busy={wear.isPending}
@@ -543,24 +549,28 @@ function PurchasePanel({
           {bought ? (
             <>
               <p role="status">Предмет уже в твоїй колекції.</p>
-              <Button
-                busy={wear.isPending}
-                onClick={() => {
-                  wear.mutate(
-                    { [item.category]: item.slug },
-                    {
-                      onSuccess: () => {
-                        stopTrying();
-                        close();
+              {item.category === 'story' ? (
+                <p>Чекає на тебе в редакторі історій.</p>
+              ) : (
+                <Button
+                  busy={wear.isPending}
+                  onClick={() => {
+                    wear.mutate(
+                      { [item.category]: item.slug },
+                      {
+                        onSuccess: () => {
+                          stopTrying();
+                          close();
+                        },
                       },
-                    },
-                  );
-                }}
-              >
-                Вдягнути зараз
-              </Button>
+                    );
+                  }}
+                >
+                  Вдягнути зараз
+                </Button>
+              )}
               <Button look="quiet" onClick={close}>
-                Пізніше
+                {item.category === 'story' ? 'Гаразд' : 'Пізніше'}
               </Button>
             </>
           ) : (

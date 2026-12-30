@@ -53,6 +53,23 @@ async def delete_chat_message(message_id: uuid.UUID, user: UserDep, session: Ses
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
+@router.get("/pins")
+async def chat_pins(user: UserDep, session: SessionDep) -> list[ChatroomMessageOut]:
+    return await service.pins(session, user)
+
+
+@router.put("/messages/{message_id}/pin", status_code=status.HTTP_204_NO_CONTENT)
+async def pin_chat_message(message_id: uuid.UUID, user: UserDep, session: SessionDep) -> Response:
+    await service.pin(session, user, message_id, True)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.delete("/messages/{message_id}/pin", status_code=status.HTTP_204_NO_CONTENT)
+async def unpin_chat_message(message_id: uuid.UUID, user: UserDep, session: SessionDep) -> Response:
+    await service.pin(session, user, message_id, False)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
 @router.put("/messages/{message_id}/reaction")
 async def react_to_chat_message(
     message_id: uuid.UUID, body: MessageReactionIn, user: UserDep, session: SessionDep

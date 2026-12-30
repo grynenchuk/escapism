@@ -19,6 +19,8 @@ import { patchStory, type Story } from './api';
 import { byOwner, ownerKey, ownerName } from './group';
 import { type Answering, CommentField, Comments } from './StoryComments';
 import { StoryEditor } from './StoryEditor';
+import { PostFace, WorkFace } from './StoryCards';
+import { StoryFrame } from './StoryFrame';
 import { StoryCanvas, StoryGlow } from './StoryStage';
 import { StoryViews } from './StoryViews';
 import { warm } from './warm';
@@ -371,14 +373,38 @@ export function StoryViewer({
               show(at + 1);
             }}
           />
-          <span className="st-frame" aria-hidden="true">
-            ❧
-          </span>
+          <StoryFrame frame={story.frame} />
           <StoryCanvas
             key={story.id}
             media={story.media}
             texts={story.texts}
             link={story.link}
+            card={
+              story.post
+                ? {
+                    label: 'Допис',
+                    place: story.card,
+                    face: (
+                      <Link to={`/posts/${story.post.id}`}>
+                        <PostFace post={story.post} />
+                      </Link>
+                    ),
+                  }
+                : story.work
+                  ? {
+                      label: 'Твір',
+                      place: story.card,
+                      face: (
+                        <Link to={`/works/${story.work.slug}`}>
+                          <WorkFace
+                            work={story.work}
+                            about={`${story.work.category?.label ?? 'Твір'} · ${String(story.work.minutes)} хв`}
+                          />
+                        </Link>
+                      ),
+                    }
+                  : null
+            }
             onPhoto={() => {
               setArrived(photo);
             }}
@@ -392,16 +418,6 @@ export function StoryViewer({
               },
             }}
           >
-            {story.work ? (
-              <Link to={`/works/${story.work.slug}`} className="st-work">
-                <small>{story.work.category?.label ?? 'Твір'}</small>
-                <strong>{story.work.title}</strong>
-                <small>
-                  {story.work.author.alias} · {story.work.minutes} хв читання
-                </small>
-                <span>Відкрити твір →</span>
-              </Link>
-            ) : null}
             {story.caption ? <p className="st-caption">{story.caption}</p> : null}
           </StoryCanvas>
         </div>

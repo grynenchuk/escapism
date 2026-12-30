@@ -16,6 +16,7 @@ from app.infrastructure.database import Base
 from app.modules.media import router as media_router
 from app.modules.media import service as media_service
 from app.modules.media.models import Media, MediaBlob
+from app.modules.stories import router as stories_router
 from app.workers.handlers import HANDLERS, MEDIA_REFERENCES
 from tests.api.conftest import World
 from tests.api.test_communities import API, PNG, community, person
@@ -169,6 +170,11 @@ async def test_a_long_video_is_sent_in_pieces(world: World, monkeypatch: pytest.
     monkeypatch.setattr(media_router, "PIECE", 100)
     await person(world, world.client, "a@example.com", "Ада")
     clip = b"\0\0\0\x18ftypmp42" + bytes(range(250))
+    video = {"Content-Type": "video/mp4"}
+    # Videos are closed for now; those published before still have to play.
+    refused = await world.client.post(f"{API}/stories/media", content=clip, headers=video)
+    assert refused.json()["error"]["code"] == "video_off", refused.text
+    monkeypatch.setattr(stories_router, "VIDEO_UPLOADS", True)
     made = await world.client.post(
         f"{API}/stories/media", content=clip, headers={"Content-Type": "video/mp4"}
     )

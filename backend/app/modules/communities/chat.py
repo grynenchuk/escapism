@@ -1,36 +1,40 @@
 """A community's chat: threads that its active members write in."""
 
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import Select, and_, delete, func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import Conflict, Forbidden, Invalid, NotFound
-from app.core.text import mentioned_slugs
 from app.modules.achievements.signals import touched
 from app.modules.communities import service
-from app.modules.communities.chat_schemas import ChatMessageOut, GroupChatOut, TopicOut
+from app.modules.communities.chat_schemas import ChatMessageOut, GroupChatOut, TopicOut, TopicUpdate
 from app.modules.communities.models import (
     Community,
     CommunityMember,
     CommunityMessage,
     CommunityMessageReaction,
+    CommunityMute,
     CommunityTopic,
     CommunityTopicRead,
+    MemberRole,
     MemberStatus,
 )
 from app.modules.communities.schemas import image_url
 from app.modules.publications.schemas import AuthorOut
 from app.modules.reactions import service as reactions
+from app.modules.social.cards import cards, post_in
+from app.modules.social.mentions import newly_named
 from app.modules.social.models import MessageReactionKind, Notification, NotificationKind
-from app.modules.social.notify import notify
+from app.modules.social.notify import notify, reword
 from app.modules.social.schemas import MessageReactionOut, QuoteOut
 from app.modules.users.models import Profile, User, UserStatus
 
 MAX_TOPICS = 50
 MOST_SUGGESTED = 8
+MOST_PINNED = 20
 
 
 async def _inside(session: AsyncSession, user: User, slug: str) -> tuple[Community, CommunityMember]:
@@ -78,8 +82,22 @@ async def _outs(
         kinds = reactions.setdefault(reaction.message_id, {})
         kinds.setdefault(reaction.kind, []).append(reaction.user_id)
 
+    posts = await cards(session, user, [m.body for m in rows])
+    community_id, staff = mine.community_id, service.is_staff(mine)
+    senders = {m.sender_id for m in rows}
+    members = await session.scalars(
+        select(CommunityMember).where(
+            CommunityMember.community_id == community_id,
+            CommunityMember.user_id.in_(senders),
+            CommunityMember.status == MemberStatus.ACTIVE,
+        )
+    )
+    roles = {member.user_id: MemberRole(member.role) for member in members}
+    muted = await _muted(session, community_id, senders) if staff else {}
+
     out: list[ChatMessageOut] = []
     for m in rows:
+        role = roles.get(m.sender_id)
         own = m.sender_id == user.id
         quote = quoted.get(m.reply_to_id) if m.reply_to_id else None
         out.append(
@@ -102,10 +120,41 @@ async def _outs(
                     for kind, who in reactions.get(m.id, {}).items()
                 ],
                 author=AuthorOut.of(people[m.sender_id]),
-                can_delete=own or service.is_staff(mine),
+                can_delete=own or staff,
+                post=posts.get(about) if (about := post_in(m.body)) else None,
+                role=role,
+                pinned=m.pinned_at is not None,
+                can_pin=staff,
+                can_mute=staff and not own and (role is None or service.RANK[role] < service.rank_in(mine)),
+                muted=m.sender_id in muted,
             )
         )
     return out
+
+
+async def _muted(
+    session: AsyncSession, community_id: uuid.UUID, people: set[uuid.UUID]
+) -> dict[uuid.UUID, datetime]:
+    """Who of these people is asked to keep silent now, and until when."""
+    rows = await session.execute(
+        select(CommunityMute.user_id, CommunityMute.until).where(
+            CommunityMute.community_id == community_id,
+            CommunityMute.user_id.in_(people),
+            CommunityMute.until > datetime.now(UTC),
+        )
+    )
+    return {user_id: until for user_id, until in rows}
+
+
+async def _require_writing(
+    session: AsyncSession, user: User, mine: CommunityMember, topic: CommunityTopic
+) -> None:
+    if service.is_staff(mine):
+        return
+    if topic.staff_only:
+        raise Forbidden("У цій гілці пишуть лише керівники спільноти.", "staff_only")
+    if await _muted(session, mine.community_id, {user.id}):
+        raise Forbidden("Керівники спільноти попросили тебе трохи помовчати.", "muted")
 
 
 def _unread_messages(user: User) -> Select[tuple[uuid.UUID]]:
@@ -149,20 +198,29 @@ async def _unread_by_topic(
 
 
 async def topics(session: AsyncSession, user: User, slug: str) -> list[TopicOut]:
-    community, _ = await _inside(session, user, slug)
+    community, mine = await _inside(session, user, slug)
     latest = func.max(CommunityMessage.created_at)
     rows = (
         await session.execute(
-            select(CommunityTopic, latest)
+            select(CommunityTopic, latest, CommunityTopicRead.read_at)
             .outerjoin(CommunityMessage, CommunityMessage.topic_id == CommunityTopic.id)
+            .outerjoin(
+                CommunityTopicRead,
+                and_(
+                    CommunityTopicRead.topic_id == CommunityTopic.id,
+                    CommunityTopicRead.user_id == user.id,
+                ),
+            )
             .where(CommunityTopic.community_id == community.id)
-            .group_by(CommunityTopic.id)
+            .group_by(CommunityTopic.id, CommunityTopicRead.read_at)
             .order_by(latest.desc().nulls_last(), CommunityTopic.created_at)
         )
     ).all()
-    unread = await _unread_by_topic(session, user, [topic.id for topic, _ in rows])
+    unread = await _unread_by_topic(session, user, [topic.id for topic, _, _ in rows])
+    staff = service.is_staff(mine)
+    muted = None if staff else (await _muted(session, community.id, {user.id})).get(user.id)
     out: list[TopicOut] = []
-    for topic, at in rows:
+    for topic, at, read_at in rows:
         last = (
             await session.scalars(
                 select(CommunityMessage)
@@ -180,6 +238,10 @@ async def topics(session: AsyncSession, user: User, slug: str) -> list[TopicOut]
                 last_author=author,
                 last_message_at=at,
                 unread=unread.get(topic.id, 0),
+                read_until=read_at or mine.joined_at,
+                staff_only=topic.staff_only,
+                can_write=staff or not (topic.staff_only or muted),
+                muted_until=muted,
             )
         )
     return out
@@ -198,6 +260,20 @@ async def add_topic(session: AsyncSession, user: User, slug: str, title: str) ->
     session.add(topic)
     await session.commit()
     return TopicOut(id=topic.id, title=title, last_message=None, last_author=None, last_message_at=None)
+
+
+async def update_topic(
+    session: AsyncSession, user: User, slug: str, topic_id: uuid.UUID, body: TopicUpdate
+) -> None:
+    community, mine = await _inside(session, user, slug)
+    if not service.is_host(mine):
+        raise Forbidden("Гілки змінюють власник та адміністратори.")
+    topic = await _topic(session, community, topic_id)
+    if body.title is not None:
+        topic.title = body.title
+    if body.staff_only is not None:
+        topic.staff_only = body.staff_only
+    await session.commit()
 
 
 async def delete_topic(session: AsyncSession, user: User, slug: str, topic_id: uuid.UUID) -> None:
@@ -237,6 +313,7 @@ async def send(
 ) -> ChatMessageOut:
     community, mine = await _inside(session, user, slug)
     topic = await _topic(session, community, topic_id)
+    await _require_writing(session, user, mine, topic)
     text = body.strip()
     if not text:
         raise Invalid("Повідомлення не може бути порожнім.", "empty")
@@ -259,7 +336,9 @@ async def edit(
     session: AsyncSession, user: User, slug: str, topic_id: uuid.UUID, message_id: uuid.UUID, body: str
 ) -> ChatMessageOut:
     community, mine = await _inside(session, user, slug)
-    message = await _message(session, await _topic(session, community, topic_id), message_id)
+    topic = await _topic(session, community, topic_id)
+    message = await _message(session, topic, message_id)
+    await _require_writing(session, user, mine, topic)
     if message.sender_id != user.id:
         raise Forbidden("Можна редагувати лише власні повідомлення.")
     text = body.strip()
@@ -268,6 +347,7 @@ async def edit(
     if text != message.body:
         before, message.body = message.body, text
         message.edited_at = datetime.now(UTC)
+        await reword(session, f"chat-mention:{message.id}", text)
         await _tell_mentioned(session, community, user, message, before)
     await session.commit()
     return (await _outs(session, user, mine, [message]))[0]
@@ -283,6 +363,68 @@ async def remove(
     await session.execute(delete(CommunityMessage).where(CommunityMessage.id == message.id))
     # Nobody is left with a notification about words that are gone.
     await session.execute(delete(Notification).where(Notification.group_key == f"chat-mention:{message.id}"))
+    await session.commit()
+
+
+async def pins(session: AsyncSession, user: User, slug: str, topic_id: uuid.UUID) -> list[ChatMessageOut]:
+    """What the staff keep in sight, the latest pinned first."""
+    community, mine = await _inside(session, user, slug)
+    topic = await _topic(session, community, topic_id)
+    rows = await session.scalars(
+        select(CommunityMessage)
+        .where(CommunityMessage.topic_id == topic.id, CommunityMessage.pinned_at.is_not(None))
+        .order_by(CommunityMessage.pinned_at.desc())
+        .limit(MOST_PINNED)
+    )
+    return await _outs(session, user, mine, list(rows))
+
+
+async def pin(
+    session: AsyncSession, user: User, slug: str, topic_id: uuid.UUID, message_id: uuid.UUID, pinned: bool
+) -> None:
+    community, mine = await _inside(session, user, slug)
+    if not service.is_staff(mine):
+        raise Forbidden("Закріплюють ті, хто керує.", "not_staff")
+    topic = await _topic(session, community, topic_id)
+    message = await _message(session, topic, message_id)
+    if pinned and message.pinned_at is None:
+        count = await session.scalar(
+            select(func.count())
+            .select_from(CommunityMessage)
+            .where(CommunityMessage.topic_id == topic.id, CommunityMessage.pinned_at.is_not(None))
+        )
+        if (count or 0) >= MOST_PINNED:
+            raise Conflict("Закріплено вже забагато. Відкріпи щось давніше.", "too_many_pins")
+        message.pinned_at = datetime.now(UTC)
+    elif not pinned:
+        message.pinned_at = None
+    await session.commit()
+
+
+async def mute(session: AsyncSession, user: User, slug: str, user_slug: str, hours: int | None) -> None:
+    """Asks someone of a lower rank to keep silent in the chat for `hours`; without them, lifts it."""
+    community, mine = await _inside(session, user, slug)
+    if not service.is_staff(mine):
+        raise Forbidden("Тишу оголошують ті, хто керує.", "not_staff")
+    target = await session.scalar(select(Profile.user_id).where(Profile.slug == user_slug))
+    if target is None:
+        raise NotFound("Учасника не знайдено.")
+    member = await session.get(CommunityMember, (community.id, target))
+    if target == user.id or service.rank_in(member) >= service.rank_in(mine):
+        raise Forbidden("Не можна заглушити людину з такою самою або вищою роллю.", "rank")
+    if hours is None:
+        await session.execute(
+            delete(CommunityMute).where(
+                CommunityMute.community_id == community.id, CommunityMute.user_id == target
+            )
+        )
+    else:
+        until = datetime.now(UTC) + timedelta(hours=hours)
+        await session.execute(
+            insert(CommunityMute)
+            .values(community_id=community.id, user_id=target, until=until)
+            .on_conflict_do_update(index_elements=["community_id", "user_id"], set_={"until": until})
+        )
     await session.commit()
 
 
@@ -313,21 +455,15 @@ async def _tell_mentioned(
     session: AsyncSession, community: Community, sender: User, message: CommunityMessage, before: str
 ) -> None:
     """Members named with an @ are told once; a name already in the earlier text is not told again."""
-    names = mentioned_slugs(message.body) - mentioned_slugs(before)
-    if not names:
+    named = await newly_named(session, message.body, before)
+    if not named:
         return
     found = await session.scalars(
-        select(Profile.user_id)
-        .join(User, User.id == Profile.user_id)
-        .join(
-            CommunityMember,
-            and_(
-                CommunityMember.user_id == Profile.user_id,
-                CommunityMember.community_id == community.id,
-                CommunityMember.status == MemberStatus.ACTIVE,
-            ),
+        select(CommunityMember.user_id).where(
+            CommunityMember.user_id.in_(named),
+            CommunityMember.community_id == community.id,
+            CommunityMember.status == MemberStatus.ACTIVE,
         )
-        .where(Profile.slug.in_(names), User.status == UserStatus.ACTIVE)
     )
     await notify(
         session,
@@ -336,6 +472,9 @@ async def _tell_mentioned(
         NotificationKind.MENTION,
         group=f"chat-mention:{message.id}",
         community_id=community.id,
+        subject=community.name,
+        note=message.body,
+        link=f"/messages/c/{community.slug}/{message.topic_id}?message={message.id}",
     )
 
 

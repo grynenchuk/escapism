@@ -1,12 +1,13 @@
 import './stories.css';
 
 import { ExternalLink } from 'lucide-react';
-import { type PointerEvent, type ReactNode, type Ref, useRef } from 'react';
+import type { CSSProperties, KeyboardEvent, ReactNode, Ref } from 'react';
 
 import type { components } from '@/shared/api/schema';
 
-import type { Story, StoryMedia, StoryText } from './api';
+import type { Story, StoryMedia, StoryPlace, StoryText } from './api';
 import { domainOf } from './link';
+import { lookOf } from './textStyle';
 
 export type StoryWork = Pick<
   components['schemas']['WorkCard'],
@@ -26,7 +27,8 @@ export function StoryCanvas({
   link,
   video,
   onPhoto,
-  onMove,
+  edit,
+  card,
   children,
 }: {
   media: StoryMedia | null;
@@ -36,30 +38,24 @@ export function StoryCanvas({
   video?: { ref: Ref<HTMLVideoElement>; onTime: (share: number) => void; onEnd: () => void };
   /** The photo is on the screen, or will never be. */
   onPhoto?: () => void;
-  /** Given in the editor: a text can be dragged to its place. */
-  onMove?: (index: number, x: number, y: number) => void;
+  /** Given in the editor, where the parts of a story can be taken hold of: see useTextGestures. */
+  edit?: {
+    /** The text being written over the story just now. */
+    hidden: number | null;
+    held: number | null;
+    onKey: (index: number, event: KeyboardEvent) => void;
+  };
+  /** The work or the post, and where it was put; without a place it stands in the middle. */
+  card?: { face: ReactNode; place: StoryPlace | null; label: string } | null;
   children?: ReactNode;
 }) {
-  // From the finger to the middle of the text: it is dragged by the place it was taken by.
-  const grip = useRef({ x: 0, y: 0 });
-  const drag = (index: number) => (event: PointerEvent<HTMLElement>) => {
-    const box = event.currentTarget.parentElement?.getBoundingClientRect();
-    if (!onMove || !box || !event.currentTarget.hasPointerCapture(event.pointerId)) return;
-    // To a tenth: whole per cents are steps of several pixels, and the text would jerk.
-    const share = (value: number) => Math.round(Math.min(1, Math.max(0, value)) * 1000) / 10;
-    onMove(
-      index,
-      share((event.clientX + grip.current.x - box.left) / box.width),
-      share((event.clientY + grip.current.y - box.top) / box.height),
-    );
-  };
   return (
-    <div className="st-canvas">
+    <div className={`st-canvas ${card?.place ? 'has-card' : ''}`}>
       {media?.content_type.startsWith('video/') ? (
         // A person's own short clip: there are no captions to offer.
         // eslint-disable-next-line jsx-a11y/media-has-caption
         <video
-          key={media.id}
+          key={media.url}
           ref={video?.ref}
           className="st-media"
           src={media.url}
@@ -75,7 +71,7 @@ export function StoryCanvas({
         />
       ) : media ? (
         <img
-          key={media.id}
+          key={media.url}
           className="st-media"
           src={media.url}
           alt=""
@@ -89,29 +85,61 @@ export function StoryCanvas({
           onError={onPhoto}
         />
       ) : null}
+      {card ? (
+        <div
+          className={`st-card ${card.place ? 'is-placed' : ''} ${edit?.held === texts.length ? 'is-held' : ''}`}
+          style={
+            {
+              '--s': card.place?.scale ?? 1,
+              left: card.place ? `${String(card.place.x)}%` : undefined,
+              top: card.place ? `${String(card.place.y)}%` : undefined,
+              rotate: card.place ? `${String(card.place.angle)}deg` : undefined,
+            } as CSSProperties
+          }
+          {...(edit
+            ? {
+                // After the last of the texts: see useTextGestures.
+                'data-text': texts.length,
+                role: 'button',
+                tabIndex: 0,
+                'aria-label': card.label,
+                onKeyDown: (event: KeyboardEvent) => {
+                  edit.onKey(texts.length, event);
+                },
+              }
+            : {})}
+        >
+          {card.face}
+        </div>
+      ) : null}
       {children}
-      {link ? <LinkSticker link={link} live={!onMove} /> : null}
+      {link ? <LinkSticker link={link} live={!edit} /> : null}
       {texts.map((item, index) => (
-        // Dragging is a shortcut: the editor also has sliders for the place.
         <p
           // Texts have no identity of their own; their order does not change while shown.
           key={index}
-          className={`st-text is-${item.size} is-font-${item.font} is-${item.align} ${item.plate ? 'has-plate' : ''} ${onMove ? 'is-movable' : ''}`}
-          style={{
-            left: `${String(item.x)}%`,
-            top: `${String(item.y)}%`,
-            color: item.color,
-          }}
-          onPointerDown={(event) => {
-            if (!onMove) return;
-            const words = event.currentTarget.getBoundingClientRect();
-            grip.current = {
-              x: words.left + words.width / 2 - event.clientX,
-              y: words.top + words.height / 2 - event.clientY,
-            };
-            event.currentTarget.setPointerCapture(event.pointerId);
-          }}
-          onPointerMove={drag(index)}
+          className={`st-text ${lookOf(item)} ${edit?.held === index ? 'is-held' : ''}`}
+          style={
+            {
+              '--s': item.scale,
+              left: `${String(item.x)}%`,
+              top: `${String(item.y)}%`,
+              rotate: `${String(item.angle)}deg`,
+              color: item.color,
+            } as CSSProperties
+          }
+          {...(edit
+            ? {
+                'data-text': index,
+                hidden: edit.hidden === index,
+                role: 'button',
+                tabIndex: 0,
+                'aria-label': `Напис: ${item.text}`,
+                onKeyDown: (event: KeyboardEvent) => {
+                  edit.onKey(index, event);
+                },
+              }
+            : {})}
         >
           {item.text}
         </p>
@@ -137,6 +165,8 @@ function LinkSticker({ link, live }: { link: NonNullable<Story['link']>; live: b
       {inside}
     </a>
   ) : (
-    <p className="st-link">{inside}</p>
+    <p className="st-link" data-part="link">
+      {inside}
+    </p>
   );
 }

@@ -1,6 +1,15 @@
 import './message-item.css';
 
-import { Copy, EyeOff, Heart, MoreHorizontal, Pencil, Reply, Trash2 } from 'lucide-react';
+import {
+  Copy,
+  EyeOff,
+  Heart,
+  type LucideIcon,
+  MoreHorizontal,
+  Pencil,
+  Reply,
+  Trash2,
+} from 'lucide-react';
 import {
   type KeyboardEvent,
   type MouseEvent,
@@ -36,9 +45,19 @@ interface Menu {
   confirm: boolean;
 }
 
+/** One more action of the menu, for those who keep order in the chat. */
+export interface MessageExtra {
+  label: string;
+  icon: LucideIcon;
+  onSelect: () => void;
+}
+
 export interface MessageShellProps {
   id: string;
   text: string;
+  /** What is copied, when it is not `text` itself. */
+  copyText?: string;
+  extras?: MessageExtra[] | undefined;
   /** False when `text` only names what the message carries. */
   copyable?: boolean;
   /** Reactions this person has already put. */
@@ -250,6 +269,11 @@ export function MessageShell(props: MessageShellProps) {
           menu={menu}
           text={text}
           copyable={props.copyable ?? true}
+          extras={props.extras ?? []}
+          onExtra={(extra) => {
+            close();
+            extra.onSelect();
+          }}
           chosen={chosen}
           canEdit={canEdit}
           canDelete={canDelete}
@@ -260,7 +284,7 @@ export function MessageShell(props: MessageShellProps) {
           onEdit={edit}
           onCopy={() => {
             close();
-            void copy(text).then((done) => {
+            void copy(props.copyText ?? text).then((done) => {
               setNote(done ? 'Скопійовано' : 'Не вдалося скопіювати');
             });
           }}
@@ -285,6 +309,8 @@ function ActionsMenu({
   menu,
   text,
   copyable,
+  extras,
+  onExtra,
   chosen,
   canEdit,
   canDelete,
@@ -301,6 +327,8 @@ function ActionsMenu({
   menu: Menu;
   text: string;
   copyable: boolean;
+  extras: MessageExtra[];
+  onExtra: (extra: MessageExtra) => void;
   chosen: ReactionKind[];
   canEdit: boolean;
   canDelete: boolean;
@@ -427,6 +455,18 @@ function ActionsMenu({
                 <Pencil aria-hidden="true" size={18} /> Редагувати <kbd>E</kbd>
               </button>
             ) : null}
+            {extras.map((extra) => (
+              <button
+                key={extra.label}
+                type="button"
+                className="mx-item"
+                onClick={() => {
+                  onExtra(extra);
+                }}
+              >
+                <extra.icon aria-hidden="true" size={18} /> {extra.label}
+              </button>
+            ))}
             <button type="button" className="mx-item is-danger" onClick={onAskRemove}>
               <Trash2 aria-hidden="true" size={18} /> Видалити <kbd>Del</kbd>
             </button>

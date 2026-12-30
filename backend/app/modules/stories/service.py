@@ -18,11 +18,13 @@ from app.modules.communities import service as communities
 from app.modules.media import service as media_service
 from app.modules.media.models import MediaPurpose
 from app.modules.publications import service as publications
-from app.modules.social.models import NotificationKind
-from app.modules.social.notify import forget, notify, take_back
+from app.modules.shop import service as shop
+from app.modules.social.mentions import newly_named
+from app.modules.social.models import NotificationKind, Post
+from app.modules.social.notify import forget, notify, reword, take_back
 from app.modules.stories.models import Story, StoryComment
 from app.modules.stories.repository import StoryRepository
-from app.modules.stories.schemas import StoryCreate, StoryUpdate
+from app.modules.stories.schemas import SPECIAL, StoryCreate, StoryUpdate
 from app.modules.users.appearance import is_premium
 from app.modules.users.models import Profile, User
 from app.modules.users.permissions import Permission, permissions_of
@@ -120,9 +122,32 @@ async def _work_id(session: AsyncSession, slug: str) -> uuid.UUID:
     return work.id
 
 
+async def posts_on(session: AsyncSession, stories: Sequence[Story]) -> dict[uuid.UUID, Post]:
+    ids = {story.post_id for story in stories if story.post_id}
+    return {post.id: post for post in await StoryRepository(session).open_posts(ids)} if ids else {}
+
+
+async def _check_post(repository: StoryRepository, post_id: uuid.UUID) -> None:
+    if not await repository.open_posts({post_id}):
+        raise Invalid("Цей допис видно не всім, тому в історію його не додати.", "post_not_open")
+
+
+def _special(story: Story) -> set[str]:
+    """The things of the shop this story uses."""
+    used = {("font", item.get("font", "")) for item in story.texts} | {("background", story.background)}
+    things = {f"story-{part}-{look}" for part, look in used if look in SPECIAL[part]}
+    return things | ({f"story-frame-{story.frame}"} if story.frame else set())
+
+
+async def _check_owned(session: AsyncSession, user: User, used: set[str]) -> None:
+    if missing := await shop.not_owned(session, user, used):
+        names = ", ".join(sorted(missing))
+        raise Forbidden(f"Спершу відкрий у магазині: {names}.", "not_owned")
+
+
 def _check_content(story: Story) -> None:
-    if not (story.work_id or story.media_id or story.texts):
-        raise Invalid("Додай фото, відео, текст або твір.", "empty_story")
+    if not (story.work_id or story.post_id or story.media_id or story.texts):
+        raise Invalid("Додай фото, текст, твір або допис.", "empty_story")
 
 
 async def create(session: AsyncSession, user: User, body: StoryCreate) -> Story:
@@ -133,25 +158,33 @@ async def create(session: AsyncSession, user: User, body: StoryCreate) -> Story:
     repository = StoryRepository(session)
     if body.media_id is not None:
         await _check_media(session, user, body.media_id, repository)
+    if body.post_id is not None:
+        await _check_post(repository, body.post_id)
     now = datetime.now(UTC)
     story = Story(
         id=uuid.uuid4(),
         user_id=user.id,
         community_id=community_id,
         work_id=await _work_id(session, body.work_slug) if body.work_slug else None,
+        post_id=body.post_id,
         media_id=body.media_id,
         caption=body.caption.strip(),
         texts=[item.model_dump() for item in body.texts],
         background=body.background,
+        card=body.card.model_dump() if body.card else None,
+        frame=body.frame,
         link=body.link.model_dump() if body.link else None,
         created_at=now,
         expires_at=now
         + (PREMIUM_LIFETIME if community_id is None and is_premium(user.profile.premium_until) else LIFETIME),
     )
     _check_content(story)
+    await _check_owned(session, user, _special(story))
     repository.add(story)
     if community_id is not None:
         audit.record(session, user, "story.community_publish", "community", community_id, story.caption)
+    await session.flush()
+    await _tell_named(repository, story, user)
     await session.commit()
     found = await repository.by_id(story.id)
     assert found is not None
@@ -176,6 +209,7 @@ async def update(session: AsyncSession, user: User, story_id: uuid.UUID, body: S
     if story.expires_at <= datetime.now(UTC):
         raise NotFound("Історія вже зникла.")
     changes: dict[str, Any] = body.model_dump(exclude_unset=True)
+    before, had = _words(story), _special(story)
     replaced = None
     if "media_id" in changes and changes["media_id"] != story.media_id:
         if changes["media_id"] is not None:
@@ -185,6 +219,14 @@ async def update(session: AsyncSession, user: User, story_id: uuid.UUID, body: S
     if "work_slug" in changes:
         slug = changes["work_slug"]
         story.work_id = await _work_id(session, slug) if slug else None
+    if "post_id" in changes and changes["post_id"] != story.post_id:
+        if changes["post_id"] is not None:
+            await _check_post(repository, changes["post_id"])
+        story.post_id = changes["post_id"]
+    if "card" in changes:
+        story.card = changes["card"]
+    if changes.get("frame") is not None:
+        story.frame = changes["frame"]
     if changes.get("caption") is not None:
         story.caption = changes["caption"].strip()
     if changes.get("texts") is not None:
@@ -194,12 +236,17 @@ async def update(session: AsyncSession, user: User, story_id: uuid.UUID, body: S
     if "link" in changes:
         story.link = changes["link"]
     _check_content(story)
+    # What the story already had stays, whoever of the community's staff changes the rest.
+    await _check_owned(session, user, _special(story) - had)
     story.edited_at = datetime.now(UTC)
     await session.flush()
     if replaced is not None:
         await media_service.discard(session, [replaced])
     if story.community_id is not None:
         audit.record(session, user, "story.community_edit", "community", story.community_id, story.caption)
+    if _words(story) != before:
+        await reword(session, _mentions(story_id)[0], _words(story))
+        await _tell_named(repository, story, user, before)
     await session.commit()
     found = await repository.by_id(story_id)
     assert found is not None
@@ -214,7 +261,7 @@ async def delete(session: AsyncSession, user: User, story_id: uuid.UUID) -> None
         audit.record(session, user, "story.community_delete", "community", story.community_id, story.caption)
     elif moderated:
         audit.record(session, user, "story.moderate_delete", "user", story.user_id, story.caption)
-    await forget(session, _groups(story_id))
+    await forget(session, [*_groups(story_id), *_mentions(story_id)])
     await StoryRepository(session).remove(story)
     if media is not None:
         await media_service.discard(session, [media])
@@ -287,6 +334,23 @@ def _groups(story_id: uuid.UUID) -> tuple[str, str, str]:
     return f"story-like:{story_id}", f"story-comment:{story_id}", f"story-reply:{story_id}"
 
 
+def _mentions(story_id: uuid.UUID) -> tuple[str, str]:
+    """The same for people named on the story itself, and in the comments under it."""
+    return f"story-mention:{story_id}", f"story-talk-mention:{story_id}"
+
+
+def _words(story: Story) -> str:
+    return "\n".join([*(item["text"] for item in story.texts), story.caption]).strip()
+
+
+async def _tell_named(repository: StoryRepository, story: Story, actor: User, before: str = "") -> None:
+    """People named with an @ on the story are told once, with a way right to it."""
+    words = _words(story)
+    named = await newly_named(repository.session, words, before)
+    group, _ = _mentions(story.id)
+    await _tell(repository, story, named, actor, NotificationKind.MENTION, group, words)
+
+
 async def _tell(
     repository: StoryRepository,
     story: Story,
@@ -295,12 +359,14 @@ async def _tell(
     kind: NotificationKind,
     group: str,
     note: str = "",
+    *,
+    talk: bool = False,
 ) -> None:
+    """`talk` opens the comments along with the story."""
     if story.community_id is not None:
         # Whoever has left a closed community hears no more of what is said in it.
         people = {person for person in people if await repository.visible(person, story.id)}
-    talk = "" if kind == NotificationKind.STORY_LIKE else "&talk=1"
-    link = f"/reader?story={story.id}{talk}"
+    link = f"/reader?story={story.id}{'&talk=1' if talk else ''}"
     await notify(repository.session, people, actor.id, kind, group=group, note=note, link=link)
 
 
@@ -336,9 +402,12 @@ async def comment(session: AsyncSession, user: User, story_id: uuid.UUID, body: 
     # An answer opens with the person's address. One comment is told to each person once.
     named = mentioned_slugs(body)
     answered = await repository.talkers(story_id, named) if named else set()
-    await _tell(repository, story, answered, user, NotificationKind.STORY_REPLY, replies, body)
+    await _tell(repository, story, answered, user, NotificationKind.STORY_REPLY, replies, body, talk=True)
     maker = {story.user_id} - answered
-    await _tell(repository, story, maker, user, NotificationKind.STORY_COMMENT, comments, body)
+    await _tell(repository, story, maker, user, NotificationKind.STORY_COMMENT, comments, body, talk=True)
+    others = await newly_named(session, body) - answered - maker
+    _, mentions = _mentions(story_id)
+    await _tell(repository, story, others, user, NotificationKind.MENTION, mentions, body, talk=True)
     await session.commit()
     await session.refresh(item, ["created_at", "author"])
     return item
@@ -354,5 +423,6 @@ async def delete_comment(
     if item is None or (item.user_id != user.id and not await _manages(session, user, story)):
         raise NotFound("Коментар не знайдено.")
     await repository.remove_comment(item)
-    await take_back(session, item.user_id, _groups(story_id)[1:], item.body)
+    groups = [*_groups(story_id)[1:], _mentions(story_id)[1]]
+    await take_back(session, item.user_id, groups, item.body)
     await session.commit()

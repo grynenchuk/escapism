@@ -57,8 +57,62 @@ export function useTopicMessages(slug: string, topicId: string) {
         }),
       ),
     enabled: Boolean(topicId),
+    // What is new since the last visit is told by a fresh answer, not by what was kept.
+    refetchOnMount: 'always',
     refetchInterval: 5_000,
   });
+}
+
+/** What the staff keep in sight above a thread. */
+export function useTopicPins(slug: string, topicId: string) {
+  return useQuery({
+    queryKey: ['topic-pins', topicId],
+    queryFn: () =>
+      unwrap(
+        api.GET('/api/v1/communities/{slug}/topics/{topic_id}/pins', {
+          params: { path: { slug, topic_id: topicId } },
+        }),
+      ),
+    refetchInterval: 30_000,
+  });
+}
+
+/** What the staff do to keep order in a thread: pinning, and asking someone to keep silent for a while. */
+export function useTopicOrder(slug: string, topicId: string) {
+  const client = useQueryClient();
+  const onSuccess = () =>
+    Promise.all([
+      client.invalidateQueries({ queryKey: ['topic-pins', topicId] }),
+      client.invalidateQueries({ queryKey: ['topic-messages', topicId] }),
+    ]);
+  const pin = useMutation({
+    mutationFn: ({ id, pinned }: { id: string; pinned: boolean }) => {
+      const at = { params: { path: { slug, topic_id: topicId, message_id: id } } };
+      return pinned
+        ? unwrap(
+            api.PUT('/api/v1/communities/{slug}/topics/{topic_id}/messages/{message_id}/pin', at),
+          )
+        : unwrap(
+            api.DELETE(
+              '/api/v1/communities/{slug}/topics/{topic_id}/messages/{message_id}/pin',
+              at,
+            ),
+          );
+    },
+    onSuccess,
+  });
+  const mute = useMutation({
+    mutationFn: ({ who, hours }: { who: string; hours: 1 | 24 | 168 | null }) => {
+      const at = { params: { path: { slug, user_slug: who } } };
+      return hours
+        ? unwrap(
+            api.PUT('/api/v1/communities/{slug}/mutes/{user_slug}', { ...at, body: { hours } }),
+          )
+        : unwrap(api.DELETE('/api/v1/communities/{slug}/mutes/{user_slug}', at));
+    },
+    onSuccess,
+  });
+  return { pin, mute, error: pin.error ?? mute.error };
 }
 
 /** Everything that changes a chat: shown at once, then read again with the lists. */
@@ -144,5 +198,15 @@ export function useTopicManage(slug: string) {
       ),
     onSuccess: refresh,
   });
-  return { add, remove };
+  const update = useMutation({
+    mutationFn: ({ id, ...body }: { id: string; staff_only?: boolean; title?: string }) =>
+      unwrap(
+        api.PATCH('/api/v1/communities/{slug}/topics/{topic_id}', {
+          params: { path: { slug, topic_id: id } },
+          body,
+        }),
+      ),
+    onSuccess: refresh,
+  });
+  return { add, remove, update };
 }

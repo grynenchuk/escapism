@@ -1,0 +1,176 @@
+/* Keeping order in the chats of many people: what is pinned, who is who, and the windows for it. */
+
+.pin-bar {
+  display: flex;
+  flex: none;
+  align-items: stretch;
+  border-bottom: 1px solid var(--rule);
+  background: color-mix(in srgb, var(--margin) 5%, var(--paper));
+}
+.pin-bar-main {
+  display: flex;
+  min-width: 0;
+  min-height: 3rem;
+  flex: 1;
+  align-items: center;
+  gap: 0.7rem;
+  border: 0;
+  background: none;
+  padding: 0.35rem 0.9rem;
+  color: var(--ink);
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+}
+.pin-bar-main > svg {
+  flex: none;
+  color: var(--margin);
+  rotate: 35deg;
+}
+.pin-bar-main > span {
+  display: grid;
+  min-width: 0;
+  line-height: 1.3;
+}
+.pin-bar b {
+  color: var(--margin);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+.pin-bar-main span span {
+  overflow: hidden;
+  font-size: 0.92rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pin-bar-all {
+  display: grid;
+  width: 3rem;
+  flex: none;
+  place-items: center;
+  border: 0;
+  background: none;
+  color: var(--ink-quiet);
+  cursor: pointer;
+}
+.pin-bar > button:hover {
+  background: color-mix(in srgb, var(--margin) 9%, transparent);
+}
+.pin-bar > button:focus-visible {
+  outline: 2px solid var(--margin);
+  outline-offset: -2px;
+}
+
+.chat-role {
+  margin-left: 0.4rem;
+  color: var(--ink-quiet);
+  font-family: var(--font-reading);
+  font-size: 0.78rem;
+  font-style: italic;
+  font-weight: 400;
+}
+.chat-closed {
+  flex: none;
+  margin: 0;
+  border-top: 1px solid var(--rule);
+  padding: 1rem;
+  padding-bottom: max(1rem, env(safe-area-inset-bottom));
+  color: var(--ink-quiet);
+  font-family: var(--font-reading);
+  font-style: italic;
+  text-align: center;
+}
+
+.chat-window {
+  width: min(28rem, calc(100vw - 1.5rem));
+  max-height: min(85dvh, 44rem);
+  margin: auto;
+  overflow: auto;
+  border: 1px solid var(--rule);
+  border-radius: 1rem;
+  background: var(--paper);
+  padding: 0;
+  color: var(--ink);
+}
+.chat-window::backdrop {
+  background: rgb(10 7 12 / 0.55);
+}
+.chat-window > div {
+  padding: 0.5rem 1.1rem 1.1rem;
+}
+.chat-window header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.chat-window h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+}
+.chat-window header button {
+  display: grid;
+  width: 2.75rem;
+  height: 2.75rem;
+  margin-right: -0.6rem;
+  place-items: center;
+  border: 0;
+  background: none;
+  color: var(--ink-quiet);
+  cursor: pointer;
+}
+.pin-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pin-list li {
+  border-top: 1px solid var(--rule);
+  padding: 0.8rem 0 0.4rem;
+  overflow-wrap: anywhere;
+}
+.pin-list b {
+  color: var(--margin);
+  font-size: 0.88rem;
+}
+.pin-list p {
+  margin: 0.15rem 0 0.4rem;
+  white-space: pre-wrap;
+}
+.pin-list .msg-post {
+  margin: 0.4rem 0;
+}
+.pin-list li > button,
+.mute-choices button {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  gap: 0.45rem;
+  border: 0;
+  background: none;
+  padding: 0;
+  color: var(--ink-quiet);
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.9rem;
+}
+.pin-list li > button:hover {
+  color: var(--ink);
+}
+.mute-choices {
+  display: grid;
+  gap: 0.5rem;
+}
+.mute-choices p {
+  margin: 0 0 0.3rem;
+}
+.mute-choices button {
+  justify-content: center;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  color: var(--ink);
+}
+.mute-choices button:hover {
+  background: var(--raised);
+}

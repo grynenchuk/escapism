@@ -13,6 +13,7 @@ export const CATEGORIES: [Category, string][] = [
   ['effect', 'Ефекти'],
   ['paper', 'Папір'],
   ['bookplate', 'Екслібриси'],
+  ['story', 'Для історій'],
 ];
 
 /** What on the site an item of each category changes, said on its card. */
@@ -29,6 +30,7 @@ export const CHANGES: Partial<Record<Category, string>> = {
   effect: 'рух довкола аватара для всіх',
   paper: 'аркуш, на якому ти пишеш',
   bookplate: 'твій книжковий знак у профілі для всіх',
+  story: 'твої історії: шрифт, тло чи рамку',
 };
 
 export const TAGS: Record<Item['access'], string> = {

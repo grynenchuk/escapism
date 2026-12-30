@@ -54,3 +54,26 @@ async def test_what_is_read_on_one_device_is_read_on_all(world: World) -> None:
         assert (await phone.get(f"{API}/reads")).json() == after
     # Another person has read nothing by that.
     assert (await world.client.get(f"{API}/reads")).json() == {}
+
+
+async def test_whoever_is_named_is_led_right_to_the_message(world: World) -> None:
+    await world.register("marta@example.com", alias="Марта")
+    async with world.other_client() as other:
+        lesia = await world.register("lesia@example.com", alias="Леся", client=other)
+
+        async def told() -> list[tuple[str, str, str]]:
+            notes = (await other.get("/api/v1/notifications")).json()
+            return [(n["kind"], n["note"], n["link"]) for n in notes]
+
+        body = {"body": f"Глянь, @{lesia['slug']}"}
+        sent = (await world.client.post(f"{API}/channels/reading/messages", json=body)).json()
+        link = f"/chat?channel=reading&message={sent['id']}"
+        assert await told() == [("mention", body["body"], link)]
+        assert (await world.client.get("/api/v1/notifications")).json() == []
+
+        # An edit tells nobody twice, but the words in the notification follow it.
+        body = {"body": f"Глянь сюди, @{lesia['slug']}"}
+        await world.client.patch(f"{API}/messages/{sent['id']}", json=body)
+        assert await told() == [("mention", body["body"], link)]
+        await world.client.delete(f"{API}/messages/{sent['id']}")
+        assert await told() == []

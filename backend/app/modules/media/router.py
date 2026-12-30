@@ -1,13 +1,14 @@
-"""Pictures for posts. Event and community pictures keep their own addresses."""
+"""Pictures and voice recordings for posts. Event and community pictures keep their own addresses."""
 
 import re
 import uuid
 
 from fastapi import APIRouter, Request, Response, status
 
-from app.api.body import IMAGE_BODY, read_body
+from app.api.body import ATTACHMENT_BODY, read_body
 from app.api.dependencies import OptionalUserDep, SessionDep, UserDep
 from app.core.images import MAX_IMAGE
+from app.core.sounds import MAX_SOUND
 from app.modules.media import service
 from app.modules.media.models import MediaPurpose
 from app.modules.media.schemas import MediaOut
@@ -15,11 +16,12 @@ from app.modules.media.schemas import MediaOut
 router = APIRouter(tags=["media"])
 
 
-@router.post("/media", status_code=status.HTTP_201_CREATED, openapi_extra=IMAGE_BODY)
+@router.post("/media", status_code=status.HTTP_201_CREATED, openapi_extra=ATTACHMENT_BODY)
 async def upload_media(request: Request, user: UserDep, session: SessionDep) -> MediaOut:
-    """The body is the picture itself: JPEG, PNG or WEBP up to 900 KB."""
-    data = await read_body(request, MAX_IMAGE)
+    """The body is the file itself: a picture (JPEG, PNG or WEBP) up to 900 KB, or a voice recording up to
+    5 MB."""
     declared = request.headers.get("content-type", "")
+    data = await read_body(request, MAX_SOUND if declared.startswith("audio/") else MAX_IMAGE)
     return await service.upload(session, user, declared, data)
 
 

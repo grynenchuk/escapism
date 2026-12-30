@@ -375,6 +375,41 @@ export interface paths {
         patch: operations["edit_chat_message_api_v1_chat_messages__message_id__patch"];
         trace?: never;
     };
+    "/api/v1/chat/pins": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Chat Pins */
+        get: operations["chat_pins_api_v1_chat_pins_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/chat/messages/{message_id}/pin": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Pin Chat Message */
+        put: operations["pin_chat_message_api_v1_chat_messages__message_id__pin_put"];
+        post?: never;
+        /** Unpin Chat Message */
+        delete: operations["unpin_chat_message_api_v1_chat_messages__message_id__pin_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/chat/messages/{message_id}/reaction": {
         parameters: {
             query?: never;
@@ -439,6 +474,42 @@ export interface paths {
         post?: never;
         /** Delete Topic */
         delete: operations["delete_topic_api_v1_communities__slug__topics__topic_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Topic */
+        patch: operations["update_topic_api_v1_communities__slug__topics__topic_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/communities/{slug}/topics/{topic_id}/pins": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Topic Pins */
+        get: operations["topic_pins_api_v1_communities__slug__topics__topic_id__pins_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/communities/{slug}/topics/{topic_id}/messages/{message_id}/pin": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Pin Topic Message */
+        put: operations["pin_topic_message_api_v1_communities__slug__topics__topic_id__messages__message_id__pin_put"];
+        post?: never;
+        /** Unpin Topic Message */
+        delete: operations["unpin_topic_message_api_v1_communities__slug__topics__topic_id__messages__message_id__pin_delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -529,6 +600,27 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/communities/{slug}/mutes/{user_slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Mute Member
+         * @description Whoever is muted reads the chat of the community and does not write in it.
+         */
+        put: operations["mute_member_api_v1_communities__slug__mutes__user_slug__put"];
+        post?: never;
+        /** Unmute Member */
+        delete: operations["unmute_member_api_v1_communities__slug__mutes__user_slug__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1480,7 +1572,8 @@ export interface paths {
         put?: never;
         /**
          * Upload Story File
-         * @description The body is the file itself: JPEG, PNG or WEBP up to 900 KB, MP4 or WebM up to 15 MB.
+         * @description The body is the file itself: JPEG, PNG or WEBP up to 900 KB. Videos (MP4 or WebM up to 15 MB) are
+         *     refused while `VIDEO_UPLOADS` is off.
          */
         post: operations["upload_story_file_api_v1_stories_media_post"];
         delete?: never;
@@ -4819,7 +4912,8 @@ export interface paths {
         put?: never;
         /**
          * Upload Media
-         * @description The body is the picture itself: JPEG, PNG or WEBP up to 900 KB.
+         * @description The body is the file itself: a picture (JPEG, PNG or WEBP) up to 900 KB, or a voice recording up to
+         *     5 MB.
          */
         post: operations["upload_media_api_v1_media_post"];
         delete?: never;
@@ -6589,7 +6683,7 @@ export interface components {
          * @description One thing of each category can be worn at a time.
          * @enum {string}
          */
-        Category: "theme" | "accent" | "font" | "style" | "background" | "badge" | "frame" | "icon" | "cover" | "effect" | "paper" | "avatar" | "bookplate";
+        Category: "theme" | "accent" | "font" | "style" | "background" | "badge" | "frame" | "icon" | "cover" | "effect" | "paper" | "avatar" | "bookplate" | "story";
         /** CategoryChange */
         CategoryChange: {
             /** Category Id */
@@ -6935,9 +7029,31 @@ export interface components {
             /** Reactions */
             reactions?: components["schemas"]["MessageReactionOut"][];
             attachment?: components["schemas"]["AttachmentOut"] | null;
+            post?: components["schemas"]["PostCard"] | null;
             author: components["schemas"]["AuthorOut"];
             /** Can Delete */
             can_delete: boolean;
+            role?: components["schemas"]["MemberRole"] | null;
+            /**
+             * Pinned
+             * @default false
+             */
+            pinned: boolean;
+            /**
+             * Can Pin
+             * @default false
+             */
+            can_pin: boolean;
+            /**
+             * Can Mute
+             * @default false
+             */
+            can_mute: boolean;
+            /**
+             * Muted
+             * @default false
+             */
+            muted: boolean;
         };
         /** ChatroomMessageOut */
         ChatroomMessageOut: {
@@ -6969,10 +7085,26 @@ export interface components {
             /** Reactions */
             reactions?: components["schemas"]["MessageReactionOut"][];
             attachment?: components["schemas"]["AttachmentOut"] | null;
+            post?: components["schemas"]["PostCard"] | null;
             channel: components["schemas"]["Channel"];
             author: components["schemas"]["AuthorOut"];
             /** Can Delete */
             can_delete: boolean;
+            /**
+             * Moderator
+             * @default false
+             */
+            moderator: boolean;
+            /**
+             * Pinned
+             * @default false
+             */
+            pinned: boolean;
+            /**
+             * Can Pin
+             * @default false
+             */
+            can_pin: boolean;
         };
         /** CheckRow */
         CheckRow: {
@@ -7572,6 +7704,8 @@ export interface components {
             last_mine: boolean;
             /** Unread */
             unread: number;
+            /** Read Until */
+            read_until?: string | null;
         };
         /** CountsOut */
         CountsOut: {
@@ -9035,6 +9169,7 @@ export interface components {
             /** Reactions */
             reactions?: components["schemas"]["MessageReactionOut"][];
             attachment?: components["schemas"]["AttachmentOut"] | null;
+            post?: components["schemas"]["PostCard"] | null;
         };
         /** MessageReactionIn */
         MessageReactionIn: {
@@ -9129,6 +9264,14 @@ export interface components {
             days_left: number;
             /** Completed */
             completed: number;
+        };
+        /** MuteIn */
+        MuteIn: {
+            /**
+             * Hours
+             * @enum {integer}
+             */
+            hours: 1 | 24 | 168;
         };
         /** MyCounts */
         MyCounts: {
@@ -9855,6 +9998,30 @@ export interface components {
             /** Value */
             value: number | null;
         };
+        /**
+         * PostCard
+         * @description A post, a comment or a work whose address a message carries, as much of it as a card shows. Given only
+         *     to those who may read it.
+         */
+        PostCard: {
+            /** Path */
+            path: string;
+            /** Title */
+            title: string | null;
+            /** Text */
+            text: string;
+            author: components["schemas"]["AuthorOut"];
+            /** Comment */
+            comment: boolean;
+            /** Work Title */
+            work_title: string | null;
+            /** Place */
+            place: string | null;
+            /** Picture */
+            picture: string | null;
+            /** Seconds */
+            seconds: number | null;
+        };
         /** PostCommunity */
         PostCommunity: {
             /**
@@ -9895,6 +10062,7 @@ export interface components {
             event?: string | null;
             /** Media Ids */
             media_ids?: string[];
+            voice?: components["schemas"]["VoiceIn"] | null;
             /** Link Url */
             link_url?: string | null;
             /**
@@ -9975,6 +10143,7 @@ export interface components {
             link_url: string | null;
             /** Media */
             media: components["schemas"]["MediaOut"][];
+            voice?: components["schemas"]["VoiceOut"] | null;
             /** Tags */
             tags: string[];
             /** Mentions */
@@ -10005,7 +10174,7 @@ export interface components {
         PostStatus: "draft" | "scheduled" | "published" | "hidden" | "removed";
         /**
          * PostUpdate
-         * @description A field that is left out stays as it is. Null clears `title` and `link_url`.
+         * @description A field that is left out stays as it is. Null clears `title`, `link_url` and `voice`.
          */
         PostUpdate: {
             /** Title */
@@ -10016,6 +10185,7 @@ export interface components {
             link_url?: string | null;
             /** Media Ids */
             media_ids?: string[] | null;
+            voice?: components["schemas"]["VoiceIn"] | null;
             /** Status */
             status?: ("draft" | "scheduled" | "published") | null;
             /** Publish At */
@@ -11202,10 +11372,18 @@ export interface components {
             /**
              * Background
              * @default plum
+             */
+            background: ("plum" | "ink" | "sea" | "sun" | "rose" | "night" | "dawn" | "moss") | ("manuscript" | "starry" | "aurora" | "velvet");
+            link?: components["schemas"]["StoryLink"] | null;
+            /** Post Id */
+            post_id?: string | null;
+            card?: components["schemas"]["StoryPlace"] | null;
+            /**
+             * Frame
+             * @default
              * @enum {string}
              */
-            background: "plum" | "ink" | "sea" | "sun" | "rose";
-            link?: components["schemas"]["StoryLink"] | null;
+            frame: "" | "gold" | "laurel" | "stamp" | "corners" | "pearls" | "lace" | "arch" | "deco" | "vine" | "moon" | "frost" | "silk";
         };
         /**
          * StoryLink
@@ -11243,12 +11421,16 @@ export interface components {
             caption: string;
             /** Texts */
             texts: components["schemas"]["StoryText"][];
+            /** Background */
+            background: ("plum" | "ink" | "sea" | "sun" | "rose" | "night" | "dawn" | "moss") | ("manuscript" | "starry" | "aurora" | "velvet");
+            link: components["schemas"]["StoryLink"] | null;
+            post: components["schemas"]["StoryPost"] | null;
+            card: components["schemas"]["StoryPlace"] | null;
             /**
-             * Background
+             * Frame
              * @enum {string}
              */
-            background: "plum" | "ink" | "sea" | "sun" | "rose";
-            link: components["schemas"]["StoryLink"] | null;
+            frame: "" | "gold" | "laurel" | "stamp" | "corners" | "pearls" | "lace" | "arch" | "deco" | "vine" | "moon" | "frost" | "silk";
             /**
              * Created At
              * Format: date-time
@@ -11281,6 +11463,52 @@ export interface components {
             views: number | null;
         };
         /**
+         * StoryPlace
+         * @description Where a card stands: its centre in per cent of the story, how much it is stretched and turned.
+         */
+        StoryPlace: {
+            /**
+             * X
+             * @default 50
+             */
+            x: number;
+            /**
+             * Y
+             * @default 50
+             */
+            y: number;
+            /**
+             * Scale
+             * @default 1
+             */
+            scale: number;
+            /**
+             * Angle
+             * @default 0
+             */
+            angle: number;
+        };
+        /**
+         * StoryPost
+         * @description The post or the comment on a story's card.
+         */
+        StoryPost: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Title */
+            title: string | null;
+            /** Text */
+            text: string;
+            author: components["schemas"]["AuthorOut"];
+            /** Comment */
+            comment: boolean;
+            /** Work Title */
+            work_title: string | null;
+        };
+        /**
          * StoryText
          * @description One line of text over a story; `x` and `y` are its centre, in per cent of the story.
          */
@@ -11304,6 +11532,16 @@ export interface components {
              */
             size: "small" | "medium" | "large";
             /**
+             * Scale
+             * @default 1
+             */
+            scale: number;
+            /**
+             * Angle
+             * @default 0
+             */
+            angle: number;
+            /**
              * Color
              * @default #ffffff
              */
@@ -11316,9 +11554,8 @@ export interface components {
             /**
              * Font
              * @default classic
-             * @enum {string}
              */
-            font: "classic" | "modern" | "book" | "typewriter" | "headline";
+            font: ("classic" | "modern" | "book" | "typewriter" | "headline" | "script" | "verse") | ("letter" | "poster" | "tale");
             /**
              * Align
              * @default center
@@ -11328,7 +11565,8 @@ export interface components {
         };
         /**
          * StoryUpdate
-         * @description A field that is left out stays as it is. Null takes the work, the file or the link away.
+         * @description A field that is left out stays as it is. Null takes the work, the post, the file or the link
+         *     away, and puts the card back in the middle.
          */
         StoryUpdate: {
             /** Work Slug */
@@ -11340,8 +11578,13 @@ export interface components {
             /** Texts */
             texts?: components["schemas"]["StoryText"][] | null;
             /** Background */
-            background?: ("plum" | "ink" | "sea" | "sun" | "rose") | null;
+            background?: ("plum" | "ink" | "sea" | "sun" | "rose" | "night" | "dawn" | "moss") | ("manuscript" | "starry" | "aurora" | "velvet") | null;
             link?: components["schemas"]["StoryLink"] | null;
+            /** Post Id */
+            post_id?: string | null;
+            card?: components["schemas"]["StoryPlace"] | null;
+            /** Frame */
+            frame?: ("" | "gold" | "laurel" | "stamp" | "corners" | "pearls" | "lace" | "arch" | "deco" | "vine" | "moon" | "frost" | "silk") | null;
         };
         /** StoryViewerOut */
         StoryViewerOut: {
@@ -11930,6 +12173,30 @@ export interface components {
              * @default 0
              */
             unread: number;
+            /** Read Until */
+            read_until?: string | null;
+            /**
+             * Staff Only
+             * @default false
+             */
+            staff_only: boolean;
+            /**
+             * Can Write
+             * @default true
+             */
+            can_write: boolean;
+            /** Muted Until */
+            muted_until?: string | null;
+        };
+        /**
+         * TopicUpdate
+         * @description A field that is left out stays as it is.
+         */
+        TopicUpdate: {
+            /** Title */
+            title?: string | null;
+            /** Staff Only */
+            staff_only?: boolean | null;
         };
         /** Totals */
         Totals: {
@@ -12170,6 +12437,42 @@ export interface components {
              * @default
              */
             utm_source: string;
+        };
+        /**
+         * VoiceIn
+         * @description A recording uploaded for this post.
+         */
+        VoiceIn: {
+            /**
+             * Media Id
+             * Format: uuid
+             */
+            media_id: string;
+            /** Seconds */
+            seconds: number;
+            /** Wave */
+            wave: string;
+            /**
+             * Caption
+             * @default
+             */
+            caption: string;
+        };
+        /** VoiceOut */
+        VoiceOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Url */
+            url: string;
+            /** Seconds */
+            seconds: number;
+            /** Wave */
+            wave: string;
+            /** Caption */
+            caption: string;
         };
         /** VoterOut */
         VoterOut: {
@@ -13206,6 +13509,93 @@ export interface operations {
             };
         };
     };
+    chat_pins_api_v1_chat_pins_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatroomMessageOut"][];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    pin_chat_message_api_v1_chat_messages__message_id__pin_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                message_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    unpin_chat_message_api_v1_chat_messages__message_id__pin_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                message_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     react_to_chat_message_api_v1_chat_messages__message_id__reaction_put: {
         parameters: {
             query?: never;
@@ -13347,6 +13737,134 @@ export interface operations {
             path: {
                 slug: string;
                 topic_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    update_topic_api_v1_communities__slug__topics__topic_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+                topic_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TopicUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    topic_pins_api_v1_communities__slug__topics__topic_id__pins_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+                topic_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatMessageOut"][];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    pin_topic_message_api_v1_communities__slug__topics__topic_id__messages__message_id__pin_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+                topic_id: string;
+                message_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    unpin_topic_message_api_v1_communities__slug__topics__topic_id__messages__message_id__pin_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+                topic_id: string;
+                message_id: string;
             };
             cookie?: never;
         };
@@ -13592,6 +14110,70 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["GroupChatOut"][];
                 };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    mute_member_api_v1_communities__slug__mutes__user_slug__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+                user_slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MuteIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    unmute_member_api_v1_communities__slug__mutes__user_slug__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+                user_slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Default Response */
             default: {
@@ -17263,6 +17845,7 @@ export interface operations {
                 "audio/webm": string;
                 "audio/ogg": string;
                 "audio/mp4": string;
+                "audio/mpeg": string;
             };
         };
         responses: {
@@ -23777,6 +24360,10 @@ export interface operations {
                 "image/jpeg": string;
                 "image/png": string;
                 "image/webp": string;
+                "audio/webm": string;
+                "audio/ogg": string;
+                "audio/mp4": string;
+                "audio/mpeg": string;
             };
         };
         responses: {

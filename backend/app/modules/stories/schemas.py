@@ -2,7 +2,7 @@
 
 import uuid
 from datetime import datetime
-from typing import Annotated, Literal
+from typing import Annotated, Literal, get_args
 from urllib.parse import urlsplit
 
 from pydantic import Field, field_validator
@@ -13,7 +13,27 @@ from app.modules.media.schemas import media_url
 from app.modules.publications.schemas import AuthorOut, WorkCard
 from app.modules.stories.models import Story, StoryComment
 
-Background = Literal["plum", "ink", "sea", "sun", "rose"]
+Background = Literal["plum", "ink", "sea", "sun", "rose", "night", "dawn", "moss"]
+SpecialBackground = Literal["manuscript", "starry", "aurora", "velvet"]
+Font = Literal["classic", "modern", "book", "typewriter", "headline", "script", "verse"]
+SpecialFont = Literal["letter", "poster", "tale"]
+Frame = Literal[
+    "",
+    "gold",
+    "laurel",
+    "stamp",
+    "corners",
+    "pearls",
+    "lace",
+    "arch",
+    "deco",
+    "vine",
+    "moon",
+    "frost",
+    "silk",
+]
+# Bought with Sparks: each is the item `story-<part>-<look>` of the shop.
+SPECIAL = {"background": get_args(SpecialBackground), "font": get_args(SpecialFont)}
 
 
 class StoryText(In):
@@ -23,13 +43,35 @@ class StoryText(In):
     x: float = Field(50, ge=0, le=100)
     y: float = Field(50, ge=0, le=100)
     size: Literal["small", "medium", "large"] = "medium"
+    scale: float = Field(1, ge=0.4, le=4)  # how much larger than `size` it was stretched
+    angle: float = Field(0, ge=-180, le=180)  # degrees, clockwise
     color: str = Field("#ffffff", pattern=r"^#[0-9a-fA-F]{6}$")
     plate: bool = False  # a backing that keeps it readable over a picture
-    font: Literal["classic", "modern", "book", "typewriter", "headline"] = "classic"
+    font: Font | SpecialFont = "classic"
     align: Literal["left", "center", "right"] = "center"
 
 
 Texts = Annotated[list[StoryText], Field(max_length=8)]
+
+
+class StoryPlace(In):
+    """Where a card stands: its centre in per cent of the story, how much it is stretched and turned."""
+
+    x: float = Field(50, ge=0, le=100)
+    y: float = Field(50, ge=0, le=100)
+    scale: float = Field(1, ge=0.4, le=4)
+    angle: float = Field(0, ge=-180, le=180)
+
+
+class StoryPost(In):
+    """The post or the comment on a story's card."""
+
+    id: uuid.UUID
+    title: str | None
+    text: str
+    author: AuthorOut
+    comment: bool
+    work_title: str | None
 
 
 class StoryLink(In):
@@ -64,19 +106,26 @@ class StoryCreate(In):
     media_id: uuid.UUID | None = None
     caption: str = Field("", max_length=240)
     texts: Texts = Field(default_factory=list)
-    background: Background = "plum"
+    background: Background | SpecialBackground = "plum"
     link: StoryLink | None = None
+    post_id: uuid.UUID | None = None
+    card: StoryPlace | None = None
+    frame: Frame = ""
 
 
 class StoryUpdate(In):
-    """A field that is left out stays as it is. Null takes the work, the file or the link away."""
+    """A field that is left out stays as it is. Null takes the work, the post, the file or the link
+    away, and puts the card back in the middle."""
 
     work_slug: str | None = Field(None, min_length=1, max_length=110)
     media_id: uuid.UUID | None = None
     caption: str | None = Field(None, max_length=240)
     texts: Texts | None = None
-    background: Background | None = None
+    background: Background | SpecialBackground | None = None
     link: StoryLink | None = None
+    post_id: uuid.UUID | None = None
+    card: StoryPlace | None = None
+    frame: Frame | None = None
 
 
 class StoryCommunity(In):
@@ -94,8 +143,11 @@ class StoryOut(In):
     id: uuid.UUID
     caption: str
     texts: list[StoryText]
-    background: Background
+    background: Background | SpecialBackground
     link: StoryLink | None
+    post: StoryPost | None
+    card: StoryPlace | None
+    frame: Frame
     created_at: datetime
     expires_at: datetime
     edited_at: datetime | None
@@ -117,6 +169,7 @@ class StoryOut(In):
         story: Story,
         *,
         community: tuple[str, str] | None = None,
+        post: StoryPost | None = None,
         can_edit: bool = False,
         can_delete: bool = False,
         seen: bool = False,
@@ -132,6 +185,9 @@ class StoryOut(In):
             texts=[StoryText.model_validate(item) for item in story.texts],
             background=story.background,
             link=StoryLink.model_validate(story.link) if story.link else None,
+            post=post,
+            card=StoryPlace.model_validate(story.card) if story.card else None,
+            frame=story.frame,
             created_at=story.created_at,
             expires_at=story.expires_at,
             edited_at=story.edited_at,

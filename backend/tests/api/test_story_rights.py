@@ -3,7 +3,9 @@
 from typing import Any
 
 import httpx
+import pytest
 
+from app.modules.stories import router as stories_router
 from tests.api.conftest import World
 from tests.api.test_communities import API, PNG, community, person
 from tests.api.test_contests import code, someone
@@ -98,7 +100,11 @@ async def test_a_community_story_belongs_to_the_staff_of_that_community(world: W
         assert [item["id"] for item in mine] == [owners["id"]]
 
 
-async def test_a_private_community_keeps_its_stories_and_their_files(world: World) -> None:
+async def test_a_private_community_keeps_its_stories_and_their_files(
+    world: World, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Closed for now, see `VIDEO_UPLOADS`; those published before are still kept and played.
+    monkeypatch.setattr(stories_router, "VIDEO_UPLOADS", True)
     await person(world, world.client, "owner@example.com", "Марта")
     home = (await community(world.client, privacy="private"))["slug"]
     file = (await upload(world.client, MP4, "video/mp4")).json()
@@ -112,7 +118,9 @@ async def test_a_private_community_keeps_its_stories_and_their_files(world: Worl
     assert part.headers["content-range"] == f"bytes 0-3/{len(MP4)}"
 
 
-async def test_only_pictures_and_videos_are_taken(world: World) -> None:
+async def test_only_pictures_and_videos_are_taken(world: World, monkeypatch: pytest.MonkeyPatch) -> None:
+    # Closed for now, see `VIDEO_UPLOADS`; those published before are still kept and played.
+    monkeypatch.setattr(stories_router, "VIDEO_UPLOADS", True)
     await person(world, world.client, "lina@example.com", "Ліна")
     assert code(await upload(world.client, b"<html>", "image/png")) == (422, "bad_image")
     assert code(await upload(world.client, PNG, "video/mp4")) == (422, "bad_video")

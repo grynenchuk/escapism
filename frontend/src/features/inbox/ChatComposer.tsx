@@ -10,6 +10,7 @@ import { IMAGE_TYPES, shrinkImage } from '@/shared/lib/shrinkImage';
 
 import { duration } from './Attachment';
 import { MentionList, useMentions } from './mentions';
+import { inLine } from './postLink';
 import { useVoiceRecorder } from './useVoiceRecorder';
 
 const EMOJI = [
@@ -176,7 +177,7 @@ export function ChatComposer({
         <div className="msg-answering">
           <Pencil aria-hidden="true" size={16} />
           <span>
-            <b>Редагування</b> {plain(editing.body)}
+            <b>Редагування</b> {inLine(plain(editing.body))}
           </span>
           <button type="button" aria-label="Скасувати редагування" onClick={stopEditing}>
             <X aria-hidden="true" size={18} />
@@ -186,7 +187,7 @@ export function ChatComposer({
         <div className="msg-answering">
           <Reply aria-hidden="true" size={16} />
           <span>
-            <b>Відповідь</b> {plain(answering)}
+            <b>Відповідь</b> {inLine(plain(answering))}
           </span>
           <button type="button" aria-label="Не відповідати" onClick={onStopAnswering}>
             <X aria-hidden="true" size={18} />

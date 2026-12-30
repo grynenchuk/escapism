@@ -27,7 +27,7 @@ from app.modules.events.visibility import listed_event_ids
 from app.modules.follows.models import Follow
 from app.modules.media import service as media_service
 from app.modules.media.models import MediaPurpose
-from app.modules.media.schemas import MediaOut
+from app.modules.media.schemas import MediaOut, media_url
 from app.modules.publications import service as publications
 from app.modules.publications.models import Work
 from app.modules.publications.schemas import AuthorOut, LikeOut, WorkCard
@@ -56,6 +56,8 @@ from app.modules.social.schemas import (
     PostOut,
     PostUpdate,
     ThreadOut,
+    VoiceIn,
+    VoiceOut,
 )
 from app.modules.social.visibility import is_context_free, is_published, readable_posts, visible_posts
 from app.modules.users.appearance import is_premium
@@ -68,6 +70,8 @@ SHORT = 1000
 MOST_REACTORS = 200
 TAG = re.compile(r"(?<![\w#])#(\w{1,50})")
 MOST_TAGS = 10
+# After every picture.
+VOICE_POSITION = 100
 # What gathers attention: an answer weighs more than a reaction, and both fade within days.
 TRENDING_DAYS = 30
 TRENDING_FADE = timedelta(days=3)
@@ -167,6 +171,19 @@ async def _author_rank(session: AsyncSession, post: Post) -> int:
 
 
 # Reading
+
+
+def _voice(post: Post) -> VoiceOut | None:
+    for item in post.media:
+        if item.seconds is not None:
+            return VoiceOut(
+                id=item.media_id,
+                url=media_url(item.media_id),
+                seconds=item.seconds,
+                wave=item.wave or "",
+                caption=item.caption or "",
+            )
+    return None
 
 
 def _attachable(work: Work) -> bool:
@@ -275,7 +292,8 @@ async def _hydrate(session: AsyncSession, posts: Sequence[Post], viewer: User | 
                 topic=post.topic,
                 contest=outcomes.get(post.contest_id) if post.contest_id else None,
                 link_url=post.link_url or None,
-                media=[MediaOut.of(item.media) for item in post.media],
+                media=[MediaOut.of(item.media) for item in post.media if item.seconds is None],
+                voice=_voice(post),
                 tags=tags.get(post.id, []),
                 mentions=mentions.get(post.id, []),
                 like_count=sum(counted.values()),
@@ -662,11 +680,17 @@ def _check_text(
         raise Invalid(message, "too_long", {"body": message})
 
 
-async def _check_media(session: AsyncSession, user: User, ids: Sequence[uuid.UUID]) -> None:
+async def _check_media(
+    session: AsyncSession, user: User, ids: Sequence[uuid.UUID], *, kind: str = "image/"
+) -> None:
     found = await media_service.find(session, ids)
-    ours = [m for m in found if m.owner_id == user.id and m.purpose == MediaPurpose.POST]
+    ours = [
+        m
+        for m in found
+        if m.owner_id == user.id and m.purpose == MediaPurpose.POST and m.content_type.startswith(kind)
+    ]
     if len(set(ids)) != len(ids) or len(ours) != len(ids):
-        message = "Додати можна лише власні завантажені зображення."
+        message = "Додати можна лише власні завантажені файли."
         raise Invalid(message, "bad_media", {"media_ids": message})
 
 
@@ -682,10 +706,30 @@ def _schedule(post: Post, status: str, publish_at: datetime | None) -> None:
     post.status = status
 
 
+async def _set_voice(session: AsyncSession, post: Post, voice: VoiceIn | None) -> None:
+    await session.execute(
+        delete(PostMedia).where(PostMedia.post_id == post.id, PostMedia.seconds.is_not(None))
+    )
+    if voice is not None:
+        session.add(
+            PostMedia(
+                post_id=post.id,
+                media_id=voice.media_id,
+                position=VOICE_POSITION,
+                seconds=voice.seconds,
+                wave=voice.wave,
+                caption=voice.caption.strip() or None,
+            )
+        )
+        await session.flush()
+
+
 async def _index(session: AsyncSession, post: Post, media: Sequence[uuid.UUID] | None) -> None:
     """Keeps the pictures, the tags and the mentions of a post in step with it."""
     if media is not None:
-        await session.execute(delete(PostMedia).where(PostMedia.post_id == post.id))
+        await session.execute(
+            delete(PostMedia).where(PostMedia.post_id == post.id, PostMedia.seconds.is_(None))
+        )
         for position, media_id in enumerate(media):
             session.add(PostMedia(post_id=post.id, media_id=media_id, position=position))
     text = without_addresses(f"{post.title or ''} {post.body}", keep_people=True)
@@ -771,7 +815,9 @@ async def create(session: AsyncSession, user: User, body: PostCreate) -> PostOut
     if body.kind == PostKind.ANNOUNCEMENT and context_free:
         raise Invalid("Оголошення бувають лише в спільнотах і подіях.", "no_place")
     _require_writing(place, body.kind)
-    _check_text(text, title=title, context_free=context_free, media=body.media_ids, link=body.link_url or "")
+    voice = [body.voice.media_id] if body.voice else []
+    files = [*body.media_ids, *voice]
+    _check_text(text, title=title, context_free=context_free, media=files, link=body.link_url or "")
     # In the common feed a conversation starts from literature: a work, or a named literary topic.
     if parent is None and context_free and not body.work_slug and not topic:
         raise Invalid("Обговорення має стосуватися твору або літературної теми.", "no_subject")
@@ -782,6 +828,7 @@ async def create(session: AsyncSession, user: User, body: PostCreate) -> PostOut
             raise NotFound("Опублікований твір не знайдено.")
         work_id = work.id
     await _check_media(session, user, body.media_ids)
+    await _check_media(session, user, voice, kind="audio/")
     post = Post(
         id=uuid.uuid4(),
         user_id=user.id,
@@ -802,6 +849,7 @@ async def create(session: AsyncSession, user: User, body: PostCreate) -> PostOut
     session.add(post)
     await session.flush()
     await _index(session, post, body.media_ids)
+    await _set_voice(session, post, body.voice)
     if parent is not None:
         await _announce_reply(session, post, parent)
     await _tell_mentioned(session, post, parent.user_id if parent else None)
@@ -870,12 +918,20 @@ async def update(session: AsyncSession, user: User, post_id: uuid.UUID, body: Po
     media = body.media_ids
     if media is not None:
         await _check_media(session, user, media)
+    if body.voice is not None:
+        await _check_media(session, user, [body.voice.media_id], kind="audio/")
     context_free = post.community_id is None and post.event_id is None
-    pictures = [item.media_id for item in post.media] if media is None else media
+    kept = [item for item in post.media if item.seconds is None]
+    files = [item.media_id for item in kept] if media is None else list(media)
+    voiced = body.voice is not None if "voice" in sent else len(kept) < len(post.media)
     # A contest's outcome speaks for itself: the writer's own words may be left out.
     if post.contest_id is None:
         _check_text(
-            post.body, title=post.title, context_free=context_free, media=pictures, link=post.link_url
+            post.body,
+            title=post.title,
+            context_free=context_free,
+            media=files,
+            link=post.link_url or ("voice" if voiced else ""),
         )
     if out:
         post.edited_at = now
@@ -883,6 +939,8 @@ async def update(session: AsyncSession, user: User, post_id: uuid.UUID, body: Po
         publish_at = body.publish_at or post.published_at
         _schedule(post, body.status or post.status, publish_at)
     await _index(session, post, media)
+    if "voice" in sent:
+        await _set_voice(session, post, body.voice)
     answered = None
     if post.parent_id is not None:
         answered = await session.scalar(select(Post.user_id).where(Post.id == post.parent_id))

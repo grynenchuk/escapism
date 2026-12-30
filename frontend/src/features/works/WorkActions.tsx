@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { createPortal } from 'react-dom';
 
 import { useMe } from '@/features/auth/session';
-import { ShareToStory } from '@/features/stories/ShareToStory';
+import { ShareWork } from '@/features/social/ShareWork';
 import type { components } from '@/shared/api/schema';
 import { shareLink } from '@/shared/lib/shareLink';
 
@@ -117,9 +117,9 @@ export function WorkActions({
       >
         <Bookmark aria-hidden="true" size={18} fill={saved ? 'currentColor' : 'none'} />
       </button>
-      <ShareToStory work={work} label={`Поділитися твором «${work.title}» в історії`}>
+      <ShareWork work={work} label={`Надіслати твір «${work.title}» або поділитися ним`}>
         <Send aria-hidden="true" size={18} />
-      </ShareToStory>
+      </ShareWork>
       <button
         type="button"
         aria-label="Поділитися посиланням"

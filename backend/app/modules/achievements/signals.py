@@ -16,6 +16,8 @@ REFRESH_JOB = "honours.refresh"
 STRETCH = timedelta(minutes=10)
 # An action saved in the last moment of a stretch is still there when its job counts.
 MARGIN = timedelta(seconds=15)
+# Not announced to the workers, so the next sweep takes it: within about a minute.
+SOON = timedelta(seconds=1)
 
 
 async def touched(session: AsyncSession, *people: uuid.UUID) -> None:
@@ -29,3 +31,10 @@ async def touched(session: AsyncSession, *people: uuid.UUID) -> None:
     for user_id in sorted(set(people)):
         key = f"{REFRESH_JOB}:{slot}:{user_id}"
         await enqueue(session, REFRESH_JOB, {"user": str(user_id)}, key, delay)
+
+
+async def soon(session: AsyncSession, user_id: uuid.UUID) -> None:
+    """Asks for a count within about a minute: for what the person looks at right after, such as a work that
+    has just come out."""
+    key = f"{REFRESH_JOB}:soon:{uuid.uuid4().hex}"
+    await enqueue(session, REFRESH_JOB, {"user": str(user_id)}, key, SOON)

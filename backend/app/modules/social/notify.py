@@ -112,6 +112,11 @@ async def take_back(
     await session.execute(statement)
 
 
+async def reword(session: AsyncSession, group: str, note: str) -> None:
+    """The words were edited: whoever was told of them reads them as they are now."""
+    await session.execute(update(Notification).where(Notification.group_key == group).values(note=note[:500]))
+
+
 async def forget(session: AsyncSession, groups: Iterable[str]) -> None:
     """The thing itself is gone, and with it everything said about it to anyone."""
     await session.execute(delete(Notification).where(Notification.group_key.in_(list(groups))))

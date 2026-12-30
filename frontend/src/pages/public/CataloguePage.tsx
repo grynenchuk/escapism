@@ -8,7 +8,7 @@ import { UserBadge } from '@/features/economy/Cosmetics';
 import { PromotedShelf } from '@/features/premium/PromotedShelf';
 import { useMe } from '@/features/auth/session';
 import { Avatar } from '@/features/shell/AppShell';
-import { ShareToStory } from '@/features/stories/ShareToStory';
+import { ShareWork } from '@/features/social/ShareWork';
 import { WorkMenu } from '@/features/works/WorkMenu';
 import { useSearchReport } from '@/features/tracking/useSearchReport';
 import { MoreOnScroll } from '@/shared/components/MoreOnScroll';
@@ -123,9 +123,9 @@ function CatalogueItem({
             <Eye aria-hidden="true" size={17} />
           </button>
           <span className="cat-share">
-            <ShareToStory work={work} label={`Поділитися твором «${work.title}» в історії`}>
+            <ShareWork work={work} label={`Надіслати твір «${work.title}» або поділитися ним`}>
               <Send aria-hidden="true" size={17} />
-            </ShareToStory>
+            </ShareWork>
           </span>
           <WorkMenu work={work} className="cat-menu" />
         </div>

@@ -47,10 +47,10 @@ def register_reader(purpose: MediaPurpose, reader: Reader) -> None:
 async def store(
     session: AsyncSession, owner: uuid.UUID, purpose: MediaPurpose, declared: str, data: bytes
 ) -> Media:
-    """Checks and keeps a picture (a story may also keep a video, a message a voice recording),
+    """Checks and keeps a picture (a story may also keep a video, a message or a post a voice recording),
     in the caller's transaction."""
     video = purpose == MediaPurpose.STORY and declared.startswith("video/")
-    sound = purpose == MediaPurpose.MESSAGE and declared.startswith("audio/")
+    sound = purpose in (MediaPurpose.MESSAGE, MediaPurpose.POST) and declared.startswith("audio/")
     check = check_video if video else check_sound if sound else check_image
     content_type = check(data, declared)
     media_id = uuid.uuid4()

@@ -6,10 +6,11 @@ import { shrinkImage } from '@/shared/lib/shrinkImage';
 
 export type Story = components['schemas']['StoryOut'];
 export type StoryText = components['schemas']['StoryText'];
+export type StoryPlace = components['schemas']['StoryPlace'];
+export type StoryPost = components['schemas']['StoryPost'];
 export type StoryMedia = components['schemas']['StoryMedia'];
 export type StoryInput = components['schemas']['StoryCreate'];
 
-const MAX_VIDEO = 15 * 1024 * 1024;
 /** A story fills a phone's screen and no more; it is opened on the go, so it has to be light. */
 const FOR_STORY = { light: 250 * 1024, sides: [1920, 1600, 1200, 900], webp: true };
 
@@ -56,20 +57,35 @@ export function useSaveStory(id?: string) {
   });
 }
 
+/**
+ * The file as it will be sent, and a photo to show before the server has it. As a data address: the site's
+ * rules let pictures come only from the site itself and from the page.
+ */
+export async function readStoryFile(chosen: File) {
+  const ready = await shrinkImage(chosen, FOR_STORY);
+  const preview = await new Promise<string | null>((done) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      done(typeof reader.result === 'string' ? reader.result : null);
+    };
+    reader.onerror = () => {
+      done(null);
+    };
+    reader.readAsDataURL(ready);
+  });
+  return { ready, preview };
+}
+
 export function useUploadStoryFile() {
   return useMutation({
-    mutationFn: async (chosen: File) => {
-      const video = chosen.type.startsWith('video/');
-      if (video && chosen.size > MAX_VIDEO) throw new Error('Відео має бути до 15 МБ.');
-      const file = video ? chosen : await shrinkImage(chosen, FOR_STORY);
-      return unwrap(
+    mutationFn: (file: File) =>
+      unwrap(
         api.POST('/api/v1/stories/media', {
           // The body is the file itself, not JSON.
           body: file as unknown as string,
           bodySerializer: (body) => body,
           headers: { 'Content-Type': file.type },
         }),
-      );
-    },
+      ),
   });
 }

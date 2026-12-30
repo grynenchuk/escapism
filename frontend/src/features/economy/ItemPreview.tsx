@@ -11,6 +11,7 @@ import { Bookplate, coverStyle } from './Cosmetics';
 import { MiniPage } from './MiniPage';
 import { type PaperValue, sheetStyle } from './paper';
 import { family, loadFace } from './fonts';
+import { StorySample, type StoryThing } from './StorySample';
 
 /** A small picture of what an item does, drawn from the item itself unless a picture was uploaded. */
 export function ItemPreview({ item, name = 'Ти' }: { item: Design; name?: string | undefined }) {
@@ -83,6 +84,8 @@ export function ItemPreview({ item, name = 'Ти' }: { item: Design; name?: stri
     }
     case 'cover':
       return <span className="eco-preview" style={coverStyle(item)} />;
+    case 'story':
+      return <StorySample value={item.value as unknown as StoryThing} />;
     case 'bookplate':
       return (
         <span className="eco-preview">

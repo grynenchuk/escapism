@@ -169,3 +169,43 @@ async def test_likes_comments_and_answers_are_told_to_whom_they_concern(world: W
         assert await told(reader) == []
         assert (await world.client.delete(url)).status_code == 204
         assert await told(world.client) == []
+
+
+async def test_people_named_on_a_story_and_under_it_are_told(world: World) -> None:
+    async with world.other_client() as reader, world.other_client() as other:
+        slugs = []
+        for client, name in ((reader, "Читач"), (other, "Інша")):
+            person = await world.register(f"{name}@example.com", alias=name, client=client)
+            await client.patch(f"{API}/me", json={"is_public": True})
+            slugs.append(person["slug"])
+
+        async def mentions(client: httpx.AsyncClient) -> list[tuple[str, str]]:
+            notes = (await client.get(f"{API}/notifications")).json()
+            return [(n["note"], n["link"]) for n in notes if n["kind"] == "mention"]
+
+        created = await story(world)
+        url, link = f"{API}/stories/{created['id']}", f"/reader?story={created['id']}"
+        words = {"texts": [{"text": f"З @{slugs[0]}"}], "caption": "Сад"}
+        assert (await world.client.patch(url, json=words)).status_code == 200
+        assert await mentions(reader) == [(f"З @{slugs[0]}\nСад", link)]
+        # Someone added later is told, and whoever was there is not told again.
+        await world.client.patch(url, json={"caption": f"і @{slugs[1]}"})
+        assert len(await mentions(reader)) == 1 and len(await mentions(other)) == 1
+
+        body = {"body": f"@{slugs[1]}, поглянь"}
+        said = (await reader.post(f"{url}/comments", json=body)).json()
+        assert (body["body"], f"{link}&talk=1") in await mentions(other)
+        await reader.delete(f"{url}/comments/{said['id']}")
+        assert len(await mentions(other)) == 1
+        await world.client.delete(url)
+        assert await mentions(reader) == [] and await mentions(other) == []
+
+
+async def test_a_text_is_stretched_and_turned_within_limits(world: World) -> None:
+    await world.register("lina@example.com", alias="Ліна")
+    text = {"text": "Сніг", "scale": 2.5, "angle": -30, "font": "verse"}
+    made = await world.client.post(f"{API}/stories", json={"texts": [text], "background": "night"})
+    assert made.status_code == 201, made.text
+    assert text.items() <= made.json()["texts"][0].items() and made.json()["background"] == "night"
+    for wrong in ({"scale": 9}, {"angle": 200}, {"font": "comic"}):
+        assert (await world.client.post(f"{API}/stories", json={"texts": [text | wrong]})).status_code == 422

@@ -17,6 +17,8 @@ import { Loader } from '@/shared/components/Loader';
 import { smooth } from '@/shared/lib/smooth';
 import { RichPreview, RichText } from '@/shared/components/RichText';
 
+import { isDealt, keep, load, type Saved } from './deck';
+
 type Work = components['schemas']['AuthorWorkCard'];
 
 /*
@@ -26,24 +28,9 @@ type Work = components['schemas']['AuthorWorkCard'];
  * What was seen stays on this device; the like itself is the work's, as on its page.
  */
 
-const KEY = 'escapism.tinder';
 const THRESHOLD = 100;
 /** How long a card takes to leave. */
 const FLIGHT = 220;
-
-interface Saved {
-  seen: Record<string, true | string>;
-  /** Order of texts turned past, newest last: what "Повернути" takes back. */
-  order?: string[];
-}
-
-function load(): Saved {
-  try {
-    return { seen: {}, ...(JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<Saved>) };
-  } catch {
-    return { seen: {} };
-  }
-}
 
 function plural(n: number, one: string, few: string, many: string) {
   const a = n % 10;
@@ -86,10 +73,9 @@ export function LiteraryTinder({
   const navigate = useNavigate();
   const client = useQueryClient();
   // A liked text stays only when «Назад» has just brought it back.
-  const dealt = works.filter(
-    (work) => work.author.slug !== me?.slug && (!work.liked || work.id === picked),
+  const unseen = works.filter((work) =>
+    isDealt(work.id === picked ? { ...work, liked: false } : work, saved, me?.slug),
   );
-  const unseen = dealt.filter((work) => !(work.id in saved.seen));
   const deck = [
     ...unseen.filter((work) => work.id === picked),
     ...unseen.filter((work) => work.id !== picked),
@@ -144,7 +130,7 @@ export function LiteraryTinder({
 
   const store = (next: Saved) => {
     setSaved(next);
-    localStorage.setItem(KEY, JSON.stringify(next));
+    keep(next);
   };
 
   const turn = (way: -1 | 1) => {

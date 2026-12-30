@@ -12,6 +12,10 @@ class ChatroomMessageOut(MessageOut):
     channel: Channel
     author: AuthorOut
     can_delete: bool
+    # Whoever keeps order in the chat.
+    moderator: bool = False
+    pinned: bool = False
+    can_pin: bool = False
 
 
 class ChannelRead(In):

@@ -22,6 +22,7 @@ import { Link, useNavigate, useParams } from 'react-router';
 import { useMe } from '@/features/auth/session';
 import { PaperChoice } from '@/features/economy/PaperChoice';
 import { hue } from '@/features/shell/AppShell';
+import { shrinkImage } from '@/shared/lib/shrinkImage';
 import { isShortcut } from '@/shared/lib/shortcut';
 import { api, unwrap } from '@/shared/api/client';
 import type { components } from '@/shared/api/schema';
@@ -106,6 +107,9 @@ export function DraftEditorPage() {
   return <DraftEditor work={draft.data} categories={categories.data ?? []} />;
 }
 
+/** The server keeps a cover no taller than 1800. */
+const FOR_COVER = { light: 300 * 1024, sides: [1800, 1500, 1200], webp: true };
+
 function DraftEditor({ work, categories }: { work: WorkDraft; categories: Category[] }) {
   const person = useMe().data;
   const client = useQueryClient();
@@ -185,10 +189,11 @@ function DraftEditor({ work, categories }: { work: WorkDraft; categories: Catego
           },
         }),
       ),
-    onSuccess: async (updated, changes) => {
+    onSuccess: (updated, changes) => {
       setSaved(changes);
       client.setQueryData(['my-work', work.id], updated);
-      await client.invalidateQueries({ queryKey: ['my-works'] });
+      // Not waited for: publishing goes on right after this.
+      void client.invalidateQueries({ queryKey: ['my-works'] });
     },
   });
   function editionChange(changes: Partial<typeof edition>) {
@@ -196,8 +201,10 @@ function DraftEditor({ work, categories }: { work: WorkDraft; categories: Catego
     setEdition((current) => ({ ...current, ...changes }));
   }
   const cover = useMutation({
-    mutationFn: (file: File | null) => {
+    mutationFn: async (chosen: File | null) => {
       const params = { path: { work_id: work.id } };
+      // A photo of several megabytes is made as small as a cover here, not on the way and on the server.
+      const file = chosen && (await shrinkImage(chosen, FOR_COVER));
       return unwrap(
         file
           ? api.PUT('/api/v1/manage/works/{work_id}/cover', {
@@ -236,7 +243,7 @@ function DraftEditor({ work, categories }: { work: WorkDraft; categories: Catego
       );
     },
     onSuccess: async (published) => {
-      await client.invalidateQueries({ queryKey: ['my-works'] });
+      void client.invalidateQueries({ queryKey: ['my-works'] });
       await navigate(`/works/${published.slug}`);
     },
   });

@@ -22,6 +22,24 @@ from app.modules.social.models import (
 )
 
 
+class VoiceIn(In):
+    """A recording uploaded for this post."""
+
+    media_id: uuid.UUID
+    seconds: int = Field(ge=1, le=MAX_SECONDS)
+    # How loud it is, a digit for each part of it.
+    wave: str = Field(pattern=r"^[0-9]{16,64}$")
+    caption: str = Field(default="", max_length=80)
+
+
+class VoiceOut(In):
+    id: uuid.UUID
+    url: str
+    seconds: int
+    wave: str
+    caption: str
+
+
 class PostCreate(In):
     """In the common feed a post needs a work or a topic; inside a community or an event it needs neither."""
 
@@ -38,18 +56,20 @@ class PostCreate(In):
     community: str | None = Field(default=None, max_length=100)
     event: str | None = Field(default=None, max_length=100)
     media_ids: list[uuid.UUID] = Field(default_factory=list, max_length=10)
+    voice: VoiceIn | None = None
     link_url: WebAddress | None = None
     status: Literal["draft", "scheduled", "published"] = "published"
     publish_at: AwareDatetime | None = None
 
 
 class PostUpdate(In):
-    """A field that is left out stays as it is. Null clears `title` and `link_url`."""
+    """A field that is left out stays as it is. Null clears `title`, `link_url` and `voice`."""
 
     title: str | None = Field(default=None, max_length=180)
     body: str | None = Field(default=None, max_length=5000)
     link_url: WebAddress | None = None
     media_ids: list[uuid.UUID] | None = Field(default=None, max_length=10)
+    voice: VoiceIn | None = None
     status: Literal["draft", "scheduled", "published"] | None = None
     publish_at: AwareDatetime | None = None
 
@@ -107,6 +127,7 @@ class PostOut(In):
     contest: ContestSummary | None = None
     link_url: str | None
     media: list[MediaOut]
+    voice: VoiceOut | None = None
     tags: list[str]
     mentions: list[AuthorOut]
     # Every reaction, whatever its kind.
@@ -195,6 +216,8 @@ class ConversationOut(In):
     last_message_at: datetime | None
     last_mine: bool
     unread: int
+    # Until when it was read; null in the list of conversations and before the first look.
+    read_until: datetime | None = None
 
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True, populate_by_name=True)
 
@@ -247,6 +270,25 @@ class MessageReactionOut(In):
     mine: bool
 
 
+class PostCard(In):
+    """A post, a comment or a work whose address a message carries, as much of it as a card shows. Given only
+    to those who may read it."""
+
+    # Where it is on the site: /posts/… or /works/…
+    path: str
+    title: str | None
+    text: str
+    author: AuthorOut
+    # A reply, or words about a work.
+    comment: bool
+    work_title: str | None
+    # The community or the event it was written in.
+    place: str | None
+    picture: str | None
+    # The length of its voice recording.
+    seconds: int | None
+
+
 class MessageOut(In):
     id: uuid.UUID
     body: str
@@ -259,3 +301,5 @@ class MessageOut(In):
     reactions: list[MessageReactionOut] = Field(default_factory=list)
     # Private messages only; chats of many people have none.
     attachment: AttachmentOut | None = None
+    # The first post whose address is in `body`, if the reader may see it.
+    post: PostCard | None = None

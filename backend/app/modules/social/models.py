@@ -171,6 +171,11 @@ class PostMedia(Base):
     post_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("posts.id", ondelete="CASCADE"), primary_key=True)
     media_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("media.id"), primary_key=True)
     position: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    # A voice recording, one to a post, has these; a picture has none. `wave` is how loud it is from its
+    # beginning to its end, a digit for each part.
+    seconds: Mapped[int | None] = mapped_column(Integer)
+    wave: Mapped[str | None] = mapped_column(String(64))
+    caption: Mapped[str | None] = mapped_column(String(80))
 
     media: Mapped[Media] = relationship(viewonly=True, lazy="selectin")
 

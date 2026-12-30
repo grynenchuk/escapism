@@ -4,7 +4,7 @@ import uuid
 from datetime import datetime
 from enum import StrEnum
 
-from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, String, func
+from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, String, func, text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.infrastructure.database import Base, one_of
@@ -29,10 +29,17 @@ class ChatroomMessage(Base):
     )
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     edited_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    pinned_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     __table_args__ = (
         CheckConstraint(one_of("channel", Channel), name="channel"),
         Index("ix_chatroom_messages_channel_created", "channel", "created_at"),
+        Index(
+            "ix_chatroom_messages_pinned",
+            "channel",
+            "pinned_at",
+            postgresql_where=text("pinned_at is not null"),
+        ),
     )
 
 

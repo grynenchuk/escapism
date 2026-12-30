@@ -1,8 +1,9 @@
 import { type InfiniteData, useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft } from 'lucide-react';
 import { useCallback } from 'react';
-import { Link } from 'react-router';
+import { Link, useLocation } from 'react-router';
 
+import { handedOf } from '@/features/discovery/deck';
 import { LiteraryTinder } from '@/features/discovery/LiteraryTinder';
 import { ErrorState } from '@/shared/components/ErrorState';
 import { Skeleton } from '@/shared/components/Loader';
@@ -23,6 +24,7 @@ const AT_ONCE = 50;
 export function DiscoverPage() {
   const back = useBack('/reader');
   const client = useQueryClient();
+  const handed = handedOf(useLocation().state);
   const catalogue = useInfiniteQuery({
     queryKey: DECK,
     queryFn: ({ pageParam }) =>
@@ -43,14 +45,17 @@ export function DiscoverPage() {
   });
   const works = [
     ...new Map(
-      catalogue.data?.pages.flatMap((page) => page.items).map((work) => [work.id, work]),
+      [...handed, ...(catalogue.data?.pages.flatMap((page) => page.items) ?? [])].map((work) => [
+        work.id,
+        work,
+      ]),
     ).values(),
   ];
 
-  const { fetchNextPage, hasNextPage, isFetchingNextPage, isFetchNextPageError } = catalogue;
+  const { fetchNextPage, hasNextPage, isFetching, isFetchNextPageError } = catalogue;
   const more = useCallback(() => {
-    if (!isFetchingNextPage) void fetchNextPage();
-  }, [fetchNextPage, isFetchingNextPage]);
+    if (!isFetching) void fetchNextPage();
+  }, [fetchNextPage, isFetching]);
   const markLiked = (slug: string) => {
     client.setQueryData<InfiniteData<Deck, number>>(
       DECK,
@@ -70,18 +75,18 @@ export function DiscoverPage() {
       <Link to="/reader" onClick={back} className="feed-more-link discover-back">
         <ArrowLeft aria-hidden="true" size={14} /> Назад
       </Link>
-      {catalogue.isPending ? <Skeleton count={1} label="Тасуємо колоду…" /> : null}
-      {catalogue.isError && !works.length ? (
+      {catalogue.isPending && !works.length ? <Skeleton count={1} label="Тасуємо колоду…" /> : null}
+      {catalogue.isError && !catalogue.data ? (
         <ErrorState
           compact
           title="Колода не завантажилась"
           onRetry={() => void catalogue.refetch()}
         />
       ) : null}
-      {catalogue.data ? (
+      {catalogue.data || works.length ? (
         <LiteraryTinder
           works={works}
-          onMore={hasNextPage && !isFetchNextPageError ? more : undefined}
+          onMore={catalogue.isPending || (hasNextPage && !isFetchNextPageError) ? more : undefined}
           onLiked={markLiked}
         />
       ) : null}

@@ -31,7 +31,9 @@ import { HiddenNote } from '@/features/inbox/HiddenNote';
 import { useHiding, withoutHidden } from '@/features/inbox/hidden';
 import { MessageItem } from '@/features/inbox/MessageItem';
 import { drawn, quoteOf } from '@/features/inbox/messages';
+import { UnreadLine } from '@/features/inbox/UnreadLine';
 import { useChatScroll } from '@/features/inbox/useChatScroll';
+import { useUnread } from '@/features/inbox/useUnread';
 import { Avatar } from '@/features/shell/AppShell';
 import {
   type ChatMessage,
@@ -590,7 +592,7 @@ function ConversationList({
 }
 
 /** Messages in a row from the same person within five minutes share one group and one time stamp. */
-function groupsOf(messages: ChatMessage[]) {
+function groupsOf(messages: ChatMessage[], firstNew: string | undefined) {
   const out: { day: string; mine: boolean; items: ChatMessage[] }[] = [];
   for (const message of messages) {
     const day = dayLabel(message.created_at);
@@ -599,6 +601,7 @@ function groupsOf(messages: ChatMessage[]) {
     const close =
       last &&
       lastItem &&
+      message.id !== firstNew &&
       last.day === day &&
       last.mine === message.mine &&
       Date.parse(message.created_at) - Date.parse(lastItem.created_at) < 5 * 60_000;
@@ -615,7 +618,15 @@ function ChatView({ id }: { id: string }) {
   const hiding = useHiding();
   const list = withoutHidden(messages.data ?? [], hiding.gone);
   const { send, outgoing } = useSendMessage(id);
-  const chatGroups = groupsOf([...list, ...outgoing.map(drawn)]);
+  const unread = useUnread(
+    id,
+    list,
+    // Never opened before: all of it is new.
+    head.data ? (head.data.read_until ?? new Date(0).toISOString()) : undefined,
+    messages.isFetchedAfterMount,
+  );
+  const { settled } = unread;
+  const chatGroups = groupsOf([...list, ...outgoing.map(drawn)], unread.first);
   const markRead = useReadConversation();
   const { edit, react, remove, failed } = useConversationChanges(id);
   const erase = useDeleteConversation();
@@ -629,6 +640,8 @@ function ChatView({ id }: { id: string }) {
     scroller,
     outgoing.at(-1)?.id ?? lastId,
     outgoing.length > 0 || (messages.data?.at(-1)?.mine ?? false),
+    unread.first,
+    settled,
   );
   const quote = () =>
     replyTo
@@ -646,8 +659,8 @@ function ChatView({ id }: { id: string }) {
   // A new message in an open conversation is a read one.
   const { mutate: read } = markRead;
   useEffect(() => {
-    if (lastId) read(id);
-  }, [id, lastId, read]);
+    if (lastId && settled) read(id);
+  }, [id, lastId, settled, read]);
 
   const other = head.data?.with;
 
@@ -742,12 +755,14 @@ function ChatView({ id }: { id: string }) {
           return (
             <Fragment key={first.id}>
               {heading ? <p className="msg-day">{heading}</p> : null}
+              {first.id === unread.first ? <UnreadLine total={unread.ids.length} /> : null}
               <div className={`msg-group ${group.mine ? 'is-mine' : ''}`}>
                 {group.items.map((message) => (
                   <MessageItem
                     key={message.id}
                     message={message}
                     receipt
+                    fresh={unread.ids.includes(message.id)}
                     outgoing={outgoing.find((item) => item.id === message.id)}
                     tabbable={message.id === lastId}
                     onEdit={() => {

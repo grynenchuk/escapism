@@ -394,6 +394,33 @@ class Bookplate(_Design):
         return self
 
 
+class StoryThing(_Design):
+    """What it looks like is drawn by the stories themselves (features/stories/stories.css)."""
+
+    part: Literal["font", "background", "frame"]
+    look: Literal[
+        "letter",
+        "poster",
+        "tale",
+        "manuscript",
+        "starry",
+        "aurora",
+        "velvet",
+        "gold",
+        "laurel",
+        "stamp",
+        "corners",
+        "pearls",
+        "lace",
+        "arch",
+        "deco",
+        "vine",
+        "moon",
+        "frost",
+        "silk",
+    ]
+
+
 DESIGNS: dict[Category, type[_Design]] = {
     Category.THEME: Theme,
     Category.ACCENT: Accent,
@@ -408,6 +435,7 @@ DESIGNS: dict[Category, type[_Design]] = {
     Category.PAPER: Paper,
     Category.AVATAR: Avatar,
     Category.BOOKPLATE: Bookplate,
+    Category.STORY: StoryThing,
 }
 
 

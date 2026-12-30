@@ -1,8 +1,8 @@
 import './chat.css';
 
-import { ArrowDown } from 'lucide-react';
+import { ArrowDown, Pin, PinOff } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useLocation, useSearchParams } from 'react-router';
 
 import { UserBadge } from '@/features/economy/Cosmetics';
 import {
@@ -13,7 +13,9 @@ import {
   type Message,
   useChat,
   useChatActions,
+  useChatPins,
   useMarkRead,
+  usePinInChat,
   useReads,
 } from '@/features/chat/chat';
 import { ChatComposer } from '@/features/inbox/ChatComposer';
@@ -21,8 +23,11 @@ import { HiddenNote } from '@/features/inbox/HiddenNote';
 import { useHiding } from '@/features/inbox/hidden';
 import { MessageItem } from '@/features/inbox/MessageItem';
 import { quoteOf } from '@/features/inbox/messages';
+import { PinBar } from '@/features/inbox/PinBar';
 import { isOutgoing } from '@/shared/api/outgoing';
+import { UnreadLine } from '@/features/inbox/UnreadLine';
 import { useChatScroll } from '@/features/inbox/useChatScroll';
+import { useUnread } from '@/features/inbox/useUnread';
 import type { RichFieldElement } from '@/shared/components/RichField';
 
 /*
@@ -44,7 +49,13 @@ function follows(before: Message | undefined, message: Message, what: 'day' | 'g
 export function ChatPage() {
   const chat = useChat();
   const actions = useChatActions();
-  const [channel, setChannel] = useState<ChannelId>('general');
+  const pins = useChatPins().data ?? [];
+  const pin = usePinInChat();
+  const [params] = useSearchParams();
+  const { key } = useLocation();
+  // A notification names the channel its message is in.
+  const asked = CHANNELS.find((item) => item.id === params.get('channel'))?.id;
+  const [channel, setChannel] = useState<ChannelId>(asked ?? 'general');
   const [reply, setReply] = useState<Message | null>(null);
   const [editing, setEditing] = useState<Message | null>(null);
   const list = useRef<HTMLOListElement>(null);
@@ -55,21 +66,38 @@ export function ChatPage() {
   const reads = useReads().data;
   const markRead = useMarkRead();
   const [since, setSince] = useState<string | null>();
-  if (since === undefined && reads) setSince(reads.general ?? null);
-  const firstNew = since
-    ? messages.find((message) => !message.mine && sentAt(message) > Date.parse(since))?.id
-    : undefined;
+  if (since === undefined && reads) setSince(reads[channel] ?? null);
+  const unread = useUnread(channel, messages, since, chat.fresh);
+  const firstNew = unread.first;
   const current = CHANNELS.find((item) => item.id === channel) ?? CHANNELS[0];
 
   const lastId = messages.at(-1)?.id;
   const lastKnown = messages.findLast((message) => !isOutgoing(message.id))?.id;
-  const scroll = useChatScroll(list, lastId, messages.at(-1)?.mine ?? false);
+  const scroll = useChatScroll(
+    list,
+    lastId,
+    messages.at(-1)?.mine ?? false,
+    firstNew,
+    unread.settled,
+  );
+  const enter = (id: ChannelId) => {
+    if (id !== channel) setSince(reads?.[id] ?? null);
+    setChannel(id);
+    setReply(null);
+    setEditing(null);
+  };
+  const [visit, setVisit] = useState(key);
+  if (visit !== key) {
+    setVisit(key);
+    if (asked) enter(asked);
+  }
 
   const { newest } = chat;
-  const known = reads !== undefined;
+  // Not before it is known what was new: the mark would wipe it.
+  const { settled } = unread;
   useEffect(() => {
-    if (known && newest) markRead(channel, newest);
-  }, [channel, known, newest, markRead]);
+    if (settled && newest) markRead(channel, newest);
+  }, [channel, settled, newest, markRead]);
 
   const startEditing = (message: Message | undefined) => {
     if (!message) return;
@@ -95,7 +123,7 @@ export function ChatPage() {
         </header>
         <nav className="chat-channels" aria-label="Канали чату">
           {CHANNELS.map((item, number) => {
-            const unread = item.id === channel ? 0 : chat.unread(item.id);
+            const waiting = item.id === channel ? 0 : chat.unread(item.id);
             return (
               <button
                 key={item.id}
@@ -103,20 +131,17 @@ export function ChatPage() {
                 aria-current={item.id === channel ? 'true' : undefined}
                 className={item.id === channel ? 'is-on' : ''}
                 onClick={() => {
-                  if (item.id !== channel) setSince(reads?.[item.id] ?? null);
-                  setChannel(item.id);
-                  setReply(null);
-                  setEditing(null);
-                  scroll.toFoot();
+                  enter(item.id);
+                  scroll.again();
                 }}
               >
                 <span className="chat-channel-no" aria-hidden="true">
                   № {number + 1}
                 </span>
                 <span>{item.name}</span>
-                {unread ? (
-                  <span className="chat-badge" aria-label={`Непрочитаних: ${String(unread)}`}>
-                    {unread > 99 ? '99+' : unread}
+                {waiting ? (
+                  <span className="chat-badge" aria-label={`Непрочитаних: ${String(waiting)}`}>
+                    {waiting > 99 ? '99+' : waiting}
                   </span>
                 ) : null}
               </button>
@@ -133,6 +158,14 @@ export function ChatPage() {
           </div>
         </header>
 
+        <PinBar
+          key={`pins-${channel}`}
+          pins={pins.filter((item) => item.channel === channel)}
+          thread={list}
+          onUnpin={(id) => {
+            pin.mutate({ id, pinned: false });
+          }}
+        />
         <ol
           ref={list}
           className="chat-list"
@@ -150,7 +183,7 @@ export function ChatPage() {
             return (
               <li key={message.id} className={`chat-item ${first ? 'is-first' : ''}`}>
                 {newDay ? <p className="msg-day">{day}</p> : null}
-                {message.id === firstNew ? <p className="chat-new">Нові повідомлення</p> : null}
+                {message.id === firstNew ? <UnreadLine total={unread.ids.length} /> : null}
                 <div className={`msg-group ${mine ? 'is-mine' : ''}`}>
                   {first && !mine ? (
                     <Link
@@ -160,13 +193,28 @@ export function ChatPage() {
                     >
                       {message.author.alias}
                       <UserBadge appearance={message.author.appearance} />
+                      {message.moderator ? <span className="chat-role">модератор</span> : null}
                     </Link>
                   ) : null}
                   <MessageItem
                     message={message}
                     outgoing={chat.onItsWay(message.id)}
                     canDelete={message.can_delete}
+                    fresh={unread.ids.includes(message.id)}
                     tabbable={message.id === lastKnown}
+                    extras={
+                      message.can_pin
+                        ? [
+                            {
+                              label: message.pinned ? 'Відкріпити' : 'Закріпити',
+                              icon: message.pinned ? PinOff : Pin,
+                              onSelect: () => {
+                                pin.mutate({ id: message.id, pinned: !message.pinned });
+                              },
+                            },
+                          ]
+                        : undefined
+                    }
                     actions={{
                       edit: (body, done) => {
                         actions.edit.mutate({ id: message.id, body }, { onSuccess: done });
@@ -214,9 +262,9 @@ export function ChatPage() {
           </div>
         ) : null}
 
-        {actions.failed ? (
+        {actions.failed || pin.isError ? (
           <p className="chat-empty" role="alert">
-            Не вдалося виконати дію. Спробуй ще раз.
+            {pin.error?.message ?? 'Не вдалося виконати дію. Спробуй ще раз.'}
           </p>
         ) : null}
 

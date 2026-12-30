@@ -63,6 +63,11 @@ class PublicationRepository:
             query = query.where(Work.author_id == author_id)
         return list((await self.session.scalars(query)).unique())
 
+    async def public_by_slugs(self, slugs: Sequence[str]) -> list[Work]:
+        if not slugs:
+            return []
+        return list((await self.session.scalars(self.public_query().where(Work.slug.in_(slugs)))).unique())
+
     async def catalogue(
         self,
         *,

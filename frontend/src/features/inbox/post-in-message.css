@@ -1,0 +1,236 @@
+/* A post or a work in a message. */
+.msg-post {
+  display: grid;
+  width: 19rem;
+  max-width: 100%;
+  gap: 0.55rem;
+  overflow: hidden;
+  border: 1px solid var(--leaf-line);
+  border-radius: 1rem;
+  background: var(--leaf);
+  padding: 0.85rem 0.95rem 0.75rem;
+  color: var(--leaf-ink);
+  cursor: pointer;
+  font: inherit;
+  line-height: 1.4;
+  text-align: start;
+  white-space: normal;
+  -webkit-touch-callout: none;
+}
+.msg-post:hover {
+  border-color: var(--leaf-gold);
+}
+.msg-post:focus-visible {
+  outline: 2px solid var(--leaf-gold);
+  outline-offset: 2px;
+}
+.msg-post > img {
+  display: block;
+  width: calc(100% + 1.9rem);
+  max-width: none;
+  height: 8.5rem;
+  margin: -0.85rem -0.95rem 0.1rem;
+  object-fit: cover;
+}
+.msg-post-who {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.55rem;
+}
+.msg-post-who > span:last-child {
+  display: grid;
+  min-width: 0;
+  line-height: 1.25;
+}
+.msg-post-who b {
+  color: var(--leaf-gold);
+  font-weight: 600;
+}
+.msg-post-who small {
+  color: var(--leaf-quiet);
+  font-size: 0.8rem;
+}
+.msg-post > strong {
+  font-family: 'Alegreya Variable', Georgia, serif;
+  font-size: 1.2rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+.msg-post-text {
+  display: -webkit-box;
+  overflow: hidden;
+  font-family: 'Literata Variable', Georgia, serif;
+  white-space: pre-line;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 6;
+}
+.msg-post-voice,
+.msg-post-go {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.85rem;
+}
+.msg-post-voice {
+  color: var(--leaf-quiet);
+}
+.msg-post-go {
+  border-top: 1px solid var(--leaf-faint);
+  padding-top: 0.55rem;
+  color: var(--leaf-gold);
+  font-weight: 600;
+}
+.msg-bubble > * + .msg-post {
+  margin: 0.5rem -0.4rem 0;
+  max-width: calc(100% + 0.8rem);
+}
+/* A leaf sent without words needs no bubble around it. */
+.msg-group .msg-bubble.msg-bubble:has(> .msg-post:only-child) {
+  background: none;
+  padding: 0;
+}
+
+/* ---- Reading it whole, over the chat ---- */
+
+.post-reader {
+  position: fixed;
+  inset: 0;
+  width: min(42rem, calc(100vw - 2rem));
+  max-width: none;
+  height: fit-content;
+  min-height: min(24rem, calc(100dvh - 2rem));
+  max-height: calc(100dvh - 2rem);
+  margin: auto;
+  overflow: hidden;
+  border: 1px solid var(--leaf-line);
+  border-radius: 1.25rem;
+  background: var(--leaf);
+  background-color: var(--paper);
+  padding: 0;
+  color: var(--leaf-ink);
+  text-align: start;
+}
+.post-reader.is-tall {
+  height: min(46rem, calc(100dvh - 2rem));
+}
+.post-reader[open] {
+  display: flex;
+  flex-direction: column;
+  animation: reader-in 0.28s ease-out;
+}
+.post-reader::backdrop {
+  background: rgb(10 8 14 / 0.6);
+}
+@keyframes reader-in {
+  from {
+    opacity: 0;
+    translate: 0 1.5rem;
+  }
+}
+.post-reader header {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  border-bottom: 1px solid var(--leaf-faint);
+  padding: 0.6rem 0.6rem 0.6rem 1.25rem;
+}
+.post-reader header button {
+  display: grid;
+  width: 2.75rem;
+  height: 2.75rem;
+  flex: none;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--leaf-quiet);
+  cursor: pointer;
+}
+.post-reader-page {
+  min-height: 0;
+  flex: 1;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 1.5rem clamp(1.25rem, 6vw, 3.5rem) 2rem;
+  -webkit-overflow-scrolling: touch;
+}
+.post-reader-page:focus-visible {
+  outline: 2px solid var(--leaf-gold);
+  outline-offset: -4px;
+}
+.post-reader h2 {
+  margin: 0 0 1rem;
+  font-family: 'Alegreya Variable', Georgia, serif;
+  font-size: clamp(1.6rem, 5vw, 2.1rem);
+  font-weight: 600;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+.post-reader-page img {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  margin: 0 auto 1.25rem;
+  border-radius: 0.75rem;
+}
+.post-reader-text {
+  font-family: 'Literata Variable', Georgia, serif;
+  font-size: 1.12rem;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.post-reader-end {
+  margin: 1.75rem 0 0;
+  color: var(--leaf-gold);
+  font-size: 1.3rem;
+  text-align: center;
+}
+.post-reader-note {
+  color: var(--leaf-quiet);
+}
+.post-reader-note button {
+  min-height: 2.75rem;
+  border: 0;
+  background: none;
+  padding: 0;
+  color: var(--leaf-gold);
+  cursor: pointer;
+  font: inherit;
+  text-decoration: underline;
+}
+.post-reader footer {
+  flex: none;
+  border-top: 1px solid var(--leaf-faint);
+  padding: 0.5rem 1.25rem max(0.5rem, env(safe-area-inset-bottom));
+}
+.post-reader footer a {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--leaf-gold);
+  font-weight: 600;
+  text-decoration: none;
+}
+@media (max-width: 40rem) {
+  .post-reader {
+    width: 100%;
+    max-height: calc(100dvh - 2.5rem);
+    margin: auto 0 0;
+    border-width: 1px 0 0;
+    border-radius: 1.25rem 1.25rem 0 0;
+  }
+  .post-reader.is-tall {
+    height: calc(100dvh - 2.5rem);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .post-reader[open] {
+    animation: none;
+  }
+}

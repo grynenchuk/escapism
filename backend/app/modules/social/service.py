@@ -23,6 +23,7 @@ from app.modules.publications import service as publications
 from app.modules.publications.schemas import AuthorOut
 from app.modules.reactions import service as reactions
 from app.modules.social import inbox
+from app.modules.social.cards import cards, post_in
 from app.modules.social.models import (
     Conversation,
     ConversationMember,
@@ -213,7 +214,7 @@ async def open_with(session: AsyncSession, user: User, slug: str) -> Conversatio
 
 
 async def conversation_head(session: AsyncSession, user: User, conversation_id: uuid.UUID) -> ConversationOut:
-    await _member(session, user, conversation_id)
+    member = await _member(session, user, conversation_id)
     row = (
         await session.execute(
             select(Conversation, Profile)
@@ -232,6 +233,7 @@ async def conversation_head(session: AsyncSession, user: User, conversation_id: 
         last_message_at=conversation.last_message_at,
         last_mine=False,
         unread=0,
+        read_until=member.last_read_at,
     )
 
 
@@ -308,6 +310,7 @@ async def _outs(session: AsyncSession, user: User, rows: list[Message]) -> list[
             seconds=message.attachment_seconds,
         )
 
+    posts = await cards(session, user, [m.body for m in rows])
     reactions: dict[uuid.UUID, dict[str, list[uuid.UUID]]] = {}
     for reaction in await session.scalars(
         select(MessageReaction)
@@ -335,6 +338,7 @@ async def _outs(session: AsyncSession, user: User, rows: list[Message]) -> list[
                 if quote
                 else None,
                 attachment=attachment(m),
+                post=posts.get(about) if (about := post_in(m.body)) else None,
                 reactions=[
                     MessageReactionOut(
                         kind=MessageReactionKind(kind), count=len(people), mine=user.id in people

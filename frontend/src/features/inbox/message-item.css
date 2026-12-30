@@ -82,6 +82,59 @@
   max-width: 18rem;
 }
 
+/* ---- What came while the reader was away ---- */
+
+.msg-unread {
+  display: flex;
+  align-self: stretch;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 0.9rem 0 0.6rem;
+  color: var(--margin);
+  font-family: var(--font-display);
+  font-size: 0.95rem;
+}
+.msg-unread::before,
+.msg-unread::after {
+  height: 1px;
+  flex: 1;
+  background: linear-gradient(to left, currentcolor, transparent);
+  content: '';
+  opacity: 0.6;
+}
+.msg-unread::after {
+  scale: -1 1;
+}
+.msg-unread span {
+  border: 1px solid color-mix(in srgb, var(--margin) 40%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--margin) 10%, var(--paper));
+  padding: 0.2rem 0.9rem;
+}
+.msg-unread i {
+  margin-inline-end: 0.4rem;
+  font-style: normal;
+}
+.msg-bubble {
+  transition:
+    background-color 1.2s ease,
+    box-shadow 1.2s ease;
+}
+.msg-one.is-new:not(.is-seen) .msg-bubble {
+  background: color-mix(in srgb, var(--margin) 16%, var(--raised));
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--margin) 38%, transparent);
+}
+/* The message a notification or a quote has led to. */
+.mx-row.is-asked {
+  animation: mx-asked 2.4s ease-out;
+}
+@keyframes mx-asked {
+  0%,
+  40% {
+    box-shadow: 0 0 0 0.3rem color-mix(in srgb, var(--margin) 45%, transparent);
+  }
+}
+
 /* ---- The message and its tools ---- */
 
 .mx-row {

@@ -122,6 +122,8 @@ async def purchase(session: AsyncSession, user: User, item_id: uuid.UUID, expect
 
 async def wear(session: AsyncSession, user: User, slots: dict[Category, str | None]) -> AppearanceOut:
     """Puts items on or takes them off (null). Either every change is allowed or none is made."""
+    if Category.STORY in slots:
+        raise Invalid("Речі для історій обирають у редакторі історії.", "not_worn")
     repository = ShopRepository(session)
     profile = await repository.lock_profile(user.id)
     wanted = [slug for slug in slots.values() if slug]
@@ -143,6 +145,16 @@ async def wear(session: AsyncSession, user: User, slots: dict[Category, str | No
     profile.appearance = appearance
     await session.commit()
     return AppearanceOut(appearance=appearance)
+
+
+async def not_owned(session: AsyncSession, user: User, slugs: set[str]) -> list[str]:
+    """Which of these things the person may not use, by their names."""
+    if not slugs:
+        return []
+    repository = ShopRepository(session)
+    owned = await repository.owned_ids(user.id)
+    premium = is_premium(user.profile.premium_until)
+    return [item.name for item in await repository.by_slugs(list(slugs)) if not _owns(item, owned, premium)]
 
 
 async def reset(session: AsyncSession, user: User) -> AppearanceOut:

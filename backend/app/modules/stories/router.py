@@ -10,11 +10,13 @@ from app.api import rate_limit
 from app.api.body import IMAGE_BODY, read_body
 from app.api.dependencies import RedisDep, SessionDep, UserDep
 from app.core import videos
+from app.core.errors import Invalid
 from app.core.images import MAX_IMAGE
 from app.modules.media import service as media
 from app.modules.media.models import MediaPurpose
 from app.modules.media.schemas import MediaOut
 from app.modules.publications.schemas import AuthorOut
+from app.modules.social.models import Post
 from app.modules.stories import service
 from app.modules.stories.models import Story
 from app.modules.stories.schemas import (
@@ -22,6 +24,7 @@ from app.modules.stories.schemas import (
     StoryCommentOut,
     StoryCreate,
     StoryOut,
+    StoryPost,
     StoryUpdate,
     StoryViewerOut,
     StoryViewsOut,
@@ -41,16 +44,30 @@ FILE_BODY: dict[str, Any] = {
 }
 
 
+def _card(post: Post) -> StoryPost:
+    return StoryPost(
+        id=post.id,
+        title=post.title or post.topic,
+        # A card holds a few lines; the rest is read where it was written.
+        text=post.body[:600],
+        author=AuthorOut.of(post.author),
+        comment=post.parent_id is not None or post.work_id is not None,
+        work_title=post.work.title if post.work and post.work.published_at else None,
+    )
+
+
 async def _out(session: AsyncSession, user: User, rows: list[Story]) -> list[StoryOut]:
     likes, liked, comments = await service.reactions(session, user, rows)
     editable, removable = await service.rights(session, user, rows)
     names = await service.community_names(session, rows)
+    posts = await service.posts_on(session, rows)
     seen = await service.seen(session, user, rows)
     views = await service.view_counts(session, rows, editable)
     return [
         StoryOut.of(
             row,
             community=names.get(row.community_id) if row.community_id else None,
+            post=_card(posts[row.post_id]) if row.post_id in posts else None,
             can_edit=row.id in editable,
             can_delete=row.id in removable,
             seen=row.id in seen,
@@ -74,12 +91,19 @@ async def stories(
     return await _out(session, user, await service.active(session, user, limit, community, author))
 
 
+# Closed for now: videos are heavy for the server. Stories already published with one still play.
+VIDEO_UPLOADS = False
+
+
 @router.post(
     "/stories/media", status_code=status.HTTP_201_CREATED, tags=["community"], openapi_extra=FILE_BODY
 )
 async def upload_story_file(request: Request, user: UserDep, session: SessionDep) -> MediaOut:
-    """The body is the file itself: JPEG, PNG or WEBP up to 900 KB, MP4 or WebM up to 15 MB."""
+    """The body is the file itself: JPEG, PNG or WEBP up to 900 KB. Videos (MP4 or WebM up to 15 MB) are
+    refused while `VIDEO_UPLOADS` is off."""
     declared = request.headers.get("content-type", "")
+    if declared.startswith("video/") and not VIDEO_UPLOADS:
+        raise Invalid("До історії можна додати лише фото: JPEG, PNG або WebP.", "video_off")
     limit = videos.MAX_VIDEO if declared.startswith("video/") else MAX_IMAGE
     data = await read_body(request, limit)
     return await media.upload(session, user, declared, data, MediaPurpose.STORY)

@@ -13,7 +13,7 @@ from app.infrastructure.database import Base, one_of
 class MediaPurpose(StrEnum):
     """What the file is for. It decides who may read it."""
 
-    POST = "post"
+    POST = "post"  # pictures and recordings of a voice
     EVENT_COVER = "event_cover"
     EVENT_GALLERY = "event_gallery"
     COMMUNITY_AVATAR = "community_avatar"
@@ -43,7 +43,7 @@ class Media(Base):
         CheckConstraint(one_of("purpose", MediaPurpose), name="purpose"),
         CheckConstraint(
             "content_type in ('image/jpeg', 'image/png', 'image/webp', 'video/mp4', 'video/webm', "
-            "'audio/webm', 'audio/ogg', 'audio/mp4')",
+            "'audio/webm', 'audio/ogg', 'audio/mp4', 'audio/mpeg')",
             name="content_type",
         ),
         Index("ix_media_owner_created", "owner_id", "created_at"),

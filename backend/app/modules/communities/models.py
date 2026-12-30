@@ -4,7 +4,7 @@ import uuid
 from datetime import datetime
 from enum import StrEnum
 
-from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, String, Text, func, text
+from sqlalchemy import Boolean, CheckConstraint, DateTime, ForeignKey, Index, String, Text, false, func, text
 from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -114,6 +114,8 @@ class CommunityTopic(Base):
         ForeignKey("communities.id", ondelete="CASCADE"), index=True
     )
     title: Mapped[str] = mapped_column(String(80))
+    # Only the staff write here: a thread for news.
+    staff_only: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
@@ -129,11 +131,33 @@ class CommunityMessage(Base):
     reply_to_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("community_messages.id", ondelete="SET NULL"), index=True
     )
+    pinned_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     __table_args__ = (
         CheckConstraint("char_length(body) between 1 and 2000", name="body_length"),
         Index("ix_community_messages_topic_created", "topic_id", "created_at"),
+        Index(
+            "ix_community_messages_pinned",
+            "topic_id",
+            "pinned_at",
+            postgresql_where=text("pinned_at is not null"),
+        ),
     )
+
+
+class CommunityMute(Base):
+    """Someone asked to keep silent in the chat for a while. Apart from the membership, so that leaving and
+    coming back does not lift it."""
+
+    __tablename__ = "community_mutes"
+
+    community_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("communities.id", ondelete="CASCADE"), primary_key=True
+    )
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True, index=True
+    )
+    until: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 
 
 class CommunityMessageReaction(Base):

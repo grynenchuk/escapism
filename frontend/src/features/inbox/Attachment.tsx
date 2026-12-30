@@ -1,10 +1,13 @@
 import './attachment.css';
 
 import { Pause, Play, X } from 'lucide-react';
-import { type PointerEvent, type SyntheticEvent, useEffect, useRef, useState } from 'react';
+import { type SyntheticEvent, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
 import type { components } from '@/shared/api/schema';
+
+import { useHold } from './useHold';
+import { usePlayer } from './usePlayer';
 
 export type Attached = components['schemas']['AttachmentOut'];
 
@@ -28,28 +31,10 @@ const own = (event: SyntheticEvent) => {
   event.stopPropagation();
 };
 
-const HOLD = 450;
-
 function Picture({ attachment }: { attachment: Attached }) {
   const [open, setOpen] = useState(false);
   const [broken, setBroken] = useState(false);
-  const hold = useRef<number | undefined>(undefined);
-  const held = useRef(false);
-  const release = () => {
-    window.clearTimeout(hold.current);
-  };
-  useEffect(() => release, []);
-
-  // iPhones send no `contextmenu` for a long press, and a tap is taken by the picture itself.
-  const press = (event: PointerEvent<HTMLButtonElement>) => {
-    held.current = false;
-    if (event.pointerType !== 'touch') return;
-    const { currentTarget: target, clientX, clientY } = event;
-    hold.current = window.setTimeout(() => {
-      held.current = true;
-      target.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, clientX, clientY }));
-    }, HOLD);
-  };
+  const hold = useHold();
 
   if (broken) return <p className="msg-gone">Фото не завантажилося.</p>;
   return (
@@ -58,14 +43,9 @@ function Picture({ attachment }: { attachment: Attached }) {
         type="button"
         className="msg-picture"
         aria-label="Відкрити фото"
-        onPointerDown={press}
-        onPointerMove={(event) => {
-          if (Math.abs(event.movementX) + Math.abs(event.movementY) > 4) release();
-        }}
-        onPointerUp={release}
-        onPointerCancel={release}
+        {...hold.handlers}
         onClick={() => {
-          if (!held.current) setOpen(true);
+          if (!hold.wasHeld()) setOpen(true);
         }}
       >
         <img
@@ -133,32 +113,12 @@ function Viewer({ url, onClose }: { url: string; onClose: () => void }) {
 }
 
 function Voice({ url, seconds }: { url: string; seconds: number }) {
-  const audio = useRef<HTMLAudioElement>(null);
-  const [playing, setPlaying] = useState(false);
-  const [at, setAt] = useState(0);
-  const [broken, setBroken] = useState(false);
-  // The length comes with the message: recordings made in a browser often do not say it themselves.
-  const length = Math.max(seconds, Math.ceil(at), 1);
-
-  const toggle = () => {
-    const player = audio.current;
-    if (!player) return;
-    if (!player.paused) {
-      player.pause();
-      return;
-    }
-    // One voice at a time.
-    document.querySelectorAll('audio').forEach((other) => {
-      if (other !== player) other.pause();
-    });
-    player.play().catch(() => {
-      setBroken(true);
-    });
-  };
+  const player = usePlayer(seconds);
+  const { at, length, playing } = player;
 
   return (
     <div className="msg-voice">
-      <button type="button" aria-label={playing ? 'Пауза' : 'Слухати'} onClick={toggle}>
+      <button type="button" aria-label={playing ? 'Пауза' : 'Слухати'} onClick={player.toggle}>
         {playing ? <Pause aria-hidden="true" size={18} /> : <Play aria-hidden="true" size={18} />}
       </button>
       <input
@@ -172,31 +132,13 @@ function Voice({ url, seconds }: { url: string; seconds: number }) {
         onClick={own}
         onPointerDown={own}
         onChange={(event) => {
-          const to = Number(event.target.value);
-          setAt(to);
-          if (audio.current) audio.current.currentTime = to;
+          player.seek(Number(event.target.value));
         }}
       />
-      <span>{broken ? 'не грає' : duration(at > 0 ? at : seconds)}</span>
+      <span>{player.broken ? 'не грає' : duration(at > 0 ? at : seconds)}</span>
       {/* A voice message has no captions to offer. */}
       {/* eslint-disable-next-line jsx-a11y/media-has-caption */}
-      <audio
-        ref={audio}
-        src={url}
-        preload="none"
-        onPlay={() => {
-          setPlaying(true);
-        }}
-        onPause={() => {
-          setPlaying(false);
-        }}
-        onTimeUpdate={(event) => {
-          setAt(event.currentTarget.currentTime);
-        }}
-        onEnded={() => {
-          setAt(0);
-        }}
-      />
+      <audio src={url} {...player.audio} />
     </div>
   );
 }

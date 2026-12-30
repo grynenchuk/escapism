@@ -75,7 +75,7 @@ async def test_reading_counts_works_of_others_read_to_the_end(world: World) -> N
         await report(reader, 100, 20)
         assert (await numbers(world, reader))["finished_works"] == 1
         await report(world.client, 100, 60)
-        assert (await numbers(world, world.client))["finished_works"] == 0
+        assert (await numbers(world, world.client)).get("finished_works", 0) == 0
 
 
 async def test_remarks_quotes_and_reposts_count_works_of_others_once(world: World) -> None:

@@ -109,7 +109,10 @@ function Shelf({
               <Link to={`/works/${work.slug}`} className="rh-cover-link">
                 {work.title}
               </Link>
-              <span>{work.author.alias}</span>
+              <span>
+                {work.author.alias}
+                {work.category ? <i> · {work.category.label}</i> : null}
+              </span>
               {chosen ? (
                 <small>Вибір редакції</small>
               ) : likes === 0 ? null : (

@@ -6,7 +6,7 @@ import {
   MessageCircle,
   Pin,
   PinOff,
-  Share2,
+  Send,
   Trash2,
   UsersRound,
   Heart,
@@ -28,6 +28,7 @@ import { LikeHeart } from '@/features/works/LikeHeart';
 import { Reactions } from './Reactions';
 import { SharePost } from './SharePost';
 import { type Post, type PostFriends, since, useDeletePost, useReact, usePinPost } from './social';
+import { VoiceCard } from './VoiceCard';
 
 /**
  * The attached address as a card. The site's own pages open in place; others in a new tab. Only web
@@ -277,6 +278,7 @@ export function PostItem({
           </p>
         )}
 
+        {post.voice ? <VoiceCard voice={post.voice} author={post.author.alias} /> : null}
         {post.contest ? <OutcomeCard outcome={post.contest} /> : null}
         {post.link_url ? <AttachedLink url={post.link_url} /> : null}
 
@@ -314,12 +316,13 @@ export function PostItem({
           <button
             type="button"
             className="sp-action"
-            aria-label="Поділитися"
+            aria-label="Надіслати або поділитися"
+            title="Надіслати або поділитися"
             onClick={() => {
               setSharing(true);
             }}
           >
-            <Share2 aria-hidden="true" size={19} />
+            <Send aria-hidden="true" size={19} />
           </button>
           {post.mine && Object.values(post.reactions).some(Boolean) ? (
             <button

@@ -38,6 +38,7 @@ class Category(StrEnum):
     PAPER = "paper"  # the sheet a person writes on, on their own screen
     AVATAR = "avatar"  # the picture shown instead of initials
     BOOKPLATE = "bookplate"  # an ex libris with the person's name, on their profile
+    STORY = "story"  # a face, a background or a frame for one's stories; chosen in the editor, never worn
 
 
 class Access(StrEnum):

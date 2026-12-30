@@ -30,7 +30,7 @@
 ## API
 
 - `GET /stories?community=&author=`
-- `POST /stories/media`: JPEG, PNG, WebP до 900 КБ; MP4, WebM до 15 МБ (не більше 10 відео за добу).
+- `POST /stories/media`: JPEG, PNG, WebP до 900 КБ; відео тимчасово вимкнене (`VIDEO_UPLOADS` у `stories/router.py`), уже опубліковані з відео й далі відкриваються.
 - `POST /stories`, `PATCH /stories/{id}`, `DELETE /stories/{id}`
 - `PUT /stories/{id}/view`
 - `GET /media/{id}` підтримує `Range`.

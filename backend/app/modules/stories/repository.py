@@ -12,6 +12,8 @@ from sqlalchemy.orm import selectinload
 from app.modules.communities.visibility import member_community_ids, public_community_ids
 from app.modules.publications.models import Work
 from app.modules.publications.visibility import public_work_filter
+from app.modules.social.models import Post
+from app.modules.social.visibility import visible_posts
 from app.modules.stories.models import Story, StoryComment, StoryLike, StoryView
 from app.modules.users.models import Profile, User, UserStatus
 
@@ -21,8 +23,8 @@ class StoryRepository:
         self.session = session
 
     def _visible(self, viewer: uuid.UUID) -> Select[tuple[Story]]:
-        """Stories still running, by an active account. A shared work must be public; a community's
-        story is for those who may read the community."""
+        """Stories still running, by an active account. A shared work or post must be public;
+        a community's story is for those who may read the community."""
         public_works = (
             select(Work.id)
             .join(Profile, Profile.user_id == Work.author_id)
@@ -34,11 +36,19 @@ class StoryRepository:
             Story.user_id.in_(select(User.id).where(User.status == UserStatus.ACTIVE)),
             or_(Story.work_id.is_(None), Story.work_id.in_(public_works)),
             or_(
+                Story.post_id.is_(None),
+                Story.post_id.in_(visible_posts(None).with_only_columns(Post.id)),
+            ),
+            or_(
                 Story.community_id.is_(None),
                 Story.community_id.in_(public_community_ids()),
                 Story.community_id.in_(member_community_ids(viewer)),
             ),
         )
+
+    async def open_posts(self, ids: set[uuid.UUID]) -> list[Post]:
+        """Of these posts, those anyone may read: a story shows its card to everybody."""
+        return list((await self.session.scalars(visible_posts(None).where(Post.id.in_(ids)))).unique())
 
     async def active(
         self,

@@ -115,7 +115,7 @@ it('keeps the story in place while the arrows are used in its editor', () => {
     ),
   );
   fireEvent.click(screen.getByRole('button', { name: 'Редагувати історію', hidden: true }));
-  fireEvent.keyDown(screen.getByRole('button', { name: 'Золотий', hidden: true }), {
+  fireEvent.keyDown(screen.getByRole('button', { name: 'Текст', hidden: true }), {
     key: 'ArrowRight',
   });
   expect(

@@ -4,13 +4,17 @@ import './hub.css';
 import { ArrowDownRight, Send } from 'lucide-react';
 import { type CSSProperties, type SyntheticEvent, useState } from 'react';
 import { Link } from 'react-router';
+import { useQuery } from '@tanstack/react-query';
 
+import { useMe } from '@/features/auth/session';
+import { type Handed, isDealt, load } from '@/features/discovery/deck';
+import { api, unwrap } from '@/shared/api/client';
 import { UserBadge } from '@/features/economy/Cosmetics';
 import { clock, useChat } from '@/features/chat/chat';
 import type { components } from '@/shared/api/schema';
 import { NotSent } from '@/shared/components/NotSent';
 
-type Work = components['schemas']['WorkCard'];
+type Work = components['schemas']['AuthorWorkCard'];
 
 /*
  * Beside the feed on the home page: a door to the literary Tinder, and a corner of the common chat.
@@ -30,12 +34,24 @@ function Kicker({ children }: { children: string }) {
 }
 
 function TinderDoor({ works }: { works: Work[] }) {
-  const deck = works.slice(0, 3);
+  const me = useMe().data;
+  const [saved] = useState(load);
+  const fresh = (some: Work[]) => some.filter((work) => isDealt(work, saved, me?.slug)).slice(0, 3);
+  const known = fresh(works);
+  // Whoever has turned past everything new on this page is shown what the deck still holds.
+  const more = useQuery({
+    queryKey: ['catalogue', 'tinder-door'],
+    queryFn: () =>
+      unwrap(api.GET('/api/v1/works', { params: { query: { unliked: true, limit: 50 } } })),
+    enabled: known.length === 0,
+  });
+  const deck = known.length ? known : fresh(more.data?.items ?? []);
+  const handed: Handed = { dealt: deck };
   return (
-    <Link to="/discover" className="hub-card">
+    <Link to="/discover" state={handed} className="hub-card">
       <Kicker>Літературний тіндер</Kicker>
       <h2>Гортай тексти, як листи: що зачепить — залиш собі</h2>
-      <span className="hub-deck" aria-hidden="true">
+      <span className="hub-deck" aria-hidden="true" hidden={!deck.length}>
         {deck.map((work, at) => (
           <span key={work.id} className="hub-deck-card" style={{ '--i': at } as CSSProperties}>
             <b>{work.title}</b>

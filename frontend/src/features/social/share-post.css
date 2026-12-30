@@ -3,13 +3,22 @@
 .share-post {
   position: fixed;
   inset: 0;
-  width: min(26rem, calc(100vw - 1.5rem));
-  max-height: calc(100dvh - 1.5rem);
+  /* One size whatever it shows: nothing in it jumps when another tab or a chat is chosen. */
+  width: min(29rem, calc(100vw - 2rem));
+  max-width: none;
+  height: min(40rem, calc(100dvh - 2rem));
+  max-height: none;
   margin: auto;
-  overflow: auto;
+  overflow: hidden;
   border: 1px solid var(--rule);
-  border-radius: var(--radius-lg);
-  background: var(--paper);
+  border-radius: 1.25rem;
+  background:
+    radial-gradient(
+      70% 14rem at 100% 0%,
+      color-mix(in srgb, var(--margin) 9%, transparent),
+      transparent
+    ),
+    var(--paper);
   padding: 0;
   color: var(--ink);
   cursor: auto;
@@ -17,90 +26,287 @@
   box-shadow: var(--shadow-panel);
 }
 .share-post[open] {
-  animation: share-in var(--motion-window);
+  animation: share-in 0.26s ease-out;
 }
 .share-post::backdrop {
-  background: rgb(10 8 14 / 0.65);
+  background: rgb(10 8 14 / 0.6);
 }
 @keyframes share-in {
   from {
     opacity: 0;
-    translate: 0 0.5rem;
+    translate: 0 1.25rem;
   }
 }
 .share-post-box,
-.share-post form,
-.share-post fieldset {
-  display: grid;
+.share-post form {
+  display: flex;
   min-width: 0;
-  gap: 0.75rem;
+  min-height: 0;
+  flex-direction: column;
 }
 .share-post-box {
-  padding: 1rem;
+  height: 100%;
+}
+.share-post form {
+  flex: 1;
 }
 .share-post header {
   display: flex;
+  flex: none;
   align-items: center;
-  justify-content: space-between;
+  gap: 0.35rem;
+  padding: 0.85rem 0.6rem 0.35rem 1.25rem;
+}
+.share-post header > div {
+  min-width: 0;
+  flex: 1;
 }
 .share-post h2 {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 1.35rem;
+  font-size: 1.4rem;
   font-weight: 500;
+  line-height: 1.2;
 }
-.share-post header button {
-  display: grid;
-  width: 2.75rem;
+.share-post header p {
+  overflow: hidden;
+  color: var(--ink-quiet);
+  font-size: 0.88rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.share-link,
+.share-close {
+  display: inline-flex;
   height: 2.75rem;
-  place-items: center;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
   border: 0;
-  border-radius: 50%;
-  background: transparent;
+  border-radius: 999px;
+  background: none;
   color: var(--ink-quiet);
   cursor: pointer;
+  font: inherit;
+  font-size: 0.9rem;
 }
-.share-post fieldset {
-  gap: 0.5rem;
-  margin: 0;
+.share-link {
+  padding-inline: 0.7rem;
+}
+.share-close {
+  width: 2.75rem;
+}
+.share-link:hover,
+.share-close:hover {
+  background: color-mix(in srgb, var(--margin) 9%, transparent);
+  color: var(--ink);
+}
+.share-body {
+  display: grid;
+  min-height: 0;
+  flex: 1;
+  align-content: start;
+  gap: 0.85rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 1rem 1.25rem;
+  scrollbar-gutter: stable;
+}
+.share-body > * {
+  min-width: 0;
+}
+/* Always at the foot, above the keyboard. */
+.share-foot {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.6rem;
+  border-top: 1px solid var(--rule);
+  background: var(--paper);
+  padding: 0.75rem 1.25rem max(0.75rem, env(safe-area-inset-bottom));
+}
+.share-foot > p {
+  flex-basis: 100%;
+}
+.share-foot textarea {
+  min-width: 0;
+  max-height: 7rem;
+  min-height: 2.75rem;
+  flex: 1;
+  border: 1px solid var(--rule);
+  border-radius: 1.4rem;
+  background: var(--raised);
+  padding: 0.6rem 1rem;
+  color: var(--ink);
+  field-sizing: content;
+  font: inherit;
+  font-size: 1rem;
+  line-height: 1.45;
+  resize: none;
+}
+.share-foot textarea:focus {
+  border-color: var(--margin);
+  outline: 0;
+}
+.share-where {
+  display: grid;
+  flex: none;
+  margin-inline: 1.25rem;
+  grid-template-columns: repeat(3, 1fr);
+  border-bottom: 1px solid var(--rule);
+}
+.share-where button {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
   border: 0;
-  padding: 0;
-}
-.share-post legend {
-  margin-bottom: 0.5rem;
+  border-bottom: 2px solid transparent;
+  background: none;
+  padding: 0 0.25rem;
   color: var(--ink-quiet);
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.95rem;
 }
-.share-post fieldset label {
+.share-where button[aria-pressed='true'] {
+  border-bottom-color: var(--margin);
+  color: var(--ink);
+}
+.share-chats {
+  display: grid;
+  min-width: 0;
+  gap: 0.6rem;
+}
+.share-post p {
+  margin: 0;
+}
+.share-post .share-note {
+  color: var(--ink-quiet);
+  font-size: 0.88rem;
+}
+.share-rooms,
+.share-threads {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.share-rooms > span {
+  flex-basis: 100%;
+  color: var(--ink-quiet);
+  font-size: 0.88rem;
+}
+.share-rooms button,
+.share-threads button {
+  min-height: 2.5rem;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  background: none;
+  padding: 0 0.85rem;
+  color: var(--ink);
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.92rem;
+}
+.share-rooms button[aria-pressed='true'],
+.share-threads button[aria-pressed='true'] {
+  border-color: var(--margin);
+  background: color-mix(in srgb, var(--margin) 16%, transparent);
+}
+.share-threads {
+  padding: 0.15rem 0.5rem 0.6rem 3.4rem;
+}
+.share-search {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
-  border: 1px solid var(--rule);
-  border-radius: var(--radius-md);
-  padding: 0.65rem 0.85rem;
-  cursor: pointer;
-}
-.share-post fieldset label:has(:checked) {
-  border-color: var(--margin);
-  background: color-mix(in srgb, var(--margin) 9%, transparent);
-}
-.share-post fieldset label > span {
-  display: grid;
-}
-.share-post small {
+  gap: 0.5rem;
+  border: 1px solid var(--field);
+  border-radius: 999px;
+  padding-inline: 0.9rem;
   color: var(--ink-quiet);
 }
-.share-post select,
-.share-post textarea {
-  width: 100%;
+.share-search input {
+  min-width: 0;
   min-height: 2.75rem;
-  border: 1px solid var(--field);
-  border-radius: var(--radius-sm);
-  background: var(--paper);
+  flex: 1;
+  border: 0;
+  outline: 0;
+  background: none;
   color: var(--ink);
   font: inherit;
   font-size: 1rem;
-  padding: 0.55rem 0.75rem;
-  resize: vertical;
+}
+.share-search:focus-within {
+  border-color: var(--margin);
+}
+.share-body ul {
+  margin: 0 -0.5rem;
+  padding: 0;
+  list-style: none;
+}
+.share-chat {
+  display: flex;
+  width: 100%;
+  min-height: 3.4rem;
+  align-items: center;
+  gap: 0.75rem;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: none;
+  padding: 0.35rem 0.5rem;
+  color: var(--ink);
+  cursor: pointer;
+  font: inherit;
+  text-align: start;
+}
+.share-chat:hover,
+.share-chat[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--margin) 8%, transparent);
+}
+.share-chat > span:not(:first-child) {
+  display: grid;
+  min-width: 0;
+  flex: 1;
+  line-height: 1.3;
+}
+.share-chat strong {
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.share-chat i {
+  display: grid;
+  width: 1.5rem;
+  height: 1.5rem;
+  flex: none;
+  place-items: center;
+  border: 1.5px solid var(--field);
+  border-radius: 50%;
+}
+.share-chat[aria-pressed='true'] i {
+  border-color: var(--margin);
+  background: var(--margin);
+  color: var(--paper);
+}
+.share-chats button:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+.share-again {
+  border: 0;
+  background: none;
+  padding: 0;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  text-decoration: underline;
+}
+.share-post small {
+  color: var(--ink-quiet);
 }
 .share-post-send,
 .share-post-copy {
@@ -109,15 +315,16 @@
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  border-radius: var(--radius-sm);
+  border-radius: 999px;
   cursor: pointer;
   font: inherit;
   font-weight: 600;
 }
 .share-post-send {
   border: 0;
-  background: var(--ink);
-  color: var(--paper);
+  background: var(--margin);
+  padding-inline: 1.25rem;
+  color: var(--on-margin);
 }
 .share-post-send:disabled {
   cursor: default;
@@ -128,11 +335,24 @@
   background: transparent;
   color: var(--ink);
 }
+.share-post-look.st-stage {
+  height: auto;
+  align-items: center;
+  overflow: hidden;
+  border-radius: var(--radius-md);
+  padding: 1rem;
+  font-size: 0.9rem;
+}
+.share-post-look .st-post {
+  width: min(19rem, 100%);
+}
 .share-post-done {
   display: grid;
   justify-items: center;
-  gap: 0.5rem;
-  padding-block: 0.75rem;
+  flex: 1;
+  align-content: center;
+  gap: 0.6rem;
+  padding: 1.25rem;
   text-align: center;
 }
 .share-post a {
@@ -141,4 +361,42 @@
 .share-post-error {
   margin: 0;
   color: var(--margin);
+}
+.share-post-done > svg {
+  width: 3.5rem;
+  height: 3.5rem;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--margin) 14%, transparent);
+  padding: 0.9rem;
+  color: var(--margin);
+}
+.share-post-done p {
+  font-family: var(--font-display);
+  font-size: 1.3rem;
+}
+
+@media (max-width: 40rem) {
+  .share-post {
+    top: var(--seen-top, 0);
+    bottom: auto;
+    width: 100%;
+    height: calc(var(--tall, 100dvh) * 0.86);
+    margin: calc(var(--tall, 100dvh) * 0.14) 0 0;
+    border-width: 1px 0 0;
+    border-radius: 1.25rem 1.25rem 0 0;
+  }
+  .share-foot {
+    margin-bottom: var(--keys, 0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .share-post[open] {
+    animation: none;
+  }
+}
+/* A person and a community start their names on one line. */
+.share-chat > :first-child {
+  width: 2.5rem;
+  height: 2.5rem;
+  flex: none;
 }

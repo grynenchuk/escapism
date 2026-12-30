@@ -47,8 +47,9 @@
   text-align: center;
 }
 
-.book-cover .leaf-lines::before {
-  content: none;
+/* It already looks like what it is. */
+.book-cover .leaf-art {
+  display: none;
 }
 
 .book-cover .leaf-lines > span {

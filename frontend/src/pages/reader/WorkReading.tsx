@@ -29,7 +29,7 @@ import { FollowButton } from '@/features/follows/FollowButton';
 import { Avatar, hue } from '@/features/shell/AppShell';
 import '@/features/social/social.css';
 import { useWorkDiscussion } from '@/features/social/social';
-import { ShareToStory } from '@/features/stories/ShareToStory';
+import { ShareWork } from '@/features/social/ShareWork';
 import { WorkDiscussion } from '@/features/social/WorkDiscussion';
 import { JoinDialog } from '@/features/works/JoinDialog';
 import { LikeHeart } from '@/features/works/LikeHeart';
@@ -324,10 +324,10 @@ export function WorkReading({
           )}
           <span>{copied ? 'Скопійовано' : 'Поділитися'}</span>
         </button>
-        <ShareToStory work={work}>
+        <ShareWork work={work}>
           <Send aria-hidden="true" size={18} />
-          <span>В історію</span>
-        </ShareToStory>
+          <span>Надіслати</span>
+        </ShareWork>
         {me?.slug === work.author.slug ? null : (
           <ReportButton targetType="work" target={work.slug} label="Поскаржитись на твір">
             <Flag aria-hidden="true" size={18} />

@@ -1,8 +1,8 @@
 """Statistics of authors and the achievements they earn.
 
 Other modules tell this one what happened (`work_changed`, `work_removed`, `refresh`) inside their own
-transaction, so numbers and honours are saved with the change or not at all. Only the changed work is read
-again; `rebuild` reads everything and repairs any difference.
+transaction, so numbers and honours, or the job that counts them, are saved with the change or not at all.
+Only the changed work is read again; `rebuild` reads everything and repairs any difference.
 """
 
 import uuid
@@ -15,7 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import Conflict, Invalid, NotFound
 from app.core.text import fingerprint, meaningful_words
-from app.modules.achievements import rules, tallies
+from app.modules.achievements import rules, signals, tallies
 from app.modules.achievements.models import Achievement, AuthorStats, AuthorWork, LedgerState, WorkKind
 from app.modules.achievements.repository import MIN_WORDS, AchievementRepository
 from app.modules.achievements.schemas import (
@@ -89,12 +89,14 @@ async def _record(repository: AchievementRepository, facts: WorkFacts) -> None:
 
 
 async def work_changed(session: AsyncSession, work_id: uuid.UUID) -> None:
+    """The work itself is remembered at once; what everything adds up to is counted by a job, so that
+    nobody waits for it at the button «Опублікувати»."""
     await session.flush()
     facts = await publications.work_facts(session, work_id)
     if facts is None:
         return
     await _record(AchievementRepository(session), facts)
-    await refresh(session, facts.author_id)
+    await signals.soon(session, facts.author_id)
 
 
 async def work_removed(session: AsyncSession, work_id: uuid.UUID) -> None:

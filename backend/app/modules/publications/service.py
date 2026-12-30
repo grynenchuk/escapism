@@ -116,6 +116,11 @@ async def public_cards(session: AsyncSession, ids: Sequence[uuid.UUID]) -> list[
     return [WorkCard.of(found[one]) for one in ids if one in found]
 
 
+async def public_cards_by_slug(session: AsyncSession, slugs: Sequence[str]) -> list[WorkCard]:
+    """Those of these works that the public may see now."""
+    return [WorkCard.of(work) for work in await PublicationRepository(session).public_by_slugs(slugs)]
+
+
 async def public_chapter(session: AsyncSession, slug: str, position: int) -> Chapter:
     """A published chapter of a public book. Does not count a view."""
     repository = PublicationRepository(session)

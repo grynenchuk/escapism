@@ -561,6 +561,8 @@ export function useConversation(id: string) {
 
 export function useMessages(id: string) {
   return useQuery({
+    // What is new since the last visit is told by a fresh answer, not by what was kept.
+    refetchOnMount: 'always',
     queryKey: ['messages', id],
     queryFn: () =>
       unwrap(
@@ -679,7 +681,11 @@ export function useReadConversation() {
         data?.map((chat) => (chat.id === id ? { ...chat, unread: 0 } : chat)),
       );
     },
-    onSettled: () => client.invalidateQueries({ queryKey: ['counts'] }),
+    onSettled: (_done, _error, id) =>
+      Promise.all([
+        client.invalidateQueries({ queryKey: ['counts'] }),
+        client.invalidateQueries({ queryKey: ['conversation', id] }),
+      ]),
   });
 }
 

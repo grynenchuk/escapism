@@ -5,10 +5,19 @@
   min-width: 0;
   overflow: hidden;
   background:
-    radial-gradient(110% 90% at 100% 0%, hsl(calc(var(--h) + 35) 55% 58% / 0.55), transparent 62%),
-    linear-gradient(150deg, hsl(var(--h) 34% 36%), hsl(calc(var(--h) + 25) 40% 19%));
+    radial-gradient(
+      110% 90% at 100% 0%,
+      hsl(calc(var(--h) + var(--turn, 35)) 55% 58% / 0.55),
+      transparent 62%
+    ),
+    linear-gradient(
+      150deg,
+      hsl(var(--h) 34% 36%),
+      hsl(calc(var(--h) + var(--turn, 35) * 0.7) 40% 19%)
+    );
   color: #fdf6ec;
   container-type: size;
+  isolation: isolate;
 }
 .leaf > img {
   position: absolute;
@@ -25,15 +34,26 @@
   align-content: center;
   padding: clamp(1rem, 7cqw, 2.25rem);
 }
-.leaf-lines::before {
-  content: '«';
+/* Warm colours turn to rose, not to green. */
+.leaf:is([data-kind='prose'], [data-kind='essay'], [data-kind='literary-blog']) {
+  --turn: -32;
+}
+/* The sign of the kind of writing, pale in the corner behind the words. */
+.leaf-art {
   position: absolute;
-  top: -0.32em;
-  right: 0.12em;
-  font-family: var(--font-display);
-  font-size: 9rem;
-  line-height: 1;
-  opacity: 0.14;
+  z-index: -1;
+  right: -0.4rem;
+  bottom: -2.6rem;
+  width: min(9rem, 46cqw);
+  fill: none;
+  stroke: #f7dfae;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.1;
+  opacity: 0.24;
+}
+.leaf-art-lines {
+  opacity: 0.6;
 }
 .leaf-lines > span {
   --fits: calc((100cqw - 2.5rem) / (var(--longest, 8) * 0.56));
@@ -53,28 +73,34 @@
 :is(a, article):hover > .leaf > img {
   scale: 1.04;
 }
+/* Prose runs on; verse keeps its lines and leans. */
+.leaf:not([data-kind='poetry']) .leaf-lines > span {
+  font-style: normal;
+}
 /* A low leaf has the height for fewer lines: none of them is cut through. */
 @container (max-height: 10rem) {
   .leaf-lines > span {
     -webkit-line-clamp: 3;
   }
 }
-/* Too narrow for words, which came out in pieces: the first letter of the title stands for them. */
-.leaf-initial {
-  display: none;
-}
+/* Too narrow for words, which came out in pieces: the sign stands for them, in a thin gold frame. */
 @container (max-width: 9rem) {
   .leaf:not(.book-cover) .leaf-lines {
-    padding: 0;
+    inset: 0.32rem;
     place-content: center;
+    border: 1px solid rgb(247 223 174 / 0.38);
+    border-radius: 0.5rem;
+    padding: 0;
   }
-  .leaf:not(.book-cover) .leaf-lines > :not(.leaf-initial) {
+  .leaf:not(.book-cover) .leaf-lines > :not(.leaf-art) {
     display: none;
   }
-  .leaf:not(.book-cover) .leaf-initial {
-    display: block;
-    font-family: var(--font-display);
-    font-size: clamp(2rem, 52cqw, 4.5rem);
-    line-height: 1;
+  .leaf:not(.book-cover) .leaf-art {
+    position: static;
+    width: min(4.5rem, 66cqw);
+    height: auto;
+    max-height: calc(100cqh - 1.3rem);
+    stroke-width: 1.5;
+    opacity: 0.95;
   }
 }
