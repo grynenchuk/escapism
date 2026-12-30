@@ -707,3 +707,10 @@
 .wk-edition-mode {
   color: var(--ink-quiet);
 }
+
+/* The author reading the work aloud, before its text. */
+.wk-voice {
+  width: 100%;
+  max-width: 34rem;
+  margin: 1.25rem auto 0;
+}

@@ -206,7 +206,7 @@ export function Composer({
     (space !== undefined || withTopic) && !voicing ? (
       <button
         type="button"
-        className="sp-composer-tool"
+        className="sp-composer-tool sp-composer-look"
         title="Прочитати вголос"
         aria-label="Додати голос"
         onClick={() => {
@@ -214,7 +214,7 @@ export function Composer({
           setVoicing(true);
         }}
       >
-        <Mic aria-hidden="true" size={19} />
+        <Mic aria-hidden="true" size={19} /> Голос
       </button>
     ) : null;
 

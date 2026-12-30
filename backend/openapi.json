@@ -4506,6 +4506,100 @@
         }
       }
     },
+    "/api/v1/manage/works/{work_id}/voice": {
+      "put": {
+        "tags": [
+          "publishing"
+        ],
+        "summary": "Put Voice",
+        "operationId": "put_voice_api_v1_manage_works__work_id__voice_put",
+        "parameters": [
+          {
+            "name": "work_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Work Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VoiceIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkDraft"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "publishing"
+        ],
+        "summary": "Delete Voice",
+        "operationId": "delete_voice_api_v1_manage_works__work_id__voice_delete",
+        "parameters": [
+          {
+            "name": "work_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Work Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkDraft"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        }
+      }
+    },
     "/api/v1/manage/works/{work_id}/pin": {
       "put": {
         "tags": [
@@ -39036,7 +39130,7 @@
           "wave"
         ],
         "title": "VoiceIn",
-        "description": "A recording uploaded for this post."
+        "description": "A recording uploaded beforehand for this post or work."
       },
       "VoiceOut": {
         "properties": {
@@ -39534,6 +39628,16 @@
             ],
             "title": "Cover Url"
           },
+          "voice": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VoiceOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "pinned": {
             "type": "boolean",
             "title": "Pinned"
@@ -39575,6 +39679,7 @@
           "feedback_wanted",
           "edition",
           "cover_url",
+          "voice",
           "pinned",
           "hidden_reason",
           "created_at",
@@ -39742,6 +39847,16 @@
           "edition": {
             "$ref": "#/components/schemas/Edition"
           },
+          "voice": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VoiceOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "chapters": {
             "items": {
               "$ref": "#/components/schemas/ChapterHead"
@@ -39779,6 +39894,7 @@
           "body",
           "feedback_wanted",
           "edition",
+          "voice",
           "chapters",
           "like_count",
           "liked"

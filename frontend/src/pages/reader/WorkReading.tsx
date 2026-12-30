@@ -30,6 +30,7 @@ import { Avatar, hue } from '@/features/shell/AppShell';
 import '@/features/social/social.css';
 import { useWorkDiscussion } from '@/features/social/social';
 import { ShareWork } from '@/features/social/ShareWork';
+import { VoiceCard } from '@/features/social/VoiceCard';
 import { WorkDiscussion } from '@/features/social/WorkDiscussion';
 import { JoinDialog } from '@/features/works/JoinDialog';
 import { LikeHeart } from '@/features/works/LikeHeart';
@@ -361,6 +362,12 @@ export function WorkReading({
           </button>
         </span>
       </div>
+
+      {work.voice ? (
+        <div className="wk-voice">
+          <VoiceCard voice={work.voice} author={work.author.alias} />
+        </div>
+      ) : null}
 
       {work.chapters.length ? (
         <nav className="wk-toc" aria-label="Розділи твору">

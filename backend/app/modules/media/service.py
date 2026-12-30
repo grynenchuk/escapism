@@ -13,7 +13,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import InstrumentedAttribute
 
-from app.core.errors import Conflict, NotFound
+from app.core.errors import Conflict, Invalid, NotFound
 from app.core.images import check_image, image_size
 from app.core.sounds import check_sound
 from app.core.videos import check_video
@@ -86,6 +86,21 @@ async def discard(session: AsyncSession, rows: Sequence[Media]) -> None:
 
 async def find(session: AsyncSession, ids: Sequence[uuid.UUID]) -> list[Media]:
     return await MediaRepository(session).many(ids)
+
+
+async def require_own(
+    session: AsyncSession, user: User, ids: Sequence[uuid.UUID], *, kind: str = "image/"
+) -> None:
+    """What a post or a work is given must be this person's own uploads of this kind."""
+    found = await find(session, ids)
+    ours = [
+        m
+        for m in found
+        if m.owner_id == user.id and m.purpose == MediaPurpose.POST and m.content_type.startswith(kind)
+    ]
+    if len(set(ids)) != len(ids) or len(ours) != len(ids):
+        message = "Додати можна лише власні завантажені файли."
+        raise Invalid(message, "bad_media", {"media_ids": message})
 
 
 async def upload(

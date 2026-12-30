@@ -12,7 +12,8 @@ from app.api.schemas import Page
 from app.core.errors import Invalid, NotFound
 from app.modules.analytics.collect import visitor_of
 from app.modules.follows import service as follows
-from app.modules.publications import chapters, covers, marks, service
+from app.modules.media.schemas import VoiceIn
+from app.modules.publications import chapters, covers, marks, service, voices
 from app.modules.publications.models import WorkFormat, WorkLike, WorkRepost, WorkSave
 from app.modules.publications.schemas import (
     AuthorPage,
@@ -381,6 +382,16 @@ async def delete_cover(
     work_id: uuid.UUID, user: UserDep, session: SessionDep, settings: SettingsDep
 ) -> WorkDraft:
     return WorkDraft.of(await covers.remove(session, user, work_id, settings.media_dir))
+
+
+@router.put("/manage/works/{work_id}/voice", tags=["publishing"])
+async def put_voice(work_id: uuid.UUID, body: VoiceIn, user: UserDep, session: SessionDep) -> WorkDraft:
+    return WorkDraft.of(await voices.set_voice(session, user, work_id, body))
+
+
+@router.delete("/manage/works/{work_id}/voice", tags=["publishing"])
+async def delete_voice(work_id: uuid.UUID, user: UserDep, session: SessionDep) -> WorkDraft:
+    return WorkDraft.of(await voices.set_voice(session, user, work_id, None))
 
 
 # Served next to the API, not under it: these are files of the site.

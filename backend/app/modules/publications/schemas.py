@@ -7,6 +7,7 @@ from typing import Annotated, Literal, cast
 from pydantic import Field
 
 from app.api.schemas import In, Page
+from app.modules.media.schemas import VoiceOut, media_url
 from app.modules.publications import covers
 from app.modules.publications.models import (
     Category,
@@ -91,6 +92,12 @@ class WorkCard(In):
         )
 
 
+def voice_of(work: Work) -> VoiceOut | None:
+    if work.voice_id is None:
+        return None
+    return VoiceOut(id=work.voice_id, url=media_url(work.voice_id), **work.voice)
+
+
 class ChapterHead(In):
     id: uuid.UUID
     position: int
@@ -154,6 +161,7 @@ class WorkPage(WorkCard):
     body: str
     feedback_wanted: str
     edition: Edition
+    voice: VoiceOut | None
     chapters: list[ChapterHead]
     like_count: int
     liked: bool
@@ -167,6 +175,7 @@ class WorkPage(WorkCard):
             body=work.body,
             feedback_wanted=work.feedback_wanted,
             edition=Edition(**work.edition),
+            voice=voice_of(work),
             chapters=[
                 ChapterHead(
                     id=chapter.id,
@@ -251,6 +260,7 @@ class WorkDraft(In):
     feedback_wanted: FeedbackWanted
     edition: Edition
     cover_url: str | None
+    voice: VoiceOut | None
     pinned: bool
     # Set while the administration keeps the work out of public view.
     hidden_reason: str | None
@@ -272,6 +282,7 @@ class WorkDraft(In):
             feedback_wanted=cast(FeedbackWanted, work.feedback_wanted),
             edition=Edition(**work.edition),
             cover_url=covers.url(work.cover),
+            voice=voice_of(work),
             pinned=work.pinned_at is not None,
             hidden_reason=work.hidden_reason,
             created_at=work.created_at,

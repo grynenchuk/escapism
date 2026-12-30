@@ -27,8 +27,9 @@ from app.modules.events.visibility import listed_event_ids
 from app.modules.follows.models import Follow
 from app.modules.media import service as media_service
 from app.modules.media.models import MediaPurpose
-from app.modules.media.schemas import MediaOut, media_url
+from app.modules.media.schemas import MediaOut, VoiceIn, VoiceOut, media_url
 from app.modules.publications import service as publications
+from app.modules.publications import voices as work_voices
 from app.modules.publications.models import Work
 from app.modules.publications.schemas import AuthorOut, LikeOut, WorkCard
 from app.modules.reactions import service as reactions
@@ -56,8 +57,6 @@ from app.modules.social.schemas import (
     PostOut,
     PostUpdate,
     ThreadOut,
-    VoiceIn,
-    VoiceOut,
 )
 from app.modules.social.visibility import is_context_free, is_published, readable_posts, visible_posts
 from app.modules.users.appearance import is_premium
@@ -680,20 +679,6 @@ def _check_text(
         raise Invalid(message, "too_long", {"body": message})
 
 
-async def _check_media(
-    session: AsyncSession, user: User, ids: Sequence[uuid.UUID], *, kind: str = "image/"
-) -> None:
-    found = await media_service.find(session, ids)
-    ours = [
-        m
-        for m in found
-        if m.owner_id == user.id and m.purpose == MediaPurpose.POST and m.content_type.startswith(kind)
-    ]
-    if len(set(ids)) != len(ids) or len(ours) != len(ids):
-        message = "Додати можна лише власні завантажені файли."
-        raise Invalid(message, "bad_media", {"media_ids": message})
-
-
 def _schedule(post: Post, status: str, publish_at: datetime | None) -> None:
     now = datetime.now(UTC)
     if status == PostStatus.SCHEDULED:
@@ -827,8 +812,8 @@ async def create(session: AsyncSession, user: User, body: PostCreate) -> PostOut
         if work is None:
             raise NotFound("Опублікований твір не знайдено.")
         work_id = work.id
-    await _check_media(session, user, body.media_ids)
-    await _check_media(session, user, voice, kind="audio/")
+    await media_service.require_own(session, user, body.media_ids)
+    await media_service.require_own(session, user, voice, kind="audio/")
     post = Post(
         id=uuid.uuid4(),
         user_id=user.id,
@@ -917,9 +902,9 @@ async def update(session: AsyncSession, user: User, post_id: uuid.UUID, body: Po
         post.link_url = body.link_url or ""
     media = body.media_ids
     if media is not None:
-        await _check_media(session, user, media)
+        await media_service.require_own(session, user, media)
     if body.voice is not None:
-        await _check_media(session, user, [body.voice.media_id], kind="audio/")
+        await media_service.require_own(session, user, [body.voice.media_id], kind="audio/")
     context_free = post.community_id is None and post.event_id is None
     kept = [item for item in post.media if item.seconds is None]
     files = [item.media_id for item in kept] if media is None else list(media)
@@ -1038,7 +1023,9 @@ async def unreact(session: AsyncSession, user: User, post_id: uuid.UUID) -> None
 async def _shows(session: AsyncSession, viewer: User | None, media_id: uuid.UUID) -> bool:
     shown = visible_posts(viewer).join(PostMedia, PostMedia.post_id == Post.id)
     query = shown.where(PostMedia.media_id == media_id).with_only_columns(Post.id).limit(1)
-    return await session.scalar(query) is not None
+    if await session.scalar(query) is not None:
+        return True
+    return await work_voices.is_public(session, media_id)
 
 
 media_service.register_reader(MediaPurpose.POST, _shows)

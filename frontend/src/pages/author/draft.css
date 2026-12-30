@@ -554,3 +554,22 @@ input:focus-visible + .draft-upload {
   align-items: center;
   gap: 0.45rem;
 }
+
+/* ---- The author's voice, over the text ---- */
+.draft-voice-add {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  gap: 0.45rem;
+  border: 1px dashed var(--f-line);
+  border-radius: 999px;
+  background: none;
+  padding-inline: 1rem;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.92rem;
+}
+.draft-voice-add:hover {
+  border-color: var(--f-gold);
+}

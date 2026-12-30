@@ -22,6 +22,7 @@ from app.modules.jobs.service import Handler
 from app.modules.mailing import service as mailing
 from app.modules.media import service as media
 from app.modules.monthly import service as monthly
+from app.modules.publications.models import Work
 from app.modules.referrals import service as referrals
 from app.modules.social.models import Message, PostMedia
 from app.modules.stories import service as stories
@@ -89,6 +90,7 @@ MEDIA_REFERENCES = (
     Story.media_id,
     Profile.photo_id,
     Message.attachment_id,
+    Work.voice_id,
 )
 
 

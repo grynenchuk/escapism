@@ -1318,6 +1318,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/manage/works/{work_id}/voice": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Put Voice */
+        put: operations["put_voice_api_v1_manage_works__work_id__voice_put"];
+        post?: never;
+        /** Delete Voice */
+        delete: operations["delete_voice_api_v1_manage_works__work_id__voice_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/manage/works/{work_id}/pin": {
         parameters: {
             query?: never;
@@ -12440,7 +12458,7 @@ export interface components {
         };
         /**
          * VoiceIn
-         * @description A recording uploaded for this post.
+         * @description A recording uploaded beforehand for this post or work.
          */
         VoiceIn: {
             /**
@@ -12633,6 +12651,7 @@ export interface components {
             edition: components["schemas"]["Edition"];
             /** Cover Url */
             cover_url: string | null;
+            voice: components["schemas"]["VoiceOut"] | null;
             /** Pinned */
             pinned: boolean;
             /** Hidden Reason */
@@ -12713,6 +12732,7 @@ export interface components {
             /** Feedback Wanted */
             feedback_wanted: string;
             edition: components["schemas"]["Edition"];
+            voice: components["schemas"]["VoiceOut"] | null;
             /** Chapters */
             chapters: components["schemas"]["ChapterHead"][];
             /** Like Count */
@@ -15752,6 +15772,72 @@ export interface operations {
         };
     };
     delete_cover_api_v1_manage_works__work_id__cover_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                work_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkDraft"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    put_voice_api_v1_manage_works__work_id__voice_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                work_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VoiceIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkDraft"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    delete_voice_api_v1_manage_works__work_id__voice_delete: {
         parameters: {
             query?: never;
             header?: never;

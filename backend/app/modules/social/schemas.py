@@ -10,7 +10,7 @@ from app.api.schemas import In
 from app.core.sounds import MAX_SECONDS
 from app.modules.contests.schemas import ContestSummary
 from app.modules.events.schemas import WebAddress
-from app.modules.media.schemas import MediaOut
+from app.modules.media.schemas import MediaOut, VoiceIn, VoiceOut
 from app.modules.publications.schemas import AuthorOut, WorkCard
 from app.modules.social.models import (
     MessageReactionKind,
@@ -20,24 +20,6 @@ from app.modules.social.models import (
     PostStatus,
     ReactionKind,
 )
-
-
-class VoiceIn(In):
-    """A recording uploaded for this post."""
-
-    media_id: uuid.UUID
-    seconds: int = Field(ge=1, le=MAX_SECONDS)
-    # How loud it is, a digit for each part of it.
-    wave: str = Field(pattern=r"^[0-9]{16,64}$")
-    caption: str = Field(default="", max_length=80)
-
-
-class VoiceOut(In):
-    id: uuid.UUID
-    url: str
-    seconds: int
-    wave: str
-    caption: str
 
 
 class PostCreate(In):

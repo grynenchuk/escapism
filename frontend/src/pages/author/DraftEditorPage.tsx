@@ -38,6 +38,7 @@ import { RichField, type RichFieldElement } from '@/shared/components/RichField'
 import { askConfirm } from '@/shared/popups/popups';
 
 import { BookTools } from './BookTools';
+import { WorkVoice } from './WorkVoice';
 
 type WorkDraft = components['schemas']['WorkDraft'];
 type Category = components['schemas']['CategoryOut'];
@@ -122,6 +123,7 @@ function DraftEditor({ work, categories }: { work: WorkDraft; categories: Catego
   const [feedback, setFeedback] = useState<FeedbackWanted>(work.feedback_wanted);
   const [edition, setEdition] = useState(work.edition);
   const [focus, setFocus] = useState(false);
+  const [voicing, setVoicing] = useState(false);
   // A picture that does not load leaves the drawn cover with the title, not an empty box.
   const [brokenCover, setBrokenCover] = useState<string | null>(null);
   const coverUrl = work.cover_url === brokenCover ? null : work.cover_url;
@@ -325,6 +327,7 @@ function DraftEditor({ work, categories }: { work: WorkDraft; categories: Catego
     { label: isBook ? 'Текст або розділ' : 'Текст', done: Boolean(hasText), field: 'work-body' },
     { label: 'Обкладинка', done: Boolean(work.cover_url), field: 'work-cover' },
     { label: 'Короткий опис', done: Boolean(summary.trim()), field: 'work-summary' },
+    { label: 'Голос', done: work.voice !== null, field: 'work-voice' },
     { label: 'Рубрика', done: Boolean(categoryId), field: 'work-category' },
   ];
   const error = save.error ?? publish.error ?? remove.error;
@@ -503,6 +506,7 @@ function DraftEditor({ work, categories }: { work: WorkDraft; categories: Catego
                 ) : null}
               </div>
             ) : null}
+            <WorkVoice work={work} author={person?.alias ?? ''} onBusy={setVoicing} />
             <FormatBar
               field={bodyField}
               always
@@ -577,7 +581,9 @@ function DraftEditor({ work, categories }: { work: WorkDraft; categories: Catego
                 <button
                   type="button"
                   className="feed-pill"
-                  disabled={save.isPending || publish.isPending || !title.trim() || !hasText}
+                  disabled={
+                    save.isPending || publish.isPending || voicing || !title.trim() || !hasText
+                  }
                   onClick={() => {
                     if (save.isError) save.reset();
                     publish.mutate();

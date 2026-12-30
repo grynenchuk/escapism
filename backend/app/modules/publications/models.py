@@ -3,6 +3,7 @@
 import uuid
 from datetime import datetime
 from enum import StrEnum
+from typing import Any
 
 from sqlalchemy import (
     CheckConstraint,
@@ -89,6 +90,9 @@ class Work(Base):
     excerpt: Mapped[str] = mapped_column(String(240), default="", server_default="")
     # The file name of the cover picture, if there is one.
     cover: Mapped[str | None] = mapped_column(String(40))
+    # The author's own reading of it: how long it is, how loud and what it is called, see VoiceOut.
+    voice_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("media.id"), index=True)
+    voice: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict, server_default=text("'{}'"))
     # What response the author hopes for; empty when they did not say.
     feedback_wanted: Mapped[str] = mapped_column(String(12), default="", server_default="")
     # A book's publisher, ISBN and where to get it; see schemas.Edition.
