@@ -77,6 +77,10 @@
 .wk-framed > .st-frame.is-arch::after {
   border-radius: 50% 50% 0 0 / 5.7rem 5.7rem 0 0;
 }
+/* Its branches reach further in than the other corners. */
+.wk-framed.is-frost {
+  padding-block: 4rem;
+}
 .wk-framed.is-moon {
   margin-top: 1rem;
 }
@@ -89,6 +93,9 @@
   }
   .wk-framed.is-arch {
     padding-top: 4.75rem;
+  }
+  .wk-framed.is-frost {
+    padding-block: 2.75rem;
   }
   .wk-framed > .st-frame.is-special {
     zoom: 0.7;
