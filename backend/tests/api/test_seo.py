@@ -215,12 +215,12 @@ async def test_a_rubric_has_a_page_of_its_own(world: World) -> None:
     assert "Вечірній трамвай" in await html(world, "/read/poetry")
     assert 'href="/read/poetry"' in await html(world, "/read")
     assert 'content="noindex"' in await html(world, "/read/poetry-sonnet-nobody-wrote", 404)
-    assert 'content="noindex"' in await html(world, "/read/sonety")
+    assert 'content="noindex"' in await html(world, "/read/poetry-haiku")
 
     sitemap = (await world.client.get("/sitemap.xml")).text
     assert "https://site.test/read/poetry<" in sitemap
     assert "https://site.test/read/poetry-love<" in sitemap
-    assert "/read/sonety<" not in sitemap and "/read/general" not in sitemap
+    assert "/read/poetry-haiku<" not in sitemap and "/read/general" not in sitemap
 
     words = Path(__file__).parents[2] / "app/modules/seo/rubrics.json"
     copy = Path(__file__).parents[3] / "frontend/src/shared/content/rubrics.json"
