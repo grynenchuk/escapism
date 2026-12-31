@@ -34,6 +34,13 @@ function isVerse(text: string): boolean {
   return lines.length > 1 && lines.every((line) => line.length <= 60);
 }
 
+/** Poems are set in the middle of a phone's screen: the rubric says so or, without one, the short lines. */
+export function isPoetry(work: Pick<LeafWork, 'category' | 'excerpt'>): boolean {
+  const { category } = work;
+  if (!category) return isVerse(work.excerpt);
+  return (category.parent_id ?? category.id) === 'poetry' || category.id === 'translation-poetry';
+}
+
 /** What a work is: by its rubric or, when its author chose none, by how it is written. */
 export function kindOf(work: LeafWork): LeafKind {
   if (work.format === 'book') return 'book';

@@ -1,7 +1,7 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { Clock, Eye, Send } from 'lucide-react';
 import { type CSSProperties, useCallback, useEffect, useRef, useState } from 'react';
-import { Link, useLocation, useSearchParams } from 'react-router';
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
 
 import { RichPreview } from '@/shared/components/RichText';
 import { UserBadge } from '@/features/economy/Cosmetics';
@@ -30,7 +30,7 @@ import { Leaf } from '@/pages/reader/Leaf';
 import { WorkReading } from '@/pages/reader/WorkPage';
 import { genresOf, rubricOf, topRubrics } from '@/shared/lib/rubrics';
 import { searchTerm } from '@/shared/lib/search';
-import { READ_TITLE } from '@/shared/seo/titles';
+import { READ_TITLE, rubricWords } from '@/shared/seo/titles';
 
 type Work = components['schemas']['WorkCard'];
 
@@ -151,6 +151,9 @@ export function CataloguePage() {
   const guest = useMe().data === null;
   // The shell's search bar lands here with ?q=, so the catalogue opens already filtered.
   const [params, setParams] = useSearchParams();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const { rubric: page } = useParams();
   const fromSearch = params.get('q') ?? '';
   // ?work= opens a text in place of the list: the search, rubrics and header stay where they are.
   const opened = params.get('work');
@@ -159,7 +162,7 @@ export function CataloguePage() {
     if (slug) next.set('work', slug);
     else next.delete('work');
     const query = next.toString();
-    return `/read${query ? `?${query}` : ''}`;
+    return `${location.pathname}${query ? `?${query}` : ''}`;
   };
 
   // The work looked at in a window over the list.
@@ -227,20 +230,20 @@ export function CataloguePage() {
   }, []);
 
   // The search button of the top bar brings people here to type, so the field takes the cursor.
-  const location = useLocation();
   const { key } = location;
   const state = location.state as { focusSearch?: boolean } | null;
   useEffect(() => {
     if (state?.focusSearch) input.current?.focus();
   }, [key, state]);
 
-  // The rubric lives in the address, so "back" from a text finds the list filtered as it was left.
-  const categoryId = params.get('rubric') ?? '';
-  const setCategoryId = (id: string) => {
+  // The rubric lives in the address, so "back" from a text finds the list filtered as it was left. Each
+  // has a page of its own for search engines: /read/poetry-love. Older links carry ?rubric= instead.
+  const categoryId = page ?? params.get('rubric') ?? '';
+  const rubricPath = (id: string) => {
     const next = new URLSearchParams(params);
-    if (id) next.set('rubric', id);
-    else next.delete('rubric');
-    setParams(next, { replace: true, preventScrollReset: true });
+    next.delete('rubric');
+    const query = next.toString();
+    return `/read${id ? `/${id}` : ''}${query ? `?${query}` : ''}`;
   };
   // Whose works and in what order live there too.
   const friends = !guest && params.get('from') === 'friends';
@@ -283,6 +286,7 @@ export function CataloguePage() {
   const updating = works.isPlaceholderData && !more;
   const filtered = Boolean(queryText || categoryId || friends);
   const rubric = categories.data?.find((category) => category.id === categoryId)?.label;
+  const words = rubric ? rubricWords(categoryId, rubric) : null;
   const total = works.data?.total;
   const rubricId = rubricOf(categories.data ?? [], categoryId);
   const genres = genresOf(categories.data ?? [], rubricId);
@@ -301,7 +305,8 @@ export function CataloguePage() {
     next.delete('q');
     next.delete('rubric');
     next.delete('from');
-    setParams(next, { replace: true, preventScrollReset: true });
+    const query = next.toString();
+    void navigate(`/read${query ? `?${query}` : ''}`, { replace: true, preventScrollReset: true });
   };
 
   return (
@@ -352,48 +357,45 @@ export function CataloguePage() {
 
       {guest ? <MoodPicker /> : null}
 
-      {opened ? null : <title>{READ_TITLE}</title>}
+      {opened ? null : <title>{words ? `${words.title} — Escapism` : READ_TITLE}</title>}
       <nav className={`cat-rubrics ${opened ? 'is-reading' : ''}`} aria-label="Рубрики творів">
         <div className="cat-rubrics-row">
-          <button
-            type="button"
+          <Link
             className="cat-rubric"
-            aria-pressed={!categoryId}
-            onClick={() => {
-              setCategoryId('');
-            }}
+            aria-current={categoryId ? undefined : 'page'}
+            to={rubricPath('')}
+            replace
+            preventScrollReset
           >
             Усе
-          </button>
+          </Link>
           {topRubrics(categories.data ?? []).map((category) => (
-            <button
-              type="button"
+            <Link
               className="cat-rubric"
-              aria-pressed={category.id === rubricId}
+              aria-current={category.id === rubricId ? 'page' : undefined}
               key={category.id}
-              onClick={() => {
-                setCategoryId(category.id);
-              }}
+              to={rubricPath(category.id)}
+              replace
+              preventScrollReset
             >
               {category.label}
-            </button>
+            </Link>
           ))}
         </div>
         {genres.length ? (
           <div className="cat-rubrics-row" role="group" aria-label="Підвиди">
             {genres.map((genre) => (
-              <button
-                type="button"
+              <Link
                 className="cat-rubric"
-                aria-pressed={genre.id === categoryId}
+                aria-current={genre.id === categoryId ? 'page' : undefined}
                 key={genre.id}
-                onClick={() => {
-                  // A second press returns to the whole rubric.
-                  setCategoryId(genre.id === categoryId ? rubricId : genre.id);
-                }}
+                // A second press returns to the whole rubric.
+                to={rubricPath(genre.id === categoryId ? rubricId : genre.id)}
+                replace
+                preventScrollReset
               >
                 {genre.label}
-              </button>
+              </Link>
             ))}
           </div>
         ) : null}
@@ -425,6 +427,8 @@ export function CataloguePage() {
                   : `${String(total)} ${plural(total, 'твір', 'твори', 'творів')}`}
               </p>
             </div>
+
+            {words && !queryText ? <p className="cat-about">{words.description}</p> : null}
 
             <div className="cat-order">
               {guest ? null : (

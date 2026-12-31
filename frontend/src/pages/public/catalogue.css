@@ -70,6 +70,8 @@
 }
 .cat-rubric {
   position: relative;
+  display: inline-flex;
+  align-items: center;
   flex: 0 0 auto;
   min-height: 2.5rem;
   border: 0;
@@ -101,10 +103,10 @@
 .cat-rubric:hover {
   color: var(--ink);
 }
-.cat-rubric[aria-pressed='true'] {
+.cat-rubric[aria-current='page'] {
   color: var(--margin);
 }
-.cat-rubric[aria-pressed='true']::after {
+.cat-rubric[aria-current='page']::after {
   opacity: 1;
   transform: scaleX(1);
 }
@@ -115,6 +117,11 @@
 }
 
 /* ---- Results header ---- */
+.cat-about {
+  max-width: 42rem;
+  color: var(--ink-quiet);
+  padding-bottom: 0.75rem;
+}
 .cat-status {
   display: flex;
   align-items: baseline;

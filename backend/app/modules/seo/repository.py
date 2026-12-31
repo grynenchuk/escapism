@@ -5,17 +5,21 @@ from typing import Any
 
 from sqlalchemy import Select, func, literal, select, union_all
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import aliased
 
 from app.modules.communities.models import Community, CommunityPrivacy
 from app.modules.communities.visibility import public_community_ids
 from app.modules.contests.models import Contest, ContestScope, ContestStatus
 from app.modules.events.models import Event, EventPrivacy
 from app.modules.events.visibility import open_to
-from app.modules.publications.models import Chapter, ChapterStatus, Work, WorkFormat
+from app.modules.publications.models import Category, Chapter, ChapterStatus, Work, WorkFormat
 from app.modules.publications.visibility import public_work_filter
 from app.modules.users.models import Profile, User, UserStatus
 
 Row = tuple[str, datetime | None]
+
+# Announcements, questions and other posts that are not literature: its pages stay out of search.
+UNLISTED_RUBRIC = "general"
 
 # Pages that are always there. They come first in the sitemap and carry no date of change.
 SECTIONS = ("/", "/read", "/publish", "/contests", "/events", "/privacy", "/terms", "/delete-account")
@@ -44,6 +48,17 @@ def _addresses() -> list[Select[Any]]:
     authors = _public_works(
         (literal("/authors/") + Profile.slug).label("path"), func.max(Work.updated_at).label("changed")
     ).group_by(Profile.slug)
+    # A rubric is listed once it holds a public work, its own or one of its genres'.
+    filed = aliased(Category)
+    rubrics = (
+        _public_works(
+            (literal("/read/") + Category.slug).label("path"), func.max(Work.updated_at).label("changed")
+        )
+        .join(filed, filed.id == Work.category_id)
+        .join(Category, (Category.id == filed.id) | (Category.id == filed.parent_id))
+        .where(func.coalesce(Category.parent_id, Category.id) != UNLISTED_RUBRIC)
+        .group_by(Category.slug)
+    )
     contests = select(
         (literal("/contests/") + Contest.slug).label("path"), Contest.updated_at.label("changed")
     ).where(
@@ -57,7 +72,7 @@ def _addresses() -> list[Select[Any]]:
     communities = select(
         (literal("/communities/") + Community.slug).label("path"), Community.updated_at.label("changed")
     ).where(Community.privacy == CommunityPrivacy.PUBLIC, Community.owner_id.in_(active))
-    return [works, chapters, authors, contests, events, communities]
+    return [works, chapters, authors, rubrics, contests, events, communities]
 
 
 class SeoRepository:

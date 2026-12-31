@@ -1,6 +1,7 @@
 import './feed.css';
 import './work.css';
 import './work-paper.css';
+import './verse.css';
 
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -36,6 +37,7 @@ import { JoinDialog } from '@/features/works/JoinDialog';
 import { LikeHeart } from '@/features/works/LikeHeart';
 import { useWorkMarks } from '@/features/works/marks';
 import { WorkFrame } from '@/features/works/WorkFrame';
+import { isPoetry } from '@/pages/reader/leafKind';
 import { WorkMenu } from '@/features/works/WorkMenu';
 import { PromoteButton } from '@/features/premium/PromoteButton';
 import { useReadingReport } from '@/features/tracking/useReadingReport';
@@ -394,7 +396,12 @@ export function WorkReading({
       {work.body ? (
         // Selecting lines offers to discuss them; the text itself stays plain to read.
         // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions
-        <article className="wk-prose" onMouseUp={pick} onTouchEnd={pick} onKeyUp={pick}>
+        <article
+          className={`wk-prose ${isPoetry(work) ? 'is-verse' : ''}`}
+          onMouseUp={pick}
+          onTouchEnd={pick}
+          onKeyUp={pick}
+        >
           <WorkFrame frame={work.frame}>
             <div className="wk-lines">
               <RichText text={work.body} compact />

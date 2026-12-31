@@ -7,6 +7,7 @@ describe('indexing', () => {
     for (const path of [
       '/',
       '/read',
+      '/read/poetry-love',
       '/works/a',
       '/works/a/chapters/2',
       '/events/e/',

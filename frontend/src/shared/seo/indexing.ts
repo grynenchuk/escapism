@@ -4,7 +4,7 @@
  */
 const PUBLIC = [
   /^\/$/,
-  /^\/read$/,
+  /^\/read(\/[^/]+)?$/,
   /^\/works\/[^/]+(\/chapters\/[^/]+)?$/,
   /^\/authors\/[^/]+$/,
   /^\/contests$/,

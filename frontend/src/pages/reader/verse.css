@@ -1,0 +1,18 @@
+/* On a narrow screen a poem stands in the middle, as in a printed book. Prose keeps its left edge. */
+@media (max-width: 39.99rem) {
+  .is-verse {
+    hyphens: manual;
+    line-height: 1.75;
+    text-align: center;
+    text-wrap: pretty;
+  }
+  /* A drop cap belongs to a left edge: in the middle it would tear the first line off. */
+  .wk-prose.is-verse::first-letter {
+    float: none;
+    margin: 0;
+    color: inherit;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: inherit;
+  }
+}

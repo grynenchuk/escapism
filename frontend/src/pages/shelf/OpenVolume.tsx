@@ -15,6 +15,8 @@ import { UserBadge } from '@/features/economy/Cosmetics';
 import { Avatar } from '@/features/shell/AppShell';
 import { WorkDiscussion } from '@/features/social/WorkDiscussion';
 import { WorkActions } from '@/features/works/WorkActions';
+import '@/pages/reader/verse.css';
+import { isPoetry } from '@/pages/reader/leafKind';
 import { api, unwrap } from '@/shared/api/client';
 import { ErrorState } from '@/shared/components/ErrorState';
 import { Skeleton } from '@/shared/components/Loader';
@@ -326,7 +328,7 @@ export function OpenVolume({
 
         <section className="tome-page tome-right" aria-label={leaf ? leaf.title : 'Твір'}>
           {leaf ? (
-            <Chapter key={leaf.key} slug={work.slug} leaf={leaf} />
+            <Chapter key={leaf.key} slug={work.slug} leaf={leaf} verse={isPoetry(work)} />
           ) : (
             <Post work={work} back={back} onDeleted={onClose}>
               {text.isPending ? (
@@ -439,7 +441,7 @@ function Post({
           </span>
         </Link>
       </header>
-      <div className="tome-text">{children}</div>
+      <div className={`tome-text ${isPoetry(work) ? 'is-verse' : ''}`}>{children}</div>
       <WorkActions
         work={work}
         onDeleted={onDeleted}
@@ -471,7 +473,15 @@ function Post({
   );
 }
 
-function Chapter({ slug, leaf: { title, position } }: { slug: string; leaf: Leaf }) {
+function Chapter({
+  slug,
+  leaf: { title, position },
+  verse,
+}: {
+  slug: string;
+  leaf: Leaf;
+  verse: boolean;
+}) {
   const text = useQuery({
     queryKey: ['chapter', slug, position],
     queryFn: () =>
@@ -484,7 +494,7 @@ function Chapter({ slug, leaf: { title, position } }: { slug: string; leaf: Leaf
   return (
     // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
     <article className="tome-scroll" tabIndex={0} aria-label={title}>
-      <div className="tome-text">
+      <div className={`tome-text ${verse ? 'is-verse' : ''}`}>
         <h3>{title}</h3>
         {text.isPending ? (
           <Skeleton count={2} variant="text" label="Розгортаємо сторінку…" />

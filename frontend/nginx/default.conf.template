@@ -152,7 +152,7 @@ server {
     }
 
     # Public pages and the files for crawlers: the API writes their text into the page (docs/SEO_AI.md).
-    location ~ "^/(|read|publish|privacy|terms|delete-account|(works|authors|communities)/[^/]+|works/[^/]+/chapters/[0-9]+|(contests|events)(/[^/]+)?|sitemap(-[0-9]+)?\.xml|robots\.txt|llms\.txt)$" {
+    location ~ "^/(|read(/[^/]+)?|publish|privacy|terms|delete-account|(works|authors|communities)/[^/]+|works/[^/]+/chapters/[0-9]+|(contests|events)(/[^/]+)?|sitemap(-[0-9]+)?\.xml|robots\.txt|llms\.txt)$" {
         set $api http://api:8000;
         proxy_pass $api;
         include /etc/nginx/snippets/proxy.conf;

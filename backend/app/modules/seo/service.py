@@ -18,9 +18,9 @@ from app.modules.events.models import EventFormat, EventPrivacy, EventStatus
 from app.modules.events.repository import Filters
 from app.modules.publications import covers
 from app.modules.publications import service as publications
-from app.modules.publications.models import Work, WorkFormat
+from app.modules.publications.models import Category, Work, WorkFormat
 from app.modules.seo.html import SITE_NAME, Page, link, linked, listing, paragraphs, summary, tag, text
-from app.modules.seo.repository import SeoRepository
+from app.modules.seo.repository import UNLISTED_RUBRIC, SeoRepository
 
 SITEMAP_LIMIT = 50_000
 # How much of a list one page carries. The sitemap names everything.
@@ -31,6 +31,10 @@ HOME_TITLE = f"{SITE_NAME} — читати й публікувати твори
 READ_TITLE = "Читати вірші, прозу та книги українською"
 CONTESTS_TITLE = "Літературні конкурси"
 EVENTS_TITLE = "Літературні події"
+# Titles of the rubrics people search for. Their copy: frontend/src/shared/content/rubrics.json.
+RUBRICS: dict[str, Any] = json.loads(Path(__file__).with_name("rubrics.json").read_text(encoding="utf-8"))[
+    "rubrics"
+]
 TAGLINE = (
     "Український літературний простір: читай вірші, прозу та книги сучасних авторів і публікуй свої твори "
     "безплатно. Конкурси, події та спільноти."
@@ -131,14 +135,52 @@ async def home(session: AsyncSession, site: str) -> Page:
     )
 
 
+def _rubric_links(categories: list[Category]) -> str:
+    return " ".join(link(f"/read/{category.slug}", category.label) for category in categories)
+
+
 async def catalogue(session: AsyncSession, site: str) -> Page:
     works, _ = await publications.catalogue(session, limit=LISTED)
+    categories, counts = await publications.categories(session)
+    rubrics = [c for c in categories if c.parent_id is None and c.id != UNLISTED_RUBRIC and counts.get(c.id)]
     return Page(
         path="/read",
         title=READ_TITLE,
         description="Нові твори українською: вірші, проза, статті та книги.",
-        body=f"<main><h1>Читати</h1>{listing([_work_line(work) for work in works])}</main>",
+        body=f"<main><h1>Читати</h1><nav>{_rubric_links(rubrics)}</nav>"
+        f"{listing([_work_line(work) for work in works])}</main>",
         data=[_crumbs(site, (SITE_NAME, "/"), ("Читати", "/read"))],
+    )
+
+
+async def rubric(session: AsyncSession, site: str, slug: str) -> Page:
+    """A page of its own for a rubric or a genre: «вірші про кохання» is what people type."""
+    categories, counts = await publications.categories(session)
+    found = next((c for c in categories if c.slug == slug), None)
+    if found is None:
+        raise NotFound("Рубрику не знайдено.")
+    works, _ = await publications.catalogue(session, category_id=found.id, limit=LISTED)
+    path = f"/read/{found.slug}"
+    words = RUBRICS.get(found.slug) or {
+        "title": f"{found.label} — читати українською",
+        "description": f"{found.label}: твори сучасних українських авторів на {SITE_NAME}.",
+    }
+    parent = next((c for c in categories if c.id == found.parent_id), None)
+    near = [c for c in categories if c.parent_id == found.id and counts.get(c.id)]
+    steps = [(SITE_NAME, "/"), ("Читати", "/read")]
+    if parent:
+        steps.append((parent.label, f"/read/{parent.slug}"))
+        near = [parent]
+    return Page(
+        path=path,
+        title=words["title"],
+        description=words["description"],
+        # An empty page and the posts about the site itself are nothing to search for.
+        index=bool(counts.get(found.id)) and UNLISTED_RUBRIC not in (found.id, found.parent_id),
+        body=f"<main><h1>{text(found.label)}</h1>{tag('p', words['description'])}"
+        f"<nav>{_rubric_links(near)} {link('/read', 'Усі твори')}</nav>"
+        f"{listing([_work_line(work) for work in works])}</main>",
+        data=[_crumbs(site, *steps, (found.label, path))],
     )
 
 

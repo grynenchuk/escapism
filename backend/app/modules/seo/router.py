@@ -50,6 +50,11 @@ async def read(request: Request, session: SessionDep, settings: SettingsDep) -> 
     return await _html(request, settings, service.catalogue(session, settings.site_url.rstrip("/")))
 
 
+@router.api_route("/read/{slug}", methods=METHODS)
+async def rubric(slug: str, request: Request, session: SessionDep, settings: SettingsDep) -> Response:
+    return await _html(request, settings, service.rubric(session, settings.site_url.rstrip("/"), slug))
+
+
 @router.api_route("/works/{slug}", methods=METHODS)
 async def work(slug: str, request: Request, session: SessionDep, settings: SettingsDep) -> Response:
     return await _html(request, settings, service.work(session, settings.site_url.rstrip("/"), slug))

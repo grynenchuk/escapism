@@ -486,7 +486,7 @@ const pages: RouteObject[] = [
         children: [
           { index: true, element: <HomePage /> },
           {
-            path: 'read',
+            path: 'read/:rubric?',
             lazy: async () => ({
               Component: (await import('@/pages/public/CataloguePage')).CataloguePage,
             }),

@@ -196,3 +196,33 @@ async def test_rules_for_crawlers(world: World, shell: Path) -> None:
     # Without a shell the web server is left to serve its own.
     world.settings.shell_source = str(shell.with_name("gone.html"))
     assert (await world.client.get("/")).status_code == 503
+
+
+async def test_a_rubric_has_a_page_of_its_own(world: World) -> None:
+    await seed_author(world)
+    async with world.database.session() as session:
+        work = await session.scalar(select(Work).where(Work.title == "Вечірній трамвай"))
+        assert work is not None
+        work.category_id = "poetry-love"
+        await session.commit()
+
+    page = await html(world, "/read/poetry-love")
+    assert "<title data-seo>Вірші про кохання українською — Escapism</title>" in page
+    assert '<link data-seo rel="canonical" href="https://site.test/read/poetry-love">' in page
+    assert "Вечірній трамвай" in page and "Море" not in page and "noindex" not in page
+    assert 'href="/read/poetry"' in page
+    # The rubric holds the works of its genres.
+    assert "Вечірній трамвай" in await html(world, "/read/poetry")
+    assert 'href="/read/poetry"' in await html(world, "/read")
+    assert 'content="noindex"' in await html(world, "/read/poetry-sonnet-nobody-wrote", 404)
+    assert 'content="noindex"' in await html(world, "/read/sonety")
+
+    sitemap = (await world.client.get("/sitemap.xml")).text
+    assert "https://site.test/read/poetry<" in sitemap
+    assert "https://site.test/read/poetry-love<" in sitemap
+    assert "/read/sonety<" not in sitemap and "/read/general" not in sitemap
+
+    words = Path(__file__).parents[2] / "app/modules/seo/rubrics.json"
+    copy = Path(__file__).parents[3] / "frontend/src/shared/content/rubrics.json"
+    if copy.exists():
+        assert json.loads(copy.read_text(encoding="utf-8")) == json.loads(words.read_text(encoding="utf-8"))

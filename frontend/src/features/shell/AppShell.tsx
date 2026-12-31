@@ -384,7 +384,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <NameDecor />
           </Link>
           {/* The catalogue has its own, larger field: a second one above it would only confuse. */}
-          {pathname === '/read' ? null : (
+          {/^\/read(\/|$)/.test(pathname) ? null : (
             <form role="search" className="feed-search" onSubmit={search}>
               <SearchField
                 label="Пошук"
