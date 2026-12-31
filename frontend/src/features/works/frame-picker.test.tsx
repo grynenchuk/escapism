@@ -18,7 +18,17 @@ function Picker({ owned }: { owned: boolean }) {
   const things = {
     find: (_: string, look: string) => (look === 'gold' ? { ...ITEM, owned } : undefined),
   } as unknown as ReturnType<typeof useStoryThings>;
-  return <FramePicker frame={frame} kept="" text="Іде сніг" things={things} onPick={setFrame} />;
+  return (
+    <FramePicker
+      align=""
+      onAlign={() => undefined}
+      frame={frame}
+      kept=""
+      text="Іде сніг"
+      things={things}
+      onPick={setFrame}
+    />
+  );
 }
 
 function show(owned: boolean) {
