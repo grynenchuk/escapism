@@ -45,6 +45,11 @@
     font-family: var(--font-sans);
     /* Short and long pages keep the same width: the scrollbar's place is always reserved. */
     scrollbar-gutter: stable;
+    /*
+     * Past 1920px the whole page grows with the screen, since everything is measured in rem: on a large
+     * monitor it would otherwise stay a narrow strip in the middle. The rem term keeps browser zoom working.
+     */
+    font-size: clamp(100%, 0.25rem + 0.625vw, 150%);
   }
 
   h1,
