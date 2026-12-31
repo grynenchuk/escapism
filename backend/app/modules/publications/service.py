@@ -16,6 +16,7 @@ from app.modules.analytics import tracking
 from app.modules.publications import chapters as book_chapters
 from app.modules.publications.facts import WorkFacts, facts_of
 from app.modules.publications.models import (
+    UNTITLED,
     Category,
     Chapter,
     ChapterStatus,
@@ -223,7 +224,8 @@ def _new_slug(title: str) -> str:
 
 async def create_draft(session: AsyncSession, user: User, format: WorkFormat, title: str) -> Work:
     require(permissions_of(user), Permission.WORK_CREATE)
-    work = Work(author_id=user.id, format=format.value, title=title.strip(), slug=_new_slug(title))
+    title = title.strip() or UNTITLED
+    work = Work(author_id=user.id, format=format.value, title=title, slug=_new_slug(title))
     session.add(work)
     await session.commit()
     await session.refresh(work)
@@ -345,6 +347,8 @@ async def update_draft(
         # A change to a public text reaches readers at once, so it asks what publishing asks.
         require_may_publish(standing_of(user.profile))
 
+    if title is not None:
+        title = title.strip() or UNTITLED
     changed = any(
         value is not None and value != current
         for value, current in (
@@ -376,8 +380,8 @@ async def update_draft(
         )
 
     # A new address only for a new title: every save sends the title, and links must keep working.
-    if title is not None and title.strip() != work.title:
-        work.title = title.strip()
+    if title is not None and title != work.title:
+        work.title = title
         # A published work keeps its address: readers already hold links to it.
         if not published:
             work.slug = _new_slug(work.title)

@@ -14,6 +14,7 @@ import { SheetRow } from '@/shared/components/Sheet';
 import { LiveSheet } from './home/LiveSheet';
 import { MoodPicker } from './home/MoodPicker';
 import { useInView } from '@/shared/motion';
+import { HOME_TITLE } from '@/shared/seo/titles';
 import { FindVignette, ReadVignette, WriteVignette } from './home/Vignettes';
 
 const LEGACY_SITE = 'https://escapism.top';
@@ -117,7 +118,7 @@ export function HomePage() {
           >
             Літературний простір
           </p>
-          <title>Escapism</title>
+          <title>{HOME_TITLE}</title>
           {/* Named outright: some readers drop the spaces between separately animated words. */}
           <h1
             aria-label="Час виходити з буденності"
@@ -187,6 +188,9 @@ function HeroActions() {
         <Link to="/read" className="home-cta home-cta-text">
           Почати читати
           <ArrowDown aria-hidden="true" className="size-4" />
+        </Link>
+        <Link to="/publish" className="home-cta home-cta-text">
+          Опублікувати свій твір
         </Link>
         <a href={LEGACY_SITE} className="home-cta home-cta-text">
           Чинний Escapism

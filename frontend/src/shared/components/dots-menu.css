@@ -1,4 +1,4 @@
-.work-menu-dots {
+.dots-button {
   display: inline-flex;
   width: 2.75rem;
   height: 2.75rem;
@@ -11,11 +11,11 @@
   color: var(--ink-quiet);
   cursor: pointer;
 }
-.work-menu-dots:hover {
+.dots-button:hover {
   background: color-mix(in srgb, var(--margin) 9%, transparent);
   color: var(--margin);
 }
-.work-menu {
+.dots-menu {
   position: fixed;
   inset: auto;
   width: max-content;
@@ -28,7 +28,7 @@
   color: var(--ink);
   box-shadow: 0 12px 32px -12px rgb(0 0 0 / 0.4);
 }
-.work-menu > :is(a, button) {
+.dots-menu > :is(a, button) {
   display: flex;
   width: 100%;
   min-height: 2.75rem;
@@ -45,16 +45,16 @@
   text-align: start;
   text-decoration: none;
 }
-.work-menu > :is(a, button):is(:hover, :focus-visible) {
+.dots-menu > :is(a, button):is(:hover, :focus-visible) {
   background: color-mix(in srgb, var(--ink) 7%, transparent);
 }
-.work-menu > .is-danger {
+.dots-menu > .is-danger {
   color: var(--margin);
 }
-/* Without popovers the menu would lie open over the page: there the studio still has both actions. */
+/* Without popovers the menu would lie open over the page: there the studio still has the actions of a work. */
 @supports not selector(:popover-open) {
-  .work-menu-dots,
-  .work-menu {
+  .dots-button,
+  .dots-menu {
     display: none;
   }
 }

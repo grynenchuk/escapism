@@ -39544,15 +39544,14 @@
           "title": {
             "type": "string",
             "maxLength": 180,
-            "minLength": 1,
-            "title": "Title"
+            "title": "Title",
+            "default": ""
           }
         },
         "additionalProperties": false,
         "type": "object",
         "required": [
-          "format",
-          "title"
+          "format"
         ],
         "title": "WorkCreate"
       },
@@ -40020,8 +40019,7 @@
             "anyOf": [
               {
                 "type": "string",
-                "maxLength": 180,
-                "minLength": 1
+                "maxLength": 180
               },
               {
                 "type": "null"

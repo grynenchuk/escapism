@@ -35,7 +35,7 @@ export function LettersPage() {
       {query.isError ? (
         <ErrorState title="Листи не завантажились" onRetry={() => void query.refetch()} />
       ) : null}
-      {query.data ? <Letters draw={query.data.letters} /> : null}
+      {query.data ? <Letters draw={query.data.letters} nextReset={query.data.next_reset} /> : null}
     </div>
   );
 }

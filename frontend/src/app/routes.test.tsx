@@ -5,6 +5,7 @@ import { createMemoryRouter, RouterProvider } from 'react-router';
 import { beforeEach, expect, it, vi } from 'vitest';
 
 import { createQueryClient } from './queryClient';
+import { HOME_TITLE } from '@/shared/seo/titles';
 import { RouteError } from './RouteError';
 import { routes } from './routes';
 
@@ -33,7 +34,7 @@ it('opens the home page with one main heading and its own tab title', async () =
   open('/');
   expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
   await waitFor(() => {
-    expect(document.title).toBe('Escapism');
+    expect(document.title).toBe(HOME_TITLE);
   });
 });
 

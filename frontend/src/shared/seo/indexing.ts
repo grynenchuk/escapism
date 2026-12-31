@@ -12,7 +12,7 @@ const PUBLIC = [
   /^\/events$/,
   /^\/events\/(?!new$)[^/]+$/,
   /^\/communities\/(?!new$)[^/]+$/,
-  /^\/(privacy|terms|delete-account)$/,
+  /^\/(publish|privacy|terms|delete-account)$/,
 ];
 
 export function isIndexable(pathname: string): boolean {

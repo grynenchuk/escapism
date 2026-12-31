@@ -39,7 +39,9 @@ beforeEach(() => {
               ? { items: SERVER, total: SERVER.length }
               : new URL(request.url).pathname.endsWith('/me')
                 ? null
-                : { text: '' },
+                : new URL(request.url).pathname.endsWith('/chat/messages')
+                  ? []
+                  : { text: '' },
           ),
           { status: 200, headers: { 'Content-Type': 'application/json' } },
         ),

@@ -30,6 +30,7 @@ import { Leaf } from '@/pages/reader/Leaf';
 import { WorkReading } from '@/pages/reader/WorkPage';
 import { genresOf, rubricOf, topRubrics } from '@/shared/lib/rubrics';
 import { searchTerm } from '@/shared/lib/search';
+import { READ_TITLE } from '@/shared/seo/titles';
 
 type Work = components['schemas']['WorkCard'];
 
@@ -351,7 +352,7 @@ export function CataloguePage() {
 
       {guest ? <MoodPicker /> : null}
 
-      {opened ? null : <title>Читати — Escapism</title>}
+      {opened ? null : <title>{READ_TITLE}</title>}
       <nav className={`cat-rubrics ${opened ? 'is-reading' : ''}`} aria-label="Рубрики творів">
         <div className="cat-rubrics-row">
           <button

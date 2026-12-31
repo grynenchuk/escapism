@@ -1,4 +1,5 @@
-import { Check, Lock, Star } from 'lucide-react';
+import { Check, CircleQuestionMark, Lock, Star } from 'lucide-react';
+import { useState } from 'react';
 
 import { Amount } from '@/features/economy/Spark';
 
@@ -10,15 +11,37 @@ import type { Achievement } from './types';
 export function AchievementCard({
   item,
   ladder = [],
+  target = false,
 }: {
   item: Achievement;
   ladder?: Achievement[];
+  /** The one a notification led to: it is marked and takes the focus. */
+  target?: boolean;
 }) {
+  const [asked, setAsked] = useState(false);
   const Icon = ICONS[item.icon] ?? Star;
   const earned = item.earned_at !== null;
   const share = holders(item.share);
   return (
-    <li className="hn-card" data-rarity={item.rarity} data-earned={earned}>
+    <li
+      className="hn-card"
+      data-rarity={item.rarity}
+      data-earned={earned}
+      data-target={target || undefined}
+      tabIndex={target ? -1 : undefined}
+    >
+      <button
+        type="button"
+        className="hn-ask"
+        aria-label={`Як отримати: ${item.title}`}
+        title="Як отримати"
+        aria-expanded={asked}
+        onClick={() => {
+          setAsked(!asked);
+        }}
+      >
+        <CircleQuestionMark aria-hidden="true" size={20} />
+      </button>
       <span className="hn-badge" aria-hidden="true">
         <Icon size={24} />
       </span>
@@ -29,7 +52,7 @@ export function AchievementCard({
         </p>
         <h4>{item.title}</h4>
         {item.meaning ? <p>{item.meaning}</p> : null}
-        <p className="hn-quiet">Як отримати: {item.description}</p>
+        {asked ? <p className="hn-condition">Як отримати: {item.description}</p> : null}
         {ladder.length > 1 ? (
           <ol className="hn-levels" aria-label={`Рівні: ${item.title}`}>
             {ladder.map((step) => (

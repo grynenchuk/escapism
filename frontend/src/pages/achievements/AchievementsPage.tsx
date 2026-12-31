@@ -1,7 +1,8 @@
 import '@/features/economy/economy.css';
 import '@/features/honours/honours.css';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router';
 
 import { AchievementCard } from '@/features/honours/AchievementCard';
 import { useMyHonours } from '@/features/honours/api';
@@ -13,9 +14,11 @@ import {
   day,
   RARITY,
   RARITY_MEANINGS,
+  rarityTabs,
 } from '@/features/honours/labels';
 import { climb, percentOf, type Rung } from '@/features/honours/progress';
 import { ProgressBars } from '@/features/honours/ProgressBars';
+import { Tabs } from '@/features/honours/Tabs';
 import type { Achievement, Honours } from '@/features/honours/types';
 import { ErrorState } from '@/shared/components/ErrorState';
 import { Empty } from '@/shared/components/Listing';
@@ -56,7 +59,27 @@ export function AchievementsPage() {
 function Portfolio({ data }: { data: Honours }) {
   const [show, setShow] = useState<Show>('all');
   const [chapter, setChapter] = useState<string | null>(null);
+  // The tab and the achievement a notification points at live in the address.
+  const [params, setParams] = useSearchParams();
+  const target = params.get('item');
   const all = data.achievements;
+  const tabs = [...rarityTabs(all), ['awards', 'Сертифікати й нагороди'] as const];
+  const tab = tabs.find(([id]) => id === params.get('tab'))?.[0] ?? 'all';
+  // Whatever was chosen before must not hide what was asked for.
+  const [aimed, setAimed] = useState(target);
+  if (aimed !== target) {
+    setAimed(target);
+    if (target) {
+      setShow('all');
+      setChapter(null);
+    }
+  }
+  useEffect(() => {
+    if (!target) return;
+    const card = document.querySelector<HTMLElement>('.hn-card[data-target]');
+    card?.scrollIntoView({ block: 'center' });
+    card?.focus({ preventScroll: true });
+  }, [target]);
   const earned = all.filter((item) => item.earned_at);
   const share = all.length ? Math.floor((earned.length / all.length) * 100) : 0;
   const latest = earned.reduce<Achievement | null>(
@@ -69,10 +92,16 @@ function Portfolio({ data }: { data: Honours }) {
     .sort((a, b) => percentOf(b.item.progress) - percentOf(a.item.progress))
     .slice(0, 3);
   // What is earned is shown one by one; what is ahead, one step of each ladder.
-  const chosen: Rung[] =
+  // A step of a ladder that is asked for takes the ladder's place.
+  const aimedAt = (rung: Rung): Rung => {
+    const step = rung.ladder.find((item) => item.id === target);
+    return step ? { ...rung, item: step } : rung;
+  };
+  const chosen: Rung[] = (
     show === 'earned'
       ? earned.map((item) => ({ item, ladder: [] }))
-      : ladders.filter(({ item }) => show === 'all' || !item.earned_at);
+      : ladders.map(aimedAt).filter(({ item }) => show === 'all' || !item.earned_at)
+  ).filter(({ item }) => tab === 'all' || item.rarity === tab);
   const chapters = Object.keys(CATEGORIES)
     .concat(all.map((item) => item.category))
     .filter((id, at, ids) => ids.indexOf(id) === at)
@@ -117,7 +146,16 @@ function Portfolio({ data }: { data: Honours }) {
         </ul>
       </section>
 
-      {nearest.length || data.next_rank ? (
+      <Tabs
+        label="Вкладки досягнень"
+        tabs={tabs}
+        value={tab}
+        onChange={(id) => {
+          setParams(id === 'all' ? {} : { tab: id }, { replace: true, preventScrollReset: true });
+        }}
+      />
+
+      {tab === 'all' && (nearest.length || data.next_rank) ? (
         <section aria-labelledby="hn-near">
           <h3 id="hn-near">Найближчі цілі</h3>
           <p className="hn-epigraph">Ще кілька рядків — і вони твої.</p>
@@ -139,76 +177,89 @@ function Portfolio({ data }: { data: Honours }) {
         </section>
       ) : null}
 
-      <div className="segmented flex" role="group" aria-label="Які досягнення показати">
-        {(Object.keys(SHOW) as Show[]).map((id) => (
-          <button
-            key={id}
-            type="button"
-            aria-pressed={show === id}
-            onClick={() => {
-              setShow(id);
-            }}
-          >
-            {SHOW[id]}
-          </button>
-        ))}
-      </div>
+      {tab === 'awards' ? null : (
+        <>
+          <div className="segmented flex" role="group" aria-label="Які досягнення показати">
+            {(Object.keys(SHOW) as Show[]).map((id) => (
+              <button
+                key={id}
+                type="button"
+                aria-pressed={show === id}
+                onClick={() => {
+                  setShow(id);
+                }}
+              >
+                {SHOW[id]}
+              </button>
+            ))}
+          </div>
 
-      <div className="hn-chapters" role="group" aria-label="Розділ досягнень">
-        {[null, ...chapters].map((id) => (
-          <button
-            key={id ?? 'all'}
-            type="button"
-            className="hn-more"
-            aria-pressed={chapter === id}
-            onClick={() => {
-              setChapter(id);
-            }}
-          >
-            {id ? (CATEGORIES[id] ?? id) : 'Усі розділи'}
-          </button>
-        ))}
-      </div>
+          <div className="hn-chapters" role="group" aria-label="Розділ досягнень">
+            {[null, ...chapters].map((id) => (
+              <button
+                key={id ?? 'all'}
+                type="button"
+                className="hn-more"
+                aria-pressed={chapter === id}
+                onClick={() => {
+                  setChapter(id);
+                }}
+              >
+                {id ? (CATEGORIES[id] ?? id) : 'Усі розділи'}
+              </button>
+            ))}
+          </div>
 
-      {great.length ? (
-        <section className="hn-epic" aria-labelledby="hn-great">
-          <h3 id="hn-great">Епічні та легендарні</h3>
-          <p className="hn-quiet">
-            Найбільші цілі, часом із кількома умовами. Їх здобувають місяцями, а дехто роками.
-          </p>
-          <Shelf key={show} name="Епічні та легендарні" rungs={great} full={chapter !== null} />
+          {great.length ? (
+            <section className="hn-epic" aria-labelledby="hn-great">
+              <h3 id="hn-great">Епічні та легендарні</h3>
+              <p className="hn-quiet">
+                Найбільші цілі, часом із кількома умовами. Їх здобувають місяцями, а дехто роками.
+              </p>
+              <Shelf
+                key={show}
+                name="Епічні та легендарні"
+                rungs={great}
+                full={chapter !== null}
+                target={target}
+              />
+            </section>
+          ) : null}
+
+          {categories.map((category) => (
+            <section key={category} aria-label={CATEGORIES[category] ?? category}>
+              <h3>{CATEGORIES[category] ?? category}</h3>
+              <Shelf
+                key={show}
+                name={CATEGORIES[category] ?? category}
+                rungs={rest.filter(({ item }) => item.category === category)}
+                full={chapter !== null}
+                target={target}
+              />
+            </section>
+          ))}
+
+          {!great.length && !rest.length ? (
+            <Empty title="Тут порожньо">
+              <p>Під цей вибір досягнень немає.</p>
+            </Empty>
+          ) : null}
+        </>
+      )}
+
+      {tab === 'all' || tab === 'awards' ? (
+        <section aria-labelledby="hn-my-awards">
+          <h3 id="hn-my-awards">Мої нагороди</h3>
+          <p className="hn-epigraph">Печатки за слова, які почули інші.</p>
+          {data.awards.length ? (
+            <AwardShelf awards={data.awards} />
+          ) : (
+            <Empty title="Нагород ще немає">
+              <p>Вони зʼявляються після підтверджених результатів конкурсів і від редакції.</p>
+            </Empty>
+          )}
         </section>
       ) : null}
-
-      {categories.map((category) => (
-        <section key={category} aria-label={CATEGORIES[category] ?? category}>
-          <h3>{CATEGORIES[category] ?? category}</h3>
-          <Shelf
-            key={show}
-            name={CATEGORIES[category] ?? category}
-            rungs={rest.filter(({ item }) => item.category === category)}
-            full={chapter !== null}
-          />
-        </section>
-      ))}
-
-      {!great.length && !rest.length ? (
-        <Empty title="Тут порожньо">
-          <p>Під цей вибір досягнень немає.</p>
-        </Empty>
-      ) : null}
-
-      <section aria-labelledby="hn-my-awards">
-        <h3 id="hn-my-awards">Мої нагороди</h3>
-        <p className="hn-epigraph">Печатки за слова, які почули інші.</p>
-        {data.awards.length ? (
-          <AwardShelf awards={data.awards} />
-        ) : (
-          <Empty title="Нагород ще немає">
-            <p>Вони зʼявляються після підтверджених результатів конкурсів і від редакції.</p>
-          </Empty>
-        )}
-      </section>
 
       <section aria-labelledby="hn-legend">
         <h3 id="hn-legend">Що означають відзнаки</h3>
@@ -243,15 +294,26 @@ function Portfolio({ data }: { data: Honours }) {
 const FIRST = 4;
 
 /** One chapter: the goals within reach first, a few at once; the rest on request. */
-function Shelf({ name, rungs, full }: { name: string; rungs: Rung[]; full: boolean }) {
+function Shelf({
+  name,
+  rungs,
+  full,
+  target,
+}: {
+  name: string;
+  rungs: Rung[];
+  full: boolean;
+  target: string | null;
+}) {
   const [open, setOpen] = useState(false);
   const near = [...rungs].sort((a, b) => percentOf(b.item.progress) - percentOf(a.item.progress));
-  const hidden = full || open ? 0 : Math.max(0, near.length - FIRST);
+  const aimed = near.some(({ item }) => item.id === target);
+  const hidden = full || open || aimed ? 0 : Math.max(0, near.length - FIRST);
   return (
     <>
       <ul className="hn-grid">
         {(hidden ? near.slice(0, FIRST) : near).map(({ item, ladder }) => (
-          <AchievementCard key={item.id} item={item} ladder={ladder} />
+          <AchievementCard key={item.id} item={item} ladder={ladder} target={item.id === target} />
         ))}
       </ul>
       {hidden ? (

@@ -43,6 +43,7 @@ import { ErrorState } from '@/shared/components/ErrorState';
 import { Loader } from '@/shared/components/Loader';
 import { coverImage } from '@/shared/lib/coverImage';
 import { shareLink } from '@/shared/lib/shareLink';
+import { workTitle } from '@/shared/seo/titles';
 import { smooth } from '@/shared/lib/smooth';
 import { type Edition, FEEDBACK, PUBLICATION_MODES } from '@/shared/lib/workDetails';
 import { usePersisted } from '@/shared/lib/usePersisted';
@@ -219,7 +220,7 @@ export function WorkReading({
       className="wk"
       style={{ '--h': hue(work.title), '--size': `${String(size)}rem` } as CSSProperties}
     >
-      <title>{`${work.title} — ${work.author.alias} — Escapism`}</title>
+      <title>{workTitle(work)}</title>
       {/* In the body: an ancestor's transform (page-turn animation) would otherwise un-pin it from the viewport top. */}
       {createPortal(
         <div

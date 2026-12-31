@@ -311,7 +311,7 @@ export function useEditPost() {
       ),
     onSuccess: async () => {
       await Promise.all(
-        [['space-posts'], ['my-posts'], ['thread']].map((queryKey) =>
+        [...LISTS, ['my-posts'], ['thread']].map((queryKey) =>
           client.invalidateQueries({ queryKey }),
         ),
       );

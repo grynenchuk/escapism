@@ -324,3 +324,14 @@ async def test_ones_own_honours_explain_and_show_the_way_ahead(world: World) -> 
     assert page["next_rank"]["name"] == "Автор-початківець"
     async with world.other_client() as visitor:
         assert (await visitor.get(f"{API}/me/honours")).status_code == 401
+
+
+async def test_the_news_of_an_achievement_leads_to_it(world: World) -> None:
+    me = await writer(world, world.client, "a@example.com", "Ада")
+    await publish(world.client, POEM)
+    page = await honours(world.client, me["slug"])
+    mine = {f"/achievements?item={a['id']}" for a in page["achievements"] if a["earned_at"]}
+    notes = (await world.client.get(f"{API}/notifications")).json()
+    # Titles are honours too; only achievements have a card of their own to lead to.
+    links = {note["link"] for note in notes if note["subject"].startswith("досягнення")}
+    assert links and links <= mine

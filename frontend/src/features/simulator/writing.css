@@ -245,6 +245,10 @@
   font-size: 1.25rem;
   font-style: italic;
 }
+.sim-sheet-hint {
+  color: color-mix(in srgb, var(--ink) 74%, var(--sheet));
+  font-size: 0.85rem;
+}
 .sim-sheet-count {
   color: color-mix(in srgb, var(--ink) 74%, var(--sheet));
   font-size: 0.85rem;

@@ -15,7 +15,7 @@ import { Spark } from '@/features/economy/Spark';
 import { Notice } from '@/shared/components/Notice';
 
 import { Envelope, EnvelopeBack, EnvelopeFlap, EnvelopePocket, EnvelopeSeal } from './Envelope';
-import { type Letter, LETTERS } from './letter-texts';
+import { type Letter, lettersOfDay } from './letter-texts';
 
 /** Sparks that fly from the broken seal. */
 const BURST = 12;
@@ -24,13 +24,14 @@ const BURST = 12;
  * Nine sealed letters: one a day may be opened for free. There is a verse in each and
  * a win the server decides; which envelope is picked changes the verse, not the odds.
  */
-export function Letters({ draw }: { draw: LetterDraw }) {
+export function Letters({ draw, nextReset }: { draw: LetterDraw; nextReset: string }) {
   const pick = useOpenLetter();
   const refresh = useRefresh();
   const [reading, setReading] = useState<LetterWin | null>(null);
   // Known here before the balances are refreshed, so nothing else can be picked meanwhile.
   const opened = pick.data ?? draw.opened;
-  const letter = reading ? LETTERS[reading.envelope] : undefined;
+  const letters = lettersOfDay(nextReset);
+  const letter = reading ? letters[reading.envelope] : undefined;
 
   return (
     <section className="ltr-panel" aria-labelledby="ltr-title">
@@ -41,7 +42,7 @@ export function Letters({ draw }: { draw: LetterDraw }) {
           : 'Обери один конверт на день: усередині вірш і виграш. Це безкоштовно.'}
       </p>
       <ul className="ltr-grid">
-        {LETTERS.map((one, at) => {
+        {letters.map((one, at) => {
           const mine = opened?.envelope === at;
           return (
             <li key={one.title} style={{ '--at': at } as CSSProperties}>

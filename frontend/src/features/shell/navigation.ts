@@ -56,12 +56,23 @@ export type NavGroup =
   /** The person's own things: profile and settings. */
   | 'personal';
 
+/** The titled parts of the everyday sections, in the order they are shown. */
+export const SECTIONS = [
+  { id: 'reading', title: 'Для читання' },
+  { id: 'community', title: 'Спільнота' },
+  { id: 'leisure', title: 'Дозвілля й магазин' },
+] as const;
+
+export type SectionId = (typeof SECTIONS)[number]['id'];
+
 export interface NavItem {
   id: string;
   to: string;
   label: string;
   icon: LucideIcon;
   group: NavGroup;
+  /** The titled part it belongs to; without one it stays at the top, always in sight. */
+  section?: SectionId;
   /** Shown only to people who have it. */
   permission?: Permission;
   /** Shown to people who have at least one of these. */
@@ -72,6 +83,8 @@ export interface NavItem {
   exact?: boolean;
   /** Gets a place in the phone tab bar, in this order. */
   tab?: number;
+  /** A shorter name for the phone tab bar. */
+  tabLabel?: string;
   /** Raised, accented tab: the main creative action. */
   accent?: boolean;
   /** Visible to visitors in the public header. */
@@ -87,8 +100,8 @@ export const NAVIGATION: NavItem[] = [
     label: 'Головна',
     icon: Home,
     group: 'primary',
-    exact: true,
     tab: 1,
+    exact: true,
   },
   {
     id: 'read',
@@ -96,24 +109,9 @@ export const NAVIGATION: NavItem[] = [
     label: 'Читати',
     icon: BookOpen,
     group: 'primary',
-    also: ['/works', '/authors'],
     tab: 2,
+    also: ['/works', '/authors'],
     public: true,
-  },
-  {
-    id: 'shelf',
-    to: '/shelf',
-    label: 'Моя полиця',
-    icon: Library,
-    group: 'primary',
-  },
-  {
-    id: 'discussions',
-    to: '/discussions',
-    label: 'Обговорення',
-    icon: MessagesSquare,
-    group: 'primary',
-    also: ['/posts'],
   },
   {
     id: 'write',
@@ -121,38 +119,9 @@ export const NAVIGATION: NavItem[] = [
     label: 'Писати',
     icon: Feather,
     group: 'primary',
+    tab: 3,
     // Everyone sees it: whoever has no page of their own yet is told there how to begin.
-    tab: 2.5,
     accent: true,
-  },
-  {
-    id: 'discover',
-    to: '/discover',
-    label: 'Літературний тіндер',
-    icon: Telescope,
-    group: 'primary',
-  },
-  {
-    id: 'community',
-    to: '/community',
-    label: 'Спільнота',
-    icon: Users,
-    group: 'primary',
-    also: ['/communities'],
-  },
-  {
-    id: 'events',
-    to: '/events',
-    label: 'Події',
-    icon: CalendarDays,
-    group: 'primary',
-  },
-  {
-    id: 'contests',
-    to: '/contests',
-    label: 'Конкурси',
-    icon: Trophy,
-    group: 'primary',
   },
   {
     id: 'duels',
@@ -160,7 +129,17 @@ export const NAVIGATION: NavItem[] = [
     label: 'Дуелі',
     icon: Swords,
     group: 'primary',
-    tab: 3,
+    tab: 4,
+  },
+  {
+    id: 'messages',
+    to: '/messages',
+    label: 'Повідомлення',
+    // On a phone the general chat is reached through the same place.
+    tabLabel: 'Чати',
+    icon: MessageCircle,
+    group: 'primary',
+    tab: 5,
   },
   {
     id: 'chat',
@@ -170,11 +149,27 @@ export const NAVIGATION: NavItem[] = [
     group: 'primary',
   },
   {
-    id: 'people',
-    to: '/people',
-    label: 'Люди',
-    icon: UserPlus,
+    id: 'notifications',
+    to: '/notifications',
+    label: 'Сповіщення',
+    icon: Bell,
     group: 'primary',
+  },
+  {
+    id: 'shelf',
+    to: '/shelf',
+    label: 'Моя полиця',
+    icon: Library,
+    group: 'primary',
+    section: 'reading',
+  },
+  {
+    id: 'discover',
+    to: '/discover',
+    label: 'Літературний тіндер',
+    icon: Telescope,
+    group: 'primary',
+    section: 'reading',
   },
   {
     id: 'top-authors',
@@ -182,42 +177,49 @@ export const NAVIGATION: NavItem[] = [
     label: 'Топ 100 авторів',
     icon: ListOrdered,
     group: 'primary',
+    section: 'reading',
   },
   {
-    id: 'messages',
-    to: '/messages',
-    label: 'Повідомлення',
-    icon: MessageCircle,
+    id: 'discussions',
+    to: '/discussions',
+    label: 'Обговорення',
+    icon: MessagesSquare,
     group: 'primary',
+    section: 'community',
+    also: ['/posts'],
   },
   {
-    id: 'notifications',
-    to: '/notifications',
-    label: 'Сповіщення',
-    icon: Bell,
+    id: 'community',
+    to: '/community',
+    label: 'Спільнота',
+    icon: Users,
     group: 'primary',
-    tab: 4,
+    section: 'community',
+    also: ['/communities'],
   },
   {
-    id: 'shop',
-    to: '/shop',
-    label: 'Магазин',
-    icon: Store,
+    id: 'people',
+    to: '/people',
+    label: 'Люди',
+    icon: UserPlus,
     group: 'primary',
+    section: 'community',
   },
   {
-    id: 'premium',
-    to: '/premium',
-    label: 'Преміум',
-    icon: Crown,
+    id: 'events',
+    to: '/events',
+    label: 'Події',
+    icon: CalendarDays,
     group: 'primary',
+    section: 'community',
   },
   {
-    id: 'auction',
-    to: '/auction',
-    label: 'Аукціон',
-    icon: Gavel,
+    id: 'contests',
+    to: '/contests',
+    label: 'Конкурси',
+    icon: Trophy,
     group: 'primary',
+    section: 'community',
   },
   {
     id: 'rewards',
@@ -225,6 +227,7 @@ export const NAVIGATION: NavItem[] = [
     label: 'Нагороди',
     icon: Gift,
     group: 'primary',
+    section: 'leisure',
   },
   {
     id: 'wheel',
@@ -232,6 +235,7 @@ export const NAVIGATION: NavItem[] = [
     label: 'Колесо фортуни',
     icon: FerrisWheel,
     group: 'primary',
+    section: 'leisure',
   },
   {
     id: 'letters',
@@ -239,6 +243,31 @@ export const NAVIGATION: NavItem[] = [
     label: 'Листи без адреси',
     icon: Mail,
     group: 'primary',
+    section: 'leisure',
+  },
+  {
+    id: 'shop',
+    to: '/shop',
+    label: 'Магазин',
+    icon: Store,
+    group: 'primary',
+    section: 'leisure',
+  },
+  {
+    id: 'auction',
+    to: '/auction',
+    label: 'Аукціон',
+    icon: Gavel,
+    group: 'primary',
+    section: 'leisure',
+  },
+  {
+    id: 'premium',
+    to: '/premium',
+    label: 'Преміум',
+    icon: Crown,
+    group: 'primary',
+    section: 'leisure',
   },
   {
     id: 'administration',
@@ -306,7 +335,6 @@ export const NAVIGATION: NavItem[] = [
     label: 'Профіль',
     icon: UserRound,
     group: 'personal',
-    tab: 5,
   },
   {
     id: 'achievements',
@@ -365,11 +393,8 @@ export function allowedFor(me: Me | null | undefined) {
 export function navigationFor(me: Me | null | undefined) {
   const items = NAVIGATION.filter(allowedFor(me));
   const byTab = (a: NavItem, b: NavItem) => (a.tab ?? 0) - (b.tab ?? 0);
-  // Four places fit a phone beside the "Меню" button the shell adds at the right, under the thumb.
-  const tabs = items
-    .filter((item) => item.tab !== undefined)
-    .sort(byTab)
-    .slice(0, 4);
+  // Five fit a phone beside the "Меню" button the shell adds at the right, under the thumb.
+  const tabs = items.filter((item) => item.tab !== undefined).sort(byTab);
   return {
     items,
     primary: items.filter((item) => item.group === 'primary'),
@@ -381,6 +406,17 @@ export function navigationFor(me: Me | null | undefined) {
     /** What did not fit in the tab bar: shown in the "Ще" sheet. */
     more: items.filter((item) => !tabs.includes(item)),
     guest: NAVIGATION.filter((item) => item.public),
+  };
+}
+
+/** Splits everyday sections into those always in sight and the titled parts; empty parts are left out. */
+export function inSections(items: NavItem[]) {
+  return {
+    top: items.filter((item) => !item.section),
+    sections: SECTIONS.map((section) => ({
+      ...section,
+      items: items.filter((item) => item.section === section.id),
+    })).filter((section) => section.items.length),
   };
 }
 

@@ -17,6 +17,9 @@ from app.modules.users.models import Profile, User, UserStatus
 
 Row = tuple[str, datetime | None]
 
+# Pages that are always there. They come first in the sitemap and carry no date of change.
+SECTIONS = ("/", "/read", "/publish", "/contests", "/events", "/privacy", "/terms", "/delete-account")
+
 
 def _public_works(*columns: Any) -> Select[Any]:
     return (
@@ -63,11 +66,15 @@ class SeoRepository:
 
     async def count(self) -> int:
         every = union_all(*_addresses()).subquery()
-        return await self.session.scalar(select(func.count()).select_from(every)) or 0
+        return len(SECTIONS) + (await self.session.scalar(select(func.count()).select_from(every)) or 0)
 
     async def addresses(self, offset: int, limit: int) -> list[Row]:
+        sections: list[Row] = [(path, None) for path in SECTIONS[offset : offset + limit]]
         every = union_all(*_addresses()).subquery()
         rows = await self.session.execute(
-            select(every.c.path, every.c.changed).order_by(every.c.path).offset(offset).limit(limit)
+            select(every.c.path, every.c.changed)
+            .order_by(every.c.path)
+            .offset(max(0, offset - len(SECTIONS)))
+            .limit(limit - len(sections))
         )
-        return [(path, changed) for path, changed in rows]
+        return sections + [(path, changed) for path, changed in rows]

@@ -1,12 +1,11 @@
-import './work-menu.css';
-
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { BookMarked, Heart, MoreHorizontal, PenLine, Trash2 } from 'lucide-react';
-import { useId, useRef, useState } from 'react';
+import { BookMarked, Heart, PenLine, Trash2 } from 'lucide-react';
+import { useState } from 'react';
 import { Link } from 'react-router';
 
 import { useMe } from '@/features/auth/session';
 import { api, unwrap } from '@/shared/api/client';
+import { DotsMenu } from '@/shared/components/DotsMenu';
 import { askConfirm, showMessage } from '@/shared/popups/popups';
 
 import { Likers } from './Likers';
@@ -35,9 +34,6 @@ export function WorkMenu({
 }) {
   const me = useMe().data;
   const client = useQueryClient();
-  const id = useId();
-  const button = useRef<HTMLButtonElement>(null);
-  const menu = useRef<HTMLDivElement>(null);
   const [asking, setAsking] = useState(false);
   const remove = useMutation({
     mutationFn: () =>
@@ -56,58 +52,25 @@ export function WorkMenu({
   });
   if (me?.slug !== work.author.slug) return null;
 
-  /** Under the button, or over it where the screen ends; never past its edges. */
-  const place = () => {
-    const box = button.current?.getBoundingClientRect();
-    const list = menu.current;
-    if (!box || !list) return;
-    const { offsetWidth: width, offsetHeight: height } = list;
-    const below = box.bottom + 4;
-    const top = below + height > window.innerHeight - 8 ? box.top - height - 4 : below;
-    list.style.top = `${String(Math.max(8, top))}px`;
-    list.style.left = `${String(Math.max(8, Math.min(box.right, window.innerWidth - 8) - width))}px`;
-  };
-  const close = () => {
-    menu.current?.hidePopover();
-  };
-
   return (
     <>
-      <button
-        ref={button}
-        type="button"
-        className={`work-menu-dots ${className}`}
-        popoverTarget={id}
-        aria-label={`Дії з твоїм твором «${work.title}»`}
+      <DotsMenu
+        label={`Дії з твоїм твором «${work.title}»`}
         title="Редагувати, видалити, вподобання"
+        className={className}
         disabled={remove.isPending}
       >
-        <MoreHorizontal aria-hidden="true" size={20} />
-      </button>
-      <div
-        ref={menu}
-        id={id}
-        popover="auto"
-        className="work-menu"
-        onToggle={(event) => {
-          if (event.newState !== 'open') return;
-          place();
-          // It would stay in place while the card goes away under it.
-          window.addEventListener('scroll', close, { capture: true, passive: true, once: true });
-        }}
-      >
-        <Link to={`/author/works/${work.id}`} onClick={close}>
+        <Link to={`/author/works/${work.id}`}>
           <PenLine aria-hidden="true" size={17} /> Редагувати
         </Link>
         {work.format === 'book' ? (
-          <Link to={`/author/works/${work.id}/chapters`} onClick={close}>
+          <Link to={`/author/works/${work.id}/chapters`}>
             <BookMarked aria-hidden="true" size={17} /> Розділи
           </Link>
         ) : null}
         <button
           type="button"
           onClick={() => {
-            close();
             setAsking(true);
           }}
         >
@@ -117,7 +80,6 @@ export function WorkMenu({
           type="button"
           className="is-danger"
           onClick={() => {
-            close();
             void askConfirm({
               title: `Видалити «${work.title}»?`,
               message: 'Твір зникне назавжди разом із вподобаннями та коментарями.',
@@ -130,7 +92,7 @@ export function WorkMenu({
         >
           <Trash2 aria-hidden="true" size={17} /> Видалити
         </button>
-      </div>
+      </DotsMenu>
       {asking ? (
         <Likers
           of={{ work: work.slug }}

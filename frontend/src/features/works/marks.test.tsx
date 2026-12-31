@@ -61,6 +61,15 @@ function open() {
   );
 }
 
+function Card({ liked }: { liked: boolean }) {
+  const marks = useWorkMarks('virsh', { liked, saved: false, reposted: false });
+  return (
+    <button type="button" aria-pressed={marks.liked}>
+      like
+    </button>
+  );
+}
+
 const button = (name: string) => screen.getByRole('button', { name });
 
 describe('the marks of a work', () => {
@@ -80,6 +89,31 @@ describe('the marks of a work', () => {
       expect(button('like')).toHaveAttribute('aria-pressed', 'false');
     });
     expect(button('save')).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('leaves a card of a list to the list, and follows what the list says anew', async () => {
+    const { asked } = server(json(200, { alias: 'Леся', appearance: {} }));
+    const client = createQueryClient();
+    const view = (liked: boolean) => (
+      <QueryClientProvider client={client}>
+        <Card liked={liked} />
+      </QueryClientProvider>
+    );
+    // Kept from long ago, as after a time away from the page.
+    client.setQueryData(
+      ['work-marks', 'virsh'],
+      { liked: false, saved: false, reposted: false },
+      { updatedAt: 1 },
+    );
+    const { rerender } = render(view(false));
+    await waitFor(() => {
+      expect(asked).toContain('GET /api/v1/me');
+    });
+    rerender(view(true));
+    await waitFor(() => {
+      expect(button('like')).toHaveAttribute('aria-pressed', 'true');
+    });
+    expect(asked).not.toContain('GET /api/v1/works/virsh/marks');
   });
 
   it('asks nothing about a guest', async () => {

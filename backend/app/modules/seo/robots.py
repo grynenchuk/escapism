@@ -72,6 +72,7 @@ def llms_txt(site: str) -> str:
 ## Головні розділи
 
 - [Читати]({site}/read): опубліковані твори
+- [Опублікувати свій твір]({site}/publish): як стати автором
 - [Конкурси]({site}/contests)
 - [Події]({site}/events)
 - [Карта сайту]({site}/sitemap.xml)

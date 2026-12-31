@@ -7,9 +7,13 @@
 ## Backend (`backend/app/modules/seo`)
 
 - HTML для публічних сторінок: `/`, `/read`, `/works/{slug}` і глави, `/authors/{slug}`, `/contests`,
-  `/contests/{slug}`, `/events`, `/events/{slug}`, `/communities/{slug}`, `/privacy`, `/terms`, `/delete-account`.
+  `/contests/{slug}`, `/events`, `/events/{slug}`, `/communities/{slug}`, `/publish`, `/privacy`, `/terms`, `/delete-account`.
 - Текст юридичних сторінок — у `legal.json`, з копією в `frontend/src/shared/content/legal.json` (тест звіряє їх).
   Зміна тексту потребує нової `version` і такого самого `LEGAL_VERSION` в `users/service.py`.
+- `/publish` — запрошення для авторів («опублікувати твір»). Текст у `publish.json`, з копією в
+  `frontend/src/shared/content/publish.json` (тест звіряє їх).
+- Заголовки сторінок однакові в `service.py` і `frontend/src/shared/seo/titles.ts`; у назві твору є його вид
+  («вірш», «проза», «книга»), якщо рубрика його визначає.
 - У `<head>`: `title`, `description`, `canonical`, Open Graph і Twitter Card (з картинкою, де є), JSON-LD schema.org
   (`CreativeWork`/`Book`/`Chapter`, `Person`, `Event`, `Organization`, `BreadcrumbList`, `WebSite`).
 - У `#root`: семантичний HTML із заголовком, автором, датою й повним текстом. Увесь користувацький текст
@@ -17,7 +21,7 @@
 - Видимість — тими самими правилами, що й API. Чернетки, приховане, приватне та видалене: 404 без вмісту.
   `unlisted` — доступне за посиланням, але `noindex` і не в карті сайту. Вірші конкурсу зʼявляються, коли
   закінчиться прийом, так само як в API; бали до завершення — ніколи.
-- `GET /sitemap.xml` (з поділом після 50 000 адрес, `lastmod`), `GET /robots.txt`, `GET /llms.txt` (короткий опис
+- `GET /sitemap.xml` (головні розділи й усі публічні адреси, з поділом після 50 000 адрес, `lastmod`), `GET /robots.txt`, `GET /llms.txt` (короткий опис
   сайту й головні розділи; користь не доведена, тому мінімально).
 - Коректні коди 404 і 301 (після зміни slug, якщо така можливість є).
 

@@ -222,6 +222,10 @@
   font-size: 0.88rem;
   font-weight: 600;
 }
+.studio-title-hint {
+  color: var(--f-quiet);
+  font-size: 0.8rem;
+}
 .studio-title-row {
   position: relative;
   display: flex;

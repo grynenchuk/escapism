@@ -71,6 +71,26 @@ export const RARITY: Record<Achievement['rarity'], string> = {
   legendary: 'Легендарне',
 };
 
+/** The same, as the names of tabs. */
+export const RARITY_TABS: Record<Achievement['rarity'], string> = {
+  common: 'Звичайні',
+  uncommon: 'Незвичайні',
+  rare: 'Рідкісні',
+  epic: 'Епічні',
+  legendary: 'Легендарні',
+};
+
+/** Every rarity that has something to show, with «Усі» ahead of them. */
+export function rarityTabs(items: Achievement[]) {
+  const found = (Object.keys(RARITY_TABS) as Achievement['rarity'][]).filter((rarity) =>
+    items.some((item) => item.rarity === rarity),
+  );
+  return [
+    ['all', 'Усі'] as const,
+    ...found.map((rarity) => [rarity, RARITY_TABS[rarity]] as const),
+  ];
+}
+
 /** Unknown categories, added by an administrator, are shown by their own name. */
 export const CATEGORIES: Record<string, string> = {
   creativity: 'Творча активність',

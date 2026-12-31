@@ -581,6 +581,12 @@ const pages: RouteObject[] = [
             }),
           },
           {
+            path: 'publish',
+            lazy: async () => ({
+              Component: (await import('@/pages/public/PublishPage')).PublishPage,
+            }),
+          },
+          {
             path: 'privacy',
             lazy: async () => ({
               Component: (await import('@/pages/legal/LegalPage')).PrivacyPage,

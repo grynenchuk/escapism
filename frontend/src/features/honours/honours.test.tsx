@@ -162,16 +162,24 @@ describe('honours on an author page', () => {
   it('shows awards with their certificate, achievements with progress, and numbers', async () => {
     server(PROFILE);
     open('/', <HonoursSections slug="lesia" />);
-    await userEvent.click(await screen.findByRole('button', { name: new RegExp(AWARD.title) }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Сертифікати й нагороди' }));
+    await userEvent.click(screen.getByRole('button', { name: new RegExp(AWARD.title) }));
     expect(screen.getByRole('link', { name: /Сертифікат/ })).toHaveAttribute(
       'href',
       '/certificates/ESC-2026-ABCDEF012345',
     );
+    await userEvent.click(screen.getByRole('button', { name: 'Закрити' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Досягнення' }));
+    // The condition waits behind the question mark.
+    expect(screen.queryByText(/Як отримати:/)).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Як отримати: Десять тисяч' }));
+    expect(screen.getByText('Як отримати: Опис')).toBeInTheDocument();
     const ahead = within(screen.getByRole('list', { name: 'Ще не отримані досягнення' }));
     expect(ahead.getByText(/7\s450 \/ 10\s000/)).toBeInTheDocument();
     expect(ahead.getByRole('progressbar')).toHaveValue(74);
     const earned = within(screen.getByRole('list', { name: 'Отримані досягнення' }));
     expect(earned.getByText(/Отримано/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Статистика' }));
     expect(screen.getByRole('heading', { name: 'Статистика' })).toBeInTheDocument();
   });
 
@@ -193,9 +201,10 @@ describe('honours on an author page', () => {
       'GET /api/v1/authors/lesia/awards': () => json(200, []),
     });
     open('/', <HonoursSections slug="lesia" />);
-    expect(await screen.findByText('Нагород ще немає')).toBeInTheDocument();
-    expect(screen.getByText('Досягнень ще немає')).toBeInTheDocument();
+    expect(await screen.findByText('Досягнень ще немає')).toBeInTheDocument();
     expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Сертифікати й нагороди' }));
+    expect(screen.getByText('Нагород ще немає')).toBeInTheDocument();
   });
 
   it('offers to retry when loading fails', async () => {

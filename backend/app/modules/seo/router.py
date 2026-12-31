@@ -103,6 +103,11 @@ async def legal(request: Request, settings: SettingsDep) -> Response:
     return await _html(request, settings, service.legal(settings.site_url.rstrip("/"), name))
 
 
+@router.api_route("/publish", methods=METHODS)
+async def publish(request: Request, settings: SettingsDep) -> Response:
+    return await _html(request, settings, service.publish(settings.site_url.rstrip("/")))
+
+
 @router.api_route("/sitemap.xml", methods=METHODS)
 async def sitemap(session: SessionDep, settings: SettingsDep) -> Response:
     return _file(await service.sitemap(session, settings.site_url.rstrip("/")), "application/xml")

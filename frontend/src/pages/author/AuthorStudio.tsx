@@ -238,13 +238,16 @@ export function AuthorStudio() {
             <label htmlFor="draft-title" className="studio-label">
               Назва твору
             </label>
+            <p id="draft-title-hint" className="studio-title-hint">
+              Необовʼязково: можна писати без назви й додати її пізніше.
+            </p>
             <div className="studio-title-row">
               <input
                 id="draft-title"
                 value={title}
                 maxLength={180}
-                required
-                placeholder="Як назвеш?"
+                placeholder="Можна без назви"
+                aria-describedby="draft-title-hint"
                 className={titleFading ? 'is-fading-in' : undefined}
                 onAnimationEnd={() => {
                   setTitleFading(false);
@@ -285,7 +288,7 @@ export function AuthorStudio() {
               </button>
             </div>
             <button type="submit" className="feed-pill studio-submit" disabled={create.isPending}>
-              {create.isPending ? 'Створюємо…' : 'Писати'}{' '}
+              {create.isPending ? 'Створюємо…' : title.trim() ? 'Писати' : 'Писати без назви'}{' '}
               <ArrowRight aria-hidden="true" size={16} />
             </button>
           </form>

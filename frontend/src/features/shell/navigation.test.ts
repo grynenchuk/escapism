@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { Me } from '@/features/auth/session';
 
-import { isActive, isStandalone, NAVIGATION, navigationFor } from './navigation';
+import { inSections, isActive, isStandalone, NAVIGATION, navigationFor } from './navigation';
 
 const item = (id: string) => {
   const found = NAVIGATION.find((entry) => entry.id === id);
@@ -30,28 +30,39 @@ describe('navigation', () => {
 
   it('shows each person only what they may open', () => {
     const reader = navigationFor(person([]));
-    expect(reader.tabs.map((entry) => entry.id)).toEqual(['home', 'read', 'write', 'duels']);
+    expect(reader.tabs.map((entry) => entry.id)).toEqual([
+      'home',
+      'read',
+      'write',
+      'duels',
+      'messages',
+    ]);
     expect(reader.workspaces).toHaveLength(0);
     const admin = navigationFor(person(['work.create', 'analytics.view']));
-    expect(admin.tabs.map((entry) => entry.id)).toEqual(['home', 'read', 'write', 'duels']);
+    expect(admin.tabs.map((entry) => entry.id)).toEqual([
+      'home',
+      'read',
+      'write',
+      'duels',
+      'messages',
+    ]);
     expect(admin.more.map((entry) => entry.id)).toEqual([
+      'chat',
+      'notifications',
       'shelf',
-      'discussions',
       'discover',
+      'top-authors',
+      'discussions',
       'community',
+      'people',
       'events',
       'contests',
-      'chat',
-      'people',
-      'top-authors',
-      'messages',
-      'notifications',
-      'shop',
-      'premium',
-      'auction',
       'rewards',
       'wheel',
       'letters',
+      'shop',
+      'auction',
+      'premium',
       'administration',
       'rules',
       'socials',
@@ -64,6 +75,26 @@ describe('navigation', () => {
       'appearance',
       'account',
     ]);
+  });
+
+  it('keeps duels and talking at the top and puts every other section into one titled part', () => {
+    const { primary } = navigationFor(person([]));
+    const { top, sections } = inSections(primary);
+    expect(top.map((entry) => entry.id)).toEqual([
+      'home',
+      'read',
+      'write',
+      'duels',
+      'messages',
+      'chat',
+      'notifications',
+    ]);
+    expect(sections.map((section) => section.title)).toEqual([
+      'Для читання',
+      'Спільнота',
+      'Дозвілля й магазин',
+    ]);
+    expect(top.length + sections.flatMap((section) => section.items).length).toBe(primary.length);
   });
 
   it('keeps sign-in flows out of the app frame', () => {

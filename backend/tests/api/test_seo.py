@@ -8,8 +8,10 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
+from sqlalchemy import select
 
-from app.modules.publications.models import Chapter, Work, WorkStatus
+from app.modules.publications.models import Category, Chapter, Work, WorkStatus
+from app.modules.seo.repository import SeoRepository
 from tests.api.conftest import World
 from tests.api.test_author_page import seed_author
 from tests.api.test_communities import API, community, person
@@ -139,6 +141,46 @@ async def test_contests_show_their_entries_and_never_drafts(world: World) -> Non
     assert "Ще не оголошений" not in await html(world, f"/contests/{draft}", 404)
     sitemap = (await world.client.get("/sitemap.xml")).text
     assert f"/contests/{slug}<" in sitemap and draft not in sitemap
+
+
+async def test_authors_find_where_to_publish(world: World) -> None:
+    page = await html(world, "/publish")
+    assert "<title data-seo>Опублікувати свій твір онлайн — Escapism</title>" in page
+    assert "<h2>Як опублікувати твір</h2>" in page and "](" not in page and "noindex" not in page
+    home = await html(world, "/")
+    assert "<title data-seo>Escapism — читати й публікувати твори українською</title>" in home
+    assert 'href="/publish"' in home
+
+
+async def test_the_sitemap_names_the_sections_once(world: World) -> None:
+    await seed_author(world)
+    sitemap = (await world.client.get("/sitemap.xml")).text
+    for path in ("/", "/read", "/publish", "/contests", "/events"):
+        assert sitemap.count(f"<loc>https://site.test{path}</loc>") == 1
+    async with world.database.session() as session:
+        repository = SeoRepository(session)
+        total = await repository.count()
+        whole = await repository.addresses(0, total)
+        assert len(whole) == total
+        # Cut anywhere, the parts make up the same list.
+        parts = [row for at in range(0, total, 3) for row in await repository.addresses(at, 3)]
+        assert parts == whole
+
+
+async def test_a_title_names_the_kind_of_work(world: World) -> None:
+    await seed_author(world)
+    async with world.database.session() as session:
+        work = await session.scalar(select(Work).where(Work.title == "Вечірній трамвай"))
+        assert work is not None
+        slug, alias = work.slug, work.author.alias
+        rubric = await session.get(Category, "poetry")
+        if rubric is None:
+            session.add(Category(id="poetry", slug="poetry", label="Поезія"))
+            await session.flush()
+        work.category_id = "poetry"
+        await session.commit()
+    page = await html(world, f"/works/{slug}")
+    assert f"<title data-seo>Вечірній трамвай — вірш, {alias} — Escapism</title>" in page
 
 
 async def test_rules_for_crawlers(world: World, shell: Path) -> None:

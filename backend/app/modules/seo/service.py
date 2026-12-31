@@ -26,10 +26,30 @@ SITEMAP_LIMIT = 50_000
 # How much of a list one page carries. The sitemap names everything.
 LISTED = 100
 
-TAGLINE = "Український літературний простір: твори, автори, конкурси, події та спільноти."
+# The application shows the same titles: frontend/src/shared/seo/titles.ts.
+HOME_TITLE = f"{SITE_NAME} — читати й публікувати твори українською"
+READ_TITLE = "Читати вірші, прозу та книги українською"
+CONTESTS_TITLE = "Літературні конкурси"
+EVENTS_TITLE = "Літературні події"
+TAGLINE = (
+    "Український літературний простір: читай вірші, прозу та книги сучасних авторів і публікуй свої твори "
+    "безплатно. Конкурси, події та спільноти."
+)
+# What a work is called in its title, by the rubric at the top. The others say nothing about the kind.
+KINDS = {
+    "poetry": "вірш",
+    "prose": "проза",
+    "essay": "есе",
+    "criticism": "критика",
+    "fanfiction": "фанфік",
+    "drama": "драматургія",
+    "translation": "переклад",
+}
 
 # The text of the legal pages. The application carries a copy: frontend/src/shared/content/legal.json.
 LEGAL: dict[str, Any] = json.loads(Path(__file__).with_name("legal.json").read_text(encoding="utf-8"))
+# The invitation to authors. Its copy: frontend/src/shared/content/publish.json.
+PUBLISH: dict[str, Any] = json.loads(Path(__file__).with_name("publish.json").read_text(encoding="utf-8"))
 
 
 def _crumbs(site: str, *steps: tuple[str, str]) -> dict[str, Any]:
@@ -59,9 +79,8 @@ def _legal_links() -> str:
     return " ".join(link(page["path"], page["title"]) for page in LEGAL["documents"].values())
 
 
-async def legal(site: str, name: str) -> Page:
-    found = LEGAL["documents"][name]
-    sections = "".join(
+def _sections(found: dict[str, Any]) -> str:
+    return "".join(
         tag("h2", section["title"])
         + "".join(
             f"<p>{linked(block)}</p>" if isinstance(block, str) else listing([linked(item) for item in block])
@@ -69,13 +88,28 @@ async def legal(site: str, name: str) -> Page:
         )
         for section in found["sections"]
     )
+
+
+async def legal(site: str, name: str) -> Page:
+    found = LEGAL["documents"][name]
     return Page(
         path=found["path"],
         title=found["title"],
         description=found["description"],
         body=f"<main><article><h1>{text(found['title'])}</h1><p>Редакція від {text(LEGAL['date'])}</p>"
-        f"<p>{linked(found['intro'])}</p>{sections}</article><nav>{_legal_links()}</nav></main>",
+        f"<p>{linked(found['intro'])}</p>{_sections(found)}</article><nav>{_legal_links()}</nav></main>",
         data=[_crumbs(site, (SITE_NAME, "/"), (found["title"], found["path"]))],
+    )
+
+
+async def publish(site: str) -> Page:
+    return Page(
+        path=PUBLISH["path"],
+        title=PUBLISH["title"],
+        description=PUBLISH["description"],
+        body=f"<main><article><h1>{text(PUBLISH['title'])}</h1><p>{linked(PUBLISH['intro'])}</p>"
+        f"<p>{link('/register', 'Зареєструватися')}</p>{_sections(PUBLISH)}</article></main>",
+        data=[_crumbs(site, (SITE_NAME, "/"), (PUBLISH["title"], PUBLISH["path"]))],
     )
 
 
@@ -83,11 +117,12 @@ async def home(session: AsyncSession, site: str) -> Page:
     works, _, _ = await publications.home(session)
     return Page(
         path="/",
-        title=SITE_NAME,
+        title=HOME_TITLE,
         description=TAGLINE,
         body=f"<main><h1>{SITE_NAME}</h1>{tag('p', TAGLINE)}<h2>Нові твори</h2>"
         f"{listing([_work_line(work) for work in works])}"
-        f"<nav>{link('/read', 'Читати')} {link('/contests', 'Конкурси')} "
+        f"<nav>{link('/read', 'Читати')} {link(PUBLISH['path'], PUBLISH['title'])} "
+        f"{link('/contests', 'Конкурси')} "
         f"{link('/events', 'Події')} {_legal_links()}</nav></main>",
         data=[
             {"@type": "WebSite", "name": SITE_NAME, "url": f"{site}/", "inLanguage": "uk"},
@@ -100,7 +135,7 @@ async def catalogue(session: AsyncSession, site: str) -> Page:
     works, _ = await publications.catalogue(session, limit=LISTED)
     return Page(
         path="/read",
-        title="Читати",
+        title=READ_TITLE,
         description="Нові твори українською: вірші, проза, статті та книги.",
         body=f"<main><h1>Читати</h1>{listing([_work_line(work) for work in works])}</main>",
         data=[_crumbs(site, (SITE_NAME, "/"), ("Читати", "/read"))],
@@ -112,6 +147,13 @@ async def _work(session: AsyncSession, slug: str) -> Work:
     if found is None:
         raise NotFound("Твір не знайдено.")
     return found
+
+
+def _title(work: Work) -> str:
+    """«Вечірній трамвай — вірш, Леся»: people search for a kind of writing as well as for a name."""
+    rubric = (work.category.parent_id or work.category.id) if work.category else ""
+    kind = "книга" if work.format == WorkFormat.BOOK else KINDS.get(rubric)
+    return f"{work.title} — {f'{kind}, ' if kind else ''}{work.author.alias}"
 
 
 async def work(session: AsyncSession, site: str, slug: str) -> Page:
@@ -126,7 +168,7 @@ async def work(session: AsyncSession, site: str, slug: str) -> Page:
     about = summary(found.summary or found.excerpt)
     return Page(
         path=path,
-        title=f"{found.title} — {found.author.alias}",
+        title=_title(found),
         description=about,
         kind="book" if book else "article",
         image=covers.url(found.cover),
@@ -202,7 +244,7 @@ async def contest_list(session: AsyncSession, site: str) -> Page:
     items = [f"{link(f'/contests/{c.slug}', c.title)}{tag('p', summary(c.description))}" for c in rows]
     return Page(
         path="/contests",
-        title="Конкурси",
+        title=CONTESTS_TITLE,
         description="Літературні конкурси: прийом творів, голосування та переможці.",
         body=f"<main><h1>Конкурси</h1>{listing(items)}</main>",
         data=[_crumbs(site, (SITE_NAME, "/"), ("Конкурси", "/contests"))],
@@ -244,7 +286,7 @@ async def event_list(session: AsyncSession, site: str) -> Page:
     items = [f"{link(f'/events/{e.slug}', e.title)} {_day(e.starts_at)}{tag('p', e.summary)}" for e in rows]
     return Page(
         path="/events",
-        title="Події",
+        title=EVENTS_TITLE,
         description="Літературні події: зустрічі, читання, майстерні.",
         body=f"<main><h1>Події</h1>{listing(items)}</main>",
         data=[_crumbs(site, (SITE_NAME, "/"), ("Події", "/events"))],

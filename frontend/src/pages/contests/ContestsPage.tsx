@@ -15,6 +15,7 @@ import { Empty, Listing } from '@/shared/components/Listing';
 import { Masthead } from '@/shared/components/Masthead';
 import { SearchField } from '@/shared/components/SearchField';
 import { searchTerm } from '@/shared/lib/search';
+import { CONTESTS_TITLE } from '@/shared/seo/titles';
 
 const TABS: { id: ContestPhase | 'all' | 'mine' | 'judging'; label: string }[] = [
   { id: 'all', label: 'Усі' },
@@ -69,7 +70,7 @@ export function ContestsPage() {
   };
   return (
     <div className="contest-index mx-auto grid w-full max-w-(--page-wide) min-w-0">
-      <title>Конкурси — Escapism</title>
+      <title>{CONTESTS_TITLE}</title>
       <div className="index-side">
         <Masthead
           kicker="Спільнота"

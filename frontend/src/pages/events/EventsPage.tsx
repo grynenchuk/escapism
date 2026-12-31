@@ -15,6 +15,7 @@ import { Empty, Listing } from '@/shared/components/Listing';
 import { Masthead } from '@/shared/components/Masthead';
 import { SearchField } from '@/shared/components/SearchField';
 import { searchTerm } from '@/shared/lib/search';
+import { EVENTS_TITLE } from '@/shared/seo/titles';
 
 const TABS: { id: Phase | 'all' | 'mine' | 'favourite'; label: string }[] = [
   { id: 'upcoming', label: 'Попереду' },
@@ -93,7 +94,7 @@ export function EventsPage() {
   );
   return (
     <div className="mx-auto grid w-full max-w-(--page-wide) min-w-0 gap-6">
-      <title>Події — Escapism</title>
+      <title>{EVENTS_TITLE}</title>
       <Masthead
         kicker="Спільнота"
         title="Події"

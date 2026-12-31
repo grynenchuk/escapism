@@ -1,7 +1,7 @@
 import '@/features/duels/duels.css';
 
 import { ArrowLeft, Feather } from 'lucide-react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link, useParams } from 'react-router';
 
 import { type Duel, useDuel, useMove } from '@/features/duels/api';
@@ -59,6 +59,13 @@ function View({ duel }: { duel: Duel }) {
   const deadline = deadlineOf(duel);
   // On a narrow screen one side is read at a time.
   const [reading, setReading] = useState(duel.challenger.slug);
+  const pair = useRef<HTMLDivElement>(null);
+  const read = (slug: string) => {
+    setReading(slug);
+    // From the end of one text to the beginning of the other.
+    if (pair.current && pair.current.getBoundingClientRect().top < 0)
+      pair.current.scrollIntoView({ block: 'start' });
+  };
   // Whose long texts are open in full.
   const [unfolded, setUnfolded] = useState<string[]>([]);
   return (
@@ -173,15 +180,16 @@ function View({ duel }: { duel: Duel }) {
                 type="button"
                 aria-pressed={reading === captain.slug}
                 onClick={() => {
-                  setReading(captain.slug);
+                  read(captain.slug);
                 }}
               >
                 {captain.alias}
               </button>
             ))}
           </div>
-          <div className="duel-pair is-read">
-            {sides.map(({ captain, team }) => {
+          <div ref={pair} className="duel-pair is-read">
+            {sides.map(({ captain, team }, index) => {
+              const other = sides[1 - index]?.captain;
               const chosen = duel.my_vote === captain.slug;
               return (
                 <div
@@ -236,6 +244,17 @@ function View({ duel }: { duel: Duel }) {
                       </section>
                     );
                   })}
+                  {other ? (
+                    <button
+                      type="button"
+                      className="duel-next"
+                      onClick={() => {
+                        read(other.slug);
+                      }}
+                    >
+                      Читати ще: {other.alias} <span aria-hidden="true">→</span>
+                    </button>
+                  ) : null}
                   {duel.can_vote ? (
                     <Button
                       look="secondary"

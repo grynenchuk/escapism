@@ -1,4 +1,4 @@
-import { BookOpen, Eye, ImagePlus, Link2, Mic, PenLine, X } from 'lucide-react';
+import { BookOpen, Eye, Link2, Mic, PenLine, X } from 'lucide-react';
 import { useId, useRef, useState } from 'react';
 
 import { useMe } from '@/features/auth/session';
@@ -6,21 +6,13 @@ import { UserBadge } from '@/features/economy/Cosmetics';
 import { Avatar } from '@/features/shell/AppShell';
 import { ApiError } from '@/shared/api/errors';
 import { hrefOf, readLength } from '@/shared/lib/rich';
-import { IMAGE_TYPES, shrinkImage } from '@/shared/lib/shrinkImage';
 import { MentionList, useMentions } from '@/features/inbox/mentions';
 import { FormatBar } from '@/shared/components/FormatBar';
 import { RichField, type RichFieldElement } from '@/shared/components/RichField';
 import { RichText } from '@/shared/components/RichText';
 
-import {
-  type Media,
-  type PostInput,
-  type Space,
-  useCreatePost,
-  useDeleteMedia,
-  useSendComment,
-  useUploadMedia,
-} from './social';
+import { AddPictures, PictureList, usePictures } from './Pictures';
+import { type PostInput, type Space, useCreatePost, useSendComment } from './social';
 import { type PostVoice, VoiceCard } from './VoiceCard';
 import { VoiceMaker } from './VoiceMaker';
 
@@ -29,7 +21,6 @@ const LIMIT = 1000;
 const LONG_LIMIT = 5000;
 /** What the server stores at most, the addresses behind links included. */
 const STORED_LIMIT = 5000;
-const MOST_PICTURES = 10;
 
 type Mode = 'published' | 'draft' | 'scheduled';
 
@@ -91,15 +82,12 @@ export function Composer({
   const [announce, setAnnounce] = useState(false);
   const [mode, setMode] = useState<Mode>('published');
   const [when, setWhen] = useState('');
-  const [pictures, setPictures] = useState<Media[]>([]);
-  const [problem, setProblem] = useState('');
   const [voicing, setVoicing] = useState(false);
   const [voice, setVoice] = useState<PostVoice | null>(null);
   const [recording, setRecording] = useState(false);
   const [previewing, setPreviewing] = useState(false);
-  const [sending, setSending] = useState(false);
-  const upload = useUploadMedia();
-  const drop = useDeleteMedia();
+  const attached = usePictures();
+  const { pictures, problem, sending } = attached;
   const field = useRef<RichFieldElement>(null);
   const id = useId();
   const mentions = useMentions({ field, value: text, write: setText });
@@ -107,11 +95,12 @@ export function Composer({
   // In the common feed the address behind a link's words takes no room.
   const length = space || long ? text.length : readLength(text);
   const left = Math.min(limit - length, STORED_LIMIT - text.length);
-  // A picture or a link is enough for a post of a community or an event.
+  // A picture is enough; so is a link in a post of a community or an event.
   const something =
     text.trim().length > 0 ||
     voice !== null ||
-    (space !== undefined && (pictures.length > 0 || link.trim().length > 0));
+    pictures.length > 0 ||
+    (space !== undefined && link.trim().length > 0);
   const ready =
     something &&
     left >= 0 &&
@@ -121,22 +110,6 @@ export function Composer({
     (mode !== 'scheduled' || when !== '') &&
     (!withTopic || topic.trim().length > 0);
 
-  const attach = async (files: File[]) => {
-    setProblem('');
-    setSending(true);
-    try {
-      // One at a time: the pictures keep the order they were picked in.
-      for (const file of files.slice(0, MOST_PICTURES - pictures.length)) {
-        const media = await upload.mutateAsync(await shrinkImage(file));
-        setPictures((now) => [...now, media]);
-      }
-    } catch (error) {
-      setProblem(error instanceof Error ? error.message : 'Зображення не прийнято.');
-    } finally {
-      setSending(false);
-    }
-  };
-
   const placed = (): Partial<PostInput> =>
     space
       ? {
@@ -145,7 +118,6 @@ export function Composer({
           status: mode,
           ...(announce && title.trim() ? { title: title.trim() } : {}),
           ...(link.trim() ? { link_url: hrefOf(link.trim()) } : {}),
-          ...(pictures.length ? { media_ids: pictures.map((picture) => picture.id) } : {}),
           ...(mode === 'scheduled' ? { publish_at: new Date(when).toISOString() } : {}),
         }
       : {};
@@ -159,7 +131,7 @@ export function Composer({
     setAnnounce(false);
     setMode('published');
     setWhen('');
-    setPictures([]);
+    attached.clear();
     setVoice(null);
     setVoicing(false);
     setPreviewing(false);
@@ -185,10 +157,11 @@ export function Composer({
             },
           }
         : {}),
+      ...(pictures.length ? { media_ids: pictures.map((picture) => picture.id) } : {}),
       ...placed(),
     };
     // A comment appears in its thread at once; whatever has more to it waits for the server.
-    if ((parentId ?? workSlug) && !space && !withTopic) {
+    if ((parentId ?? workSlug) && !space && !withTopic && !pictures.length) {
       comment.mutate(post);
       clear();
     } else create.mutate(post, { onSuccess: clear });
@@ -350,25 +323,7 @@ export function Composer({
             ) : null}
           </div>
         ) : null}
-        {pictures.length && !previewing ? (
-          <ul className="sp-composer-pictures">
-            {pictures.map((picture, at) => (
-              <li key={picture.id}>
-                <img src={picture.thumb_url} alt={`Зображення ${String(at + 1)}`} />
-                <button
-                  type="button"
-                  aria-label={`Прибрати зображення ${String(at + 1)}`}
-                  onClick={() => {
-                    drop.mutate(picture.id);
-                    setPictures((now) => now.filter((item) => item.id !== picture.id));
-                  }}
-                >
-                  <X aria-hidden="true" size={16} />
-                </button>
-              </li>
-            ))}
-          </ul>
-        ) : null}
+        {previewing ? null : <PictureList state={attached} />}
         {voicing && !previewing ? (
           <VoiceMaker
             voice={voice}
@@ -418,23 +373,7 @@ export function Composer({
         <div className="sp-composer-bar">
           {space ? (
             <div className="sp-composer-tools">
-              <label className="sp-composer-tool" title="Додати зображення">
-                <ImagePlus aria-hidden="true" size={19} />
-                <span className={sending ? '' : 'sr-only'}>
-                  {sending ? 'Завантажуємо…' : 'Додати зображення'}
-                </span>
-                <input
-                  type="file"
-                  className="sr-only"
-                  accept={IMAGE_TYPES.join(',')}
-                  multiple
-                  disabled={sending || pictures.length >= MOST_PICTURES}
-                  onChange={(event) => {
-                    void attach([...(event.target.files ?? [])]);
-                    event.target.value = '';
-                  }}
-                />
-              </label>
+              <AddPictures state={attached} />
               {voiceButton}
               <button
                 type="button"
@@ -474,7 +413,12 @@ export function Composer({
               </select>
             </div>
           ) : null}
-          {space ? null : voiceButton}
+          {space ? null : (
+            <>
+              <AddPictures state={attached} />
+              {voiceButton}
+            </>
+          )}
           {(something || previewing) && !recording ? (
             <button
               type="button"

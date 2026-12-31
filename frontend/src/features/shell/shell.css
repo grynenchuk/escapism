@@ -178,6 +178,47 @@
   text-transform: uppercase;
 }
 
+/* Titled parts of the menu that fold */
+
+.shell-section {
+  display: grid;
+  gap: inherit;
+}
+.shell-section-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 2.75rem;
+  margin: 0;
+  padding: 0.35rem 0.75rem;
+  border: 0;
+  border-top: 1px solid var(--rule);
+  background: none;
+  color: var(--ink-quiet);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-align: start;
+}
+button.shell-section-title {
+  cursor: pointer;
+}
+button.shell-section-title:hover {
+  color: var(--ink);
+}
+.shell-section-title svg {
+  transition: rotate var(--motion-fast);
+}
+.shell-section-title[aria-expanded='false'] svg {
+  rotate: -90deg;
+}
+.feed-rail .shell-section-title {
+  min-height: 2.25rem;
+  margin-top: 0.35rem;
+  padding-inline: 1rem;
+}
+
 /* Rail groups */
 
 .shell-rail-group {
@@ -431,7 +472,7 @@ html.is-keyboard-open .shell-tabs {
   .shell-search-link {
     display: none;
   }
-  .shell-search-link + .shell-top-action {
+  .shell-search-link + * {
     margin-inline-start: auto;
   }
 }
@@ -505,9 +546,9 @@ html.is-keyboard-open .shell-tabs {
   }
 }
 
-/* Phones: notifications live in the tab bar, so the top bar keeps only messages and the avatar. */
-@media (max-width: 47.99rem) {
-  .shell-top-bell {
+/* With the tab bar on screen the chats are there, so the top bar keeps the bell and the avatar. */
+@media (max-width: 63.99rem) {
+  .shell-top-action {
     display: none;
   }
 }

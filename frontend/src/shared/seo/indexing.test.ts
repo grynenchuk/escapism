@@ -11,6 +11,7 @@ describe('indexing', () => {
       '/works/a/chapters/2',
       '/events/e/',
       '/contests',
+      '/publish',
       '/privacy',
       '/terms',
       '/delete-account',

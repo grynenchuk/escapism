@@ -252,6 +252,31 @@
 .sp-post-time:hover {
   text-decoration: underline;
 }
+.sp-post-edited {
+  flex: none;
+  color: var(--ink-quiet);
+  font-size: 0.8rem;
+}
+/* A full-size target that does not make the head of a post any taller. */
+.sp-post-menu {
+  margin-block: -0.75rem;
+  margin-inline-end: -0.6rem;
+}
+.sp-post-edit {
+  display: grid;
+  min-width: 0;
+  gap: 0.5rem;
+  margin-block: 0.35rem;
+  border: 1px solid var(--field);
+  border-radius: var(--radius-md);
+  padding: 0.65rem 0.8rem;
+}
+.sp-post-edit-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.6rem;
+}
 .sp-post-replying {
   margin: 0.1rem 0 0;
   color: var(--ink-quiet);
@@ -936,7 +961,7 @@
 }
 .sp-composer:focus-within .sp-composer-bar,
 .sp-composer:has(textarea:not(:placeholder-shown), .rt-field:not([data-empty])) .sp-composer-bar,
-.sp-composer:has(.sp-composer-quote, .sp-composer-topic) .sp-composer-bar {
+.sp-composer:has(.sp-composer-quote, .sp-composer-topic, .sp-composer-pictures) .sp-composer-bar {
   display: flex;
   padding-top: 0.35rem;
 }

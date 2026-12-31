@@ -1,5 +1,5 @@
 import { QueryClientProvider } from '@tanstack/react-query';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { describe, expect, it, vi } from 'vitest';
@@ -156,6 +156,20 @@ describe('a duel', () => {
     const asked = open({ ...DUEL, phase: 'voting', my_role: null, can_vote: true, texts });
     await userEvent.click(await screen.findByRole('button', { name: 'Голосую за: Богдан' }));
     expect(await sentTo(asked, '/vote')?.json()).toEqual({ author_slug: 'bohdan' });
+  });
+
+  it('leads from one text to the other on a narrow screen', async () => {
+    const texts = [
+      { author_slug: 'ada', title: 'Зима', body: 'Рядки' },
+      { author_slug: 'bohdan', title: 'Сніг', body: 'Інші рядки' },
+    ];
+    open({ ...DUEL, phase: 'voting', my_role: null, can_vote: true, texts });
+    await userEvent.click(await screen.findByRole('button', { name: /Читати ще: Богдан/ }));
+    const tabs = screen.getByRole('group', { name: 'Чий текст читати' });
+    expect(within(tabs).getByRole('button', { name: 'Богдан' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
   });
 
   it('says who is ahead while the voting goes on, and lets a member rewrite', async () => {

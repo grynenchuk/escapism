@@ -176,6 +176,10 @@
   font-weight: 500;
   line-height: 1.1;
 }
+.draft-title-hint {
+  color: var(--f-quiet);
+  font-size: 0.85rem;
+}
 .draft-body {
   min-height: 60svh;
   field-sizing: content;

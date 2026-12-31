@@ -152,7 +152,7 @@ async def notifications(
                 actor=AuthorOut.of(row.actor) if row.actor else None,
                 subject=row.subject,
                 note=row.note,
-                link=row.link or None,
+                link=_link(row),
                 created_at=row.created_at,
                 read=row.read_at is not None,
                 post_id=row.post_id,
@@ -167,6 +167,18 @@ async def notifications(
             )
         )
     return out
+
+
+def _link(row: Notification) -> str | None:
+    """A notification about an achievement leads to that very one, about an award to the awards. Its
+    group names what it is about, so this holds for those sent before."""
+    if row.link == "/achievements":
+        _, about, achievement = row.group_key.partition(":achievement:")
+        if about:
+            return f"{row.link}?item={achievement}"
+        if ":award:" in row.group_key:
+            return f"{row.link}?tab=awards"
+    return row.link or None
 
 
 async def _actors(

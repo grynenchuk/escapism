@@ -31,8 +31,10 @@ import { SearchField } from '@/shared/components/SearchField';
 
 import { hue } from '@/shared/lib/hue';
 import { useKeyboard } from '@/shared/lib/useKeyboard';
-import { isActive, type NavItem, navigationFor } from './navigation';
+import { isActive, type NavItem, navigationFor, type SectionId } from './navigation';
+import { NavSections } from './NavSections';
 import { SystemPanel } from './SystemPanel';
+import { useClosedSections } from './useClosedSections';
 
 /*
  * The one frame for everything a signed-in person sees. Wide screens get a rail of sections and a top
@@ -135,10 +137,9 @@ function Badge({ item }: { item: NavItem }) {
   );
 }
 
-/** Everything new behind the "Меню" button: notifications and messages that are not on the bar. */
-function MenuBadge() {
-  const counts = useCounts();
-  const count = counts.notifications + counts.messages + useChatUnread();
+/** New private messages and new words in the general chat: the phone's one door to both. */
+function ChatsBadge() {
+  const count = useCounts().messages + useChatUnread();
   if (!count) return null;
   return (
     <span className="shell-badge" aria-label={`${String(count)} нових`}>
@@ -153,6 +154,7 @@ function NavEntry({
   to,
   className,
   iconSize,
+  tab = false,
 }: {
   item: NavItem;
   me: Me | null | undefined;
@@ -160,9 +162,12 @@ function NavEntry({
   to?: string | undefined;
   className: string;
   iconSize: number;
+  /** In the phone tab bar, where «Чати» stands for the general chat too. */
+  tab?: boolean;
 }) {
   const { pathname } = useLocation();
-  const active = isActive(item, pathname, me);
+  const chats = tab && item.id === 'messages';
+  const active = isActive(item, pathname, me) || (chats && /^\/chat(\/|$)/.test(pathname));
   const Icon = item.icon;
   return (
     <Link
@@ -172,15 +177,25 @@ function NavEntry({
     >
       <span className="shell-icon">
         <Icon aria-hidden="true" size={iconSize} />
-        <Badge item={item} />
+        {chats ? <ChatsBadge /> : <Badge item={item} />}
       </span>
-      <span>{item.label}</span>
+      <span>{(tab && item.tabLabel) || item.label}</span>
     </Link>
   );
 }
 
 /** Profile, secondary sections, theme and sign-out: the same contents on every screen size. */
-function PersonalMenu({ me, onTour }: { me: Me; onTour: () => void }) {
+function PersonalMenu({
+  me,
+  onTour,
+  closed,
+  onToggle,
+}: {
+  me: Me;
+  onTour: () => void;
+  closed: SectionId[];
+  onToggle: (id: SectionId) => void;
+}) {
   const nav = navigationFor(me);
   const signOut = useSignOut();
   const navigate = useNavigate();
@@ -201,10 +216,13 @@ function PersonalMenu({ me, onTour }: { me: Me; onTour: () => void }) {
 
         {nav.more.some((item) => item.group === 'primary') ? (
           <nav aria-label="Розділи" className="shell-menu-group shell-menu-sections">
-            <p className="shell-group-title">Розділи</p>
-            {nav.more
-              .filter((item) => item.group === 'primary')
-              .map((item) => (
+            <NavSections
+              items={nav.more.filter((item) => item.group === 'primary')}
+              me={me}
+              closed={closed}
+              onToggle={onToggle}
+            >
+              {(item) => (
                 <NavEntry
                   key={item.id}
                   item={item}
@@ -212,7 +230,8 @@ function PersonalMenu({ me, onTour }: { me: Me; onTour: () => void }) {
                   className="shell-menu-link"
                   iconSize={19}
                 />
-              ))}
+              )}
+            </NavSections>
           </nav>
         ) : null}
 
@@ -290,6 +309,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     setMenuOpen(false);
   }, []);
   const [tourAsked, setTourAsked] = useState(false);
+  const [closed, toggleSection] = useClosedSections();
   useKeyboard();
   const nav = navigationFor(me);
   const alias = me?.alias ?? 'Гість';
@@ -319,9 +339,17 @@ export function AppShell({ children }: { children: ReactNode }) {
           <NameDecor />
         </Link>
         <nav aria-label="Основні розділи" className="shell-rail-group">
-          {nav.primary.map((item) => (
-            <NavEntry key={item.id} item={item} me={me} className="feed-rail-link" iconSize={19} />
-          ))}
+          <NavSections items={nav.primary} me={me} closed={closed} onToggle={toggleSection}>
+            {(item) => (
+              <NavEntry
+                key={item.id}
+                item={item}
+                me={me}
+                className="feed-rail-link"
+                iconSize={19}
+              />
+            )}
+          </NavSections>
         </nav>
         {nav.workspaces.length ? (
           <nav aria-label="Робочі простори" className="shell-rail-group">
@@ -419,6 +447,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             to={item.accent ? `${item.to}#new` : undefined}
             className="feed-tab"
             iconSize={22}
+            tab
           />
         ))}
         {me ? (
@@ -433,7 +462,6 @@ export function AppShell({ children }: { children: ReactNode }) {
           >
             <span className="shell-icon">
               <Menu aria-hidden="true" size={22} />
-              <MenuBadge />
             </span>
             <span>Меню</span>
           </button>
@@ -446,6 +474,8 @@ export function AppShell({ children }: { children: ReactNode }) {
         {me ? (
           <PersonalMenu
             me={me}
+            closed={closed}
+            onToggle={toggleSection}
             onTour={() => {
               closeMenu();
               setTourAsked(true);

@@ -673,14 +673,18 @@ a.duel-name:hover {
   overflow: hidden;
   mask-image: linear-gradient(to bottom, #000 calc(100% - 5rem), transparent);
 }
-.duel-switch {
+.duel-switch,
+.duel-next {
   display: none;
+}
+.duel-pair.is-read {
+  scroll-margin-top: 8.5rem;
 }
 @media (max-width: 55.99rem) {
   .duel-switch {
     position: sticky;
     z-index: 5;
-    top: 4rem;
+    top: 4.6rem;
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 0.25rem;
@@ -699,6 +703,12 @@ a.duel-name:hover {
   .duel-switch button[aria-pressed='true'] {
     background: var(--margin);
     color: var(--paper);
+    font-weight: 600;
+  }
+  .duel-next {
+    display: block;
+    min-height: 2.75rem;
+    color: var(--margin);
     font-weight: 600;
   }
   .duel-pair.is-read .duel-half:not([data-reading]) {
@@ -916,5 +926,152 @@ a.duel-name:hover {
 @media (max-width: 55.99rem) {
   .duel-poem:not([data-folded]) .duel-unfold {
     bottom: 5.5rem;
+  }
+}
+
+/* ---- The list on a phone: the duels come first and several fit the screen ---- */
+@media (max-width: 39.99rem) {
+  .duels:not(.duel-page) {
+    gap: 1.25rem;
+  }
+  /* The title and the main button share a line. */
+  :root .duels:not(.duel-page) .masthead {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+    gap: 0.75rem;
+  }
+  .duels:not(.duel-page) .masthead-kicker {
+    display: none;
+  }
+  :root .duels:not(.duel-page) .masthead-aside {
+    display: contents;
+  }
+  .duels:not(.duel-page) .masthead-lead {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    line-height: 1.45;
+  }
+  /* A line of text instead of the button, for visitors, needs the whole width. */
+  .duels:not(.duel-page) .masthead-actions:has(> p) {
+    grid-column: 1 / -1;
+  }
+
+  /* How it goes is read once, so it waits under the duels. */
+  .duel-rite {
+    order: 1;
+    gap: 1rem;
+    padding-top: 1.25rem;
+    border-top: 3px double var(--rule);
+  }
+  .duel-rite li {
+    grid-template-columns: 2.25rem minmax(0, 1fr);
+    justify-items: start;
+    gap: 0.1rem 0.5rem;
+    padding: 0;
+    text-align: start;
+  }
+  .duel-rite li::before {
+    grid-row: 1 / span 2;
+    font-size: 1.5rem;
+  }
+  .duel-rite h2 {
+    font-size: 1.15rem;
+  }
+  .duel-rite p {
+    font-size: 0.9rem;
+    line-height: 1.45;
+  }
+
+  .duel-grid {
+    gap: 0.75rem;
+  }
+  .duel-grid .duel-card {
+    grid-auto-flow: dense;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    justify-items: start;
+    gap: 0.65rem 0.75rem;
+    padding: 0.85rem 0.9rem;
+    text-align: start;
+  }
+  .duel-grid .duel-card > * {
+    grid-column: 1 / -1;
+  }
+  .duel-grid .duel-card > :is(button, form) {
+    justify-self: stretch;
+  }
+  .duel-grid .duel-card-theme {
+    font-size: 1.35rem;
+    text-wrap: pretty;
+  }
+  /* A face beside its name, each side at its own end of the score. */
+  .duel-grid .duel-versus {
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .duel-grid .duel-card > .duel-side,
+  .duel-grid .duel-versus:not([data-teams]) > .duel-side {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    justify-items: start;
+    gap: 0 0.5rem;
+    text-align: start;
+  }
+  .duel-grid .duel-versus:not([data-teams]) > .duel-side:last-child {
+    grid-template-columns: minmax(0, 1fr) auto;
+    justify-items: end;
+    text-align: end;
+  }
+  .duel-grid .duel-versus:not([data-teams]) .duel-faces {
+    grid-row: 1;
+  }
+  .duel-grid .duel-versus:not([data-teams]) > .duel-side[data-winner] .duel-faces {
+    grid-row: 1 / span 2;
+  }
+  .duel-grid .duel-versus:not([data-teams]) > .duel-side:last-child .duel-faces {
+    grid-column: 2;
+  }
+  .duel-grid .duel-side .feed-avatar-lg {
+    width: 2.25rem;
+    height: 2.25rem;
+    font-size: 0.8rem;
+  }
+  .duel-grid .duel-name {
+    font-size: 1rem;
+    line-height: 1.2;
+  }
+  .duel-grid .duel-against {
+    font-size: 1rem;
+  }
+  .duel-grid .duel-score {
+    width: 100%;
+  }
+  .duel-grid .duel-card-foot {
+    padding-top: 0;
+    border-top: 0;
+  }
+  /* The deadline and the way in share the last line. */
+  .duel-grid .duel-card > .duel-card-foot:not(:last-child) {
+    grid-column: 1;
+  }
+  .duel-grid .duel-card > .duel-card-go {
+    grid-column: 2;
+  }
+  /* The card is a frame already: the sheet to write on takes all of it. */
+  .duel-grid .duel-writing {
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+}
+@media (max-width: 22rem) {
+  .duel-grid .duel-side .feed-avatar-lg {
+    width: 1.75rem;
+    height: 1.75rem;
+    font-size: 0.7rem;
+  }
+  .duel-grid .duel-name,
+  .duel-grid .duel-against {
+    font-size: 0.875rem;
   }
 }

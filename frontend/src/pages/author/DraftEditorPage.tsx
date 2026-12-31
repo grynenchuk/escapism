@@ -31,6 +31,7 @@ import { Notice } from '@/shared/components/Notice';
 import { coverImage } from '@/shared/lib/coverImage';
 import { withoutOrnaments } from '@/shared/lib/ornaments';
 import { plural } from '@/shared/lib/plural';
+import { ownTitle } from '@/shared/lib/untitled';
 import { genresOf, rubricOf, topRubrics } from '@/shared/lib/rubrics';
 import { FEEDBACK, type FeedbackWanted, PUBLICATION_MODES } from '@/shared/lib/workDetails';
 import { FormatBar } from '@/shared/components/FormatBar';
@@ -115,7 +116,7 @@ function DraftEditor({ work, categories }: { work: WorkDraft; categories: Catego
   const person = useMe().data;
   const client = useQueryClient();
   const navigate = useNavigate();
-  const [title, setTitle] = useState(work.title);
+  const [title, setTitle] = useState(ownTitle(work.title));
   const [summary, setSummary] = useState(work.summary);
   const [body, setBody] = useState(work.body);
   const [categoryId, setCategoryId] = useState(work.category_id ?? '');
@@ -150,7 +151,7 @@ function DraftEditor({ work, categories }: { work: WorkDraft; categories: Catego
     },
   });
   const [saved, setSaved] = useState({
-    title: work.title,
+    title: ownTitle(work.title),
     summary: work.summary,
     body: work.body,
     categoryId: work.category_id ?? '',
@@ -323,7 +324,6 @@ function DraftEditor({ work, categories }: { work: WorkDraft; categories: Catego
     Boolean(body.trim()) ||
     (isBook && (chapters.isError || chapters.data?.some((chapter) => chapter.body.trim())));
   const checklist = [
-    { label: 'Назва', done: Boolean(title.trim()), field: 'work-title' },
     { label: isBook ? 'Текст або розділ' : 'Текст', done: Boolean(hasText), field: 'work-body' },
     { label: 'Обкладинка', done: Boolean(work.cover_url), field: 'work-cover' },
     { label: 'Короткий опис', done: Boolean(summary.trim()), field: 'work-summary' },
@@ -464,9 +464,9 @@ function DraftEditor({ work, categories }: { work: WorkDraft; categories: Catego
               className="draft-title"
               value={title}
               maxLength={180}
-              required
               rows={1}
-              placeholder="Назва твору"
+              placeholder="Назва (необовʼязково)"
+              aria-describedby={title.trim() ? undefined : 'work-title-hint'}
               onKeyDown={(event) => {
                 if (event.key !== 'Enter' || event.nativeEvent.isComposing) return;
                 event.preventDefault();
@@ -477,6 +477,11 @@ function DraftEditor({ work, categories }: { work: WorkDraft; categories: Catego
                 setTitle(event.target.value.replace(/\n/g, ' '));
               }}
             />
+            {title.trim() ? null : (
+              <p id="work-title-hint" className="draft-title-hint">
+                Можна писати без назви. Додати її можна будь-коли.
+              </p>
+            )}
             {isBook && chapters.isSuccess ? (
               <div className="draft-chapter-cta">
                 {chapters.data.length ? (
@@ -581,9 +586,7 @@ function DraftEditor({ work, categories }: { work: WorkDraft; categories: Catego
                 <button
                   type="button"
                   className="feed-pill"
-                  disabled={
-                    save.isPending || publish.isPending || voicing || !title.trim() || !hasText
-                  }
+                  disabled={save.isPending || publish.isPending || voicing || !hasText}
                   onClick={() => {
                     if (save.isError) save.reset();
                     publish.mutate();

@@ -4,11 +4,11 @@ import {
   Hash,
   Link2,
   MessageCircle,
+  PenLine,
   Pin,
   PinOff,
   Send,
   Trash2,
-  UsersRound,
   Heart,
 } from 'lucide-react';
 import { type CSSProperties, Fragment, useState } from 'react';
@@ -20,11 +20,13 @@ import { ReportButton } from '@/features/feedback/ReportButton';
 import { PromoteButton } from '@/features/premium/PromoteButton';
 import { Likers } from '@/features/works/Likers';
 import { Avatar, hue } from '@/features/shell/AppShell';
+import { DotsMenu } from '@/shared/components/DotsMenu';
 import { RichPreview, RichText } from '@/shared/components/RichText';
 import { plain } from '@/shared/lib/rich';
 import { askConfirm } from '@/shared/popups/popups';
 
 import { LikeHeart } from '@/features/works/LikeHeart';
+import { PostEditor } from './PostEditor';
 import { Reactions } from './Reactions';
 import { SharePost } from './SharePost';
 import { type Post, type PostFriends, since, useDeletePost, useReact, usePinPost } from './social';
@@ -129,11 +131,31 @@ export function PostItem({
   const navigate = useNavigate();
   const [sharing, setSharing] = useState(false);
   const [asking, setAsking] = useState(false);
+  const [editing, setEditing] = useState(false);
   const href = `/posts/${post.id}`;
   const author = `/authors/${post.author.slug}`;
   // A topic opened with its own wording as the text: the headline already says it all.
   const topicOnly =
     showSubject && !post.work && Boolean(post.topic) && post.topic?.trim() === post.body.trim();
+  const what = spaced ? 'допис' : 'коментар';
+  const confirmRemove = () => {
+    void askConfirm({
+      title: `Видалити ${what}?`,
+      message: 'Відповіді на нього теж зникнуть.',
+      confirmLabel: 'Видалити',
+      danger: true,
+    }).then((yes) => {
+      if (!yes) return;
+      remove.mutate(post.id, {
+        onSuccess: () => {
+          if (focus)
+            void navigate(
+              home?.to ?? (post.work ? `/works/${post.work.slug}#discussion` : '/discussions'),
+            );
+        },
+      });
+    });
+  };
 
   return (
     // Pointer shortcut only: the keyboard opens the thread with the time or reply link inside.
@@ -144,7 +166,9 @@ export function PostItem({
         openOnTap
           ? (event) => {
               // Links and buttons inside keep doing their own thing; selecting text is not a tap.
-              const own = (event.target as Element).closest('a, button, input, textarea');
+              const own = (event.target as Element).closest(
+                'a, button, input, textarea, form, .dots-menu',
+              );
               if (!own && !window.getSelection()?.toString()) void navigate(href);
             }
           : undefined
@@ -176,6 +200,43 @@ export function PostItem({
                 : since(post.created_at)}
             </time>
           </Link>
+          {post.edited_at ? <span className="sp-post-edited">змінено</span> : null}
+          {post.mine ? (
+            <DotsMenu
+              label={`Дії з твоїм ${spaced ? 'дописом' : 'коментарем'}`}
+              title="Редагувати, видалити, вподобання"
+              className="sp-post-menu"
+              disabled={remove.isPending}
+            >
+              <button
+                type="button"
+                onClick={() => {
+                  setEditing(true);
+                }}
+              >
+                <PenLine aria-hidden="true" size={17} /> Редагувати
+              </button>
+              {post.status === 'published' ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAsking(true);
+                  }}
+                >
+                  <Heart aria-hidden="true" size={17} /> Хто вподобав
+                </button>
+              ) : null}
+              <button
+                type="button"
+                className="is-danger"
+                onClick={() => {
+                  confirmRemove();
+                }}
+              >
+                <Trash2 aria-hidden="true" size={17} /> Видалити
+              </button>
+            </DotsMenu>
+          ) : null}
         </header>
         {post.friends ? <FriendsLine friends={post.friends} /> : null}
 
@@ -186,7 +247,7 @@ export function PostItem({
             {home && !inSpace ? <Link to={home.to}>{home.name}</Link> : null}
           </p>
         ) : null}
-        {post.title ? <h3 className="sp-post-title">{post.title}</h3> : null}
+        {post.title && !editing ? <h3 className="sp-post-title">{post.title}</h3> : null}
 
         {showSubject && post.work ? (
           // What the comment is about: the work, and the very lines discussed (or how it opens).
@@ -243,7 +304,7 @@ export function PostItem({
           <blockquote className="sp-quote">{plain(post.quote)}</blockquote>
         ) : null}
 
-        {post.media.length ? (
+        {post.media.length && !editing ? (
           <ul className="sp-post-media">
             {post.media.map((media, at) => (
               <li key={media.id}>
@@ -255,7 +316,14 @@ export function PostItem({
           </ul>
         ) : null}
 
-        {topicOnly || !post.body ? null : focus ? (
+        {editing ? (
+          <PostEditor
+            post={post}
+            onClose={() => {
+              setEditing(false);
+            }}
+          />
+        ) : topicOnly || !post.body ? null : focus ? (
           <p className="sp-post-body">
             <RichText text={post.body} mentions tags />
           </p>
@@ -324,19 +392,6 @@ export function PostItem({
           >
             <Send aria-hidden="true" size={19} />
           </button>
-          {post.mine && Object.values(post.reactions).some(Boolean) ? (
-            <button
-              type="button"
-              className="sp-action"
-              aria-label="Хто вподобав"
-              title="Хто вподобав"
-              onClick={() => {
-                setAsking(true);
-              }}
-            >
-              <UsersRound aria-hidden="true" size={19} />
-            </button>
-          ) : null}
           {asking ? (
             <Likers
               of={{ post: post.id }}
@@ -368,32 +423,13 @@ export function PostItem({
               )}
             </button>
           ) : null}
-          {post.can_delete || post.mine ? (
+          {post.can_delete && !post.mine ? (
             <button
               type="button"
               className="sp-action sp-delete"
-              aria-label={spaced ? 'Видалити допис' : 'Видалити коментар'}
+              aria-label={`Видалити ${what}`}
               disabled={remove.isPending}
-              onClick={() => {
-                const what = spaced ? 'допис' : 'коментар';
-                void askConfirm({
-                  title: `Видалити ${what}?`,
-                  message: 'Відповіді на нього теж зникнуть.',
-                  confirmLabel: 'Видалити',
-                  danger: true,
-                }).then((yes) => {
-                  if (!yes) return;
-                  remove.mutate(post.id, {
-                    onSuccess: () => {
-                      if (focus)
-                        void navigate(
-                          home?.to ??
-                            (post.work ? `/works/${post.work.slug}#discussion` : '/discussions'),
-                        );
-                    },
-                  });
-                });
-              }}
+              onClick={confirmRemove}
             >
               <Trash2 aria-hidden="true" size={17} />
             </button>

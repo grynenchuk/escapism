@@ -34,6 +34,22 @@ async def test_saving_the_same_title_keeps_the_address(world: World) -> None:
     assert renamed["slug"] != work["slug"]
 
 
+async def test_a_work_may_be_left_unnamed(world: World) -> None:
+    await author(world)
+    work = await new_work(world, "post", "  ")
+    assert work["title"] == "Без назви"
+    url = f"{API}/manage/works/{work['id']}"
+
+    # The editor sends an empty title with every save: the name and the address stay.
+    saved = (await world.client.patch(url, json={"title": "", "body": "Текст."})).json()
+    assert (saved["title"], saved["slug"]) == ("Без назви", work["slug"])
+    named = (await world.client.patch(url, json={"title": "Сад"})).json()
+    assert named["title"] == "Сад"
+    assert (await world.client.patch(url, json={"title": " "})).json()["title"] == "Без назви"
+    published = await world.client.post(f"{API}/manage/works/{work['id']}/publish")
+    assert published.status_code == 200, published.text
+
+
 async def test_tags_are_cleaned_shared_and_limited(world: World) -> None:
     await author(world)
     work = await new_work(world, "post")

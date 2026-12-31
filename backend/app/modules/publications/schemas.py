@@ -211,11 +211,12 @@ class ChapterPage(In):
 
 class WorkCreate(In):
     format: WorkFormat
-    title: str = Field(min_length=1, max_length=180)
+    # Left empty, the work is unnamed.
+    title: str = Field("", max_length=180)
 
 
 class WorkUpdate(In):
-    title: str | None = Field(None, min_length=1, max_length=180)
+    title: str | None = Field(None, max_length=180)
     summary: str | None = Field(None, max_length=800)
     body: str | None = Field(None, max_length=200_000)
     category_id: str | None = Field(None, max_length=90)

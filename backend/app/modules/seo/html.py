@@ -71,7 +71,8 @@ def json_ld(data: dict[str, Any]) -> str:
 
 def head(page: Page, site: str) -> str:
     """Every tag carries `data-seo`, so the application can take them out when it starts."""
-    title = page.title if page.title == SITE_NAME else f"{page.title} — {SITE_NAME}"
+    # The home page names the site first, everything else ends with it.
+    title = page.title if page.path == "/" else f"{page.title} — {SITE_NAME}"
     url = f"{site}{page.path}"
     parts = [f"<title data-seo>{text(title)}</title>"]
     named = {

@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useEffect, useRef } from 'react';
 
 import { useMe } from '@/features/auth/session';
 import { api, unwrap } from '@/shared/api/client';
@@ -72,7 +73,8 @@ function useSetMark(slug: string, mark: Mark) {
 
 /**
  * The signed-in reader's marks on a work. A guest has none and asks the server nothing; a list that
- * already brought the marks passes them as `known`, so its cards do not ask one by one.
+ * already brought the marks passes them as `known`, so its cards never ask one by one, not even on coming
+ * back to the page: what is new reaches them with the list.
  */
 export function useWorkMarks(slug: string, known?: Marks) {
   const signedIn = Boolean(useMe().data);
@@ -81,6 +83,18 @@ export function useWorkMarks(slug: string, known?: Marks) {
     queryFn: () => unwrap(api.GET('/api/v1/works/{slug}/marks', { params: { path: { slug } } })),
     enabled: signedIn,
     initialData: known,
+    // The list is fetched again as a whole; a card asking for itself would repeat it, one request a card.
+    ...(known ? { staleTime: Infinity } : {}),
+  });
+  // What the list says anew replaces what was kept. Only a change does: an old list, shown again, must not
+  // undo a mark made since.
+  const client = useQueryClient();
+  const listed = known && `${String(known.liked)} ${String(known.saved)} ${String(known.reposted)}`;
+  const before = useRef(listed);
+  useEffect(() => {
+    if (before.current === listed) return;
+    before.current = listed;
+    if (known) client.setQueryData<Marks>(['work-marks', slug], known);
   });
   const like = useSetMark(slug, 'like');
   const save = useSetMark(slug, 'save');

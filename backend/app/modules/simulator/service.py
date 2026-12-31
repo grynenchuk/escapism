@@ -6,6 +6,7 @@ from typing import Any, cast
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import Conflict, NotFound
+from app.modules.publications.models import UNTITLED
 from app.modules.simulator import rules
 from app.modules.simulator.models import SimCharacter, SimMove, SimWork
 from app.modules.simulator.repository import SimulatorRepository
@@ -112,9 +113,7 @@ async def move(session: AsyncSession, user: User, data: MoveIn) -> tuple[SimChar
     game = _game(character)
     match data:
         case ActionMove(action=rules.ActionId.WRITE):
-            if not data.title:
-                raise Conflict("Дай назву своєму твору.", "title_required")
-            game, work = rules.write(game, data.title, data.body, _RNG)
+            game, work = rules.write(game, data.title.strip() or UNTITLED, data.body, _RNG)
             repository.add_work(
                 SimWork(
                     user_id=user.id,

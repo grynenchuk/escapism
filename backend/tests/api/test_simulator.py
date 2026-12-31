@@ -107,10 +107,12 @@ async def test_moves_without_resources_change_nothing(world: World) -> None:
     assert (await world.client.get(WORKS)).json()["total"] == 0
 
 
-async def test_writing_needs_a_title_and_the_client_sends_no_numbers(world: World) -> None:
+async def test_writing_needs_no_title_and_the_client_sends_no_numbers(world: World) -> None:
     state = await player(world)
     nameless = await world.client.post(MOVES, json=move(state, "action", action="write", title="  "))
-    assert nameless.status_code == 409
+    assert nameless.status_code == 200, nameless.text
+    assert [work["title"] for work in (await world.client.get(WORKS)).json()["items"]] == ["Без назви"]
+    state = nameless.json()
     for bad in (
         move(state, "action", action="work", money=10**6),
         move(state, "action", action="write", title="Т", body="а" * 12_001),

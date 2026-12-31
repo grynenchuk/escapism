@@ -8,6 +8,7 @@ import {
   ArrowLeft,
   Bell,
   CheckCheck,
+  Hash,
   MessageCircle,
   Pencil,
   Plus,
@@ -18,6 +19,7 @@ import {
 import { type CSSProperties, Fragment, useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router';
 
+import { useChatUnread } from '@/features/chat/chat';
 import { type GroupChat, useGroupChats } from '@/features/communities/chat';
 import { GroupChatPane } from '@/features/communities/GroupChat';
 import { GroupEntry } from '@/features/communities/GroupTopics';
@@ -320,6 +322,33 @@ type Entry =
 const when = (value: string | null) => (value ? Date.parse(value) : 0);
 
 /** One list for everything: people one writes to and the chats of one's communities, the freshest first. */
+const GENERAL_CHAT = 'Загальний чат';
+
+/** The chat everyone is in, above one's own conversations: on a phone this is the way to it. */
+function GeneralChatRow() {
+  const unread = useChatUnread();
+  return (
+    <Link to="/chat" className={`sp-row ${unread ? 'is-unread' : ''}`}>
+      <span className="sp-row-face">
+        <span className="sp-row-system">
+          <Hash aria-hidden="true" size={20} />
+        </span>
+      </span>
+      <span className="sp-row-text">
+        <strong>
+          <span className="sp-row-name">{GENERAL_CHAT}</span>
+        </strong>
+        <small>Розмова для всіх</small>
+      </span>
+      {unread ? (
+        <span className="sp-row-meta">
+          <span className="sp-count">{unread > 99 ? '99+' : unread}</span>
+        </span>
+      ) : null}
+    </Link>
+  );
+}
+
 function ConversationList({
   activeId,
   activeGroup,
@@ -503,6 +532,9 @@ function ConversationList({
           >
             <Pencil aria-hidden="true" size={14} /> Змінити теку
           </button>
+        ) : null}
+        {filter === 'all' && !editing && GENERAL_CHAT.toLowerCase().includes(text) ? (
+          <GeneralChatRow />
         ) : null}
         {loading ? <Skeleton variant="row" count={5} label="Завантажуємо розмови…" /> : null}
         {chats.isError && filter !== 'groups' ? (

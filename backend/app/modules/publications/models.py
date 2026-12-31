@@ -24,6 +24,9 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.infrastructure.database import Base, one_of
 from app.modules.users.models import Profile
 
+# A work may be left unnamed: it is kept and shown under these words.
+UNTITLED = "Без назви"
+
 
 class WorkFormat(StrEnum):
     POST = "post"

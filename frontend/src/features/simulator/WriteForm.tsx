@@ -93,7 +93,7 @@ export function WriteForm({
       aria-labelledby={`${id}-topic`}
       onSubmit={(event: SyntheticEvent) => {
         event.preventDefault();
-        if (title.trim()) onSave(title, body, mood);
+        onSave(title, body, mood);
       }}
     >
       <Scene mood={mood} week={week} />
@@ -131,8 +131,8 @@ export function WriteForm({
         <input
           id={`${id}-title`}
           className="sim-sheet-title"
-          placeholder="Назва твору"
-          required
+          placeholder="Назва (необовʼязково)"
+          aria-describedby={`${id}-title-hint`}
           maxLength={100}
           autoComplete="off"
           value={title}
@@ -140,6 +140,9 @@ export function WriteForm({
             setTitle(event.target.value);
           }}
         />
+        <p id={`${id}-title-hint`} className="sim-sheet-hint">
+          Можна зберегти й без назви.
+        </p>
         <label className="sr-only" htmlFor={`${id}-body`}>
           Твій текст, необов’язково
         </label>

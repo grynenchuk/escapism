@@ -1,100 +1,43 @@
-/** The letters beside the wheel, in the order of their envelopes (Envelope.tsx). */
+import first from './letters/first';
+import home from './letters/home';
+import nature from './letters/nature';
+import night from './letters/night';
+import roads from './letters/roads';
+import words from './letters/words';
+
+/** The verses in the envelopes beside the wheel: a year of them, nine on show each day. */
 export interface Letter {
   title: string;
   lines: string[];
   from: string;
 }
 
-export const LETTERS: Letter[] = [
-  {
-    title: 'Тому, хто повертається',
-    lines: [
-      'Я не питаю, де ти був так довго.',
-      'На підвіконні вистигає чай,',
-      'і лампа світить — просто, без нічого,',
-      'щоб ти впізнав, де твій звичайний край.',
-    ],
-    from: 'Дім, у якому не гасять світла',
-  },
-  {
-    title: 'З міста, якого немає на мапі',
-    lines: [
-      'Тут вулиці названо іменами снів,',
-      'трамвай зупиняється там, де про нього згадали.',
-      'Приїзди без валізи. Візьми кілька слів,',
-      'яких ти нікому ще не казав. Їх тут мало.',
-    ],
-    from: 'Начальник вокзалу, що сниться',
-  },
-  {
-    title: 'Відкрити, коли сумно',
-    lines: [
-      'Сум — це дощ, що зайшов обсохнути.',
-      'Не жени його. Дай рушника.',
-      'Дай йому посидіти й охнути —',
-      'і піде, мов мілка ріка.',
-    ],
-    from: 'Той, хто теж колись мок',
-  },
-  {
-    title: 'Від того, хто не підписався',
-    lines: [
-      'Я читаю тебе між рядками,',
-      'де ти думав, що там порожньо.',
-      'Там найбільше тебе. Там роками',
-      'хтось мовчить — і мовчить не вороже.',
-    ],
-    from: 'Ти майже вгадав, хто',
-  },
-  {
-    title: 'Лист, що блукав роками',
-    lines: [
-      'Мене носили не в ті оселі,',
-      'на мене падав і сніг, і пил.',
-      'Та всі дороги, круті й веселі,',
-      'вели туди, де мене відкрив',
-      'саме ти.',
-    ],
-    from: 'Штемпель стерся, адреса — ні',
-  },
-  {
-    title: 'Знайдено між сторінками',
-    lines: [
-      'Хтось заклав мною вірш і не повернувся.',
-      'Відтоді я знаю його напам’ять.',
-      'Книжка спить. А рядок усміхнувся:',
-      'закладки теж уміють пам’ятати.',
-    ],
-    from: 'Закладка зі сторінки 47',
-  },
-  {
-    title: 'Перев’язано тишею',
-    lines: [
-      'Розв’яжи повільно. Тут не слова,',
-      'а те, що буває після.',
-      'Так після снігу мовчить трава.',
-      'Так після співу ще чути пісню.',
-    ],
-    from: 'Пауза між двома рядками',
-  },
-  {
-    title: 'Чернетка освідчення',
-    lines: [
-      'Я люблю… (закреслено). Я хотів сказати,',
-      'що сьогодні гарно. Що пахне бузком.',
-      'Що я довго вчився слова добирати,',
-      'а найголовніше — стоїть за рядком.',
-    ],
-    from: 'Сьома спроба, решта в кошику',
-  },
-  {
-    title: 'Прочитати опівночі',
-    lines: [
-      'Опівночі букви стають на крила',
-      'і тихо кружляють довкола свічі.',
-      'Одну я зловив. Вона говорила,',
-      'що все найважливіше пишуть вночі.',
-    ],
-    from: 'Сова з бібліотечної вежі',
-  },
-];
+/** Blocks parted by an empty line: a title, the verse and, last, who it is from. */
+function parse(text: string): Letter[] {
+  return text
+    .trim()
+    .split(/\n\s*\n/)
+    .map((block) => {
+      const [title = '', ...lines] = block.split('\n');
+      const from = lines.pop() ?? '';
+      return { title, lines, from };
+    });
+}
+
+export const LETTERS: Letter[] = [first, home, roads, nature, words, night].flatMap(parse);
+
+/** How many envelopes there are (Envelope.tsx). */
+const ENVELOPES = 9;
+
+/**
+ * The letters of the day that ends at `nextReset`, in the order of the envelopes: every day takes
+ * the next nine, going round the whole list. The day is the server's, not the reader's clock.
+ */
+export function lettersOfDay(nextReset: string): Letter[] {
+  // The server's midnight is a few hours off the UTC one, so rounding gives one number per day.
+  const day = Math.round(Date.parse(nextReset) / 86_400_000);
+  return Array.from(
+    { length: ENVELOPES },
+    (_, at) => LETTERS[(day * ENVELOPES + at) % LETTERS.length] as Letter,
+  );
+}
