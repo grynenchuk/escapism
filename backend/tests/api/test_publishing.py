@@ -241,3 +241,15 @@ async def test_a_published_work_is_edited_at_the_same_address(world: World) -> N
         await world.register("other@example.com", alias="Інший", client=stranger)
         assert (await stranger.patch(f"{API}/me", json={"is_public": True})).status_code == 200
         assert (await stranger.patch(url, json={"body": "Чуже."})).status_code == 404
+
+
+async def test_the_author_chooses_how_the_lines_stand(world: World) -> None:
+    await author(world)
+    work = await new_work(world, "article")
+    assert work["align"] == ""
+    address = f"{API}/manage/works/{work['id']}"
+    changed = await world.client.patch(address, json={"align": "center"})
+    assert changed.status_code == 200 and changed.json()["align"] == "center"
+    # Saving something else keeps the choice; an unknown side is refused.
+    assert (await world.client.patch(address, json={"body": "Рядок"})).json()["align"] == "center"
+    assert (await world.client.patch(address, json={"align": "middle"})).status_code == 422

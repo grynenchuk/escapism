@@ -6914,6 +6914,11 @@ export interface components {
             word_count: number;
             /** Frame */
             frame: ("" | "line" | "double" | "angle") | ("gold" | "laurel" | "stamp" | "corners" | "pearls" | "lace" | "arch" | "deco" | "vine" | "moon" | "frost" | "silk");
+            /**
+             * Align
+             * @enum {string}
+             */
+            align: "" | "left" | "center" | "right";
         };
         /**
          * ChapterStatus
@@ -12659,6 +12664,11 @@ export interface components {
             voice: components["schemas"]["VoiceOut"] | null;
             /** Frame */
             frame: ("" | "line" | "double" | "angle") | ("gold" | "laurel" | "stamp" | "corners" | "pearls" | "lace" | "arch" | "deco" | "vine" | "moon" | "frost" | "silk");
+            /**
+             * Align
+             * @enum {string}
+             */
+            align: "" | "left" | "center" | "right";
             /** Pinned */
             pinned: boolean;
             /** Hidden Reason */
@@ -12742,6 +12752,11 @@ export interface components {
             voice: components["schemas"]["VoiceOut"] | null;
             /** Frame */
             frame: ("" | "line" | "double" | "angle") | ("gold" | "laurel" | "stamp" | "corners" | "pearls" | "lace" | "arch" | "deco" | "vine" | "moon" | "frost" | "silk");
+            /**
+             * Align
+             * @enum {string}
+             */
+            align: "" | "left" | "center" | "right";
             /** Chapters */
             chapters: components["schemas"]["ChapterHead"][];
             /** Like Count */
@@ -12815,6 +12830,8 @@ export interface components {
             edition?: components["schemas"]["Edition"] | null;
             /** Frame */
             frame?: ("" | "line" | "double" | "angle") | ("gold" | "laurel" | "stamp" | "corners" | "pearls" | "lace" | "arch" | "deco" | "vine" | "moon" | "frost" | "silk") | null;
+            /** Align */
+            align?: ("" | "left" | "center" | "right") | null;
         };
         /** Works */
         Works: {

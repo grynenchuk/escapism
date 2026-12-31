@@ -273,6 +273,7 @@ async def update_draft(work_id: uuid.UUID, body: WorkUpdate, user: UserDep, sess
             feedback_wanted=body.feedback_wanted,
             edition=body.edition.model_dump() if body.edition else None,
             frame=body.frame,
+            align=body.align,
         )
     )
 

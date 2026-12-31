@@ -6,6 +6,7 @@ import { FRAMES } from '@/features/stories/textStyle';
 import type { useStoryThings } from '@/features/stories/things';
 import { RichText } from '@/shared/components/RichText';
 
+import { type Align, alignClass, ALIGNS } from './align';
 import { type Frame, FREE_FRAMES, WorkFrame } from './WorkFrame';
 
 const SAMPLE = 'Тут буде твій текст,\nрядок за рядком,\nі рамка довкола нього.';
@@ -18,12 +19,16 @@ const opening = (text: string) =>
 
 /** A frame for the work, tried on its own text. One from the shop is kept only once it is bought. */
 export function FramePicker({
+  align,
+  onAlign,
   frame,
   kept,
   text,
   things,
   onPick,
 }: {
+  align: Align;
+  onAlign: (align: Align) => void;
   frame: Frame;
   /** The one the work already has: it stays free to choose. */
   kept: Frame;
@@ -44,10 +49,30 @@ export function FramePicker({
   return (
     <section className="draft-card" aria-labelledby="frame-heading">
       <h2 id="frame-heading">Рамка</h2>
-      <div className="wf-stage" role="group" aria-label="Так побачать читачі">
+      <div
+        className={`wf-stage ${alignClass(align)}`}
+        role="group"
+        aria-label="Так побачать читачі"
+      >
         <WorkFrame frame={frame}>
-          <RichText text={opening(text)} compact />
+          <div className="wk-lines">
+            <RichText text={opening(text)} compact />
+          </div>
         </WorkFrame>
+      </div>
+      <div className="wf-choice" role="group" aria-label="Вирівнювання тексту">
+        {ALIGNS.map(([id, label]) => (
+          <button
+            key={id}
+            type="button"
+            aria-pressed={align === id}
+            onClick={() => {
+              onAlign(id);
+            }}
+          >
+            {label}
+          </button>
+        ))}
       </div>
       {missing ? <Unlock key={missing.id} item={missing} /> : null}
       <div className="wf-choice" role="group" aria-label="Рамка твору">

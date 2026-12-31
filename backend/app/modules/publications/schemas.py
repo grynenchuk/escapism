@@ -137,6 +137,7 @@ WebAddress = Annotated[str, Field(max_length=500, pattern=r"^(https?://\S+)?$")]
 
 # The first three are free; the others are bought in the shop.
 WorkFrame = Literal["", "line", "double", "angle"] | FrameLook
+WorkAlign = Literal["", "left", "center", "right"]
 
 
 class Edition(In):
@@ -168,6 +169,7 @@ class WorkPage(WorkCard):
     edition: Edition
     voice: VoiceOut | None
     frame: WorkFrame
+    align: WorkAlign
     chapters: list[ChapterHead]
     like_count: int
     liked: bool
@@ -183,6 +185,7 @@ class WorkPage(WorkCard):
             edition=Edition(**work.edition),
             voice=voice_of(work),
             frame=cast(WorkFrame, work.frame),
+            align=cast(WorkAlign, work.align),
             chapters=[
                 ChapterHead(
                     id=chapter.id,
@@ -203,8 +206,9 @@ class ChapterPage(In):
     title: str
     body: str
     word_count: int
-    # That of the book.
+    # Those of the book.
     frame: WorkFrame
+    align: WorkAlign
 
     @classmethod
     def of(cls, chapter: Chapter) -> "ChapterPage":
@@ -216,6 +220,7 @@ class ChapterPage(In):
             body=chapter.body,
             word_count=chapter.word_count,
             frame=cast(WorkFrame, chapter.work.frame),
+            align=cast(WorkAlign, chapter.work.align),
         )
 
 
@@ -234,6 +239,7 @@ class WorkUpdate(In):
     feedback_wanted: FeedbackWanted | None = None
     edition: Edition | None = None
     frame: WorkFrame | None = None
+    align: WorkAlign | None = None
 
 
 class ChapterCreate(In):
@@ -276,6 +282,7 @@ class WorkDraft(In):
     cover_url: str | None
     voice: VoiceOut | None
     frame: WorkFrame
+    align: WorkAlign
     pinned: bool
     # Set while the administration keeps the work out of public view.
     hidden_reason: str | None
@@ -300,6 +307,7 @@ class WorkDraft(In):
             cover_url=covers.url(work.cover),
             voice=voice_of(work),
             frame=cast(WorkFrame, work.frame),
+            align=cast(WorkAlign, work.align),
             pinned=work.pinned_at is not None,
             hidden_reason=work.hidden_reason,
             created_at=work.created_at,

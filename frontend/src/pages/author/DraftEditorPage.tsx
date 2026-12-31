@@ -23,6 +23,7 @@ import { useMe } from '@/features/auth/session';
 import { PaperChoice } from '@/features/economy/PaperChoice';
 import { hue } from '@/features/shell/AppShell';
 import { useStoryThings } from '@/features/stories/things';
+import type { Align } from '@/features/works/align';
 import { FramePicker } from '@/features/works/FramePicker';
 import { type Frame, FREE_FRAMES } from '@/features/works/WorkFrame';
 import { shrinkImage } from '@/shared/lib/shrinkImage';
@@ -128,6 +129,7 @@ function DraftEditor({ work, categories }: { work: WorkDraft; categories: Catego
   // A frame may be tried before it is bought; until then the work keeps the one it has.
   const [tried, setTried] = useState<Frame>(work.frame);
   const things = useStoryThings();
+  const [align, setAlign] = useState<Align>(work.align);
   const [focus, setFocus] = useState(false);
   const [voicing, setVoicing] = useState(false);
   // A picture that does not load leaves the drawn cover with the title, not an empty box.
@@ -164,6 +166,7 @@ function DraftEditor({ work, categories }: { work: WorkDraft; categories: Catego
     feedback: work.feedback_wanted,
     edition: work.edition,
     frame: work.frame,
+    align: work.align,
   });
   const allowed =
     !tried ||
@@ -179,8 +182,9 @@ function DraftEditor({ work, categories }: { work: WorkDraft; categories: Catego
     tags !== saved.tags ||
     feedback !== saved.feedback ||
     frame !== saved.frame ||
+    align !== saved.align ||
     JSON.stringify(edition) !== JSON.stringify(saved.edition);
-  const snapshot = { title, summary, body, categoryId, tags, feedback, edition, frame };
+  const snapshot = { title, summary, body, categoryId, tags, feedback, edition, frame, align };
 
   const rubricId = rubricOf(categories, categoryId);
   const genres = genresOf(categories, rubricId);
@@ -197,6 +201,7 @@ function DraftEditor({ work, categories }: { work: WorkDraft; categories: Catego
             tags: changes.tags.split(',').filter((tag) => tag.trim()),
             feedback_wanted: changes.feedback,
             frame: changes.frame,
+            align: changes.align,
             // A half-typed address is not saved yet: the server refuses it.
             edition: {
               ...changes.edition,
@@ -271,12 +276,13 @@ function DraftEditor({ work, categories }: { work: WorkDraft; categories: Catego
   useEffect(() => {
     if (work.status !== 'draft' || !dirty || saving || failed) return;
     const timer = window.setTimeout(() => {
-      mutate({ title, summary, body, categoryId, tags, feedback, edition, frame });
+      mutate({ title, summary, body, categoryId, tags, feedback, edition, frame, align });
     }, 1_200);
     return () => {
       window.clearTimeout(timer);
     };
   }, [
+    align,
     body,
     categoryId,
     dirty,
@@ -298,7 +304,7 @@ function DraftEditor({ work, categories }: { work: WorkDraft; categories: Catego
   useEffect(() => {
     unsaved.current =
       work.status === 'draft' && dirty && !remove.isPending && !remove.isSuccess
-        ? { title, summary, body, categoryId, tags, feedback, edition, frame }
+        ? { title, summary, body, categoryId, tags, feedback, edition, frame, align }
         : null;
   });
   useEffect(
@@ -324,7 +330,7 @@ function DraftEditor({ work, categories }: { work: WorkDraft; categories: Catego
       if (isShortcut(event, 's')) {
         event.preventDefault();
         if (dirty && !saving)
-          mutate({ title, summary, body, categoryId, tags, feedback, edition, frame });
+          mutate({ title, summary, body, categoryId, tags, feedback, edition, frame, align });
       }
       if (event.key === 'Escape') setFocus(false);
     };
@@ -332,7 +338,7 @@ function DraftEditor({ work, categories }: { work: WorkDraft; categories: Catego
     return () => {
       window.removeEventListener('keydown', onKey);
     };
-  }, [body, categoryId, dirty, edition, feedback, frame, saving, mutate, summary, tags, title]);
+  }, [align, body, categoryId, dirty, edition, feedback, frame, saving, mutate, summary, tags, title]);
 
   const count = words(body);
   const minutes = Math.max(1, Math.round(count / 200));
@@ -834,6 +840,11 @@ function DraftEditor({ work, categories }: { work: WorkDraft; categories: Catego
           ) : null}
 
           <FramePicker
+            align={align}
+            onAlign={(next) => {
+              if (save.isError) save.reset();
+              setAlign(next);
+            }}
             frame={tried}
             kept={saved.frame}
             text={body.trim() ? body : (chapters.data?.find((one) => one.body.trim())?.body ?? '')}

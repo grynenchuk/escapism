@@ -1,0 +1,36 @@
+/*
+ * The alignment an author chose for a work. The block of lines, with its frame, moves to the same side.
+ * `:root` puts these above the page's own placing of a poem.
+ */
+:root .al-left .wk-lines {
+  text-align: left;
+}
+:root .al-center .wk-lines {
+  text-align: center;
+}
+:root .al-right .wk-lines {
+  text-align: right;
+}
+:root :is(.al-left, .al-center, .al-right) .wk-lines {
+  width: fit-content;
+  max-width: 100%;
+  hyphens: manual;
+}
+:root .al-left :is(.wk-lines, .wk-framed) {
+  margin-inline: 0 auto;
+}
+:root .al-center :is(.wk-lines, .wk-framed) {
+  margin-inline: auto;
+}
+:root .al-right :is(.wk-lines, .wk-framed) {
+  margin-inline: auto 0;
+}
+/* A drop cap belongs to a left edge. */
+:root :is(.al-center, .al-right).wk-prose::first-letter {
+  float: none;
+  margin: 0;
+  color: inherit;
+  font-family: inherit;
+  font-size: inherit;
+  line-height: inherit;
+}

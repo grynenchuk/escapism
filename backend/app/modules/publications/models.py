@@ -101,6 +101,8 @@ class Work(Base):
     voice: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict, server_default=text("'{}'"))
     # The line around the text: a free one, or a look of the shop, see WorkFrame.
     frame: Mapped[str] = mapped_column(String(10), default="", server_default="")
+    # How the lines stand: left, center or right; empty leaves it to the page.
+    align: Mapped[str] = mapped_column(String(6), default="", server_default="")
     # What response the author hopes for; empty when they did not say.
     feedback_wanted: Mapped[str] = mapped_column(String(12), default="", server_default="")
     # A book's publisher, ISBN and where to get it; see schemas.Edition.

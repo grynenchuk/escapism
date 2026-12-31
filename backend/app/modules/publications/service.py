@@ -338,6 +338,7 @@ async def update_draft(
     feedback_wanted: str | None = None,
     edition: dict[str, str] | None = None,
     frame: str | None = None,
+    align: str | None = None,
 ) -> Work:
     require(permissions_of(user), Permission.WORK_CREATE)
     repository = PublicationRepository(session)
@@ -417,6 +418,8 @@ async def update_draft(
         if missing := await shop.not_owned(session, user, {f"story-frame-{frame}"} if frame else set()):
             raise Forbidden(f"Спершу відкрий у магазині: {', '.join(missing)}.", "not_owned")
         work.frame = frame
+    if align is not None:
+        work.align = align
     if tags is not None:
         work.tags = await repository.tags_named(clean_tags(tags))
     if published:

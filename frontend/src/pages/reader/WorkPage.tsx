@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Link, useLocation, useParams } from 'react-router';
 
 import { useReadingReport } from '@/features/tracking/useReadingReport';
+import { alignClass } from '@/features/works/align';
 import { WorkFrame } from '@/features/works/WorkFrame';
 import { isPoetry } from '@/pages/reader/leafKind';
 import { api, unwrap } from '@/shared/api/client';
@@ -94,9 +95,11 @@ export function ChapterPage() {
         <p className="reader-kicker">РОЗДІЛ {query.data.position}</p>
         <h1>{query.data.title}</h1>
       </header>
-      <article className={`reader-prose ${book.data && isPoetry(book.data) ? 'is-verse' : ''}`}>
+      <article className={`reader-prose ${book.data && isPoetry(book.data) ? 'is-verse' : ''} ${alignClass(query.data.align)}`}>
         <WorkFrame frame={query.data.frame}>
-          <RichText text={query.data.body} compact />
+          <div className="wk-lines">
+            <RichText text={query.data.body} compact />
+          </div>
         </WorkFrame>
       </article>
       <Link className="reader-back" to={`/works/${slug}`} state={state}>

@@ -23386,6 +23386,16 @@
               }
             ],
             "title": "Frame"
+          },
+          "align": {
+            "type": "string",
+            "enum": [
+              "",
+              "left",
+              "center",
+              "right"
+            ],
+            "title": "Align"
           }
         },
         "additionalProperties": false,
@@ -23397,7 +23407,8 @@
           "title",
           "body",
           "word_count",
-          "frame"
+          "frame",
+          "align"
         ],
         "title": "ChapterPage"
       },
@@ -39729,6 +39740,16 @@
             ],
             "title": "Frame"
           },
+          "align": {
+            "type": "string",
+            "enum": [
+              "",
+              "left",
+              "center",
+              "right"
+            ],
+            "title": "Align"
+          },
           "pinned": {
             "type": "boolean",
             "title": "Pinned"
@@ -39773,6 +39794,7 @@
           "cover_url",
           "voice",
           "frame",
+          "align",
           "pinned",
           "hidden_reason",
           "created_at",
@@ -39981,6 +40003,16 @@
             ],
             "title": "Frame"
           },
+          "align": {
+            "type": "string",
+            "enum": [
+              "",
+              "left",
+              "center",
+              "right"
+            ],
+            "title": "Align"
+          },
           "chapters": {
             "items": {
               "$ref": "#/components/schemas/ChapterHead"
@@ -40020,6 +40052,7 @@
           "edition",
           "voice",
           "frame",
+          "align",
           "chapters",
           "like_count",
           "liked"
@@ -40265,6 +40298,23 @@
               }
             ],
             "title": "Frame"
+          },
+          "align": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "",
+                  "left",
+                  "center",
+                  "right"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Align"
           }
         },
         "additionalProperties": false,

@@ -14,6 +14,7 @@ import { Link } from 'react-router';
 import { UserBadge } from '@/features/economy/Cosmetics';
 import { Avatar } from '@/features/shell/AppShell';
 import { WorkDiscussion } from '@/features/social/WorkDiscussion';
+import { type Align, alignClass } from '@/features/works/align';
 import { WorkActions } from '@/features/works/WorkActions';
 import '@/pages/reader/verse.css';
 import { isPoetry } from '@/pages/reader/leafKind';
@@ -330,7 +331,7 @@ export function OpenVolume({
           {leaf ? (
             <Chapter key={leaf.key} slug={work.slug} leaf={leaf} verse={isPoetry(work)} />
           ) : (
-            <Post work={work} back={back} onDeleted={onClose}>
+            <Post work={work} align={text.data?.align} back={back} onDeleted={onClose}>
               {text.isPending ? (
                 <Skeleton count={2} variant="text" label="Розгортаємо сторінку…" />
               ) : null}
@@ -344,7 +345,9 @@ export function OpenVolume({
               {text.data?.body ? (
                 <>
                   {startsWithTitle(text.data.body, work.title) ? null : <h3>{work.title}</h3>}
-                  <RichText text={text.data.body} />
+                  <div className="wk-lines">
+                    <RichText text={text.data.body} />
+                  </div>
                 </>
               ) : text.data && work.summary ? (
                 <RichPreview text={work.summary} />
@@ -412,11 +415,13 @@ export function OpenVolume({
 /** The work as a post: who wrote it and when, the text, what can be done with it, and the talk. */
 function Post({
   work,
+  align,
   back,
   onDeleted,
   children,
 }: {
   work: Work;
+  align: Align | undefined;
   back: string;
   onDeleted: () => void;
   children: ReactNode;
@@ -441,7 +446,7 @@ function Post({
           </span>
         </Link>
       </header>
-      <div className={`tome-text ${isPoetry(work) ? 'is-verse' : ''}`}>{children}</div>
+      <div className={`tome-text ${isPoetry(work) ? 'is-verse' : ''} ${alignClass(align)}`}>{children}</div>
       <WorkActions
         work={work}
         onDeleted={onDeleted}
@@ -494,7 +499,7 @@ function Chapter({
   return (
     // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
     <article className="tome-scroll" tabIndex={0} aria-label={title}>
-      <div className={`tome-text ${verse ? 'is-verse' : ''}`}>
+      <div className={`tome-text ${verse ? 'is-verse' : ''} ${alignClass(text.data?.align)}`}>
         <h3>{title}</h3>
         {text.isPending ? (
           <Skeleton count={2} variant="text" label="Розгортаємо сторінку…" />
@@ -502,7 +507,11 @@ function Chapter({
         {text.isError ? (
           <ErrorState compact title="Розділ не відкрився" onRetry={() => void text.refetch()} />
         ) : null}
-        {text.data?.body ? <RichText text={text.data.body} /> : null}
+        {text.data?.body ? (
+          <div className="wk-lines">
+            <RichText text={text.data.body} />
+          </div>
+        ) : null}
       </div>
     </article>
   );
