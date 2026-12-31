@@ -73,6 +73,12 @@ def first_lines(value: str, limit: int = 220) -> str:
     return re.sub(r"\s+\S*$", "", text[:limit]).rstrip(" \n,.;:—-") + "…"
 
 
+def first_line(value: str, limit: int = 80) -> str:
+    """The first line with words in it, for naming a text by its opening. Empty when there is none."""
+    lines = without_addresses(value).splitlines()
+    return next((excerpt(line, limit) for line in lines if re.search(r"\w", line)), "")
+
+
 def opening(value: str, limit: int = 1500) -> str:
     """The beginning of a text with its lines as they were written: a poem stays a poem."""
     text = value.strip()

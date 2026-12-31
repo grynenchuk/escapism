@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Link, useLocation, useParams } from 'react-router';
 
 import { useReadingReport } from '@/features/tracking/useReadingReport';
+import { WorkFrame } from '@/features/works/WorkFrame';
 import { api, unwrap } from '@/shared/api/client';
 
 import './reader.css';
@@ -92,7 +93,9 @@ export function ChapterPage() {
         <h1>{query.data.title}</h1>
       </header>
       <article className="reader-prose">
-        <RichText text={query.data.body} compact />
+        <WorkFrame frame={query.data.frame}>
+          <RichText text={query.data.body} compact />
+        </WorkFrame>
       </article>
       <Link className="reader-back" to={`/works/${slug}`} state={state}>
         До змісту твору →

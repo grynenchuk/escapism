@@ -25,6 +25,7 @@ const WORK = {
   word_count: 4,
   minutes: 1,
   view_count: 0,
+  pinned: false,
 };
 
 let asked: string[] = [];
@@ -61,13 +62,13 @@ beforeEach(() => {
   });
 });
 
-function show(slug: string | null, onDeleted = vi.fn()) {
+function show(slug: string | null, onDeleted = vi.fn(), work = WORK) {
   const client = createQueryClient();
   client.setQueryData(['me'], slug ? { slug } : null);
   render(
     <QueryClientProvider client={client}>
       <MemoryRouter>
-        <WorkMenu work={WORK} onDeleted={onDeleted} />
+        <WorkMenu work={work} onDeleted={onDeleted} />
         <PopupHost />
       </MemoryRouter>
     </QueryClientProvider>,
@@ -100,6 +101,18 @@ it('leads the author to the editor and deletes only after a yes', async () => {
     expect(onDeleted).toHaveBeenCalledTimes(1);
   });
   expect(asked).toContain(remove);
+});
+
+it.each([
+  [false, 'Закріпити', 'PUT'],
+  [true, 'Відкріпити', 'DELETE'],
+])('pins the work or takes it down (%s)', async (pinned, label, method) => {
+  const user = userEvent.setup();
+  show('ada', vi.fn(), { ...WORK, pinned });
+  await user.click(screen.getByText(label));
+  await waitFor(() => {
+    expect(asked).toContain(`${method} /api/v1/manage/works/w1/pin`);
+  });
 });
 
 it('names the people who liked the work', async () => {

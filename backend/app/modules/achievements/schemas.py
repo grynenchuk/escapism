@@ -10,6 +10,7 @@ from app.api.schemas import In
 from app.modules.achievements.models import Achievement, Rarity
 from app.modules.achievements.rules import METRICS, REWARDS, Progress, series
 from app.modules.awards.schemas import AwardOut
+from app.modules.certificates.schemas import CertificateOut
 from app.modules.titles.schemas import Condition, UserTitleOut
 
 Icon = Literal[
@@ -129,6 +130,8 @@ class HonoursOut(In):
     primary_title: UserTitleOut | None
     top_award: AwardOut | None
     awards: list[AwardOut]
+    # Every valid one: for awards and for achievements alike.
+    certificates: list[CertificateOut]
     next_rank: NextRankOut | None
     stats: StatsOut
     achievements: list[AchievementItemOut]

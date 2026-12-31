@@ -51,6 +51,11 @@ async def numbers(session: AsyncSession, sources: list[str]) -> dict[str, str]:
     return await CertificateRepository(session).numbers(sources)
 
 
+async def of_user(session: AsyncSession, user_id: uuid.UUID) -> list[CertificateOut]:
+    """Every valid certificate of a person, whatever it was issued for."""
+    return [CertificateOut.of(row) for row in await CertificateRepository(session).of_user(user_id)]
+
+
 async def _issue(
     session: AsyncSession,
     actor: User,

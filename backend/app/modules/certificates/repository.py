@@ -41,6 +41,14 @@ class CertificateRepository:
         )
         return rows.first()
 
+    async def of_user(self, user_id: uuid.UUID) -> list[Certificate]:
+        rows = await self.session.scalars(
+            select(Certificate)
+            .where(Certificate.user_id == user_id, Certificate.status == CertificateStatus.ISSUED)
+            .order_by(Certificate.issued_at.desc(), Certificate.number)
+        )
+        return list(rows)
+
     async def numbers(self, sources: Sequence[str]) -> dict[str, str]:
         if not sources:
             return {}

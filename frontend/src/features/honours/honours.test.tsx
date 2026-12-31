@@ -35,6 +35,7 @@ const HONOURS: Honours = {
   primary_title: null,
   top_award: null,
   awards: [],
+  certificates: [],
   next_rank: null,
   titles: [],
   achievements: [achievement('a', 'Перший крок', true), achievement('b', 'Десять тисяч', false)],
@@ -209,6 +210,22 @@ describe('honours on an author page', () => {
     expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Сертифікати й нагороди' }));
     expect(screen.getByText('Нагород ще немає')).toBeInTheDocument();
+  });
+
+  it('shows a certificate that has no award behind it', async () => {
+    const given = { ...CERTIFICATE, title: 'Сотня відзнак', contest_title: '' };
+    server({
+      'GET /api/v1/authors/lesia/honours': () =>
+        json(200, { ...HONOURS, mine: false, certificates: [given] }),
+      'GET /api/v1/authors/lesia/awards': () => json(200, []),
+    });
+    open('/', <HonoursSections slug="lesia" />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Сертифікати й нагороди' }));
+    expect(screen.getByRole('link', { name: /Сотня відзнак/ })).toHaveAttribute(
+      'href',
+      `/certificates/${given.number}`,
+    );
+    expect(screen.queryByText('Нагород ще немає')).not.toBeInTheDocument();
   });
 
   it('offers to retry when loading fails', async () => {

@@ -383,6 +383,34 @@
   font-size: 1.25rem;
   line-height: 1.2;
 }
+.hn-certificates {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
+  grid-auto-rows: 1fr;
+  gap: 0.75rem;
+}
+.hn-certificate {
+  display: grid;
+  height: 100%;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.85rem;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-lg);
+  background: var(--paper);
+  padding: 0.85rem 1rem;
+  overflow-wrap: anywhere;
+}
+.hn-certificate:hover {
+  border-color: var(--margin);
+}
+.hn-certificate > svg {
+  color: var(--margin);
+}
+.hn-certificate-text {
+  display: grid;
+  gap: 0.2rem;
+}
 .hn-facts {
   display: grid;
   gap: 0.4rem;
@@ -823,4 +851,64 @@
 .hn-titles li[data-creator='true'] {
   border: 3px double var(--margin);
   border-radius: var(--radius-sm);
+}
+
+/* On a phone: choices in one line that slides, and awards as rows rather than a wall of plaques. */
+@media (max-width: 47.99rem) {
+  .hn,
+  .hn-page .hn {
+    gap: 1.5rem;
+  }
+  .hn > section,
+  .hn-page .hn > section {
+    gap: 0.85rem;
+  }
+  .hn h3 {
+    font-size: 1.35rem;
+  }
+  .hn-chapters {
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    margin-inline: -1rem;
+    padding-inline: 1rem;
+    overflow-x: auto;
+    scroll-padding-inline: 1rem;
+    scrollbar-width: none;
+  }
+  .hn-chapters::-webkit-scrollbar {
+    display: none;
+  }
+  .hn-chapters > .hn-more {
+    flex: none;
+    white-space: nowrap;
+  }
+  /* One under another, cards need not be as tall as the tallest of them all. */
+  .hn-grid,
+  .hn-awards,
+  .hn-certificates {
+    grid-auto-rows: auto;
+    gap: 0.6rem;
+  }
+  .hn-award > button {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-content: center;
+    align-items: center;
+    justify-items: start;
+    column-gap: 0.85rem;
+    row-gap: 0.1rem;
+    padding: 0.75rem 1rem;
+    text-align: start;
+  }
+  .hn-award .hn-seal {
+    width: 3rem;
+    height: 3rem;
+    grid-row: 1 / span 3;
+    font-size: 1.35rem;
+  }
+  .hn-award-title {
+    font-size: 1.15rem;
+  }
+  .hn-certificate {
+    padding-block: 0.7rem;
+  }
 }

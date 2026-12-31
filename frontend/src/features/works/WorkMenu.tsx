@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { BookMarked, Heart, PenLine, Trash2 } from 'lucide-react';
+import { BookMarked, Heart, PenLine, Pin, PinOff, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router';
 
@@ -15,11 +15,13 @@ interface Work {
   slug: string;
   title: string;
   format: string;
+  /** At the top of the author's page. */
+  pinned: boolean;
   author: { slug: string };
 }
 
 /**
- * The three dots on one's own work: edit it or delete it, wherever it is met. Nobody else sees them.
+ * The three dots on one's own work: edit it, pin it or delete it, wherever it is met. Nobody else sees them.
  * A native popover, so it stands above cards and windows alike and closes on a tap beside it.
  */
 export function WorkMenu({
@@ -50,15 +52,32 @@ export function WorkMenu({
       void showMessage({ title: 'Твір не видалено', message: error.message });
     },
   });
+  const pin = useMutation({
+    mutationFn: () => {
+      const params = { path: { work_id: work.id } };
+      return unwrap(
+        work.pinned
+          ? api.DELETE('/api/v1/manage/works/{work_id}/pin', { params })
+          : api.PUT('/api/v1/manage/works/{work_id}/pin', { params }),
+      );
+    },
+    onSuccess: () => client.invalidateQueries(),
+    onError: (error) => {
+      void showMessage({
+        title: work.pinned ? 'Твір не відкріплено' : 'Твір не закріплено',
+        message: error.message,
+      });
+    },
+  });
   if (me?.slug !== work.author.slug) return null;
 
   return (
     <>
       <DotsMenu
         label={`Дії з твоїм твором «${work.title}»`}
-        title="Редагувати, видалити, вподобання"
+        title="Редагувати, закріпити, видалити, вподобання"
         className={className}
-        disabled={remove.isPending}
+        disabled={remove.isPending || pin.isPending}
       >
         <Link to={`/author/works/${work.id}`}>
           <PenLine aria-hidden="true" size={17} /> Редагувати
@@ -75,6 +94,19 @@ export function WorkMenu({
           }}
         >
           <Heart aria-hidden="true" size={17} /> Хто вподобав
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            pin.mutate();
+          }}
+        >
+          {work.pinned ? (
+            <PinOff aria-hidden="true" size={17} />
+          ) : (
+            <Pin aria-hidden="true" size={17} />
+          )}{' '}
+          {work.pinned ? 'Відкріпити' : 'Закріпити'}
         </button>
         <button
           type="button"

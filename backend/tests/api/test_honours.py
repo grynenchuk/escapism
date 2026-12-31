@@ -8,7 +8,7 @@ from sqlalchemy import delete, func, select
 
 from app.modules.achievements.models import Achievement, AuthorStats, AuthorWork, UserAchievement
 from app.modules.users.models import Role
-from tests.api.conftest import World
+from tests.api.conftest import World, count_now
 from tests.api.test_communities import API, person
 from tests.api.test_contests import CONTESTS, code, contest, enter, move_to, someone, vote
 
@@ -260,6 +260,31 @@ async def test_a_manual_award_and_its_certificate_live_and_end_together(world: W
         assert (await visitor.get(f"{API}/awards/{award}")).status_code == 404
         history = (await admin.get(f"{API}/admin/awards")).json()["items"]
         assert [(h["award"]["status"], h["revoke_reason"]) for h in history] == [("revoked", "Помилка")]
+
+
+async def test_every_valid_certificate_is_on_the_page(world: World) -> None:
+    """One given for an achievement has no award behind it, and is shown all the same."""
+    me = await writer(world, world.client, "a@example.com", "Ада")
+    await publish(world.client, POEM)
+    await count_now(world)
+    page = f"{API}/authors/{me['slug']}/honours"
+    async with world.other_client() as admin, world.other_client() as visitor:
+        await admin_of(world, admin)
+        earned = next(a for a in (await visitor.get(page)).json()["achievements"] if a["earned_at"])
+        body = {"author_slug": me["slug"], "achievement_id": earned["id"]}
+        made = await admin.post(f"{API}/admin/certificates", json=body)
+        assert made.status_code == 201, made.text
+        award = {"author_slug": me["slug"], "kind": "debut", "title": "Дебют"}
+        given = (await admin.post(f"{API}/admin/awards", json=award)).json()["certificate"]
+
+        number = made.json()["number"]
+        for client, url in ((visitor, page), (world.client, f"{API}/me/honours")):
+            shown = (await client.get(url)).json()["certificates"]
+            assert {c["number"]: c["title"] for c in shown} == {number: earned["title"], given: "Дебют"}
+
+        revoked = await admin.post(f"{API}/admin/certificates/{number}/revoke", json={"reason": "Помилка"})
+        assert revoked.status_code == 204, revoked.text
+        assert [c["number"] for c in (await visitor.get(page)).json()["certificates"]] == [given]
 
 
 async def test_confirmed_results_can_be_corrected_with_their_history(world: World) -> None:

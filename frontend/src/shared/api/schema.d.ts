@@ -6912,6 +6912,8 @@ export interface components {
             body: string;
             /** Word Count */
             word_count: number;
+            /** Frame */
+            frame: ("" | "line" | "double" | "angle") | ("gold" | "laurel" | "stamp" | "corners" | "pearls" | "lace" | "arch" | "deco" | "vine" | "moon" | "frost" | "silk");
         };
         /**
          * ChapterStatus
@@ -8689,6 +8691,8 @@ export interface components {
             top_award: components["schemas"]["AwardOut"] | null;
             /** Awards */
             awards: components["schemas"]["AwardOut"][];
+            /** Certificates */
+            certificates: components["schemas"]["CertificateOut"][];
             next_rank: components["schemas"]["NextRankOut"] | null;
             stats: components["schemas"]["StatsOut"];
             /** Achievements */
@@ -11399,9 +11403,8 @@ export interface components {
             /**
              * Frame
              * @default
-             * @enum {string}
              */
-            frame: "" | "gold" | "laurel" | "stamp" | "corners" | "pearls" | "lace" | "arch" | "deco" | "vine" | "moon" | "frost" | "silk";
+            frame: "" | ("gold" | "laurel" | "stamp" | "corners" | "pearls" | "lace" | "arch" | "deco" | "vine" | "moon" | "frost" | "silk");
         };
         /**
          * StoryLink
@@ -11444,11 +11447,8 @@ export interface components {
             link: components["schemas"]["StoryLink"] | null;
             post: components["schemas"]["StoryPost"] | null;
             card: components["schemas"]["StoryPlace"] | null;
-            /**
-             * Frame
-             * @enum {string}
-             */
-            frame: "" | "gold" | "laurel" | "stamp" | "corners" | "pearls" | "lace" | "arch" | "deco" | "vine" | "moon" | "frost" | "silk";
+            /** Frame */
+            frame: "" | ("gold" | "laurel" | "stamp" | "corners" | "pearls" | "lace" | "arch" | "deco" | "vine" | "moon" | "frost" | "silk");
             /**
              * Created At
              * Format: date-time
@@ -11602,7 +11602,7 @@ export interface components {
             post_id?: string | null;
             card?: components["schemas"]["StoryPlace"] | null;
             /** Frame */
-            frame?: ("" | "gold" | "laurel" | "stamp" | "corners" | "pearls" | "lace" | "arch" | "deco" | "vine" | "moon" | "frost" | "silk") | null;
+            frame?: "" | ("gold" | "laurel" | "stamp" | "corners" | "pearls" | "lace" | "arch" | "deco" | "vine" | "moon" | "frost" | "silk") | null;
         };
         /** StoryViewerOut */
         StoryViewerOut: {
@@ -12619,7 +12619,10 @@ export interface components {
         /** WorkCreate */
         WorkCreate: {
             format: components["schemas"]["WorkFormat"];
-            /** Title */
+            /**
+             * Title
+             * @default
+             */
             title: string;
         };
         /** WorkDraft */
@@ -12635,6 +12638,8 @@ export interface components {
             status: components["schemas"]["WorkStatus"];
             /** Title */
             title: string;
+            /** Unnamed */
+            unnamed: boolean;
             /** Summary */
             summary: string;
             /** Body */
@@ -12652,6 +12657,8 @@ export interface components {
             /** Cover Url */
             cover_url: string | null;
             voice: components["schemas"]["VoiceOut"] | null;
+            /** Frame */
+            frame: ("" | "line" | "double" | "angle") | ("gold" | "laurel" | "stamp" | "corners" | "pearls" | "lace" | "arch" | "deco" | "vine" | "moon" | "frost" | "silk");
             /** Pinned */
             pinned: boolean;
             /** Hidden Reason */
@@ -12733,6 +12740,8 @@ export interface components {
             feedback_wanted: string;
             edition: components["schemas"]["Edition"];
             voice: components["schemas"]["VoiceOut"] | null;
+            /** Frame */
+            frame: ("" | "line" | "double" | "angle") | ("gold" | "laurel" | "stamp" | "corners" | "pearls" | "lace" | "arch" | "deco" | "vine" | "moon" | "frost" | "silk");
             /** Chapters */
             chapters: components["schemas"]["ChapterHead"][];
             /** Like Count */
@@ -12804,6 +12813,8 @@ export interface components {
             /** Feedback Wanted */
             feedback_wanted?: ("" | "critique" | "support" | "ideas" | "inspiration") | null;
             edition?: components["schemas"]["Edition"] | null;
+            /** Frame */
+            frame?: ("" | "line" | "double" | "angle") | ("gold" | "laurel" | "stamp" | "corners" | "pearls" | "lace" | "arch" | "deco" | "vine" | "moon" | "frost" | "silk") | null;
         };
         /** Works */
         Works: {

@@ -7,6 +7,7 @@ import { useSearchParams } from 'react-router';
 import { AchievementCard } from '@/features/honours/AchievementCard';
 import { useMyHonours } from '@/features/honours/api';
 import { AwardShelf } from '@/features/honours/AwardShelf';
+import { CertificateShelf } from '@/features/honours/CertificateShelf';
 import {
   AWARD_KINDS,
   AWARD_MEANINGS,
@@ -258,6 +259,13 @@ function Portfolio({ data }: { data: Honours }) {
               <p>Вони зʼявляються після підтверджених результатів конкурсів і від редакції.</p>
             </Empty>
           )}
+        </section>
+      ) : null}
+
+      {(tab === 'all' || tab === 'awards') && data.certificates.length ? (
+        <section aria-labelledby="hn-my-certificates">
+          <h3 id="hn-my-certificates">Мої сертифікати</h3>
+          <CertificateShelf certificates={data.certificates} />
         </section>
       ) : null}
 

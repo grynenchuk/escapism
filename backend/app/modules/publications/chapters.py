@@ -8,8 +8,8 @@ import uuid
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import Conflict, NotFound
-from app.core.text import count_words
-from app.modules.publications.models import Chapter, ChapterStatus, Work, WorkFormat
+from app.core.text import count_words, first_line
+from app.modules.publications.models import UNTITLED, Chapter, ChapterStatus, Work, WorkFormat
 from app.modules.publications.publishing import require_may_publish
 from app.modules.publications.repository import PublicationRepository
 from app.modules.users.models import User
@@ -39,6 +39,13 @@ def recount(work: Work, chapters: list[Chapter]) -> None:
     work.word_count = count_words(work.body) + sum(
         chapter.word_count for chapter in chapters if chapter.status == ChapterStatus.PUBLISHED
     )
+
+
+def name_by_text(work: Work, chapters: list[Chapter]) -> None:
+    """An unnamed work goes by its first line; a book without text of its own, by that of its chapters."""
+    if work.unnamed:
+        texts = (work.body, *(chapter.body for chapter in chapters))
+        work.title = next(filter(None, map(first_line, texts)), UNTITLED)
 
 
 async def _count(session: AsyncSession, work_id: uuid.UUID) -> None:
@@ -93,8 +100,10 @@ async def update(
     if body is not None:
         chapter.body = body
         chapter.word_count = count_words(body)
+        chapters = await repository.chapters_of(work.id)
+        name_by_text(work, chapters)
         if published:
-            recount(work, await repository.chapters_of(work.id))
+            recount(work, chapters)
             await _count(session, work.id)
     await session.commit()
     await session.refresh(chapter)
@@ -130,6 +139,7 @@ async def delete(session: AsyncSession, user: User, work_id: uuid.UUID, chapter_
     # The uniqueness of positions is checked at commit, so closing the gap is safe.
     for position, other in enumerate(rest, start=1):
         other.position = position
+    name_by_text(work, rest)
     recount(work, rest)
     await _count(session, work.id)
     await session.commit()

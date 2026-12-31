@@ -11,6 +11,7 @@ import { Skeleton } from '@/shared/components/Loader';
 import { AchievementCard } from './AchievementCard';
 import { useHonours, useHonoursSettings } from './api';
 import { AwardShelf } from './AwardShelf';
+import { CertificateShelf } from './CertificateShelf';
 import { rarityTabs } from './labels';
 import { climb } from './progress';
 import { StatsSection } from './StatsSection';
@@ -63,7 +64,7 @@ export function HonoursSections({ slug }: { slug: string }) {
     <div className="hn">
       <Tabs label="Відзнаки" tabs={tabs} value={section} onChange={setSection} />
 
-      {section === 'awards' ? (
+      {section === 'awards' && (awards.data.length || !data.certificates.length) ? (
         <section aria-labelledby="hn-awards">
           <h3 id="hn-awards">Нагороди</h3>
           {awards.data.length ? (
@@ -73,6 +74,12 @@ export function HonoursSections({ slug }: { slug: string }) {
               <p>Вони зʼявляються після підтверджених результатів конкурсів і від редакції.</p>
             </Empty>
           )}
+        </section>
+      ) : null}
+      {section === 'awards' && data.certificates.length ? (
+        <section aria-labelledby="hn-certificates">
+          <h3 id="hn-certificates">Сертифікати</h3>
+          <CertificateShelf certificates={data.certificates} />
         </section>
       ) : null}
 

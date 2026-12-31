@@ -394,6 +394,12 @@ class Bookplate(_Design):
         return self
 
 
+# The frames sold for stories. One bought frames the owner's works as well.
+FrameLook = Literal[
+    "gold", "laurel", "stamp", "corners", "pearls", "lace", "arch", "deco", "vine", "moon", "frost", "silk"
+]
+
+
 class StoryThing(_Design):
     """What it looks like is drawn by the stories themselves (features/stories/stories.css)."""
 

@@ -42,12 +42,30 @@ async def test_a_work_may_be_left_unnamed(world: World) -> None:
 
     # The editor sends an empty title with every save: the name and the address stay.
     saved = (await world.client.patch(url, json={"title": "", "body": "Текст."})).json()
-    assert (saved["title"], saved["slug"]) == ("Без назви", work["slug"])
+    assert (saved["title"], saved["unnamed"], saved["slug"]) == ("Текст.", True, work["slug"])
+    # The name follows the text until the author gives one.
+    retold = (await world.client.patch(url, json={"title": "", "body": "\n***\nІнший рядок\nі ще"})).json()
+    assert (retold["title"], retold["slug"]) == ("Інший рядок", work["slug"])
     named = (await world.client.patch(url, json={"title": "Сад"})).json()
-    assert named["title"] == "Сад"
-    assert (await world.client.patch(url, json={"title": " "})).json()["title"] == "Без назви"
+    assert (named["title"], named["unnamed"]) == ("Сад", False)
+    kept = (await world.client.patch(url, json={"title": "Сад", "body": "Новий рядок"})).json()
+    assert kept["title"] == "Сад"
+    assert (await world.client.patch(url, json={"title": " "})).json()["title"] == "Новий рядок"
     published = await world.client.post(f"{API}/manage/works/{work['id']}/publish")
     assert published.status_code == 200, published.text
+    shown = (await world.client.get(f"{API}/works/{published.json()['slug']}")).json()
+    assert shown["title"] == "Новий рядок"
+
+
+async def test_an_unnamed_book_goes_by_its_first_chapter(world: World) -> None:
+    await author(world)
+    book = await new_work(world, "book", "")
+    chapters = f"{API}/manage/works/{book['id']}/chapters"
+    chapter = (await world.client.post(chapters, json={"title": ""})).json()["id"]
+    text = {"body": "Було темно.\nДалі."}
+    assert (await world.client.patch(f"{chapters}/{chapter}", json=text)).status_code == 200
+    saved = await world.client.patch(f"{API}/manage/works/{book['id']}", json={"title": "", "body": ""})
+    assert saved.json()["title"] == "Було темно."
 
 
 async def test_tags_are_cleaned_shared_and_limited(world: World) -> None:

@@ -68,6 +68,27 @@ async def test_special_things_for_stories_are_used_only_by_those_who_bought_them
     assert code(await wear(world.client, story="story-background-starry")) == (422, "not_worn")
 
 
+async def test_a_frame_bought_once_is_for_works_too(world: World) -> None:
+    author = await writer(world, world.client, "a@example.com", "Ада")
+    made = await world.client.post(f"{API}/me/works", json={"format": "post", "title": "Сніг"})
+    url = f"{API}/manage/works/{made.json()['id']}"
+    free = await world.client.patch(url, json={"frame": "double", "body": "Іде сніг"})
+    assert (free.status_code, free.json()["frame"]) == (200, "double")
+    assert code(await world.client.patch(url, json={"frame": "gold"})) == (403, "not_owned")
+    assert (await world.client.patch(url, json={"frame": "neon"})).status_code == 422
+
+    await give(world, author["id"], 1000)
+    gold = (await shop(world.client))["story-frame-gold"]
+    assert (await buy(world.client, gold)).status_code == 200
+    assert (await world.client.patch(url, json={"frame": "gold"})).json()["frame"] == "gold"
+    # A save that says nothing of the frame leaves it.
+    assert (await world.client.patch(url, json={"summary": "Тихо"})).json()["frame"] == "gold"
+    published = (await world.client.post(f"{url}/publish")).json()
+    async with world.other_client() as reader:
+        assert (await reader.get(f"{API}/works/{published['slug']}")).json()["frame"] == "gold"
+    assert (await world.client.patch(url, json={"frame": ""})).json()["frame"] == ""
+
+
 async def test_publishing_leaves_the_count_of_honours_to_the_queue(world: World) -> None:
     await writer(world, world.client, "a@example.com", "Ада")
     await count_now(world)

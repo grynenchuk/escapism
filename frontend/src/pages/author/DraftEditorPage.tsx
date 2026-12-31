@@ -22,6 +22,9 @@ import { Link, useNavigate, useParams } from 'react-router';
 import { useMe } from '@/features/auth/session';
 import { PaperChoice } from '@/features/economy/PaperChoice';
 import { hue } from '@/features/shell/AppShell';
+import { useStoryThings } from '@/features/stories/things';
+import { FramePicker } from '@/features/works/FramePicker';
+import { type Frame, FREE_FRAMES } from '@/features/works/WorkFrame';
 import { shrinkImage } from '@/shared/lib/shrinkImage';
 import { isShortcut } from '@/shared/lib/shortcut';
 import { api, unwrap } from '@/shared/api/client';
@@ -31,7 +34,6 @@ import { Notice } from '@/shared/components/Notice';
 import { coverImage } from '@/shared/lib/coverImage';
 import { withoutOrnaments } from '@/shared/lib/ornaments';
 import { plural } from '@/shared/lib/plural';
-import { ownTitle } from '@/shared/lib/untitled';
 import { genresOf, rubricOf, topRubrics } from '@/shared/lib/rubrics';
 import { FEEDBACK, type FeedbackWanted, PUBLICATION_MODES } from '@/shared/lib/workDetails';
 import { FormatBar } from '@/shared/components/FormatBar';
@@ -116,13 +118,16 @@ function DraftEditor({ work, categories }: { work: WorkDraft; categories: Catego
   const person = useMe().data;
   const client = useQueryClient();
   const navigate = useNavigate();
-  const [title, setTitle] = useState(ownTitle(work.title));
+  const [title, setTitle] = useState(work.unnamed ? '' : work.title);
   const [summary, setSummary] = useState(work.summary);
   const [body, setBody] = useState(work.body);
   const [categoryId, setCategoryId] = useState(work.category_id ?? '');
   const [tags, setTags] = useState(work.tags.join(', '));
   const [feedback, setFeedback] = useState<FeedbackWanted>(work.feedback_wanted);
   const [edition, setEdition] = useState(work.edition);
+  // A frame may be tried before it is bought; until then the work keeps the one it has.
+  const [tried, setTried] = useState<Frame>(work.frame);
+  const things = useStoryThings();
   const [focus, setFocus] = useState(false);
   const [voicing, setVoicing] = useState(false);
   // A picture that does not load leaves the drawn cover with the title, not an empty box.
@@ -151,14 +156,21 @@ function DraftEditor({ work, categories }: { work: WorkDraft; categories: Catego
     },
   });
   const [saved, setSaved] = useState({
-    title: ownTitle(work.title),
+    title: work.unnamed ? '' : work.title,
     summary: work.summary,
     body: work.body,
     categoryId: work.category_id ?? '',
     tags: work.tags.join(', '),
     feedback: work.feedback_wanted,
     edition: work.edition,
+    frame: work.frame,
   });
+  const allowed =
+    !tried ||
+    tried === saved.frame ||
+    FREE_FRAMES.some(([id]) => id === tried) ||
+    things.find('frame', tried)?.owned;
+  const frame = allowed ? tried : saved.frame;
   const dirty =
     title !== saved.title ||
     summary !== saved.summary ||
@@ -166,8 +178,9 @@ function DraftEditor({ work, categories }: { work: WorkDraft; categories: Catego
     categoryId !== saved.categoryId ||
     tags !== saved.tags ||
     feedback !== saved.feedback ||
+    frame !== saved.frame ||
     JSON.stringify(edition) !== JSON.stringify(saved.edition);
-  const snapshot = { title, summary, body, categoryId, tags, feedback, edition };
+  const snapshot = { title, summary, body, categoryId, tags, feedback, edition, frame };
 
   const rubricId = rubricOf(categories, categoryId);
   const genres = genresOf(categories, rubricId);
@@ -183,6 +196,7 @@ function DraftEditor({ work, categories }: { work: WorkDraft; categories: Catego
             category_id: changes.categoryId,
             tags: changes.tags.split(',').filter((tag) => tag.trim()),
             feedback_wanted: changes.feedback,
+            frame: changes.frame,
             // A half-typed address is not saved yet: the server refuses it.
             edition: {
               ...changes.edition,
@@ -257,7 +271,7 @@ function DraftEditor({ work, categories }: { work: WorkDraft; categories: Catego
   useEffect(() => {
     if (work.status !== 'draft' || !dirty || saving || failed) return;
     const timer = window.setTimeout(() => {
-      mutate({ title, summary, body, categoryId, tags, feedback, edition });
+      mutate({ title, summary, body, categoryId, tags, feedback, edition, frame });
     }, 1_200);
     return () => {
       window.clearTimeout(timer);
@@ -269,6 +283,7 @@ function DraftEditor({ work, categories }: { work: WorkDraft; categories: Catego
     edition,
     failed,
     feedback,
+    frame,
     saving,
     mutate,
     summary,
@@ -283,7 +298,7 @@ function DraftEditor({ work, categories }: { work: WorkDraft; categories: Catego
   useEffect(() => {
     unsaved.current =
       work.status === 'draft' && dirty && !remove.isPending && !remove.isSuccess
-        ? { title, summary, body, categoryId, tags, feedback, edition }
+        ? { title, summary, body, categoryId, tags, feedback, edition, frame }
         : null;
   });
   useEffect(
@@ -308,7 +323,8 @@ function DraftEditor({ work, categories }: { work: WorkDraft; categories: Catego
     const onKey = (event: KeyboardEvent) => {
       if (isShortcut(event, 's')) {
         event.preventDefault();
-        if (dirty && !saving) mutate({ title, summary, body, categoryId, tags, feedback, edition });
+        if (dirty && !saving)
+          mutate({ title, summary, body, categoryId, tags, feedback, edition, frame });
       }
       if (event.key === 'Escape') setFocus(false);
     };
@@ -316,7 +332,7 @@ function DraftEditor({ work, categories }: { work: WorkDraft; categories: Catego
     return () => {
       window.removeEventListener('keydown', onKey);
     };
-  }, [body, categoryId, dirty, edition, feedback, saving, mutate, summary, tags, title]);
+  }, [body, categoryId, dirty, edition, feedback, frame, saving, mutate, summary, tags, title]);
 
   const count = words(body);
   const minutes = Math.max(1, Math.round(count / 200));
@@ -816,6 +832,17 @@ function DraftEditor({ work, categories }: { work: WorkDraft; categories: Catego
               ))}
             </section>
           ) : null}
+
+          <FramePicker
+            frame={tried}
+            kept={saved.frame}
+            text={body.trim() ? body : (chapters.data?.find((one) => one.body.trim())?.body ?? '')}
+            things={things}
+            onPick={(next) => {
+              if (save.isError) save.reset();
+              setTried(next);
+            }}
+          />
 
           <PaperChoice />
 

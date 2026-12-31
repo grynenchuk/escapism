@@ -23355,6 +23355,37 @@
           "word_count": {
             "type": "integer",
             "title": "Word Count"
+          },
+          "frame": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "",
+                  "line",
+                  "double",
+                  "angle"
+                ]
+              },
+              {
+                "type": "string",
+                "enum": [
+                  "gold",
+                  "laurel",
+                  "stamp",
+                  "corners",
+                  "pearls",
+                  "lace",
+                  "arch",
+                  "deco",
+                  "vine",
+                  "moon",
+                  "frost",
+                  "silk"
+                ]
+              }
+            ],
+            "title": "Frame"
           }
         },
         "additionalProperties": false,
@@ -23365,7 +23396,8 @@
           "position",
           "title",
           "body",
-          "word_count"
+          "word_count",
+          "frame"
         ],
         "title": "ChapterPage"
       },
@@ -28451,6 +28483,13 @@
             "type": "array",
             "title": "Awards"
           },
+          "certificates": {
+            "items": {
+              "$ref": "#/components/schemas/CertificateOut"
+            },
+            "type": "array",
+            "title": "Certificates"
+          },
           "next_rank": {
             "anyOf": [
               {
@@ -28493,6 +28532,7 @@
           "primary_title",
           "top_award",
           "awards",
+          "certificates",
           "next_rank",
           "stats",
           "achievements",
@@ -36021,21 +36061,28 @@
             ]
           },
           "frame": {
-            "type": "string",
-            "enum": [
-              "",
-              "gold",
-              "laurel",
-              "stamp",
-              "corners",
-              "pearls",
-              "lace",
-              "arch",
-              "deco",
-              "vine",
-              "moon",
-              "frost",
-              "silk"
+            "anyOf": [
+              {
+                "type": "string",
+                "const": ""
+              },
+              {
+                "type": "string",
+                "enum": [
+                  "gold",
+                  "laurel",
+                  "stamp",
+                  "corners",
+                  "pearls",
+                  "lace",
+                  "arch",
+                  "deco",
+                  "vine",
+                  "moon",
+                  "frost",
+                  "silk"
+                ]
+              }
             ],
             "title": "Frame",
             "default": ""
@@ -36169,21 +36216,28 @@
             ]
           },
           "frame": {
-            "type": "string",
-            "enum": [
-              "",
-              "gold",
-              "laurel",
-              "stamp",
-              "corners",
-              "pearls",
-              "lace",
-              "arch",
-              "deco",
-              "vine",
-              "moon",
-              "frost",
-              "silk"
+            "anyOf": [
+              {
+                "type": "string",
+                "const": ""
+              },
+              {
+                "type": "string",
+                "enum": [
+                  "gold",
+                  "laurel",
+                  "stamp",
+                  "corners",
+                  "pearls",
+                  "lace",
+                  "arch",
+                  "deco",
+                  "vine",
+                  "moon",
+                  "frost",
+                  "silk"
+                ]
+              }
             ],
             "title": "Frame"
           },
@@ -36618,8 +36672,11 @@
             "anyOf": [
               {
                 "type": "string",
+                "const": ""
+              },
+              {
+                "type": "string",
                 "enum": [
-                  "",
                   "gold",
                   "laurel",
                   "stamp",
@@ -39576,6 +39633,10 @@
             "type": "string",
             "title": "Title"
           },
+          "unnamed": {
+            "type": "boolean",
+            "title": "Unnamed"
+          },
           "summary": {
             "type": "string",
             "title": "Summary"
@@ -39637,6 +39698,37 @@
               }
             ]
           },
+          "frame": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "",
+                  "line",
+                  "double",
+                  "angle"
+                ]
+              },
+              {
+                "type": "string",
+                "enum": [
+                  "gold",
+                  "laurel",
+                  "stamp",
+                  "corners",
+                  "pearls",
+                  "lace",
+                  "arch",
+                  "deco",
+                  "vine",
+                  "moon",
+                  "frost",
+                  "silk"
+                ]
+              }
+            ],
+            "title": "Frame"
+          },
           "pinned": {
             "type": "boolean",
             "title": "Pinned"
@@ -39671,6 +39763,7 @@
           "format",
           "status",
           "title",
+          "unnamed",
           "summary",
           "body",
           "category_id",
@@ -39679,6 +39772,7 @@
           "edition",
           "cover_url",
           "voice",
+          "frame",
           "pinned",
           "hidden_reason",
           "created_at",
@@ -39856,6 +39950,37 @@
               }
             ]
           },
+          "frame": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "",
+                  "line",
+                  "double",
+                  "angle"
+                ]
+              },
+              {
+                "type": "string",
+                "enum": [
+                  "gold",
+                  "laurel",
+                  "stamp",
+                  "corners",
+                  "pearls",
+                  "lace",
+                  "arch",
+                  "deco",
+                  "vine",
+                  "moon",
+                  "frost",
+                  "silk"
+                ]
+              }
+            ],
+            "title": "Frame"
+          },
           "chapters": {
             "items": {
               "$ref": "#/components/schemas/ChapterHead"
@@ -39894,6 +40019,7 @@
           "feedback_wanted",
           "edition",
           "voice",
+          "frame",
           "chapters",
           "like_count",
           "liked"
@@ -40105,6 +40231,40 @@
                 "type": "null"
               }
             ]
+          },
+          "frame": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "",
+                  "line",
+                  "double",
+                  "angle"
+                ]
+              },
+              {
+                "type": "string",
+                "enum": [
+                  "gold",
+                  "laurel",
+                  "stamp",
+                  "corners",
+                  "pearls",
+                  "lace",
+                  "arch",
+                  "deco",
+                  "vine",
+                  "moon",
+                  "frost",
+                  "silk"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Frame"
           }
         },
         "additionalProperties": false,

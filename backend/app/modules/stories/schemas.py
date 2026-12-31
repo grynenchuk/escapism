@@ -11,27 +11,14 @@ from app.api.schemas import In
 from app.core.config import get_settings
 from app.modules.media.schemas import media_url
 from app.modules.publications.schemas import AuthorOut, WorkCard
+from app.modules.shop.designs import FrameLook
 from app.modules.stories.models import Story, StoryComment
 
 Background = Literal["plum", "ink", "sea", "sun", "rose", "night", "dawn", "moss"]
 SpecialBackground = Literal["manuscript", "starry", "aurora", "velvet"]
 Font = Literal["classic", "modern", "book", "typewriter", "headline", "script", "verse"]
 SpecialFont = Literal["letter", "poster", "tale"]
-Frame = Literal[
-    "",
-    "gold",
-    "laurel",
-    "stamp",
-    "corners",
-    "pearls",
-    "lace",
-    "arch",
-    "deco",
-    "vine",
-    "moon",
-    "frost",
-    "silk",
-]
+Frame = Literal[""] | FrameLook
 # Bought with Sparks: each is the item `story-<part>-<look>` of the shop.
 SPECIAL = {"background": get_args(SpecialBackground), "font": get_args(SpecialFont)}
 

@@ -17,6 +17,7 @@ from app.modules.publications.models import (
     WorkFormat,
     WorkStatus,
 )
+from app.modules.shop.designs import FrameLook
 from app.modules.users.appearance import public_appearance
 from app.modules.users.models import Profile
 
@@ -134,6 +135,10 @@ FeedbackWanted = Literal["", "critique", "support", "ideas", "inspiration"]
 WebAddress = Annotated[str, Field(max_length=500, pattern=r"^(https?://\S+)?$")]
 
 
+# The first three are free; the others are bought in the shop.
+WorkFrame = Literal["", "line", "double", "angle"] | FrameLook
+
+
 class Edition(In):
     """What is known about a book beyond its text."""
 
@@ -162,6 +167,7 @@ class WorkPage(WorkCard):
     feedback_wanted: str
     edition: Edition
     voice: VoiceOut | None
+    frame: WorkFrame
     chapters: list[ChapterHead]
     like_count: int
     liked: bool
@@ -176,6 +182,7 @@ class WorkPage(WorkCard):
             feedback_wanted=work.feedback_wanted,
             edition=Edition(**work.edition),
             voice=voice_of(work),
+            frame=cast(WorkFrame, work.frame),
             chapters=[
                 ChapterHead(
                     id=chapter.id,
@@ -196,6 +203,8 @@ class ChapterPage(In):
     title: str
     body: str
     word_count: int
+    # That of the book.
+    frame: WorkFrame
 
     @classmethod
     def of(cls, chapter: Chapter) -> "ChapterPage":
@@ -206,6 +215,7 @@ class ChapterPage(In):
             title=chapter.title,
             body=chapter.body,
             word_count=chapter.word_count,
+            frame=cast(WorkFrame, chapter.work.frame),
         )
 
 
@@ -223,6 +233,7 @@ class WorkUpdate(In):
     tags: list[str] | None = Field(None, max_length=20)
     feedback_wanted: FeedbackWanted | None = None
     edition: Edition | None = None
+    frame: WorkFrame | None = None
 
 
 class ChapterCreate(In):
@@ -254,6 +265,8 @@ class WorkDraft(In):
     format: WorkFormat
     status: WorkStatus
     title: str
+    # The author gave no name, and `title` is the first line.
+    unnamed: bool
     summary: str
     body: str
     category_id: str | None
@@ -262,6 +275,7 @@ class WorkDraft(In):
     edition: Edition
     cover_url: str | None
     voice: VoiceOut | None
+    frame: WorkFrame
     pinned: bool
     # Set while the administration keeps the work out of public view.
     hidden_reason: str | None
@@ -276,6 +290,7 @@ class WorkDraft(In):
             format=WorkFormat(work.format),
             status=WorkStatus(work.status),
             title=work.title,
+            unnamed=work.unnamed,
             summary=work.summary,
             body=work.body,
             category_id=work.category_id,
@@ -284,6 +299,7 @@ class WorkDraft(In):
             edition=Edition(**work.edition),
             cover_url=covers.url(work.cover),
             voice=voice_of(work),
+            frame=cast(WorkFrame, work.frame),
             pinned=work.pinned_at is not None,
             hidden_reason=work.hidden_reason,
             created_at=work.created_at,

@@ -224,8 +224,9 @@ def _new_slug(title: str) -> str:
 
 async def create_draft(session: AsyncSession, user: User, format: WorkFormat, title: str) -> Work:
     require(permissions_of(user), Permission.WORK_CREATE)
-    title = title.strip() or UNTITLED
-    work = Work(author_id=user.id, format=format.value, title=title, slug=_new_slug(title))
+    named = title.strip()
+    title = named or UNTITLED
+    work = Work(author_id=user.id, format=format.value, title=title, unnamed=not named, slug=_new_slug(title))
     session.add(work)
     await session.commit()
     await session.refresh(work)
@@ -336,6 +337,7 @@ async def update_draft(
     tags: list[str] | None = None,
     feedback_wanted: str | None = None,
     edition: dict[str, str] | None = None,
+    frame: str | None = None,
 ) -> Work:
     require(permissions_of(user), Permission.WORK_CREATE)
     repository = PublicationRepository(session)
@@ -348,7 +350,9 @@ async def update_draft(
         require_may_publish(standing_of(user.profile))
 
     if title is not None:
-        title = title.strip() or UNTITLED
+        title = title.strip()
+        if not title and work.unnamed:
+            title = None  # still without a name: the text decides below
     changed = any(
         value is not None and value != current
         for value, current in (
@@ -380,8 +384,8 @@ async def update_draft(
         )
 
     # A new address only for a new title: every save sends the title, and links must keep working.
-    if title is not None and title != work.title:
-        work.title = title
+    if title is not None and (title != work.title or work.unnamed):
+        work.title, work.unnamed = title or UNTITLED, not title
         # A published work keeps its address: readers already hold links to it.
         if not published:
             work.slug = _new_slug(work.title)
@@ -394,6 +398,9 @@ async def update_draft(
             book_chapters.recount(work, await repository.chapters_of(work.id))
         else:
             work.word_count = count_words(without_addresses(body))
+    if work.unnamed and (title is not None or body is not None):
+        book = work.format == WorkFormat.BOOK
+        book_chapters.name_by_text(work, await repository.chapters_of(work.id) if book else [])
     if category_id is not None:
         if category_id and await repository.category(category_id) is None:
             raise Invalid("Обраної рубрики не існує.", "category_not_found")
@@ -402,6 +409,14 @@ async def update_draft(
         work.feedback_wanted = feedback_wanted
     if edition is not None:
         work.edition = edition
+    if frame is not None and frame != work.frame:
+        # Imported here: the shop knows the wallet, which counts works.
+        from app.modules.shop import service as shop
+
+        # The free frames are not things of the shop, so nothing is missing for them.
+        if missing := await shop.not_owned(session, user, {f"story-frame-{frame}"} if frame else set()):
+            raise Forbidden(f"Спершу відкрий у магазині: {', '.join(missing)}.", "not_owned")
+        work.frame = frame
     if tags is not None:
         work.tags = await repository.tags_named(clean_tags(tags))
     if published:

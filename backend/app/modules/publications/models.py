@@ -6,6 +6,7 @@ from enum import StrEnum
 from typing import Any
 
 from sqlalchemy import (
+    Boolean,
     CheckConstraint,
     Computed,
     DateTime,
@@ -24,7 +25,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.infrastructure.database import Base, one_of
 from app.modules.users.models import Profile
 
-# A work may be left unnamed: it is kept and shown under these words.
+# A work may be left unnamed: readers see its first line, and these words only while nothing is written.
 UNTITLED = "Без назви"
 
 
@@ -88,6 +89,8 @@ class Work(Base):
     status: Mapped[str] = mapped_column(String(12), default=WorkStatus.DRAFT, server_default="draft")
     slug: Mapped[str] = mapped_column(String(110), unique=True)
     title: Mapped[str] = mapped_column(String(180))
+    # The author gave no name: `title` is then the first line and follows the text.
+    unnamed: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("false"))
     summary: Mapped[str] = mapped_column(String(800), default="", server_default="")
     body: Mapped[str] = mapped_column(Text, default="", server_default="")
     excerpt: Mapped[str] = mapped_column(String(240), default="", server_default="")
@@ -96,6 +99,8 @@ class Work(Base):
     # The author's own reading of it: how long it is, how loud and what it is called, see VoiceOut.
     voice_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("media.id"), index=True)
     voice: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict, server_default=text("'{}'"))
+    # The line around the text: a free one, or a look of the shop, see WorkFrame.
+    frame: Mapped[str] = mapped_column(String(10), default="", server_default="")
     # What response the author hopes for; empty when they did not say.
     feedback_wanted: Mapped[str] = mapped_column(String(12), default="", server_default="")
     # A book's publisher, ISBN and where to get it; see schemas.Edition.

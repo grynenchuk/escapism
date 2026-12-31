@@ -33,6 +33,7 @@ from app.modules.achievements.schemas import (
 from app.modules.analytics import tracking
 from app.modules.audit import service as audit
 from app.modules.awards import service as awards
+from app.modules.certificates import service as certificates
 from app.modules.contests import participation
 from app.modules.duels import service as duels
 from app.modules.events import service as events
@@ -294,6 +295,7 @@ async def _honours_of(session: AsyncSession, user_id: uuid.UUID, mine: bool) -> 
         primary_title=titles.primary(held),
         top_award=awards.most_important(prizes),
         awards=prizes,
+        certificates=await certificates.of_user(session, user_id),
         next_rank=NextRankOut(
             name=rank.name,
             description=rank.description,

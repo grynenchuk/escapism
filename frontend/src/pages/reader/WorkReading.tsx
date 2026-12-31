@@ -35,6 +35,7 @@ import { WorkDiscussion } from '@/features/social/WorkDiscussion';
 import { JoinDialog } from '@/features/works/JoinDialog';
 import { LikeHeart } from '@/features/works/LikeHeart';
 import { useWorkMarks } from '@/features/works/marks';
+import { WorkFrame } from '@/features/works/WorkFrame';
 import { WorkMenu } from '@/features/works/WorkMenu';
 import { PromoteButton } from '@/features/premium/PromoteButton';
 import { useReadingReport } from '@/features/tracking/useReadingReport';
@@ -394,9 +395,11 @@ export function WorkReading({
         // Selecting lines offers to discuss them; the text itself stays plain to read.
         // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions
         <article className="wk-prose" onMouseUp={pick} onTouchEnd={pick} onKeyUp={pick}>
-          <div className="wk-lines">
-            <RichText text={work.body} compact />
-          </div>
+          <WorkFrame frame={work.frame}>
+            <div className="wk-lines">
+              <RichText text={work.body} compact />
+            </div>
+          </WorkFrame>
         </article>
       ) : null}
 
