@@ -286,8 +286,10 @@
 .feed-cover {
   --h: 30;
   position: relative;
+  container-type: inline-size;
   display: flex;
-  align-items: flex-end;
+  align-items: center;
+  justify-content: center;
   aspect-ratio: 2 / 3;
   padding: 0.5rem;
   border-radius: 0.25rem 0.6rem 0.6rem 0.25rem;
@@ -310,11 +312,46 @@
   line-height: 1.15;
   transform: rotate(3deg);
 }
+/* The title stands in the middle of the board, clear of the spine. */
 .feed-cover > span {
   display: -webkit-box;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
+  -webkit-line-clamp: 4;
   overflow: hidden;
+  max-width: 100%;
+  margin-left: 9%;
+  font-size: clamp(0.62rem, 13cqw, 1.5rem);
+  font-style: italic;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+  text-align: center;
+  text-wrap: balance;
+}
+/* A gilt frame and a printer's flower, as on an old binding. */
+.feed-cover::before,
+.feed-cover::after {
+  position: absolute;
+  color: #e9cf96;
+  pointer-events: none;
+}
+.feed-cover::before {
+  inset: 6% 7% 6% 16%;
+  border: 1px solid rgb(233 207 150 / 0.45);
+  border-radius: 2px;
+  content: '';
+}
+.feed-cover::after {
+  right: 7%;
+  bottom: 10%;
+  left: 16%;
+  font-size: 12cqw;
+  line-height: 1;
+  text-align: center;
+  content: '❦';
+}
+.feed-cover.has-picture::before,
+.feed-cover.has-picture::after {
+  content: none;
 }
 
 .feed-more-link {

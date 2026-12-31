@@ -54,6 +54,30 @@
 
 .book-cover .leaf-lines > span {
   font-size: min(clamp(0.8rem, 13cqw, 1.3rem), var(--fits));
+  font-style: italic;
+  text-wrap: balance;
+}
+
+/* A gilt frame and a printer's flower on a cover without a picture, as on the covers of a work's page. */
+.book:not(:has(img))::before {
+  position: absolute;
+  z-index: 1;
+  inset: 6% 7% 6% 16%;
+  border: 1px solid rgb(233 207 150 / 0.45);
+  border-radius: 2px;
+  content: '';
+  pointer-events: none;
+}
+
+.book-cover .leaf-lines::after {
+  position: absolute;
+  right: 7%;
+  bottom: 10%;
+  left: 16%;
+  color: #e9cf96;
+  font-size: 12cqw;
+  line-height: 1;
+  content: '❦';
 }
 
 @media (hover: hover) {
