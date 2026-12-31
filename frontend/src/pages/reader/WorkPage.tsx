@@ -95,7 +95,9 @@ export function ChapterPage() {
         <p className="reader-kicker">РОЗДІЛ {query.data.position}</p>
         <h1>{query.data.title}</h1>
       </header>
-      <article className={`reader-prose ${book.data && isPoetry(book.data) ? 'is-verse' : ''} ${alignClass(query.data.align)}`}>
+      <article
+        className={`reader-prose ${book.data && isPoetry(book.data) ? 'is-verse' : ''} ${alignClass(query.data.align)}`}
+      >
         <WorkFrame frame={query.data.frame}>
           <div className="wk-lines">
             <RichText text={query.data.body} compact />

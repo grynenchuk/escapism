@@ -338,7 +338,20 @@ function DraftEditor({ work, categories }: { work: WorkDraft; categories: Catego
     return () => {
       window.removeEventListener('keydown', onKey);
     };
-  }, [align, body, categoryId, dirty, edition, feedback, frame, saving, mutate, summary, tags, title]);
+  }, [
+    align,
+    body,
+    categoryId,
+    dirty,
+    edition,
+    feedback,
+    frame,
+    saving,
+    mutate,
+    summary,
+    tags,
+    title,
+  ]);
 
   const count = words(body);
   const minutes = Math.max(1, Math.round(count / 200));

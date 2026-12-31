@@ -446,7 +446,9 @@ function Post({
           </span>
         </Link>
       </header>
-      <div className={`tome-text ${isPoetry(work) ? 'is-verse' : ''} ${alignClass(align)}`}>{children}</div>
+      <div className={`tome-text ${isPoetry(work) ? 'is-verse' : ''} ${alignClass(align)}`}>
+        {children}
+      </div>
       <WorkActions
         work={work}
         onDeleted={onDeleted}
