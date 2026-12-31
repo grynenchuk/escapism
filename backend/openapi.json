@@ -23396,6 +23396,16 @@
               "right"
             ],
             "title": "Align"
+          },
+          "line_align": {
+            "type": "string",
+            "enum": [
+              "",
+              "left",
+              "center",
+              "right"
+            ],
+            "title": "Line Align"
           }
         },
         "additionalProperties": false,
@@ -23408,7 +23418,8 @@
           "body",
           "word_count",
           "frame",
-          "align"
+          "align",
+          "line_align"
         ],
         "title": "ChapterPage"
       },
@@ -39750,6 +39761,16 @@
             ],
             "title": "Align"
           },
+          "line_align": {
+            "type": "string",
+            "enum": [
+              "",
+              "left",
+              "center",
+              "right"
+            ],
+            "title": "Line Align"
+          },
           "pinned": {
             "type": "boolean",
             "title": "Pinned"
@@ -39795,6 +39816,7 @@
           "voice",
           "frame",
           "align",
+          "line_align",
           "pinned",
           "hidden_reason",
           "created_at",
@@ -40013,6 +40035,16 @@
             ],
             "title": "Align"
           },
+          "line_align": {
+            "type": "string",
+            "enum": [
+              "",
+              "left",
+              "center",
+              "right"
+            ],
+            "title": "Line Align"
+          },
           "chapters": {
             "items": {
               "$ref": "#/components/schemas/ChapterHead"
@@ -40053,6 +40085,7 @@
           "voice",
           "frame",
           "align",
+          "line_align",
           "chapters",
           "like_count",
           "liked"
@@ -40315,6 +40348,23 @@
               }
             ],
             "title": "Align"
+          },
+          "line_align": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "",
+                  "left",
+                  "center",
+                  "right"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Line Align"
           }
         },
         "additionalProperties": false,

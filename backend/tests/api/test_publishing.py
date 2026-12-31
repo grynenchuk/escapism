@@ -253,3 +253,6 @@ async def test_the_author_chooses_how_the_lines_stand(world: World) -> None:
     # Saving something else keeps the choice; an unknown side is refused.
     assert (await world.client.patch(address, json={"body": "Рядок"})).json()["align"] == "center"
     assert (await world.client.patch(address, json={"align": "middle"})).status_code == 422
+    # The lines are aligned apart from their block.
+    both = (await world.client.patch(address, json={"line_align": "right"})).json()
+    assert (both["align"], both["line_align"]) == ("center", "right")

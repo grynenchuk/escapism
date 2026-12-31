@@ -1,3 +1,4 @@
+import { Fragment } from 'react';
 import { Link } from 'react-router';
 
 import { type Item, sparks, usePurchase, useWallet } from '@/features/economy/api';
@@ -5,6 +6,8 @@ import { Spark } from '@/features/economy/Spark';
 import { FRAMES } from '@/features/stories/textStyle';
 import type { useStoryThings } from '@/features/stories/things';
 import { RichText } from '@/shared/components/RichText';
+
+import '@/pages/reader/verse.css';
 
 import { type Align, alignClass, ALIGNS } from './align';
 import { type Frame, FREE_FRAMES, WorkFrame } from './WorkFrame';
@@ -19,16 +22,23 @@ const opening = (text: string) =>
 
 /** A frame for the work, tried on its own text. One from the shop is kept only once it is bought. */
 export function FramePicker({
+  verse = false,
   align,
   onAlign,
+  lines,
+  onLines,
   frame,
   kept,
   text,
   things,
   onPick,
 }: {
+  /** A poem moves as a block; prose is set line by line. */
+  verse?: boolean;
   align: Align;
   onAlign: (align: Align) => void;
+  lines: Align;
+  onLines: (lines: Align) => void;
   frame: Frame;
   /** The one the work already has: it stays free to choose. */
   kept: Frame;
@@ -50,7 +60,7 @@ export function FramePicker({
     <section className="draft-card" aria-labelledby="frame-heading">
       <h2 id="frame-heading">Рамка</h2>
       <div
-        className={`wf-stage ${alignClass(align)}`}
+        className={`wf-stage ${verse ? 'is-verse' : ''} ${alignClass(align, lines)}`}
         role="group"
         aria-label="Так побачать читачі"
       >
@@ -60,20 +70,30 @@ export function FramePicker({
           </div>
         </WorkFrame>
       </div>
-      <div className="wf-choice" role="group" aria-label="Вирівнювання тексту">
-        {ALIGNS.map(([id, label]) => (
-          <button
-            key={id}
-            type="button"
-            aria-pressed={align === id}
-            onClick={() => {
-              onAlign(id);
-            }}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
+      {(
+        [
+          ['Блок тексту', align, onAlign],
+          ['Рядки в блоці', lines, onLines],
+        ] as const
+      ).map(([name, chosen, choose]) => (
+        <Fragment key={name}>
+          <span className="wf-label">{name}</span>
+          <div className="wf-choice" role="group" aria-label={name}>
+            {ALIGNS.map(([id, label]) => (
+              <button
+                key={id}
+                type="button"
+                aria-pressed={chosen === id}
+                onClick={() => {
+                  choose(id);
+                }}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </Fragment>
+      ))}
       {missing ? <Unlock key={missing.id} item={missing} /> : null}
       <div className="wf-choice" role="group" aria-label="Рамка твору">
         {options.map(([id, label]) => {

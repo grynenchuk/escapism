@@ -6919,6 +6919,11 @@ export interface components {
              * @enum {string}
              */
             align: "" | "left" | "center" | "right";
+            /**
+             * Line Align
+             * @enum {string}
+             */
+            line_align: "" | "left" | "center" | "right";
         };
         /**
          * ChapterStatus
@@ -12669,6 +12674,11 @@ export interface components {
              * @enum {string}
              */
             align: "" | "left" | "center" | "right";
+            /**
+             * Line Align
+             * @enum {string}
+             */
+            line_align: "" | "left" | "center" | "right";
             /** Pinned */
             pinned: boolean;
             /** Hidden Reason */
@@ -12757,6 +12767,11 @@ export interface components {
              * @enum {string}
              */
             align: "" | "left" | "center" | "right";
+            /**
+             * Line Align
+             * @enum {string}
+             */
+            line_align: "" | "left" | "center" | "right";
             /** Chapters */
             chapters: components["schemas"]["ChapterHead"][];
             /** Like Count */
@@ -12832,6 +12847,8 @@ export interface components {
             frame?: ("" | "line" | "double" | "angle") | ("gold" | "laurel" | "stamp" | "corners" | "pearls" | "lace" | "arch" | "deco" | "vine" | "moon" | "frost" | "silk") | null;
             /** Align */
             align?: ("" | "left" | "center" | "right") | null;
+            /** Line Align */
+            line_align?: ("" | "left" | "center" | "right") | null;
         };
         /** Works */
         Works: {

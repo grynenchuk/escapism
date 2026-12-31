@@ -1,19 +1,15 @@
 /*
- * On a narrow screen a poem stands as one block in the middle, its frame close around it, while its
- * lines keep a common left edge, as on a printed page. Prose takes the whole width.
+ * A poem stands as one block in the middle of the column, on any screen, while its lines keep a common
+ * left edge, as on a printed page. Prose takes the whole width.
  */
+.is-verse .wk-lines {
+  width: fit-content;
+  max-width: 100%;
+  margin-inline: auto;
+}
 @media (max-width: 39.99rem) {
   .is-verse {
     hyphens: manual;
     line-height: 1.75;
-  }
-  .is-verse .wk-lines {
-    width: fit-content;
-    max-width: 100%;
-    margin-inline: auto;
-  }
-  .is-verse .wk-framed {
-    width: fit-content;
-    min-width: min(100%, 14rem);
   }
 }

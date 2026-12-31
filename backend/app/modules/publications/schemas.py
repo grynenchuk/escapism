@@ -170,6 +170,7 @@ class WorkPage(WorkCard):
     voice: VoiceOut | None
     frame: WorkFrame
     align: WorkAlign
+    line_align: WorkAlign
     chapters: list[ChapterHead]
     like_count: int
     liked: bool
@@ -186,6 +187,7 @@ class WorkPage(WorkCard):
             voice=voice_of(work),
             frame=cast(WorkFrame, work.frame),
             align=cast(WorkAlign, work.align),
+            line_align=cast(WorkAlign, work.line_align),
             chapters=[
                 ChapterHead(
                     id=chapter.id,
@@ -209,6 +211,7 @@ class ChapterPage(In):
     # Those of the book.
     frame: WorkFrame
     align: WorkAlign
+    line_align: WorkAlign
 
     @classmethod
     def of(cls, chapter: Chapter) -> "ChapterPage":
@@ -221,6 +224,7 @@ class ChapterPage(In):
             word_count=chapter.word_count,
             frame=cast(WorkFrame, chapter.work.frame),
             align=cast(WorkAlign, chapter.work.align),
+            line_align=cast(WorkAlign, chapter.work.line_align),
         )
 
 
@@ -240,6 +244,7 @@ class WorkUpdate(In):
     edition: Edition | None = None
     frame: WorkFrame | None = None
     align: WorkAlign | None = None
+    line_align: WorkAlign | None = None
 
 
 class ChapterCreate(In):
@@ -283,6 +288,7 @@ class WorkDraft(In):
     voice: VoiceOut | None
     frame: WorkFrame
     align: WorkAlign
+    line_align: WorkAlign
     pinned: bool
     # Set while the administration keeps the work out of public view.
     hidden_reason: str | None
@@ -308,6 +314,7 @@ class WorkDraft(In):
             voice=voice_of(work),
             frame=cast(WorkFrame, work.frame),
             align=cast(WorkAlign, work.align),
+            line_align=cast(WorkAlign, work.line_align),
             pinned=work.pinned_at is not None,
             hidden_reason=work.hidden_reason,
             created_at=work.created_at,

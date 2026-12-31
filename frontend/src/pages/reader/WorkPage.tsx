@@ -96,7 +96,7 @@ export function ChapterPage() {
         <h1>{query.data.title}</h1>
       </header>
       <article
-        className={`reader-prose ${book.data && isPoetry(book.data) ? 'is-verse' : ''} ${alignClass(query.data.align)}`}
+        className={`reader-prose ${book.data && isPoetry(book.data) ? 'is-verse' : ''} ${alignClass(query.data.align, query.data.line_align)}`}
       >
         <WorkFrame frame={query.data.frame}>
           <div className="wk-lines">

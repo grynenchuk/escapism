@@ -11,5 +11,6 @@ export const ALIGNS: [Align, string][] = [
   ['right', 'Справа'],
 ];
 
-/** The class that sets a text as its author chose; nothing when they did not. */
-export const alignClass = (align: Align | undefined) => (align ? `al-${align}` : '');
+/** The classes that set a text as its author chose: its block and the lines in it. */
+export const alignClass = (block: Align | undefined, lines: Align | undefined) =>
+  [block ? `al-${block}` : '', lines ? `ln-${lines}` : ''].filter(Boolean).join(' ');

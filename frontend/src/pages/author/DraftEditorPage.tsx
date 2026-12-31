@@ -25,6 +25,7 @@ import { hue } from '@/features/shell/AppShell';
 import { useStoryThings } from '@/features/stories/things';
 import type { Align } from '@/features/works/align';
 import { FramePicker } from '@/features/works/FramePicker';
+import { isPoetry } from '@/pages/reader/leafKind';
 import { type Frame, FREE_FRAMES } from '@/features/works/WorkFrame';
 import { shrinkImage } from '@/shared/lib/shrinkImage';
 import { isShortcut } from '@/shared/lib/shortcut';
@@ -130,6 +131,7 @@ function DraftEditor({ work, categories }: { work: WorkDraft; categories: Catego
   const [tried, setTried] = useState<Frame>(work.frame);
   const things = useStoryThings();
   const [align, setAlign] = useState<Align>(work.align);
+  const [lines, setLines] = useState<Align>(work.line_align);
   const [focus, setFocus] = useState(false);
   const [voicing, setVoicing] = useState(false);
   // A picture that does not load leaves the drawn cover with the title, not an empty box.
@@ -167,6 +169,7 @@ function DraftEditor({ work, categories }: { work: WorkDraft; categories: Catego
     edition: work.edition,
     frame: work.frame,
     align: work.align,
+    lines: work.line_align,
   });
   const allowed =
     !tried ||
@@ -183,8 +186,20 @@ function DraftEditor({ work, categories }: { work: WorkDraft; categories: Catego
     feedback !== saved.feedback ||
     frame !== saved.frame ||
     align !== saved.align ||
+    lines !== saved.lines ||
     JSON.stringify(edition) !== JSON.stringify(saved.edition);
-  const snapshot = { title, summary, body, categoryId, tags, feedback, edition, frame, align };
+  const snapshot = {
+    title,
+    summary,
+    body,
+    categoryId,
+    tags,
+    feedback,
+    edition,
+    frame,
+    align,
+    lines,
+  };
 
   const rubricId = rubricOf(categories, categoryId);
   const genres = genresOf(categories, rubricId);
@@ -202,6 +217,7 @@ function DraftEditor({ work, categories }: { work: WorkDraft; categories: Catego
             feedback_wanted: changes.feedback,
             frame: changes.frame,
             align: changes.align,
+            line_align: changes.lines,
             // A half-typed address is not saved yet: the server refuses it.
             edition: {
               ...changes.edition,
@@ -276,13 +292,14 @@ function DraftEditor({ work, categories }: { work: WorkDraft; categories: Catego
   useEffect(() => {
     if (work.status !== 'draft' || !dirty || saving || failed) return;
     const timer = window.setTimeout(() => {
-      mutate({ title, summary, body, categoryId, tags, feedback, edition, frame, align });
+      mutate({ title, summary, body, categoryId, tags, feedback, edition, frame, align, lines });
     }, 1_200);
     return () => {
       window.clearTimeout(timer);
     };
   }, [
     align,
+    lines,
     body,
     categoryId,
     dirty,
@@ -304,7 +321,7 @@ function DraftEditor({ work, categories }: { work: WorkDraft; categories: Catego
   useEffect(() => {
     unsaved.current =
       work.status === 'draft' && dirty && !remove.isPending && !remove.isSuccess
-        ? { title, summary, body, categoryId, tags, feedback, edition, frame, align }
+        ? { title, summary, body, categoryId, tags, feedback, edition, frame, align, lines }
         : null;
   });
   useEffect(
@@ -330,7 +347,18 @@ function DraftEditor({ work, categories }: { work: WorkDraft; categories: Catego
       if (isShortcut(event, 's')) {
         event.preventDefault();
         if (dirty && !saving)
-          mutate({ title, summary, body, categoryId, tags, feedback, edition, frame, align });
+          mutate({
+            title,
+            summary,
+            body,
+            categoryId,
+            tags,
+            feedback,
+            edition,
+            frame,
+            align,
+            lines,
+          });
       }
       if (event.key === 'Escape') setFocus(false);
     };
@@ -340,6 +368,7 @@ function DraftEditor({ work, categories }: { work: WorkDraft; categories: Catego
     };
   }, [
     align,
+    lines,
     body,
     categoryId,
     dirty,
@@ -853,6 +882,15 @@ function DraftEditor({ work, categories }: { work: WorkDraft; categories: Catego
           ) : null}
 
           <FramePicker
+            lines={lines}
+            onLines={(next) => {
+              if (save.isError) save.reset();
+              setLines(next);
+            }}
+            verse={isPoetry({
+              category: categories.find((one) => one.id === categoryId) ?? null,
+              excerpt: body,
+            })}
             align={align}
             onAlign={(next) => {
               if (save.isError) save.reset();

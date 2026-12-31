@@ -6,10 +6,8 @@
 .wk-framed {
   --gilt: color-mix(in srgb, #bf8f3f 82%, var(--ink));
   position: relative;
-  width: fit-content;
-  min-width: min(100%, 24rem);
-  max-width: 100%;
-  margin-inline: auto;
+  /* The whole column, however short the lines: they are placed within it. */
+  width: 100%;
   padding: 3rem 2.75rem;
 }
 .wk-frame {
@@ -88,7 +86,6 @@
 /* On a phone the lines of a poem need the width: the frame is finer and stands closer. */
 @media (max-width: 39.99rem) {
   .wk-framed {
-    min-width: 100%;
     padding: 2rem 1.15rem;
   }
   .wk-framed.is-arch {
@@ -117,7 +114,6 @@
   overflow-wrap: anywhere;
 }
 .wf-stage .wk-framed {
-  min-width: 100%;
   padding: 2rem 1.25rem;
 }
 .wf-stage .wk-framed.is-arch {
@@ -125,6 +121,10 @@
 }
 .wf-stage .st-frame.is-special {
   zoom: 0.7;
+}
+.wf-label {
+  color: var(--ink-quiet);
+  font-size: 0.8rem;
 }
 .wf-choice {
   display: grid;

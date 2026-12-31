@@ -339,6 +339,7 @@ async def update_draft(
     edition: dict[str, str] | None = None,
     frame: str | None = None,
     align: str | None = None,
+    line_align: str | None = None,
 ) -> Work:
     require(permissions_of(user), Permission.WORK_CREATE)
     repository = PublicationRepository(session)
@@ -420,6 +421,8 @@ async def update_draft(
         work.frame = frame
     if align is not None:
         work.align = align
+    if line_align is not None:
+        work.line_align = line_align
     if tags is not None:
         work.tags = await repository.tags_named(clean_tags(tags))
     if published:

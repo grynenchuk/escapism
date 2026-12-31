@@ -22,6 +22,8 @@ function Picker({ owned }: { owned: boolean }) {
     <FramePicker
       align=""
       onAlign={() => undefined}
+      lines=""
+      onLines={() => undefined}
       frame={frame}
       kept=""
       text="Іде сніг"

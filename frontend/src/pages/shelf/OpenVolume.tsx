@@ -331,7 +331,13 @@ export function OpenVolume({
           {leaf ? (
             <Chapter key={leaf.key} slug={work.slug} leaf={leaf} verse={isPoetry(work)} />
           ) : (
-            <Post work={work} align={text.data?.align} back={back} onDeleted={onClose}>
+            <Post
+              work={work}
+              align={text.data?.align}
+              lines={text.data?.line_align}
+              back={back}
+              onDeleted={onClose}
+            >
               {text.isPending ? (
                 <Skeleton count={2} variant="text" label="Розгортаємо сторінку…" />
               ) : null}
@@ -416,12 +422,14 @@ export function OpenVolume({
 function Post({
   work,
   align,
+  lines,
   back,
   onDeleted,
   children,
 }: {
   work: Work;
   align: Align | undefined;
+  lines: Align | undefined;
   back: string;
   onDeleted: () => void;
   children: ReactNode;
@@ -446,7 +454,7 @@ function Post({
           </span>
         </Link>
       </header>
-      <div className={`tome-text ${isPoetry(work) ? 'is-verse' : ''} ${alignClass(align)}`}>
+      <div className={`tome-text ${isPoetry(work) ? 'is-verse' : ''} ${alignClass(align, lines)}`}>
         {children}
       </div>
       <WorkActions
@@ -501,7 +509,9 @@ function Chapter({
   return (
     // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
     <article className="tome-scroll" tabIndex={0} aria-label={title}>
-      <div className={`tome-text ${verse ? 'is-verse' : ''} ${alignClass(text.data?.align)}`}>
+      <div
+        className={`tome-text ${verse ? 'is-verse' : ''} ${alignClass(text.data?.align, text.data?.line_align)}`}
+      >
         <h3>{title}</h3>
         {text.isPending ? (
           <Skeleton count={2} variant="text" label="Розгортаємо сторінку…" />
