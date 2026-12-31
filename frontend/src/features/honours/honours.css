@@ -61,7 +61,8 @@
   align-items: start;
   gap: 0.75rem;
 }
-/* Seals are a set: every one the size of the largest, whatever the length of its title. */
+/* Cards and seals are a set: every one the size of the largest, whatever the length of its text. */
+.hn-grid,
 .hn-awards {
   grid-auto-rows: 1fr;
   align-items: stretch;
@@ -98,10 +99,28 @@
   cursor: pointer;
 }
 .hn-ask:is(:hover, [aria-expanded='true']) {
-  color: var(--margin);
+  color: var(--glow, var(--margin));
+}
+/* What it means and how to get it lie in one cell: the card is always as tall as the longer one. */
+.hn-sides {
+  display: grid;
+}
+.hn-side {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  grid-area: 1 / 1;
+  gap: 0.3rem;
+}
+/* Dates and rewards keep to the bottom edge, level across a row. */
+.hn-foot {
+  display: grid;
+  gap: 0.3rem;
+  margin-block-start: auto;
 }
 .hn-condition {
-  border-inline-start: 2px solid var(--margin);
+  align-self: start;
+  border-inline-start: 2px solid var(--glow, var(--margin));
   padding-inline-start: 0.6rem;
 }
 .hn-card[data-target] {
@@ -111,6 +130,7 @@
 }
 .hn-card-text {
   display: grid;
+  grid-template-rows: auto auto 1fr;
   min-width: 0;
   flex: 1;
   gap: 0.3rem;

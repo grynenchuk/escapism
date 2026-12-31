@@ -171,10 +171,14 @@ describe('honours on an author page', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Закрити' }));
     await userEvent.click(screen.getByRole('button', { name: 'Досягнення' }));
     // The condition waits behind the question mark.
-    expect(screen.queryByText(/Як отримати:/)).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Як отримати: Десять тисяч' }));
-    expect(screen.getByText('Як отримати: Опис')).toBeInTheDocument();
     const ahead = within(screen.getByRole('list', { name: 'Ще не отримані досягнення' }));
+    const ask = ahead.getByRole('button', { name: 'Як отримати: Десять тисяч' });
+    expect(ahead.getByText('Як отримати: Опис')).not.toBeVisible();
+    await userEvent.click(ask);
+    expect(ahead.getByText('Як отримати: Опис')).toBeVisible();
+    expect(ahead.getByText('Пояснення')).not.toBeVisible();
+    await userEvent.click(ask);
+    expect(ahead.getByText('Як отримати: Опис')).not.toBeVisible();
     expect(ahead.getByText(/7\s450 \/ 10\s000/)).toBeInTheDocument();
     expect(ahead.getByRole('progressbar')).toHaveValue(74);
     const earned = within(screen.getByRole('list', { name: 'Отримані досягнення' }));

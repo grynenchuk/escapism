@@ -1,5 +1,5 @@
 import { Check, CircleQuestionMark, Lock, Star } from 'lucide-react';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 
 import { Amount } from '@/features/economy/Spark';
 
@@ -19,6 +19,7 @@ export function AchievementCard({
   target?: boolean;
 }) {
   const [asked, setAsked] = useState(false);
+  const hint = useId();
   const Icon = ICONS[item.icon] ?? Star;
   const earned = item.earned_at !== null;
   const share = holders(item.share);
@@ -36,6 +37,7 @@ export function AchievementCard({
         aria-label={`Як отримати: ${item.title}`}
         title="Як отримати"
         aria-expanded={asked}
+        aria-controls={hint}
         onClick={() => {
           setAsked(!asked);
         }}
@@ -51,38 +53,51 @@ export function AchievementCard({
           {item.rarity === 'common' ? null : ` · ${RARITY[item.rarity]}`}
         </p>
         <h4>{item.title}</h4>
-        {item.meaning ? <p>{item.meaning}</p> : null}
-        {asked ? <p className="hn-condition">Як отримати: {item.description}</p> : null}
-        {ladder.length > 1 ? (
-          <ol className="hn-levels" aria-label={`Рівні: ${item.title}`}>
-            {ladder.map((step) => (
-              <li
-                key={step.id}
-                data-earned={step.earned_at !== null}
-                data-current={step.id === item.id}
-                title={step.title}
-              >
-                {step.earned_at ? <Check aria-hidden="true" size={12} /> : null}
-                {number(step.goal ?? 0)}
-                <span className="sr-only">
-                  {step.earned_at ? `: «${step.title}» отримано` : `: «${step.title}» попереду`}
-                </span>
-              </li>
-            ))}
-          </ol>
-        ) : null}
-        {item.earned_at ? (
-          <p className="hn-date">Отримано {day(item.earned_at)}</p>
-        ) : (
-          <>
-            <ProgressBars name={item.title} steps={item.progress} />
-            <p className="hn-date">
-              <Lock aria-hidden="true" size={13} /> Нагорода:{' '}
-              <Amount value={item.reward} size={13} />
-            </p>
-          </>
-        )}
-        {share ? <p className="hn-date">{share}</p> : null}
+        {/* Both sides share one place, so asking never changes the size of the card. */}
+        <div className="hn-sides">
+          <div className="hn-side" style={{ visibility: asked ? 'hidden' : 'visible' }}>
+            {item.meaning ? <p>{item.meaning}</p> : null}
+            {ladder.length > 1 ? (
+              <ol className="hn-levels" aria-label={`Рівні: ${item.title}`}>
+                {ladder.map((step) => (
+                  <li
+                    key={step.id}
+                    data-earned={step.earned_at !== null}
+                    data-current={step.id === item.id}
+                    title={step.title}
+                  >
+                    {step.earned_at ? <Check aria-hidden="true" size={12} /> : null}
+                    {number(step.goal ?? 0)}
+                    <span className="sr-only">
+                      {step.earned_at ? `: «${step.title}» отримано` : `: «${step.title}» попереду`}
+                    </span>
+                  </li>
+                ))}
+              </ol>
+            ) : null}
+            <div className="hn-foot">
+              {item.earned_at ? (
+                <p className="hn-date">Отримано {day(item.earned_at)}</p>
+              ) : (
+                <>
+                  <ProgressBars name={item.title} steps={item.progress} />
+                  <p className="hn-date">
+                    <Lock aria-hidden="true" size={13} /> Нагорода:{' '}
+                    <Amount value={item.reward} size={13} />
+                  </p>
+                </>
+              )}
+              {share ? <p className="hn-date">{share}</p> : null}
+            </div>
+          </div>
+          <p
+            id={hint}
+            className="hn-side hn-condition"
+            style={{ visibility: asked ? 'visible' : 'hidden' }}
+          >
+            Як отримати: {item.description}
+          </p>
+        </div>
       </div>
     </li>
   );
