@@ -209,9 +209,6 @@
   .pi-nibble {
     animation: pi-nibble 2.6s ease-in-out infinite;
   }
-  .pi-paint {
-    animation: pi-paint 1.2s ease-in-out infinite;
-  }
   .pi-blink {
     animation: pi-blink 3.2s linear infinite;
   }
@@ -614,11 +611,6 @@
   30%,
   70% {
     transform: translateY(5px);
-  }
-}
-@keyframes pi-paint {
-  50% {
-    transform: translate(-3px, 4px) rotate(-6deg);
   }
 }
 @keyframes pi-blink {
