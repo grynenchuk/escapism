@@ -1,7 +1,7 @@
 .activity {
   display: grid;
   gap: 1.25rem;
-  max-width: 44rem;
+  width: min(100%, var(--page-wide));
   margin: 0 auto;
   padding: 1.5rem 1rem 3rem;
 }
@@ -56,8 +56,10 @@
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
+/* One column on a phone, as many as fit on a wide screen. */
 .activity ul {
   display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), 1fr));
   gap: 0.5rem;
 }
 .activity li a {

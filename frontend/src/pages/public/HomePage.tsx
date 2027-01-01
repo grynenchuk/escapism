@@ -161,9 +161,9 @@ export function HomePage() {
 
       <LiveSheet />
 
-      <SpotlightBlock className="mx-auto w-full max-w-3xl px-4 pt-12 sm:px-8" />
+      <SpotlightBlock className="mx-auto w-full max-w-(--page-wide) px-4 pt-12 sm:px-8" />
 
-      <TopAuthorsBlock className="mx-auto w-full max-w-3xl px-4 py-12 sm:px-8" />
+      <TopAuthorsBlock className="mx-auto w-full max-w-(--page-wide) px-4 py-12 sm:px-8" />
 
       <Promises />
 

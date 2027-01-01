@@ -17,6 +17,11 @@
   initial-value: 35%;
 }
 
+/* The front page takes the whole width of the screen, with its header and footer. */
+.sheet:has(.home) {
+  max-width: none;
+}
+
 /* The margin line draws itself down the page. */
 .sheet:has(.home)::before {
   transform-origin: top;
@@ -1209,7 +1214,8 @@
 .mood {
   display: grid;
   gap: 1.5rem;
-  max-width: 48rem;
+  width: 100%;
+  max-width: var(--page-wide);
   margin-inline: auto;
   padding-inline: 1rem;
   text-align: center;
