@@ -130,3 +130,31 @@ async def settle_request(session: AsyncSession, group: str, actor_id: uuid.UUID 
     if actor_id is not None:
         statement = statement.where(Notification.actor_id == actor_id)
     await session.execute(statement)
+
+
+async def reacted(
+    session: AsyncSession,
+    actor_id: uuid.UUID,
+    author_id: uuid.UUID,
+    message_id: uuid.UUID,
+    kind: str | None,
+    *,
+    link: str,
+    words: str = "",
+) -> None:
+    """Tells the writer of a message in a chat of a reaction to it; one taken back is no longer told of.
+    The words of a private message are never passed: they are kept sealed, and here would not be."""
+    group = f"message-reaction:{message_id}"
+    if kind is None:
+        await take_back(session, actor_id, [group])
+        return
+    await notify(
+        session,
+        [author_id],
+        actor_id,
+        NotificationKind.MESSAGE_REACTION,
+        group=group,
+        subject=kind,
+        note=words,
+        link=link,
+    )

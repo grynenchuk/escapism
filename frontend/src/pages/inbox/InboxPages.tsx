@@ -82,6 +82,7 @@ const KIND_LABELS: Record<Kind, string> = {
   like: 'Вподобання',
   repost: 'Поширення',
   save: 'На полиці',
+  message_reaction: 'Реакції на повідомлення',
   reply: 'Відповіді',
   follow: 'Нові читачі',
   mention: 'Згадки',

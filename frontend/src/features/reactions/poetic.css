@@ -11,6 +11,7 @@
 /* Still in a feed; alive when asked to, or under the pointer or focus. */
 :is(
   .poetic-animate,
+  button:has(> .rx-fx) .poetic-icon,
   .sp-reaction-picker .poetic-icon,
   .mx-reactions .poetic-icon,
   button:hover .poetic-icon,
@@ -90,14 +91,14 @@
   }
   .pi-clap-left {
     transform-origin: bottom;
-    animation: pi-clap-left 0.7s ease-in-out infinite;
+    animation: pi-clap-left 0.52s infinite;
   }
   .pi-clap-right {
     transform-origin: bottom;
-    animation: pi-clap-right 0.7s ease-in-out infinite;
+    animation: pi-clap-right 0.52s infinite;
   }
   .pi-pop {
-    animation: pi-pop 0.7s ease-out infinite;
+    animation: pi-pop 0.52s ease-out infinite;
   }
   .pi-pucker {
     animation: pi-pucker 2.2s ease-in-out infinite;
@@ -181,36 +182,45 @@
     transform: translate(-5px, -3px) rotate(-18deg);
   }
 }
+/* Drawn apart slowly, brought together fast, held for an instant: the speed is what makes it a clap. */
 @keyframes pi-clap-left {
   0%,
   100% {
-    transform: rotate(-14deg);
+    transform: translateX(-7px) rotate(-13deg);
+    animation-timing-function: cubic-bezier(0.7, 0, 1, 0.6);
   }
-  50% {
-    transform: rotate(6deg);
+  36%,
+  48% {
+    transform: translateX(1px) rotate(1deg);
+    animation-timing-function: ease-out;
   }
 }
 @keyframes pi-clap-right {
   0%,
   100% {
-    transform: rotate(14deg);
+    transform: translateX(6px) rotate(11deg);
+    animation-timing-function: cubic-bezier(0.7, 0, 1, 0.6);
   }
-  50% {
-    transform: rotate(-6deg);
+  36%,
+  48% {
+    transform: translateX(-1px) rotate(-1deg);
+    animation-timing-function: ease-out;
   }
 }
 @keyframes pi-pop {
   0%,
-  35% {
+  32% {
     opacity: 0;
-    transform: scale(0.5);
+    transform: scale(0.6);
   }
-  55% {
+  40% {
     opacity: 1;
-    transform: scale(1.2);
+    transform: scale(1);
   }
+  70%,
   100% {
     opacity: 0;
+    transform: scale(1.25);
   }
 }
 @keyframes pi-pucker {

@@ -29,7 +29,7 @@ from app.modules.reactions import service as reactions
 from app.modules.social.cards import cards, post_in
 from app.modules.social.mentions import newly_named
 from app.modules.social.models import MessageReactionKind, Notification, NotificationKind
-from app.modules.social.notify import notify, reword
+from app.modules.social.notify import notify, reacted, reword
 from app.modules.social.schemas import MessageReactionOut, QuoteOut
 from app.modules.users.models import Profile, User, UserStatus
 
@@ -450,6 +450,8 @@ async def react(
         session.add(CommunityMessageReaction(message_id=message.id, user_id=user.id, kind=kind))
     else:
         current.kind = kind
+    link = f"/messages/c/{community.slug}/{topic_id}?message={message.id}"
+    await reacted(session, user.id, message.sender_id, message.id, kind, link=link, words=message.body)
     await session.commit()
     return (await _outs(session, user, mine, [message]))[0]
 

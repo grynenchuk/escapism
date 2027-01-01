@@ -33,7 +33,7 @@ from app.modules.social.models import (
     NotificationKind,
     Post,
 )
-from app.modules.social.notify import notify
+from app.modules.social.notify import notify, reacted
 from app.modules.social.schemas import (
     AttachmentOut,
     ConversationOut,
@@ -507,6 +507,8 @@ async def react_to_message(
         session.add(MessageReaction(message_id=message_id, user_id=user.id, kind=kind))
     else:
         current.kind = kind
+    link = f"/messages/{conversation_id}?message={message.id}"
+    await reacted(session, user.id, message.sender_id, message.id, kind, link=link)
     await session.commit()
     return (await _outs(session, user, [message]))[0]
 

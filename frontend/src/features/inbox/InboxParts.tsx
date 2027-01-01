@@ -49,6 +49,7 @@ import { smooth } from '@/shared/lib/smooth';
 import { plain } from '@/shared/lib/rich';
 
 import { inLine } from './postLink';
+import { REACTIONS } from './reactions';
 
 /*
  * Rows for notifications and conversations, shared by the top-bar popups and the full pages, and the
@@ -61,6 +62,7 @@ export const KIND: Record<Kind, { icon: LucideIcon; tone: string }> = {
   like: { icon: Heart, tone: 'hsl(350 65% 52%)' },
   repost: { icon: Repeat2, tone: 'hsl(150 45% 38%)' },
   save: { icon: Bookmark, tone: 'hsl(35 70% 42%)' },
+  message_reaction: { icon: Heart, tone: 'hsl(350 65% 52%)' },
   reply: { icon: MessageCircle, tone: 'hsl(215 60% 50%)' },
   follow: { icon: UserPlus, tone: 'hsl(150 45% 38%)' },
   mention: { icon: AtSign, tone: 'hsl(215 60% 50%)' },
@@ -130,12 +132,23 @@ const HEADINGS = {
 type Decision = keyof typeof HEADINGS;
 const isDecision = (kind: Kind): kind is Decision => kind in HEADINGS;
 
+/** The drawing of the reaction a notification names; nothing for one this version does not know. */
+function ReactionIcon({ kind }: { kind: string }) {
+  const found = REACTIONS.find((one) => one.kind === kind);
+  return found ? (
+    <span role="img" aria-label={found.label} className="inline-block align-text-bottom">
+      <found.Icon size={18} />
+    </span>
+  ) : null;
+}
+
 /** What happened, said of one person and of several. */
 const VERBS: Record<Exclude<Kind, Decision>, [string, string]> = {
   like: ['реагує на твій допис', 'реагують на твій допис'],
   repost: ['поширює твій твір', 'поширили твій твір'],
   save: ['ставить на полицю твій твір', 'поставили на полицю твій твір'],
   reply: ['відповідає тобі', 'відповідають тобі'],
+  message_reaction: ['реагує на твоє повідомлення', 'реагують на твоє повідомлення'],
   story_like: ['вподобує твою історію', 'вподобали твою історію'],
   story_comment: ['коментує твою історію', 'коментують твою історію'],
   story_reply: ['відповідає тобі під історією', 'відповідають тобі під історією'],
@@ -263,26 +276,37 @@ export function NoteRow({ note, onOpen }: { note: Notification; onOpen?: () => v
                     : 'вподобує твій твір'
                   : ((VERBS as Partial<typeof VERBS>)[note.kind]?.[note.count > 1 ? 1 : 0] ??
                     '— щось нове, онови сторінку')}
-              {note.subject && note.kind !== 'mention' ? `: ${note.subject}` : subjectOf(note)}
+              {note.kind === 'message_reaction' ? (
+                <>
+                  {' '}
+                  <ReactionIcon kind={note.subject} />
+                </>
+              ) : note.subject && note.kind !== 'mention' ? (
+                `: ${note.subject}`
+              ) : (
+                subjectOf(note)
+              )}
               {note.work_title ? <> до «{note.work_title}»</> : null}
             </>
           )}
         </span>
         {note.note ? (
           <small className="sp-row-note">
-            {note.kind === 'request_new'
-              ? `«${note.note}»`
-              : note.kind === 'mention'
-                ? `«${inLine(plain(note.note)).slice(0, 140)}»`
-                : note.kind === 'story_comment' || note.kind === 'story_reply'
-                  ? // The address an answer opens with says nothing new to the one answered.
-                    `«${plain(note.note).replace(/^@[\w-]+\s+/, '')}»`
-                  : note.kind === 'honour_granted' ||
-                      note.kind === 'complaint_decided' ||
-                      note.kind === 'suggestion_answered' ||
-                      note.kind === 'system_alert'
-                    ? note.note
-                    : `Причина: ${note.note}`}
+            {note.kind === 'message_reaction'
+              ? `«${inLine(plain(note.note)).slice(0, 140)}»`
+              : note.kind === 'request_new'
+                ? `«${note.note}»`
+                : note.kind === 'mention'
+                  ? `«${inLine(plain(note.note)).slice(0, 140)}»`
+                  : note.kind === 'story_comment' || note.kind === 'story_reply'
+                    ? // The address an answer opens with says nothing new to the one answered.
+                      `«${plain(note.note).replace(/^@[\w-]+\s+/, '')}»`
+                    : note.kind === 'honour_granted' ||
+                        note.kind === 'complaint_decided' ||
+                        note.kind === 'suggestion_answered' ||
+                        note.kind === 'system_alert'
+                      ? note.note
+                      : `Причина: ${note.note}`}
           </small>
         ) : null}
         {note.snippet ? <small>«{plain(note.snippet).slice(0, 140)}»</small> : null}

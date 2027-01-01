@@ -31076,7 +31076,8 @@
           "story_comment",
           "story_reply",
           "repost",
-          "save"
+          "save",
+          "message_reaction"
         ],
         "title": "NotificationKind"
       },

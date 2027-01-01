@@ -161,6 +161,26 @@ const grin = (
   </>
 );
 
+/** An open hand, fingers up: an outline first, then the skin over it. */
+const FINGERS = 'M18.500 27V13M23 27V9.500M27.500 27V10.500M31.500 29V16M19 35l-8-8';
+const hand = (skin: string, edge: string) => (
+  <>
+    <path d={FINGERS} fill="none" stroke={edge} strokeWidth="6.6" />
+    <rect
+      x="15.500"
+      y="22"
+      width="18.500"
+      height="20"
+      rx="8"
+      fill={skin}
+      stroke={edge}
+      strokeWidth="1.4"
+    />
+    <path d={FINGERS} fill="none" stroke={skin} strokeWidth="4.4" />
+    <path d="M20.700 14v11M25.200 12v13M29.500 17v9" fill="none" stroke={edge} strokeWidth="0.9" />
+  </>
+);
+
 const ART: Record<IconKind, (paint: Paint) => ReactNode> = {
   dandelion: ({ main, middle, deep, light }) => (
     <>
@@ -692,30 +712,22 @@ const ART: Record<IconKind, (paint: Paint) => ReactNode> = {
       />
     </>
   ),
-  clap: ({ main, deep }) => (
+  clap: ({ main, deep, light }) => (
     <>
-      <g className="pi-clap-left">
-        <path
-          d="M6 27L17 11c2-3 6-1 4.500 2.500L18 21l8-10c2.500-3 6.500 0 4 3.500L24 25l4 14-9 6c-7 0-13-9-13-18z"
-          fill={main}
-          stroke={deep}
-          strokeWidth="1.4"
-        />
-      </g>
-      <g className="pi-clap-right">
-        <path
-          d="M43 25L35 13c-2-3-6-1-4 2.500L27 23c-4 6-6 10-3 16l8 6c7 0 13-10 11-20z"
-          fill={main}
-          stroke={deep}
-          strokeWidth="1.4"
-        />
+      <g transform="rotate(-34 24 28)">
+        <g className="pi-clap-left">
+          <g transform="translate(-4 -1)">{hand(light, deep)}</g>
+        </g>
+        <g className="pi-clap-right">
+          <g transform="translate(3 3)">{hand(main, deep)}</g>
+        </g>
       </g>
       <path
         className="pi-pop"
-        d="M24 2v6M13 4l3 5M35 4l-3 5"
+        d="M27 2v7M39 6l-4 6M46 17l-7 3M15 2l3 7"
         fill="none"
-        stroke="#f2bd3a"
-        strokeWidth="3"
+        stroke="#f2a93b"
+        strokeWidth="3.2"
       />
     </>
   ),

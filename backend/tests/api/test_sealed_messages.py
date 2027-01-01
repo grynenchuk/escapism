@@ -27,3 +27,20 @@ def test_what_was_written_before_is_read_as_it_is() -> None:
     assert opened("Привіт") == "Привіт"
     assert seal("") == ""
     assert opened(seal("enc1:не шифр")) == "enc1:не шифр"
+
+
+async def test_the_writer_is_told_of_a_reaction_without_the_words_being_copied(world: World) -> None:
+    await person(world, world.client, "author@example.com", "Автор")
+    async with world.other_client() as reader:
+        other = await person(world, reader, "lesia@example.com", "Леся")
+        chat = (await world.client.post(f"{API}/conversations", json={"slug": other["slug"]})).json()
+        url = f"{API}/conversations/{chat['id']}/messages"
+        sent = (await world.client.post(url, json={"body": "Таємниця"})).json()
+        react = f"{url}/{sent['id']}/reaction"
+        assert (await reader.put(react, json={"kind": "hug"})).status_code == 200
+        [told] = (await world.client.get(f"{API}/notifications")).json()
+        assert (told["kind"], told["subject"], told["note"]) == ("message_reaction", "hug", "")
+        assert told["link"] == f"/messages/{chat['id']}?message={sent['id']}"
+        # Taken back, it is told of no more.
+        assert (await reader.put(react, json={"kind": None})).status_code == 200
+        assert (await world.client.get(f"{API}/notifications")).json() == []

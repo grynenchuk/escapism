@@ -20,7 +20,7 @@ from app.modules.reactions import service as reactions
 from app.modules.social.cards import cards, post_in
 from app.modules.social.mentions import newly_named
 from app.modules.social.models import MessageReactionKind, NotificationKind
-from app.modules.social.notify import forget, notify, reword
+from app.modules.social.notify import forget, notify, reacted, reword
 from app.modules.social.schemas import MessageReactionOut, QuoteOut
 from app.modules.users.models import Profile, User
 from app.modules.users.permissions import Permission, permissions_of
@@ -224,6 +224,8 @@ async def react(
         session.add(ChatroomReaction(message_id=message.id, user_id=user.id, kind=kind))
     else:
         current.kind = kind
+    link = f"/chat?channel={message.channel}&message={message.id}"
+    await reacted(session, user.id, message.sender_id, message.id, kind, link=link, words=message.body)
     await session.commit()
     return (await _outs(session, user, [message]))[0]
 

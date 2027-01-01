@@ -2,7 +2,7 @@ import './celebration.css';
 
 import { type CSSProperties, useEffect, useState } from 'react';
 
-import { type IconKind, PoeticIcon } from './PoeticIcon';
+import type { IconKind } from './PoeticIcon';
 
 /** The things that fly, each drawn on a 24×24 field. */
 const SHAPES = {
@@ -98,8 +98,60 @@ const THEMES: Record<IconKind, Theme> = {
   dragon: theme('burst', ['drop', 'dot'], ['#f4682a', '#ffe07a', '#3fae6a']),
 };
 
+/** What the drawing itself does as it settles: its own little turn, on top of how it already moves. */
+const ACTS: Record<IconKind, string> = {
+  thumb: 'jump',
+  heart: 'beat',
+  laugh: 'shake',
+  wow: 'jump',
+  support: 'beat',
+  fire: 'jump',
+  crown: 'tilt',
+  sparkle: 'spin',
+  rofl: 'roll',
+  melt: 'squeeze',
+  quill: 'sway',
+  book: 'flip',
+  dandelion: 'sway',
+  candle: 'sway',
+  moon: 'tilt',
+  ripple: 'beat',
+  feather: 'sway',
+  jester: 'shake',
+  cup: 'tilt',
+  leaf: 'sway',
+  lighthouse: 'spin',
+  hourglass: 'spin',
+  comet: 'loop',
+  mask: 'flip',
+  plane: 'loop',
+  key: 'spin',
+  sprout: 'grow',
+  umbrella: 'spin',
+  rose: 'grow',
+  raven: 'loop',
+  butterfly: 'loop',
+  lantern: 'sway',
+  crystal: 'flip',
+  phoenix: 'grow',
+  hug: 'squeeze',
+  clap: 'recoil',
+  kiss: 'tilt',
+  cry: 'shake',
+  think: 'tilt',
+  party: 'jump',
+  shy: 'peek',
+  sleepy: 'sway',
+  cat: 'peek',
+  owl: 'tilt',
+  snowman: 'roll',
+  bear: 'squeeze',
+  fireworks: 'grow',
+  dragon: 'roar',
+};
+
 const BITS = 12;
-const LASTS = 2000;
+const LASTS = 1500;
 
 /** Where each piece flies. Uneven on purpose, and the same every time. */
 const PIECES = Array.from({ length: BITS }, (_, index) => {
@@ -110,13 +162,13 @@ const PIECES = Array.from({ length: BITS }, (_, index) => {
     y: Math.round(Math.sin(angle) * far),
     turn: ((index * 83) % 240) - 120,
     size: 7 + ((index * 5) % 4) * 2,
-    wait: 0.92 + ((index * 3) % 4) * 0.03,
+    wait: ((index * 3) % 4) * 0.03,
   };
 });
 
 /**
- * The moment a reaction is given, played where it now stands: it rises large, plays, dives into its
- * place, and there its own things scatter. It goes inside the button of the reaction.
+ * The moment a reaction is given, played where it now stands: it springs into its place and its own things
+ * scatter around. Nothing flies over the page. It goes inside the button of the reaction.
  */
 export function Celebration({ kind }: { kind: string }) {
   const [over, setOver] = useState(false);
@@ -132,18 +184,14 @@ export function Celebration({ kind }: { kind: string }) {
   const { shapes, colours, move, rings } = THEMES[kind as IconKind];
 
   return (
-    <span className="rx-fx" aria-hidden="true">
-      <span className="rx-glow" style={{ '--tint': colours[0] } as CSSProperties} />
-      {(rings ? [0.92, 1.1] : [0.92]).map((wait) => (
+    <span className={`rx-fx rx-act-${ACTS[kind as IconKind]}`} aria-hidden="true">
+      {(rings ? [0, 0.18] : [0]).map((wait) => (
         <span
           key={wait}
           className="rx-ring"
           style={{ '--tint': colours[0], '--wait': `${String(wait)}s` } as CSSProperties}
         />
       ))}
-      <span className="rx-hero">
-        <PoeticIcon kind={kind as IconKind} size={72} animate />
-      </span>
       {PIECES.map((piece, index) => (
         <svg
           key={index}

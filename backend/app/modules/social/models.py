@@ -261,6 +261,7 @@ class NotificationKind(StrEnum):
     STORY_REPLY = "story_reply"  # to whoever is answered under a story
     REPOST = "repost"  # someone shares the reader's work on their own page
     SAVE = "save"  # someone puts the reader's work on their shelf
+    MESSAGE_REACTION = "message_reaction"  # to whoever wrote the message, in any chat
 
 
 class NotificationCategory(StrEnum):
@@ -296,6 +297,7 @@ CATEGORY_OF = {
     NotificationKind.LIKE: NotificationCategory.REACTIONS,
     NotificationKind.REPOST: NotificationCategory.REACTIONS,
     NotificationKind.SAVE: NotificationCategory.REACTIONS,
+    NotificationKind.MESSAGE_REACTION: NotificationCategory.REACTIONS,
     NotificationKind.REPLY: NotificationCategory.REPLIES,
     NotificationKind.FOLLOW: NotificationCategory.FOLLOWS,
     NotificationKind.MENTION: NotificationCategory.MENTIONS,
