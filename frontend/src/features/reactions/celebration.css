@@ -68,6 +68,9 @@ button:has(> .rx-fx) > :is(.sp-face, .poetic-icon) {
 :root:root button:has(> .rx-act-recoil) > :is(.sp-face, .poetic-icon) {
   animation: rx-recoil 1.3s ease-out both;
 }
+:root:root button:has(> .rx-act-pop) > :is(.sp-face, .poetic-icon) {
+  animation: rx-pop 1.7s ease-in-out both;
+}
 :root:root button:has(> .rx-act-roar) > :is(.sp-face, .poetic-icon) {
   animation: rx-roar 1.3s ease-in-out both;
 }
@@ -278,6 +281,19 @@ button:has(> .rx-fx) > :is(.sp-face, .poetic-icon) {
   64%,
   85% {
     scale: 1.8;
+  }
+}
+/* Comes up large to be seen, holds while its scene plays, settles back. */
+@keyframes rx-pop {
+  0% {
+    scale: 0.6;
+  }
+  14% {
+    scale: 2.2;
+  }
+  24%,
+  82% {
+    scale: 2;
   }
 }
 @keyframes rx-ring {

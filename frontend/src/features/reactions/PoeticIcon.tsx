@@ -120,7 +120,7 @@ const SHADES: Record<IconKind, [string, string, string]> = {
   writing: ['#ffd9ae', '#f3b07c', '#bd7442'],
   eye: ['#9fe0ff', '#3f8fd0', '#1d4d80'],
   manicure: ['#ffd9ae', '#f3b07c', '#bd7442'],
-  lipbite: ['#ff8a9a', '#d93a5c', '#8c1536'],
+  lipbite: ['#ffa3b5', '#e65a7d', '#b02a55'],
   rocket: ['#f4f7ff', '#c9d6f2', '#4a5aa8'],
   fox: ['#ffc07a', '#ec7a2c', '#a6470f'],
   whale: ['#a9dcf2', '#3f8fd0', '#1f5486'],
@@ -1057,60 +1057,46 @@ const ART: Record<IconKind, (paint: Paint) => ReactNode> = {
       />
     </>
   ),
-  writing: ({ main, deep, light }) => {
-    const finger = (d: string) => (
-      <>
-        <path d={d} fill="none" stroke={deep} strokeWidth="6.800" />
-        <path d={d} fill="none" stroke={main} strokeWidth="4.800" />
-      </>
-    );
-    return (
-      <>
+  writing: ({ main, deep, light }) => (
+    <>
+      <path
+        className="pi-scrawl"
+        d="M4 46q2-2.500 4 0t4 0 4 0 4 0"
+        pathLength="1"
+        fill="none"
+        stroke="#3b4a9c"
+        strokeWidth="1.600"
+      />
+      <g className="pi-scribble">
+        <path d="M6 40L33 4.500" fill="none" stroke="#2b2b38" strokeWidth="3.200" />
+        <path d="M6.500 39.500L4 43" fill="none" stroke="#8a8f9e" strokeWidth="1.600" />
         <path
-          className="pi-scrawl"
-          d="M3 45q2.500-4 4.500-.5t4.500-.5 4.500-.5 4.500 0 5-1"
-          pathLength="1"
-          fill="none"
-          stroke="#3b4a9c"
-          strokeWidth="1.8"
+          d="M48 23C43 22 40 17.500 33 17.500C25 17.500 18 21.500 13.500 27C12 29.500 14 31.500 16.500 30.500C13 32 12.500 36.500 16 36.800C17 37 19 36.500 20.500 36C17.500 37.500 17.500 41 20.500 41.200C22 41.500 23.500 41 25 40.500C24 42.500 25.500 44 28 43.800C34 43.800 37.500 41 41 39L48 38.500z"
+          fill={main}
+          stroke={deep}
+          strokeWidth="1.100"
         />
-        <g className="pi-scribble">
-          {finger('M37 36q-5 6-11 4')}
-          {finger('M35 31q-7 8-15 5')}
-          <path
-            d="M24 20q7-6 15 1l6 9-9 11q-7 1-10-4l-5-9z"
-            fill={main}
-            stroke={deep}
-            strokeWidth="1.100"
-          />
-          <path
-            d="M11.500 35L32 7q2-3 5-1t1 5L17 39z"
-            fill="#3f51b5"
-            stroke="#232f73"
-            strokeWidth="1"
-          />
-          <path
-            d="M11.500 35L17 39l-9.500 3z"
-            fill="#f2c879"
-            stroke="#a8731a"
-            strokeWidth="0.800"
-          />
-          <path d="M9.700 39.800L7.500 42l3-.8z" fill="#232f73" />
-          <path d="M30.500 11.500L35 15" fill="none" stroke="#ffd65c" strokeWidth="2" />
-          {finger('M36 25q-4-11-10-8t-9 10')}
-          {finger('M38 35q-6 1-10-2t-7-3')}
-          <path
-            d="M17.500 24.500l-1.500 2.500M20.500 29.500l2.500 1"
-            fill="none"
-            stroke={light}
-            strokeWidth="2.400"
-          />
-          <path d="M29 20q4 1 6 6" fill="none" stroke={deep} strokeWidth="1" />
-          <path d="M46 28l2 11-10 8-4-7z" fill="#5a78d8" stroke="#2c3f8f" strokeWidth="1" />
-        </g>
-      </>
-    );
-  },
+        <path
+          d="M38 30.500C33 25.500 25 26.500 18 29.500C15 31 15.500 34.500 19 34C25 32.500 30 33 33.500 36.500"
+          fill={main}
+          stroke={deep}
+          strokeWidth="1.100"
+        />
+        <path
+          d="M15.500 30Q22 24 31 24.500M20.500 36Q26 35 30 37.500M25 40.500Q29 39.500 32 40.500M33 20Q37 22 39 25"
+          fill="none"
+          stroke={deep}
+          strokeWidth="0.900"
+        />
+        <path
+          d="M16.500 27.500q2-2 4.500-3.500M18.500 32l3-1"
+          fill="none"
+          stroke={light}
+          strokeWidth="2"
+        />
+      </g>
+    </>
+  ),
   eye: ({ main, deep }) => (
     <>
       <path d="M6 8Q19-1 43 6q-2 1.500-3 2Q22 3.500 6 8z" fill="#6b4430" />
@@ -1146,79 +1132,96 @@ const ART: Record<IconKind, (paint: Paint) => ReactNode> = {
       </g>
     </>
   ),
-  manicure: () => (
+  manicure: ({ main, deep, light }) => (
     <>
       <g className="pi-flaunt">
+        <path d="M1 36Q8 38 13 44t8 3.500L8 48Q2 45 1 36z" fill={main} />
+        <g fill={main} stroke={deep} strokeWidth="1">
+          <path d="M1.500 36C6 30 10 26 14.500 23.500C17.500 22 20 24.500 18 27.500C15 31.500 12 35.500 9 40.500" />
+          <path d="M7.500 41C13 34.500 18 29.500 23.500 26.500C26.500 25 28.500 28 26.500 30.500C22 34.500 18 40 14.500 45" />
+          <path d="M13 45.500C18.500 40.500 23 37 28 35.500C31 35 32.500 38 30.500 40C27 43.500 23 46 19 47.500" />
+        </g>
         <path
-          d="M15.500 33V15M23 31V10M30.500 31V12M37.500 34V19M17 40L7 30"
+          d="M6 33q4-4.500 8-7M12 38q4-5 9-8.500M17 43q4-3.500 9-6"
           fill="none"
-          stroke="#a9653f"
-          strokeWidth="8"
+          stroke={light}
+          strokeWidth="1.400"
         />
-        <path
-          d="M12 31q12-6 29 0-1 9-6 12l-.5 5H19l-1-6q-5-4-6-11z"
-          fill="#f6c19a"
-          stroke="#a9653f"
-          strokeWidth="1.2"
-        />
-        <path
-          d="M15.500 33V15M23 33V10M30.500 33V12M37.500 35V19M18 41L7 30"
-          fill="none"
-          stroke="#f6c19a"
-          strokeWidth="5.800"
-        />
-        <g fill="#d5103f" stroke="#7d0a27" strokeWidth="0.7">
-          <path d="M13.200 19v-5q2.300-6 4.600 0v5q-2.300 1.800-4.600 0z" />
-          <path d="M20.700 14V9q2.300-6 4.600 0v5q-2.300 1.800-4.600 0z" />
-          <path d="M28.200 16v-5q2.300-6 4.600 0v5q-2.300 1.800-4.600 0z" />
-          <path d="M35.200 23v-5q2.300-6 4.600 0v5q-2.300 1.800-4.600 0z" />
+        <g fill="#d457c9" stroke="#8a2387" strokeWidth="0.800">
           <path
-            d="M6.700 34.500v-4.500q2.300-6 4.600 0v4.500q-2.300 1.800-4.600 0z"
-            transform="rotate(-45)"
+            className="pi-coat1"
+            d="M13.800 24.200C16 20.500 19.500 17.500 22.500 17C24.800 16.800 25.300 19 24 20.800C22 23.500 20 25.500 17.800 27C15.500 28 13 26 13.800 24.200z"
+          />
+          <path
+            className="pi-coat2"
+            d="M22.600 27.200C24.800 23.500 28.300 20.500 31.300 20C33.600 19.800 34.100 22 32.800 23.800C30.800 26.500 28.800 28.500 26.600 30C24.300 31 21.800 29 22.600 27.200z"
+          />
+          <path
+            className="pi-coat3"
+            d="M26.800 36.200C29 32.500 32.500 29.500 35.500 29C37.800 28.800 38.300 31 37 32.800C35 35.500 33 37.500 30.800 39C28.500 40 26 38 26.800 36.200z"
           />
         </g>
         <path
-          d="M14.800 13.500v3.500M22.300 8.500v3.500M29.800 10.500v3.500M36.800 17.500v3.500"
+          d="M16.500 23.500q2.500-3.500 5-4.500M25.500 26.500q2.500-3.500 5-4.500M29.500 35.500q2.500-3.500 5-4.500"
           fill="none"
-          stroke="#ff9db2"
+          stroke="#f7b3ef"
           strokeWidth="1"
         />
       </g>
+      <g className="pi-brush">
+        <path d="M41.500 10Q40.500 20 37.500 28" fill="none" stroke="#c43fb8" strokeWidth="2.200" />
+        <ellipse
+          cx="42"
+          cy="6.500"
+          rx="3.800"
+          ry="5.800"
+          fill="#e06ad5"
+          stroke="#8a2387"
+          strokeWidth="0.800"
+        />
+        <path d="M40.500 4q.5-2 2-2" fill="none" stroke="#f7b3ef" strokeWidth="1.200" />
+        <path d="M37 26.500q2.500 1 1.500 3.500t-3 3q-.5-3.500 1.500-6.500z" fill="#8a2387" />
+      </g>
       <path
         className="pi-glint"
-        d="M6 4l1.300 3.700L11 9 7.300 10.300 6 14l-1.300-3.700L1 9l3.700-1.300z"
+        d="M8 5l1.300 3.700L13 10l-3.700 1.300L8 15l-1.300-3.700L3 10l3.700-1.300z"
         fill="#ffc933"
       />
     </>
   ),
   lipbite: ({ main, deep, light }) => (
     <g className="pi-smirk">
-      <path d="M4 22q6 4 20 4t20-6q-6 8-20 9T4 22z" fill="#4a0b1c" />
-      <path
-        d="M5 24q5 4 9 4 10 3 20 0 5-1 9-5-6 18-19 18T5 24z"
-        fill={main}
-        stroke={deep}
-        strokeWidth="1.1"
-      />
-      <g transform="translate(3 0)">
-        <g className="pi-nibble">
-          <path
-            d="M17.500 25h6.300l-.3 6.500q-3 2-5.600 0zM24.200 25h6.300l-.4 6.500q-2.600 2-5.600 0z"
-            fill="#fffdf8"
-            stroke="#c7b8bd"
-            strokeWidth="0.7"
-          />
-        </g>
+      <path d="M5 24Q14 20 24 21.500Q34 20 43 24Q34 29.500 22 29T5 24z" fill="#5a0f25" />
+      <g className="pi-nibble">
+        <path
+          d="M4 24Q11 30 18 28.500C21.500 27.500 22 25 25.500 24.500S31 26 34 25.500S41 24 44 24C41 35 33 40.500 24 40.500S7 35 4 24z"
+          fill={main}
+        />
+        <path d="M11 32q3 4.500 9 5.500" fill="none" stroke={light} strokeWidth="2.400" />
       </g>
-      <path d="M13 31.500q4-2.500 11 .5t12-1.500q-3 8-12 8t-11-7z" fill={main} />
-      <path d="M13 31.500q4-2.500 11 .5t12-1.500" fill="none" stroke={deep} strokeWidth="1.2" />
-      <path d="M3 22q7-3 12-9 4-4 9 1 5-5 9-1 5 6 12 7-8 2-13 6-8 2-16 0Q10 22 3 22z" fill={deep} />
-      <path d="M13 18q3-4 6-3M29 15q3 0 5 4" fill="none" stroke={main} strokeWidth="1.8" />
       <path
-        d="M11 31q2 4 5 5.500M30 37q4-1.500 6-4.500"
+        d="M20.500 22.200q5.500-1 11 0q-.3 3.300-2.800 3.800q-2.500.6-5.400 0q-2.500-.5-2.800-3.800z"
+        fill="#fff6f2"
+      />
+      <g className="pi-plump">
+        <path
+          d="M20 25.800q6 2.200 12-.3"
+          fill="none"
+          stroke={deep}
+          strokeWidth="1"
+          opacity="0.8"
+        />
+        <path d="M23 31.500q7 3 13-2.500" fill="none" stroke={light} strokeWidth="2.600" />
+      </g>
+      <path
+        d="M3 24q6-2 12-10q4.500-4.500 9 1q4.500-5.500 9-1q6 8 12 10q-9-2.500-15-1.500q-6 1.500-12 0q-6-1-15 1.500z"
+        fill={deep}
+      />
+      <path
+        d="M13.500 18.500q3-4 6-3M29 15q3 .5 5 4"
         fill="none"
-        stroke={light}
-        strokeWidth="2.2"
+        stroke={main}
+        strokeWidth="1.700"
       />
     </g>
   ),
