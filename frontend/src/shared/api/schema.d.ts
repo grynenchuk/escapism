@@ -13097,6 +13097,8 @@ export interface operations {
     my_activity_api_v1_me_activity_get: {
         parameters: {
             query?: {
+                kind?: ("like" | "save" | "repost" | "reaction" | "comment" | "follow") | null;
+                after?: string | null;
                 before?: string | null;
                 limit?: number;
             };

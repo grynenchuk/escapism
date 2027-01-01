@@ -190,6 +190,10 @@ async def test_the_author_hears_of_shares_and_shelves_and_the_reader_keeps_a_his
         assert done[0]["title"] == "Гарно"
         older = await reader.get(f"{API}/me/activity", params={"before": done[1]["created_at"], "limit": 1})
         assert [row["kind"] for row in older.json()] == ["repost"]
+        only = await reader.get(f"{API}/me/activity", params={"kind": "save"})
+        assert [row["kind"] for row in only.json()] == ["save"]
+        fresh = await reader.get(f"{API}/me/activity", params={"after": done[1]["created_at"]})
+        assert [row["kind"] for row in fresh.json()] == ["comment", "follow"]
         # Each history is one's own.
         assert (await world.client.get(f"{API}/me/activity")).json() == []
 
