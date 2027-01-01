@@ -4,6 +4,7 @@ import { MessageCircle } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 
+import { keepIndents } from '@/shared/lib/indents';
 import { Button } from '@/shared/components/Button';
 import { Notice } from '@/shared/components/Notice';
 import { FormatBar } from '@/shared/components/FormatBar';
@@ -178,7 +179,7 @@ function Draft({ post }: { post: Post }) {
               busy={edit.isPending}
               onClick={() => {
                 edit.mutate(
-                  { id: post.id, change: { body: text.trim() } },
+                  { id: post.id, change: { body: keepIndents(text) } },
                   {
                     onSuccess: () => {
                       setText(null);

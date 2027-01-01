@@ -6,7 +6,7 @@ from typing import Annotated, Literal, cast
 
 from pydantic import Field
 
-from app.api.schemas import In, Page
+from app.api.schemas import In, Lines, Page
 from app.modules.media.schemas import VoiceOut, media_url
 from app.modules.publications import covers
 from app.modules.publications.models import (
@@ -160,11 +160,11 @@ class LikeOut(In):
 
 
 class WorkOpening(In):
-    text: str
+    text: Lines
 
 
 class WorkPage(WorkCard):
-    body: str
+    body: Lines
     feedback_wanted: str
     edition: Edition
     voice: VoiceOut | None
@@ -206,7 +206,7 @@ class ChapterPage(In):
     work_slug: str
     position: int
     title: str
-    body: str
+    body: Lines
     word_count: int
     # Those of the book.
     frame: WorkFrame
@@ -237,7 +237,7 @@ class WorkCreate(In):
 class WorkUpdate(In):
     title: str | None = Field(None, max_length=180)
     summary: str | None = Field(None, max_length=800)
-    body: str | None = Field(None, max_length=200_000)
+    body: Lines | None = Field(None, max_length=200_000)
     category_id: str | None = Field(None, max_length=90)
     tags: list[str] | None = Field(None, max_length=20)
     feedback_wanted: FeedbackWanted | None = None
@@ -253,14 +253,14 @@ class ChapterCreate(In):
 
 class ChapterUpdate(In):
     title: str | None = Field(None, max_length=180)
-    body: str | None = Field(None, max_length=200_000)
+    body: Lines | None = Field(None, max_length=200_000)
 
 
 class ChapterDraft(In):
     id: uuid.UUID
     position: int
     title: str
-    body: str
+    body: Lines
     word_count: int
     status: ChapterStatus
     updated_at: datetime
@@ -279,7 +279,7 @@ class WorkDraft(In):
     # The author gave no name, and `title` is the first line.
     unnamed: bool
     summary: str
-    body: str
+    body: Lines
     category_id: str | None
     tags: list[str]
     feedback_wanted: FeedbackWanted

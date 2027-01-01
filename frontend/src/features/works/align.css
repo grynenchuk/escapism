@@ -25,8 +25,9 @@
 :root .ln-right .wk-lines {
   text-align: right;
 }
-/* A drop cap belongs to a left edge. */
-:root :is(.ln-center, .ln-right).wk-prose::first-letter {
+/* A drop cap belongs to a left edge, and to a first line without an indent. */
+:root :is(.ln-center, .ln-right).wk-prose::first-letter,
+:root .wk-prose.is-indented::first-letter {
   float: none;
   margin: 0;
   color: inherit;

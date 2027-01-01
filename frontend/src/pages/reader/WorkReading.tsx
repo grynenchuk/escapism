@@ -398,7 +398,7 @@ export function WorkReading({
         // Selecting lines offers to discuss them; the text itself stays plain to read.
         // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions
         <article
-          className={`wk-prose ${isPoetry(work) ? 'is-verse' : ''} ${alignClass(work.align, work.line_align)}`}
+          className={`wk-prose ${isPoetry(work) ? 'is-verse' : ''} ${/^\s/.test(work.body) ? 'is-indented' : ''} ${alignClass(work.align, work.line_align)}`}
           onMouseUp={pick}
           onTouchEnd={pick}
           onKeyUp={pick}

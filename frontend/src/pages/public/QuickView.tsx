@@ -5,6 +5,7 @@ import { ArrowRight, Clock, Eye, X } from 'lucide-react';
 import { type ReactNode, useEffect, useRef } from 'react';
 import { Link } from 'react-router';
 
+import { WorkFrame } from '@/features/works/WorkFrame';
 import { UserBadge } from '@/features/economy/Cosmetics';
 import { Avatar } from '@/features/shell/AppShell';
 import { api, unwrap } from '@/shared/api/client';
@@ -170,7 +171,9 @@ export function QuickView({
           ) : null}
           {query.data?.body ? (
             <div className="qv-prose">
-              <RichText text={query.data.body} compact />
+              <WorkFrame frame={query.data.frame}>
+                <RichText text={query.data.body} compact />
+              </WorkFrame>
             </div>
           ) : null}
           {query.data?.chapters.length ? <h3 className="qv-part">Зміст</h3> : null}
@@ -198,7 +201,9 @@ export function QuickView({
                 Початок · {first.title || `Розділ ${String(first.position)}`}
               </h3>
               <div className="qv-prose">
-                <RichText text={opening.data.body} compact />
+                <WorkFrame frame={opening.data.frame}>
+                  <RichText text={opening.data.body} compact />
+                </WorkFrame>
               </div>
             </>
           ) : null}

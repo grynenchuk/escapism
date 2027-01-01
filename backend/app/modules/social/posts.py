@@ -777,7 +777,7 @@ async def _tell_mentioned(session: AsyncSession, post: Post, answered: uuid.UUID
 
 async def create(session: AsyncSession, user: User, body: PostCreate) -> PostOut:
     await discipline.ensure_may_write(session, user)
-    text = body.body.strip()
+    text = body.body
     topic = (body.topic or "").strip() or None
     quote = (body.quote or "").strip() or None
     title = (body.title or "").strip() or None
@@ -900,7 +900,7 @@ async def update(session: AsyncSession, user: User, post_id: uuid.UUID, body: Po
     if "title" in sent and post.parent_id is None:
         post.title = (body.title or "").strip() or None
     if body.body is not None:
-        post.body = body.body.strip()
+        post.body = body.body
     if "link_url" in sent:
         post.link_url = body.link_url or ""
     media = body.media_ids

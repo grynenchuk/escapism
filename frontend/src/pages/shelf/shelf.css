@@ -1070,8 +1070,8 @@ html:has(.tome[open]) {
   font-size: 1.12rem;
   line-height: 1.7;
   overflow-wrap: anywhere;
-  /* The lines of a poem stay as the author broke them. */
-  white-space: pre-line;
+  /* The lines and indents of a poem stay as the author made them. */
+  white-space: pre-wrap;
 }
 .tome-text h3 {
   margin: 0 0 1.25rem;

@@ -1,6 +1,17 @@
 """Shapes shared by every module's requests and responses."""
 
-from pydantic import BaseModel, ConfigDict
+from typing import Annotated
+
+from pydantic import BaseModel, BeforeValidator, ConfigDict, StringConstraints
+
+from app.core.text import keep_indents
+
+# A text whose layout is the writer's own: a work or a post.
+Lines = Annotated[
+    str,
+    StringConstraints(strip_whitespace=False),
+    BeforeValidator(lambda value: keep_indents(value) if isinstance(value, str) else value),
+]
 
 
 class In(BaseModel):

@@ -4,7 +4,7 @@ from app.core.text import first_lines, opening
 
 
 def test_a_short_text_stays_as_it_is() -> None:
-    assert opening("  Рядок\n\nдругий \n") == "Рядок\n\nдругий"
+    assert opening("\n  Рядок\n\nдругий \n") == "  Рядок\n\nдругий"
 
 
 def test_a_long_poem_is_cut_after_a_whole_line() -> None:

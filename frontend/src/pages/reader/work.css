@@ -357,7 +357,7 @@
   font-family: var(--font-reading);
   font-size: var(--size);
   line-height: 1.65;
-  white-space: pre-line;
+  white-space: pre-wrap;
   hyphens: auto;
   transition: font-size 0.2s ease;
   animation: wk-rise 0.7s 0.2s var(--motion-base) both;

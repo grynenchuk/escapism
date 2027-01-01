@@ -1,6 +1,7 @@
 import { BookOpen, Eye, Link2, Mic, PenLine, X } from 'lucide-react';
 import { useId, useRef, useState } from 'react';
 
+import { keepIndents } from '@/shared/lib/indents';
 import { useMe } from '@/features/auth/session';
 import { UserBadge } from '@/features/economy/Cosmetics';
 import { Avatar } from '@/features/shell/AppShell';
@@ -142,7 +143,7 @@ export function Composer({
   const submit = () => {
     if (!ready) return;
     const post = {
-      body: text.trim(),
+      body: keepIndents(text),
       ...(parentId ? { parent_id: parentId } : {}),
       ...(work ? { work_slug: work.slug } : workSlug ? { work_slug: workSlug } : {}),
       ...(quote ? { quote } : {}),
@@ -306,7 +307,7 @@ export function Composer({
             ) : null}
             {text.trim() ? (
               <p className="sp-post-body">
-                <RichText text={text.trim()} mentions tags />
+                <RichText text={keepIndents(text)} mentions tags />
               </p>
             ) : null}
             {voice ? <VoiceCard voice={voice} author={me.alias} /> : null}

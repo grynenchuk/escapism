@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 
+import { keepIndents } from '@/shared/lib/indents';
 import { MentionList, useMentions } from '@/features/inbox/mentions';
 import { FormatBar } from '@/shared/components/FormatBar';
 import { RichField, type RichFieldElement } from '@/shared/components/RichField';
@@ -30,7 +31,7 @@ export function PostEditor({ post, onClose }: { post: Post; onClose: () => void 
       {
         id: post.id,
         change: {
-          body: text.trim(),
+          body: keepIndents(text),
           media_ids: attached.pictures.map((picture) => picture.id),
           ...(titled ? { title: title.trim() || null } : {}),
         },

@@ -6,7 +6,7 @@ from typing import Literal
 
 from pydantic import AwareDatetime, ConfigDict, Field
 
-from app.api.schemas import In
+from app.api.schemas import In, Lines
 from app.core.sounds import MAX_SECONDS
 from app.modules.contests.schemas import ContestSummary
 from app.modules.events.schemas import WebAddress
@@ -25,7 +25,7 @@ from app.modules.social.models import (
 class PostCreate(In):
     """In the common feed a post needs a work or a topic; inside a community or an event it needs neither."""
 
-    body: str = Field("", max_length=5000)
+    body: Lines = Field("", max_length=5000)
     parent_id: uuid.UUID | None = None
     work_slug: str | None = Field(default=None, max_length=110)
     # The lines of the work the comment is about.
@@ -48,7 +48,7 @@ class PostUpdate(In):
     """A field that is left out stays as it is. Null clears `title`, `link_url` and `voice`."""
 
     title: str | None = Field(default=None, max_length=180)
-    body: str | None = Field(default=None, max_length=5000)
+    body: Lines | None = Field(default=None, max_length=5000)
     link_url: WebAddress | None = None
     media_ids: list[uuid.UUID] | None = Field(default=None, max_length=10)
     voice: VoiceIn | None = None
@@ -88,7 +88,7 @@ class PostOut(In):
     id: uuid.UUID
     kind: PostKind
     title: str | None
-    body: str
+    body: Lines
     status: PostStatus
     # When it came out; for a draft, when it was begun.
     created_at: datetime
@@ -240,7 +240,7 @@ class MessageReactionIn(In):
 
 class QuoteOut(In):
     id: uuid.UUID
-    body: str
+    body: Lines
     mine: bool
     # Named only in a chat of many people.
     author: str = ""

@@ -3,6 +3,7 @@ import './entry-form.css';
 
 import { type SyntheticEvent, useId, useRef, useState } from 'react';
 
+import { keepIndents } from '@/shared/lib/indents';
 import { touchScreen } from '@/shared/lib/touch';
 import { useMe } from '@/features/auth/session';
 import { ApiError } from '@/shared/api/errors';
@@ -54,7 +55,7 @@ export function EntryForm({
     };
     setLocal(found);
     if (Object.keys(found).length) return;
-    save.mutate({ title: title.trim(), body: body.trim() }, { onSuccess: onDone });
+    save.mutate({ title: title.trim(), body: keepIndents(body) }, { onSuccess: onDone });
   };
 
   return (

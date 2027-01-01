@@ -6,7 +6,7 @@ from typing import Annotated, Literal
 
 from pydantic import AwareDatetime, Field, StringConstraints
 
-from app.api.schemas import In
+from app.api.schemas import In, Lines
 from app.modules.communities.schemas import ProfileSlug
 from app.modules.contests.models import (
     Contest,
@@ -112,12 +112,12 @@ class ContestUpdate(In):
 
 class EntryCreate(In):
     title: str = Field(min_length=1, max_length=180)
-    body: str = Field(min_length=1, max_length=20_000)
+    body: Lines = Field(min_length=1, max_length=20_000)
 
 
 class EntryUpdate(In):
     title: str | None = Field(None, min_length=1, max_length=180)
-    body: str | None = Field(None, min_length=1, max_length=20_000)
+    body: Lines | None = Field(None, min_length=1, max_length=20_000)
 
 
 class EntryRemoval(In):
@@ -268,7 +268,7 @@ class ContestOut(In):
 class EntryOut(In):
     id: uuid.UUID
     title: str
-    body: str
+    body: Lines
     # Hidden from judges when judging is anonymous.
     author: AuthorOut | None
     status: EntryStatus

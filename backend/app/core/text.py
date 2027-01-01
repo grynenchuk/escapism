@@ -41,6 +41,11 @@ def slugify(value: str, fallback: str, limit: int = 80) -> str:
     return slug or fallback
 
 
+def keep_indents(value: str) -> str:
+    """Drops empty lines at the start and spaces at the end; the indent of the first line stays."""
+    return re.sub(r"\A(?:[^\S\n]*\n)+", "", value.replace("\r\n", "\n")).rstrip()
+
+
 def count_words(value: str) -> int:
     return len(re.findall(r"[\w'’ʼ-]*\w[\w'’ʼ-]*", value))
 
@@ -81,7 +86,7 @@ def first_line(value: str, limit: int = 80) -> str:
 
 def opening(value: str, limit: int = 1500) -> str:
     """The beginning of a text with its lines as they were written: a poem stays a poem."""
-    text = value.strip()
+    text = keep_indents(value)
     if len(text) <= limit:
         return text
     cut = text[:limit]

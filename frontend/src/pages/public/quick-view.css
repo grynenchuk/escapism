@@ -159,7 +159,7 @@ html:has(.qv[open]) {
   font-size: 1.08rem;
   line-height: 1.62;
   overflow-wrap: anywhere;
-  white-space: pre-line;
+  white-space: pre-wrap;
 }
 .qv-part {
   margin: 1.4rem 0 0;
