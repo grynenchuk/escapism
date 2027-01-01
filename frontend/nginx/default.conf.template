@@ -124,6 +124,25 @@ server {
     }
 
     # File names carry a hash of their content.
+    location = /manifest.webmanifest {
+        types { application/manifest+json webmanifest; }
+        expires -1;
+        try_files $uri =404;
+    }
+    location = /sw.js {
+        types { application/javascript js; }
+        expires -1;
+        try_files $uri =404;
+    }
+    location ^~ /pwa/ {
+        expires -1;
+        try_files $uri =404;
+    }
+    location = /.well-known/assetlinks.json {
+        types { application/json json; }
+        try_files $uri =404;
+    }
+
     location /assets/ {
         expires 1y;
         try_files $uri =404;
