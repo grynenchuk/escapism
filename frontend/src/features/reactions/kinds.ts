@@ -18,6 +18,14 @@ export const POETIC_REACTIONS: { kind: PoeticKind; label: string }[] = [
   { kind: 'key', label: 'Відкриття' },
   { kind: 'sprout', label: 'Росте' },
   { kind: 'umbrella', label: 'Я поруч' },
+  { kind: 'hug', label: 'Обіймаю' },
+  { kind: 'clap', label: 'Оплески' },
+  { kind: 'kiss', label: 'Цілую' },
+  { kind: 'cry', label: 'Плачу' },
+  { kind: 'think', label: 'Хм, цікаво' },
+  { kind: 'party', label: 'Свято' },
+  { kind: 'shy', label: 'Ніяково' },
+  { kind: 'sleepy', label: 'Засинаю' },
 ];
 
 /** Reactions sold for Sparks; the price is the server's. */
@@ -28,4 +36,10 @@ export const BOUGHT_REACTIONS: { kind: PoeticKind; label: string }[] = [
   { kind: 'lantern', label: 'Ліхтарик' },
   { kind: 'crystal', label: 'Кришталь' },
   { kind: 'phoenix', label: 'Фенікс' },
+  { kind: 'cat', label: 'Котик' },
+  { kind: 'owl', label: 'Сова' },
+  { kind: 'snowman', label: 'Сніговик' },
+  { kind: 'bear', label: 'Ведмежі обійми' },
+  { kind: 'fireworks', label: 'Салют' },
+  { kind: 'dragon', label: 'Дракон' },
 ];

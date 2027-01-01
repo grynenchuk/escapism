@@ -9282,7 +9282,7 @@ export interface components {
          * MessageReactionKind
          * @enum {string}
          */
-        MessageReactionKind: "like" | "fire" | "laugh" | "bravo" | "book" | "dandelion" | "candle" | "moon" | "ripple" | "feather" | "jester" | "cup" | "leaf" | "lighthouse" | "hourglass" | "comet" | "mask" | "plane" | "key" | "sprout" | "umbrella" | "rose" | "raven" | "butterfly" | "lantern" | "crystal" | "phoenix";
+        MessageReactionKind: "like" | "fire" | "laugh" | "bravo" | "book" | "dandelion" | "candle" | "moon" | "ripple" | "feather" | "jester" | "cup" | "leaf" | "lighthouse" | "hourglass" | "comet" | "mask" | "plane" | "key" | "sprout" | "umbrella" | "hug" | "clap" | "kiss" | "cry" | "think" | "party" | "shy" | "sleepy" | "rose" | "raven" | "butterfly" | "lantern" | "crystal" | "phoenix" | "cat" | "owl" | "snowman" | "bear" | "fireworks" | "dragon";
         /** MessageReactionOut */
         MessageReactionOut: {
             kind: components["schemas"]["MessageReactionKind"];
@@ -10685,7 +10685,7 @@ export interface components {
          * ReactionKind
          * @enum {string}
          */
-        ReactionKind: "like" | "love" | "laugh" | "wow" | "support" | "fire" | "crown" | "sparkle" | "rofl" | "melt" | "quill" | "dandelion" | "candle" | "moon" | "ripple" | "feather" | "jester" | "cup" | "leaf" | "lighthouse" | "hourglass" | "comet" | "mask" | "plane" | "key" | "sprout" | "umbrella" | "rose" | "raven" | "butterfly" | "lantern" | "crystal" | "phoenix";
+        ReactionKind: "like" | "love" | "laugh" | "wow" | "support" | "fire" | "crown" | "sparkle" | "rofl" | "melt" | "quill" | "dandelion" | "candle" | "moon" | "ripple" | "feather" | "jester" | "cup" | "leaf" | "lighthouse" | "hourglass" | "comet" | "mask" | "plane" | "key" | "sprout" | "umbrella" | "hug" | "clap" | "kiss" | "cry" | "think" | "party" | "shy" | "sleepy" | "rose" | "raven" | "butterfly" | "lantern" | "crystal" | "phoenix" | "cat" | "owl" | "snowman" | "bear" | "fireworks" | "dragon";
         /** ReactionSet */
         ReactionSet: {
             kind: components["schemas"]["ReactionKind"];

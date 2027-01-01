@@ -68,6 +68,14 @@ class ReactionKind(StrEnum):
     KEY = "key"
     SPROUT = "sprout"
     UMBRELLA = "umbrella"
+    HUG = "hug"
+    CLAP = "clap"
+    KISS = "kiss"
+    CRY = "cry"
+    THINK = "think"
+    PARTY = "party"
+    SHY = "shy"
+    SLEEPY = "sleepy"
     # Bought once with Sparks, then everywhere.
     ROSE = "rose"
     RAVEN = "raven"
@@ -75,6 +83,12 @@ class ReactionKind(StrEnum):
     LANTERN = "lantern"
     CRYSTAL = "crystal"
     PHOENIX = "phoenix"
+    CAT = "cat"
+    OWL = "owl"
+    SNOWMAN = "snowman"
+    BEAR = "bear"
+    FIREWORKS = "fireworks"
+    DRAGON = "dragon"
 
 
 PREMIUM_REACTIONS = frozenset(
@@ -406,6 +420,14 @@ class MessageReactionKind(StrEnum):
     KEY = "key"
     SPROUT = "sprout"
     UMBRELLA = "umbrella"
+    HUG = "hug"
+    CLAP = "clap"
+    KISS = "kiss"
+    CRY = "cry"
+    THINK = "think"
+    PARTY = "party"
+    SHY = "shy"
+    SLEEPY = "sleepy"
     # Bought once with Sparks, then everywhere.
     ROSE = "rose"
     RAVEN = "raven"
@@ -413,6 +435,12 @@ class MessageReactionKind(StrEnum):
     LANTERN = "lantern"
     CRYSTAL = "crystal"
     PHOENIX = "phoenix"
+    CAT = "cat"
+    OWL = "owl"
+    SNOWMAN = "snowman"
+    BEAR = "bear"
+    FIREWORKS = "fireworks"
+    DRAGON = "dragon"
 
 
 class Conversation(Base):

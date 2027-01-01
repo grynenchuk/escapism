@@ -80,8 +80,321 @@
     transform-origin: left;
     animation: pi-page 2.4s ease-in-out infinite;
   }
+  .pi-arm-left {
+    transform-origin: left bottom;
+    animation: pi-arm-left 1.8s ease-in-out infinite;
+  }
+  .pi-arm-right {
+    transform-origin: right bottom;
+    animation: pi-arm-right 1.8s ease-in-out infinite;
+  }
+  .pi-clap-left {
+    transform-origin: bottom;
+    animation: pi-clap-left 0.7s ease-in-out infinite;
+  }
+  .pi-clap-right {
+    transform-origin: bottom;
+    animation: pi-clap-right 0.7s ease-in-out infinite;
+  }
+  .pi-pop {
+    animation: pi-pop 0.7s ease-out infinite;
+  }
+  .pi-pucker {
+    animation: pi-pucker 2.2s ease-in-out infinite;
+  }
+  .pi-send {
+    animation: pi-send 2.2s ease-out infinite;
+  }
+  .pi-tear {
+    animation: pi-tear 2.4s ease-in infinite;
+  }
+  .pi-brow {
+    animation: pi-brow 2.6s ease-in-out infinite;
+  }
+  .pi-tap {
+    animation: pi-tap 1.3s ease-in-out infinite;
+  }
+  .pi-toot {
+    transform-origin: left bottom;
+    animation: pi-toot 1.6s ease-in-out infinite;
+  }
+  .pi-confetti {
+    transform-origin: left bottom;
+    animation: pi-confetti 1.6s ease-out infinite;
+  }
+  .pi-blush {
+    animation: pi-blush 2.4s ease-in-out infinite;
+  }
+  .pi-doze {
+    transform-origin: bottom;
+    animation: pi-doze 3.6s ease-in-out infinite;
+  }
+  .pi-zzz {
+    animation: pi-zzz 2.4s ease-out infinite;
+  }
+  .pi-tail {
+    transform-origin: left bottom;
+    animation: pi-tail 1.8s ease-in-out infinite;
+  }
+  .pi-blink {
+    animation: pi-blink 3.2s linear infinite;
+  }
+  .pi-peek {
+    transform-origin: bottom;
+    animation: pi-peek 4.2s ease-in-out infinite;
+  }
+  .pi-wobble {
+    transform-origin: bottom;
+    animation: pi-wobble 2.6s ease-in-out infinite;
+  }
+  .pi-snow {
+    animation: pi-snow 2.6s linear infinite;
+  }
+  .pi-squeeze {
+    animation: pi-squeeze 1.5s ease-in-out infinite;
+  }
+  .pi-burst {
+    animation: pi-burst 1.8s ease-out infinite;
+  }
+  .pi-roar {
+    transform-origin: left bottom;
+    animation: pi-roar 2.4s ease-in-out infinite;
+  }
+  .pi-breath {
+    transform-origin: left;
+    animation: pi-breath 2.4s ease-out infinite;
+  }
   .pi-late {
     animation-delay: 1.2s;
+  }
+}
+
+@keyframes pi-arm-left {
+  45%,
+  65% {
+    transform: translate(5px, -3px) rotate(18deg);
+  }
+}
+@keyframes pi-arm-right {
+  45%,
+  65% {
+    transform: translate(-5px, -3px) rotate(-18deg);
+  }
+}
+@keyframes pi-clap-left {
+  0%,
+  100% {
+    transform: rotate(-14deg);
+  }
+  50% {
+    transform: rotate(6deg);
+  }
+}
+@keyframes pi-clap-right {
+  0%,
+  100% {
+    transform: rotate(14deg);
+  }
+  50% {
+    transform: rotate(-6deg);
+  }
+}
+@keyframes pi-pop {
+  0%,
+  35% {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+  55% {
+    opacity: 1;
+    transform: scale(1.2);
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes pi-pucker {
+  25% {
+    transform: scale(1.25);
+  }
+}
+@keyframes pi-send {
+  0%,
+  15% {
+    opacity: 0;
+    transform: translate(-12px, -4px) scale(0.3);
+  }
+  35% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(8px, -22px) scale(1.15);
+  }
+}
+@keyframes pi-tear {
+  0% {
+    opacity: 0;
+    transform: translateY(-5px) scale(0.4);
+  }
+  30% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+@keyframes pi-brow {
+  30%,
+  60% {
+    transform: translateY(-3px) rotate(-8deg);
+  }
+}
+@keyframes pi-tap {
+  40% {
+    transform: translate(1px, -3px);
+  }
+}
+@keyframes pi-toot {
+  20% {
+    transform: scale(0.88);
+  }
+  35% {
+    transform: scale(1.06) rotate(-4deg);
+  }
+}
+@keyframes pi-confetti {
+  0%,
+  15% {
+    opacity: 0;
+    transform: scale(0.35);
+  }
+  45% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.2);
+  }
+}
+@keyframes pi-blush {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: scale(0.8);
+  }
+  50% {
+    opacity: 0.9;
+    transform: scale(1.15);
+  }
+}
+@keyframes pi-doze {
+  50% {
+    transform: rotate(10deg) translateY(2px);
+  }
+}
+@keyframes pi-zzz {
+  from {
+    opacity: 0;
+    transform: translate(-5px, 6px) scale(0.5);
+  }
+  40% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: translate(3px, -7px) scale(1.1);
+  }
+}
+@keyframes pi-tail {
+  50% {
+    transform: rotate(-22deg);
+  }
+}
+@keyframes pi-blink {
+  0%,
+  88%,
+  100% {
+    transform: none;
+  }
+  94% {
+    transform: scaleY(0.1);
+  }
+}
+@keyframes pi-peek {
+  35%,
+  50% {
+    transform: rotate(-16deg);
+  }
+  70%,
+  82% {
+    transform: rotate(12deg);
+  }
+}
+@keyframes pi-wobble {
+  25% {
+    transform: rotate(-6deg);
+  }
+  75% {
+    transform: rotate(6deg);
+  }
+}
+@keyframes pi-snow {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  30% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+}
+@keyframes pi-squeeze {
+  40%,
+  60% {
+    transform: translateY(-4px) scale(0.9, 1.08);
+  }
+}
+@keyframes pi-burst {
+  0% {
+    opacity: 0;
+    transform: scale(0.15);
+  }
+  40% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.15) translateY(3px);
+  }
+}
+@keyframes pi-roar {
+  45%,
+  70% {
+    transform: rotate(-9deg);
+  }
+}
+@keyframes pi-breath {
+  0%,
+  35% {
+    opacity: 0;
+    transform: scale(0.2);
+  }
+  50%,
+  70% {
+    opacity: 1;
+    transform: scale(1.15);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.3);
   }
 }
 

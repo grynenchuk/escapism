@@ -1,5 +1,6 @@
 import { type ReactNode } from 'react';
 
+import './burst';
 import './poetic.css';
 
 export type PoeticKind =
@@ -19,13 +20,27 @@ export type PoeticKind =
   | 'key'
   | 'sprout'
   | 'umbrella'
+  | 'hug'
+  | 'clap'
+  | 'kiss'
+  | 'cry'
+  | 'think'
+  | 'party'
+  | 'shy'
+  | 'sleepy'
   // Sold for Sparks.
   | 'rose'
   | 'raven'
   | 'butterfly'
   | 'lantern'
   | 'crystal'
-  | 'phoenix';
+  | 'phoenix'
+  | 'cat'
+  | 'owl'
+  | 'snowman'
+  | 'bear'
+  | 'fireworks'
+  | 'dragon';
 
 /** The everyday reactions, drawn the same way so that a row of them reads as one set. */
 export type EverydayKind =
@@ -42,7 +57,7 @@ export type EverydayKind =
   | 'quill'
   | 'book';
 
-type IconKind = PoeticKind | EverydayKind;
+export type IconKind = PoeticKind | EverydayKind;
 
 const FACE: [string, string, string] = ['#ffe98f', '#fcc436', '#e48f16'];
 
@@ -70,6 +85,20 @@ const SHADES: Record<IconKind, [string, string, string]> = {
   lantern: ['#ff9d7a', '#e0432f', '#981c16'],
   crystal: ['#e2fbff', '#7fd0ea', '#3b78c4'],
   phoenix: ['#ffd66b', '#f46a2a', '#b81d4e'],
+  hug: FACE,
+  clap: ['#ffd9b0', '#f3b27c', '#c27a48'],
+  kiss: FACE,
+  cry: FACE,
+  think: FACE,
+  party: ['#ffb3d1', '#e8578f', '#9c2a5c'],
+  shy: FACE,
+  sleepy: FACE,
+  cat: ['#ffd29a', '#f29a45', '#a85a16'],
+  owl: ['#d9b78f', '#9a6b43', '#5c3b20'],
+  snowman: ['#ffffff', '#e4f1fb', '#8fb3d1'],
+  bear: ['#dcae7c', '#b0743f', '#734520'],
+  fireworks: ['#ffe27a', '#ff6f91', '#6a4bd6'],
+  dragon: ['#b6ec9a', '#3fae6a', '#14694a'],
   thumb: ['#a8ccff', '#4a86e0', '#2453a3'],
   heart: ['#ff9aa8', '#e8435f', '#a31739'],
   laugh: FACE,
@@ -641,6 +670,301 @@ const ART: Record<IconKind, (paint: Paint) => ReactNode> = {
       <path d="M24 36c2 4 3 6 0 10-3-4-2-6 0-10z" fill="#ffd66b" />
     </g>
   ),
+  hug: ({ main }) => (
+    <>
+      {face(main)}
+      {merry}
+      <path d="M17 29q7 6 14 0" fill="none" stroke={INK} strokeWidth="2.8" />
+      <circle cx="11" cy="27" r="3" fill="#f5776a" opacity="0.55" />
+      <circle cx="37" cy="27" r="3" fill="#f5776a" opacity="0.55" />
+      <path
+        className="pi-arm-left"
+        d="M2 30c0-3 4-3 5 0l1 4 2-3c2-2 5 0 3.500 2.500l2-1c3-1 4 2 2 4l-5 6c-4 4-11 2-11-5z"
+        fill="#ffb24a"
+        stroke="#c97a14"
+        strokeWidth="1.4"
+      />
+      <path
+        className="pi-arm-right"
+        d="M46 30c0-3-4-3-5 0l-1 4-2-3c-2-2-5 0-3.500 2.500l-2-1c-3-1-4 2-2 4l5 6c4 4 11 2 11-5z"
+        fill="#ffb24a"
+        stroke="#c97a14"
+        strokeWidth="1.4"
+      />
+    </>
+  ),
+  clap: ({ main, deep }) => (
+    <>
+      <g className="pi-clap-left">
+        <path
+          d="M6 27L17 11c2-3 6-1 4.500 2.500L18 21l8-10c2.500-3 6.500 0 4 3.500L24 25l4 14-9 6c-7 0-13-9-13-18z"
+          fill={main}
+          stroke={deep}
+          strokeWidth="1.4"
+        />
+      </g>
+      <g className="pi-clap-right">
+        <path
+          d="M43 25L35 13c-2-3-6-1-4 2.500L27 23c-4 6-6 10-3 16l8 6c7 0 13-10 11-20z"
+          fill={main}
+          stroke={deep}
+          strokeWidth="1.4"
+        />
+      </g>
+      <path
+        className="pi-pop"
+        d="M24 2v6M13 4l3 5M35 4l-3 5"
+        fill="none"
+        stroke="#f2bd3a"
+        strokeWidth="3"
+      />
+    </>
+  ),
+  kiss: ({ main }) => (
+    <>
+      {face(main)}
+      <path d="M12 20q4-4 8 0" fill="none" stroke={INK} strokeWidth="2.8" />
+      <ellipse cx="31" cy="19.5" rx="2.6" ry="3.4" fill={INK} />
+      <path
+        className="pi-pucker"
+        d="M22 29q6 1 1 4 5 3-1 5"
+        fill="none"
+        stroke="#a3302a"
+        strokeWidth="3"
+      />
+      <circle cx="11" cy="27" r="3" fill="#f5776a" opacity="0.55" />
+      <path
+        className="pi-send"
+        d="M37 40c-6-4-8-6.500-8-9.500 0-4.500 6-5.500 8-1.500 2-4 8-3 8 1.500 0 3-2 5.500-8 9.500z"
+        fill="#e8435f"
+      />
+    </>
+  ),
+  cry: ({ main }) => (
+    <>
+      {face(main)}
+      <path d="M11 18l9 3M37 18l-9 3" fill="none" stroke={INK} strokeWidth="2.4" />
+      <circle cx="16" cy="25" r="2.8" fill={INK} />
+      <circle cx="32" cy="25" r="2.8" fill={INK} />
+      <path d="M17 38q7-8 14 0" fill="none" stroke={INK} strokeWidth="2.8" />
+      <path className="pi-tear" d="M12 28c3 4 4 6 4 8a4 4 0 01-8 0c0-2 1-4 4-8z" fill="#56b4f5" />
+      <path
+        className="pi-tear pi-late"
+        d="M36 28c3 4 4 6 4 8a4 4 0 01-8 0c0-2 1-4 4-8z"
+        fill="#56b4f5"
+      />
+    </>
+  ),
+  think: ({ main }) => (
+    <>
+      {face(main)}
+      <path className="pi-brow" d="M27 12q5-4 10-1" fill="none" stroke={INK} strokeWidth="2.6" />
+      <path d="M11 15h9" fill="none" stroke={INK} strokeWidth="2.6" />
+      <circle cx="17" cy="21" r="2.8" fill={INK} />
+      <circle cx="32" cy="20" r="2.8" fill={INK} />
+      <path d="M19 31q7-2 13-4" fill="none" stroke={INK} strokeWidth="2.8" />
+      <path
+        className="pi-tap"
+        d="M8 47c-3-6 0-10 6-10h3l9-2c4-1 5 4 1 5l-7 3c0 3-2 5-6 5z"
+        fill="#ffb24a"
+        stroke="#c97a14"
+        strokeWidth="1.4"
+      />
+    </>
+  ),
+  party: ({ main, deep, light }) => (
+    <>
+      <g className="pi-toot">
+        <path d="M5 45L17 17l15 15z" fill={main} />
+        <path d="M11 31l8 8M15 22l12 13" fill="none" stroke={light} strokeWidth="3" />
+        <path d="M17 17q12 2 15 15" fill="none" stroke={deep} strokeWidth="3" />
+      </g>
+      <g className="pi-confetti">
+        <path d="M25 17q-2-7 3-12M32 24q6-5 13-3" fill="none" stroke="#6a4bd6" />
+        <circle cx="38" cy="9" r="3" fill="#f2bd3a" />
+        <circle cx="18" cy="6" r="2.4" fill="#36a0a4" />
+        <circle cx="44" cy="34" r="2.4" fill="#e8435f" />
+        <path d="M32 13l4 3-4 3zM40 27l5-2v5z" fill="#3f9be8" />
+      </g>
+    </>
+  ),
+  shy: ({ main }) => (
+    <>
+      {face(main)}
+      <circle cx="16" cy="20" r="3" fill={INK} />
+      <circle cx="32" cy="20" r="3" fill={INK} />
+      <circle cx="17" cy="19" r="1" fill="#fff" />
+      <circle cx="33" cy="19" r="1" fill="#fff" />
+      <path d="M20 33q4 3 8 0" fill="none" stroke={INK} strokeWidth="2.6" />
+      <g className="pi-blush" fill="#f0525f">
+        <ellipse cx="11" cy="28" rx="5.5" ry="3.8" />
+        <ellipse cx="37" cy="28" rx="5.5" ry="3.8" />
+      </g>
+    </>
+  ),
+  sleepy: ({ main }) => (
+    <>
+      <g className="pi-doze">
+        {face(main)}
+        <path d="M11 22q5 3 10 0M27 22q5 3 10 0" fill="none" stroke={INK} strokeWidth="2.8" />
+        <ellipse cx="24" cy="33" rx="3.500" ry="4.500" fill="#7a2a1c" />
+      </g>
+      <path
+        className="pi-zzz"
+        d="M31 10h7l-7 7h7"
+        fill="none"
+        stroke="#4d6fd0"
+        strokeWidth="2.600"
+      />
+      <path
+        className="pi-zzz pi-late"
+        d="M40 1h5l-5 5h5"
+        fill="none"
+        stroke="#4d6fd0"
+        strokeWidth="2"
+      />
+    </>
+  ),
+  cat: ({ main, deep, light }) => (
+    <>
+      <path
+        className="pi-tail"
+        d="M36 43c10 0 12-9 7-14"
+        fill="none"
+        stroke={main}
+        strokeWidth="5"
+      />
+      <path d="M7 24L6 4l12 8q6-2 12 0l12-8-1 20c3 13-5 21-17 21S4 37 7 24z" fill={main} />
+      <path d="M9 9l1 9 6-5zM39 9l-1 9-6-5z" fill="#ffb3bd" />
+      <path d="M20 12l1 6M24 11v8M28 12l-1 6" fill="none" stroke={deep} />
+      <ellipse cx="24" cy="36" rx="10" ry="7" fill={light} />
+      <g className="pi-blink">
+        <ellipse cx="16.500" cy="26" rx="3" ry="4" fill="#3b2410" />
+        <ellipse cx="31.500" cy="26" rx="3" ry="4" fill="#3b2410" />
+        <circle cx="17.500" cy="24.500" r="1.200" fill="#fff" />
+        <circle cx="32.500" cy="24.500" r="1.200" fill="#fff" />
+      </g>
+      <path d="M21.500 32h5L24 35z" fill="#d6456a" />
+      <path
+        d="M24 35q-1 4-5 3M24 35q1 4 5 3M3 31l10 2M3 38l10-2M45 31l-10 2M45 38l-10-2"
+        fill="none"
+        stroke={deep}
+        strokeWidth="1.300"
+      />
+    </>
+  ),
+  owl: ({ main, deep, light }) => (
+    <>
+      <path d="M9 25c0-9 30-9 30 0v8c0 16-30 16-30 0z" fill={main} />
+      <path d="M9 27c-5 5-4 12 2 14zM39 27c5 5 4 12-2 14z" fill={deep} />
+      <path d="M17 35q3.500 3 7 0t7 0M19 40q2.500 2.500 5 0t5 0" fill="none" stroke={light} />
+      <path d="M19 45v2M29 45v2" fill="none" stroke="#f2b33d" strokeWidth="3" />
+      <g className="pi-peek">
+        <path d="M8 3l9 5q7-3 14 0l9-5-2 12c4 9-3 16-14 16S6 24 10 15z" fill={main} />
+        <circle cx="16.500" cy="18" r="7.500" fill="#fff3d6" />
+        <circle cx="31.500" cy="18" r="7.500" fill="#fff3d6" />
+        <g className="pi-blink">
+          <circle cx="17" cy="18" r="4" fill="#2b1a0c" />
+          <circle cx="31" cy="18" r="4" fill="#2b1a0c" />
+          <circle cx="18.500" cy="16.500" r="1.300" fill="#fff" />
+          <circle cx="32.500" cy="16.500" r="1.300" fill="#fff" />
+        </g>
+        <path d="M21 23h6l-3 6z" fill="#f2b33d" />
+      </g>
+    </>
+  ),
+  snowman: ({ main, deep }) => (
+    <>
+      <g className="pi-wobble">
+        <circle cx="24" cy="35" r="12" fill={main} stroke={deep} strokeWidth="1.600" />
+        <circle cx="24" cy="18" r="9" fill={main} stroke={deep} strokeWidth="1.600" />
+        <path d="M15 24q9 5 18 0l1 4q-10 5-20 0z" fill="#d6384f" />
+        <path d="M30 27l4 11-5 1-3-10z" fill="#d6384f" />
+        <path d="M17 11h14V3H17zM13 11h22" fill="#343d73" stroke="#343d73" strokeWidth="3" />
+        <circle cx="20.500" cy="17" r="1.500" fill="#222" />
+        <circle cx="27.500" cy="17" r="1.500" fill="#222" />
+        <path d="M24 19l10 2.500-10 1.500z" fill="#f08a2c" />
+        <circle cx="23" cy="34" r="1.600" fill="#222" />
+        <circle cx="23" cy="40" r="1.600" fill="#222" />
+        <path d="M12 32L3 25M36 32l9-7M6 28l-4 1M42 28l4 1" fill="none" stroke="#8a5a34" />
+      </g>
+      <g className="pi-snow" fill="#8fc4ee">
+        <circle cx="6" cy="9" r="2" />
+        <circle cx="42" cy="6" r="1.700" />
+        <circle cx="39" cy="16" r="1.400" />
+        <circle cx="9" cy="18" r="1.200" />
+      </g>
+    </>
+  ),
+  bear: ({ main, deep, light }) => (
+    <>
+      <circle cx="11" cy="9" r="6" fill={main} />
+      <circle cx="37" cy="9" r="6" fill={main} />
+      <circle cx="11" cy="9" r="2.600" fill={light} />
+      <circle cx="37" cy="9" r="2.600" fill={light} />
+      <circle cx="24" cy="21" r="16" fill={main} />
+      <ellipse cx="24" cy="27" rx="8" ry="6.500" fill={light} />
+      <path d="M13.500 18q3-3.500 6 0M28.500 18q3-3.500 6 0" fill="none" stroke="#3b2410" />
+      <path d="M21 24h6l-3 3.500z" fill="#3b2410" />
+      <path d="M24 27.500q-1 3-4 2M24 27.500q1 3 4 2" fill="none" stroke="#3b2410" />
+      <g className="pi-squeeze">
+        <path
+          d="M24 47c-9-5-12-8-12-11.500 0-5 8-6.500 12-1.500 4-5 12-3.500 12 1.500 0 3.500-3 6.500-12 11.500z"
+          fill="#e8435f"
+        />
+        <ellipse cx="11" cy="38" rx="7" ry="5" fill={main} stroke={deep} strokeWidth="1.400" />
+        <ellipse cx="37" cy="38" rx="7" ry="5" fill={main} stroke={deep} strokeWidth="1.400" />
+      </g>
+    </>
+  ),
+  fireworks: ({ main, light, deep }) => (
+    <>
+      <g className="pi-burst">
+        <path
+          d={RAYS.map((angle) => `M${at(angle, 5)}L${at(angle, 15)}`).join('')}
+          fill="none"
+          stroke={main}
+          strokeWidth="3"
+        />
+        {RAYS.map((angle) => {
+          const [x, y] = at(angle, 18).split(' ');
+          return <circle key={angle} cx={x} cy={y} r="1.700" fill={light} />;
+        })}
+        <circle cx="23" cy="18" r="3" fill={light} />
+      </g>
+      <g className="pi-burst pi-late" fill="none" stroke={deep} strokeWidth="2.600">
+        <path d="M37 30v5M37 41v5M29 38h5M40 38h5M32 33l3 3M39 40l3 3M42 33l-3 3M35 40l-3 3" />
+      </g>
+      <path className="pi-write" d="M4 47q3-12 14-17" fill="none" stroke={light} />
+    </>
+  ),
+  dragon: ({ main, deep, light }) => (
+    <>
+      <g className="pi-roar">
+        <path d="M9 13L4 2l11 6zM18 9l3-9 6 11z" fill="#f2c14e" />
+        <path
+          d="M7 24C7 13 14 8 22 8c6 0 9 4 10 9l8 2c5 1 5 10 0 11l-14 2-2 6c-3 9-14 9-18 5 5-3 2-10 1-19z"
+          fill={main}
+        />
+        <path d="M7 24l-5 1 6 5-4 4 6 3-2 5 8-3z" fill={deep} />
+        <path d="M26 32l14-2q-2 8-12 7z" fill={deep} />
+        <path
+          d="M29 31.500l2 3 2-3.500 2 3 2-3.500"
+          fill="none"
+          stroke="#fff"
+          strokeWidth="1.400"
+        />
+        <circle cx="21" cy="18" r="4.500" fill="#fff3a6" />
+        <path d="M21 15v6" fill="none" stroke="#17301f" strokeWidth="2.200" />
+        <circle cx="39" cy="23" r="1.500" fill={deep} />
+        <path d="M12 38q6 3 11-1" fill="none" stroke={light} />
+      </g>
+      <g className="pi-breath">
+        <path d="M37 34c8 0 7 4 11 5-4 1-3 7-9 8 2-4-5-5-2-13z" fill="#f4682a" />
+        <path d="M38 36c4 1 4 3 6 4-3 1-2 3-5 4 1-3-3-4-1-8z" fill="#ffe07a" />
+      </g>
+    </>
+  ),
   thumb: ({ main, shade }) => (
     <g className="pi-nod">
       <path
@@ -874,6 +1198,7 @@ export function PoeticIcon({
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"
+      data-kind={kind}
     >
       {ART[kind]({ main: middle, shade: deep, light, middle, deep })}
     </svg>

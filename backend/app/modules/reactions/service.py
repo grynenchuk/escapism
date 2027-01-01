@@ -10,7 +10,20 @@ from app.modules.users.models import User
 from app.modules.wallet import service as wallet
 from app.modules.wallet.models import TransactionKind
 
-PRICES = {"rose": 30, "raven": 50, "butterfly": 50, "lantern": 80, "crystal": 100, "phoenix": 150}
+PRICES = {
+    "rose": 30,
+    "raven": 50,
+    "butterfly": 50,
+    "lantern": 80,
+    "crystal": 100,
+    "phoenix": 150,
+    "cat": 60,
+    "owl": 60,
+    "snowman": 70,
+    "bear": 90,
+    "fireworks": 100,
+    "dragon": 150,
+}
 
 
 async def _owned(session: AsyncSession, user: User) -> set[str]:
