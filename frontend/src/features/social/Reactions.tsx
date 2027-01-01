@@ -2,9 +2,8 @@ import { SmilePlus } from 'lucide-react';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 
-import '@/features/works/like-heart.css';
-
 import { useMe } from '@/features/auth/session';
+import { Celebration } from '@/features/reactions/Celebration';
 import { BOUGHT_REACTIONS, POETIC_REACTIONS } from '@/features/reactions/kinds';
 import { useCanPick } from '@/features/reactions/owned';
 import { PoeticIcon } from '@/features/reactions/PoeticIcon';
@@ -51,8 +50,8 @@ export function Reactions({ post }: { post: Post }) {
   const navigate = useNavigate();
   const location = useLocation();
   const [open, setOpen] = useState(false);
-  // The reaction just given by a click: it bursts as the heart does.
-  const [burst, setBurst] = useState('');
+  // The reaction just given here: its moment is played where it stands.
+  const [given, setGiven] = useState('');
   const premium = useIsPremium();
   const root = useRef<HTMLSpanElement>(null);
   const canPick = useCanPick(open && signedIn);
@@ -87,7 +86,7 @@ export function Reactions({ post }: { post: Post }) {
       void navigate('/premium');
       return;
     }
-    setBurst(mine ? '' : kind);
+    setGiven(mine ? '' : kind);
     react.mutate({ id: post.id, kind: mine ? null : kind });
   };
 
@@ -106,13 +105,11 @@ export function Reactions({ post }: { post: Post }) {
               choose(kind);
             }}
           >
-            <span
-              className={burst === kind ? 'sp-face like-heart is-burst' : 'sp-face'}
-              aria-hidden="true"
-            >
+            <span className="sp-face" aria-hidden="true">
               {icon}
             </span>{' '}
             {post.reactions[kind]}
+            {given === kind ? <Celebration kind={kind === 'love' ? 'heart' : kind} /> : null}
           </button>
         ),
       )}

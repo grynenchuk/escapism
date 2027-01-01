@@ -1,5 +1,6 @@
 import './message-item.css';
 
+import { Celebration } from '@/features/reactions/Celebration';
 import type { components } from '@/shared/api/schema';
 
 import { type ReactionKind, REACTIONS } from './reactions';
@@ -7,9 +8,12 @@ import { type ReactionKind, REACTIONS } from './reactions';
 /** The pills with the reactions to one message, the same in every chat. */
 export function MessageReactions({
   reactions,
+  given,
   onToggle,
 }: {
   reactions: components['schemas']['MessageReactionOut'][];
+  /** The one the reader has just given here. */
+  given?: ReactionKind | null;
   onToggle: (kind: ReactionKind) => void;
 }) {
   if (!reactions.length) return null;
@@ -30,6 +34,13 @@ export function MessageReactions({
             }}
           >
             <found.Icon aria-hidden="true" size={18} /> {reaction.count}
+            {reaction.mine && given === found.kind ? (
+              <Celebration
+                kind={
+                  found.kind === 'like' ? 'heart' : found.kind === 'bravo' ? 'thumb' : found.kind
+                }
+              />
+            ) : null}
           </button>
         );
       })}

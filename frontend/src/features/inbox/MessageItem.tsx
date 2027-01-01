@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import './message-item.css';
 
 import { Check, CheckCheck, Clock } from 'lucide-react';
@@ -71,7 +72,9 @@ export function MessageItem({
 }) {
   const reactions = message.reactions ?? [];
   const chosen = reactions.filter((r) => r.mine).map((r) => r.kind);
+  const [given, setGiven] = useState<ReactionKind | null>(null);
   const choose = (kind: ReactionKind) => {
+    setGiven(chosen.includes(kind) ? null : kind);
     actions.react(chosen.includes(kind) ? null : kind);
   };
   const quote = message.reply_to;
@@ -123,7 +126,7 @@ export function MessageItem({
           {post ? <PostInMessage post={post} /> : null}
         </div>
       </MessageShell>
-      <MessageReactions reactions={reactions} onToggle={choose} />
+      <MessageReactions reactions={reactions} given={given} onToggle={choose} />
       {outgoing?.failed ? (
         <NotSent item={outgoing} />
       ) : message.edited || (receipt && message.mine) ? (

@@ -1,6 +1,5 @@
 import { type ReactNode } from 'react';
 
-import './burst';
 import './poetic.css';
 
 export type PoeticKind =
@@ -1198,7 +1197,6 @@ export function PoeticIcon({
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"
-      data-kind={kind}
     >
       {ART[kind]({ main: middle, shade: deep, light, middle, deep })}
     </svg>

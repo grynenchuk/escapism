@@ -1,6 +1,8 @@
-import './burst.css';
+import './celebration.css';
 
-import type { IconKind } from './PoeticIcon';
+import { type CSSProperties, useEffect, useState } from 'react';
+
+import { type IconKind, PoeticIcon } from './PoeticIcon';
 
 /** The things that fly, each drawn on a 24×24 field. */
 const SHAPES = {
@@ -96,93 +98,74 @@ const THEMES: Record<IconKind, Theme> = {
   dragon: theme('burst', ['drop', 'dot'], ['#f4682a', '#ffe07a', '#3fae6a']),
 };
 
-const BITS = 14;
-const LASTS = 1700;
-const SVG = 'http://www.w3.org/2000/svg';
+const BITS = 12;
+const LASTS = 2000;
 
-function bit(shape: Shape, colour: string, size: number): SVGSVGElement {
-  const svg = document.createElementNS(SVG, 'svg');
-  svg.setAttribute('viewBox', '0 0 24 24');
-  svg.setAttribute('width', String(size));
-  svg.setAttribute('height', String(size));
-  svg.classList.add('rx-bit');
-  const path = document.createElementNS(SVG, 'path');
-  path.setAttribute('d', SHAPES[shape]);
-  path.setAttribute('fill', colour);
-  svg.append(path);
-  return svg;
-}
-
-/** Lets the theme of a reaction out of the button that gave it. */
-export function burst(button: Element, icon: Element) {
-  if ('matchMedia' in window && window.matchMedia('(prefers-reduced-motion: reduce)').matches)
-    return;
-  const kind = icon.getAttribute('data-kind') as IconKind | null;
-  const found = kind ? THEMES[kind] : undefined;
-  if (!found) return;
-
-  const at = button.getBoundingClientRect();
-  const layer = document.createElement('div');
-  layer.className = 'rx-burst';
-  layer.setAttribute('aria-hidden', 'true');
-  layer.style.left = `${String(at.left + at.width / 2)}px`;
-  layer.style.top = `${String(at.top + at.height / 2)}px`;
-
-  if (found.rings) {
-    for (const wait of [0, 0.18]) {
-      const ring = document.createElement('i');
-      ring.className = 'rx-ring';
-      ring.style.setProperty('--tint', found.colours[0] ?? 'currentcolor');
-      ring.style.setProperty('--wait', `${String(wait)}s`);
-      layer.append(ring);
-    }
-  }
-  const hero = icon.cloneNode(true) as SVGSVGElement;
-  hero.setAttribute('width', '56');
-  hero.setAttribute('height', '56');
-  hero.classList.add('poetic-animate', 'rx-hero');
-  layer.append(hero);
-
-  for (let index = 0; index < BITS; index += 1) {
-    const piece = bit(
-      found.shapes[index % found.shapes.length] ?? 'dot',
-      found.colours[index % found.colours.length] ?? 'currentcolor',
-      9 + Math.round(Math.random() * 11),
-    );
-    const angle = (index / BITS) * Math.PI * 2 + Math.random() * 0.4;
-    const far = 38 + Math.random() * 34;
-    const set = (name: string, value: string) => {
-      piece.style.setProperty(name, value);
-    };
-    set('--x', `${String(Math.round(Math.cos(angle) * far))}px`);
-    set('--y', `${String(Math.round(Math.sin(angle) * far))}px`);
-    set('--turn', `${String(Math.round(Math.random() * 240 - 120))}deg`);
-    set('--wait', `${(Math.random() * 0.18).toFixed(2)}s`);
-    set('--time', `${(0.9 + Math.random() * 0.45).toFixed(2)}s`);
-    set('--move', `rx-${found.move}`);
-    layer.append(piece);
-  }
-  document.body.append(layer);
-  // A window opened as a dialog lies above everything else; so must this.
-  if ('showPopover' in layer) {
-    layer.popover = 'manual';
-    layer.showPopover();
-  }
-  window.setTimeout(() => {
-    layer.remove();
-  }, LASTS);
-}
+/** Where each piece flies. Uneven on purpose, and the same every time. */
+const PIECES = Array.from({ length: BITS }, (_, index) => {
+  const angle = (index / BITS) * Math.PI * 2 + ((index * 7) % 5) * 0.09;
+  const far = 24 + ((index * 11) % 7) * 3.5;
+  return {
+    x: Math.round(Math.cos(angle) * far),
+    y: Math.round(Math.sin(angle) * far),
+    turn: ((index * 83) % 240) - 120,
+    size: 7 + ((index * 5) % 4) * 2,
+    wait: 0.92 + ((index * 3) % 4) * 0.03,
+  };
+});
 
 /**
- * One listener for every place a reaction is given: posts, comments and chats. It hears the press before
- * the choice closes, and keeps quiet when a reaction is being taken back or cannot be had.
+ * The moment a reaction is given, played where it now stands: it rises large, plays, dives into its
+ * place, and there its own things scatter. It goes inside the button of the reaction.
  */
-function pressed(event: Event) {
-  const button = event.target instanceof Element ? event.target.closest('button') : null;
-  if (!button || button.disabled || button.classList.contains('is-locked')) return;
-  if (button.getAttribute('aria-pressed') === 'true') return;
-  const icon = button.querySelector('.poetic-icon[data-kind]');
-  if (icon) burst(button, icon);
-}
+export function Celebration({ kind }: { kind: string }) {
+  const [over, setOver] = useState(false);
+  useEffect(() => {
+    const end = window.setTimeout(() => {
+      setOver(true);
+    }, LASTS);
+    return () => {
+      window.clearTimeout(end);
+    };
+  }, []);
+  if (over || !Object.hasOwn(THEMES, kind)) return null;
+  const { shapes, colours, move, rings } = THEMES[kind as IconKind];
 
-if (typeof document !== 'undefined') document.addEventListener('click', pressed, true);
+  return (
+    <span className="rx-fx" aria-hidden="true">
+      <span className="rx-glow" style={{ '--tint': colours[0] } as CSSProperties} />
+      {(rings ? [0.92, 1.1] : [0.92]).map((wait) => (
+        <span
+          key={wait}
+          className="rx-ring"
+          style={{ '--tint': colours[0], '--wait': `${String(wait)}s` } as CSSProperties}
+        />
+      ))}
+      <span className="rx-hero">
+        <PoeticIcon kind={kind as IconKind} size={72} animate />
+      </span>
+      {PIECES.map((piece, index) => (
+        <svg
+          key={index}
+          className={`rx-bit is-${move}`}
+          viewBox="0 0 24 24"
+          width={piece.size}
+          height={piece.size}
+          style={
+            {
+              '--x': `${String(piece.x)}px`,
+              '--y': `${String(piece.y)}px`,
+              '--turn': `${String(piece.turn)}deg`,
+              '--wait': `${piece.wait.toFixed(2)}s`,
+            } as CSSProperties
+          }
+        >
+          <path
+            d={SHAPES[shapes[index % shapes.length] ?? 'dot']}
+            fill={colours[index % colours.length]}
+          />
+        </svg>
+      ))}
+    </span>
+  );
+}
