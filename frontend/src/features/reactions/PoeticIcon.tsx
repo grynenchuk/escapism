@@ -166,15 +166,7 @@ const face = (main: string) => (
   <>
     <circle cx="24" cy="24" r="20" fill={main} />
     <path d="M41.3 14A20 20 0 0114 41.3 22 22 0 0041.3 14z" fill="#e8901a" opacity="0.55" />
-    <ellipse
-      cx="15"
-      cy="11.5"
-      rx="6"
-      ry="3.2"
-      fill="#fff"
-      opacity="0.6"
-      transform="rotate(-32 15 11.5)"
-    />
+    <ellipse cx="15" cy="11.5" rx="6" ry="3.2" fill="#fff" opacity="0.6" transform="rotate(-32)" />
   </>
 );
 /** Eyes shut with laughter. */
@@ -255,15 +247,7 @@ const ART: Record<IconKind, (paint: Paint) => ReactNode> = {
       <path d="M16 28c2 1 3.500 1.500 5 1.700v5.300a2.500 2.500 0 01-5 0z" fill="#fffaf0" />
       <path d="M28 29.500v8a2 2 0 004 0v-10q-2 1.500-4 2z" fill="#fffaf0" opacity="0.8" />
       <path d="M10 42h28l-2.500 4h-23z" fill="#c2560c" />
-      <ellipse
-        cx="20.5"
-        cy="14"
-        rx="1.5"
-        ry="4"
-        fill="#fff"
-        opacity="0.7"
-        transform="rotate(28 20.5 14)"
-      />
+      <ellipse cx="20.5" cy="14" rx="1.5" ry="4" fill="#fff" opacity="0.7" transform="rotate(28)" />
     </>
   ),
   moon: ({ main, light }) => (
@@ -295,15 +279,7 @@ const ART: Record<IconKind, (paint: Paint) => ReactNode> = {
       />
       <ellipse cx="24" cy="37" rx="11" ry="3.6" fill={middle} opacity="0.45" />
       <path d="M24 3c7 9 10 14 10 19a10 10 0 01-20 0c0-5 3-10 10-19z" fill={main} />
-      <ellipse
-        cx="19"
-        cy="21"
-        rx="2"
-        ry="4.5"
-        fill="#fff"
-        opacity="0.65"
-        transform="rotate(24 19 21)"
-      />
+      <ellipse cx="19" cy="21" rx="2" ry="4.5" fill="#fff" opacity="0.65" transform="rotate(24)" />
       <path
         d="M34 22a10 10 0 01-12 9.800c5-1 8-6 7-14 3 1 5 2 5 4.200z"
         fill="#1b5fae"
@@ -662,15 +638,7 @@ const ART: Record<IconKind, (paint: Paint) => ReactNode> = {
         <path d="M17 8h14v4H17zM17 36h14v4H17z" fill={deep} />
         <path d="M21 40v5M24 40v7M27 40v5" fill="none" stroke="#f2b33d" strokeWidth="1.8" />
         <path d="M36 15c5 8 2 18-6 22 3-6 4-16 6-22z" fill="#981c16" opacity="0.6" />
-        <ellipse
-          cx="17"
-          cy="18"
-          rx="2.5"
-          ry="5"
-          fill="#fff"
-          opacity="0.4"
-          transform="rotate(35 17 18)"
-        />
+        <ellipse cx="17" cy="18" rx="2.5" ry="5" fill="#fff" opacity="0.4" transform="rotate(35)" />
         <circle cx="24" cy="24" r="3" fill="#fff3c4" />
       </g>
     </>
@@ -742,7 +710,7 @@ const ART: Record<IconKind, (paint: Paint) => ReactNode> = {
   ),
   clap: ({ main, deep, light }) => (
     <>
-      <g transform="rotate(-34 24 28)">
+      <g transform="rotate(-34)">
         <g className="pi-clap-left">
           <g transform="translate(-4 -1)">{hand(light, deep)}</g>
         </g>
@@ -1089,30 +1057,60 @@ const ART: Record<IconKind, (paint: Paint) => ReactNode> = {
       />
     </>
   ),
-  writing: ({ main, deep, light }) => (
-    <>
-      <path d="M3 43h42" fill="none" stroke="#c9b99a" strokeWidth="2" />
-      <path
-        className="pi-scrawl"
-        d="M4 40q3-5 6 0t6 0 6 0"
-        pathLength="1"
-        fill="none"
-        stroke="#3b4a9c"
-        strokeWidth="2.2"
-      />
-      <g className="pi-scribble">
-        <path d="M19 38l3-9 17-22 6 5-17 22z" fill="#5566c4" stroke="#2c377d" strokeWidth="1.4" />
-        <path d="M19 38l3-9 6 5z" fill="#f6e2bd" />
+  writing: ({ main, deep, light }) => {
+    const finger = (d: string) => (
+      <>
+        <path d={d} fill="none" stroke={deep} strokeWidth="6.800" />
+        <path d={d} fill="none" stroke={main} strokeWidth="4.800" />
+      </>
+    );
+    return (
+      <>
         <path
-          d="M24 27c3-4 9-5 12-1l8 9q3 4-1 7l-6 3q-5 2-8-2l-7-8q-3-3 0-5 2-1 4 1l3 3z"
-          fill={main}
-          stroke={deep}
-          strokeWidth="1.5"
+          className="pi-scrawl"
+          d="M3 45q2.500-4 4.500-.5t4.500-.5 4.500-.5 4.500 0 5-1"
+          pathLength="1"
+          fill="none"
+          stroke="#3b4a9c"
+          strokeWidth="1.8"
         />
-        <path d="M31 38l8-5M34 42l8-5" fill="none" stroke={light} strokeWidth="1.6" />
-      </g>
-    </>
-  ),
+        <g className="pi-scribble">
+          {finger('M37 36q-5 6-11 4')}
+          {finger('M35 31q-7 8-15 5')}
+          <path
+            d="M24 20q7-6 15 1l6 9-9 11q-7 1-10-4l-5-9z"
+            fill={main}
+            stroke={deep}
+            strokeWidth="1.100"
+          />
+          <path
+            d="M11.500 35L32 7q2-3 5-1t1 5L17 39z"
+            fill="#3f51b5"
+            stroke="#232f73"
+            strokeWidth="1"
+          />
+          <path
+            d="M11.500 35L17 39l-9.500 3z"
+            fill="#f2c879"
+            stroke="#a8731a"
+            strokeWidth="0.800"
+          />
+          <path d="M9.700 39.800L7.500 42l3-.8z" fill="#232f73" />
+          <path d="M30.500 11.500L35 15" fill="none" stroke="#ffd65c" strokeWidth="2" />
+          {finger('M36 25q-4-11-10-8t-9 10')}
+          {finger('M38 35q-6 1-10-2t-7-3')}
+          <path
+            d="M17.500 24.500l-1.500 2.500M20.500 29.500l2.500 1"
+            fill="none"
+            stroke={light}
+            strokeWidth="2.400"
+          />
+          <path d="M29 20q4 1 6 6" fill="none" stroke={deep} strokeWidth="1" />
+          <path d="M46 28l2 11-10 8-4-7z" fill="#5a78d8" stroke="#2c3f8f" strokeWidth="1" />
+        </g>
+      </>
+    );
+  },
   eye: ({ main, deep }) => (
     <>
       <path d="M6 8Q19-1 43 6q-2 1.500-3 2Q22 3.500 6 8z" fill="#6b4430" />
@@ -1176,7 +1174,7 @@ const ART: Record<IconKind, (paint: Paint) => ReactNode> = {
           <path d="M35.200 23v-5q2.300-6 4.600 0v5q-2.300 1.800-4.600 0z" />
           <path
             d="M6.700 34.500v-4.500q2.300-6 4.600 0v4.500q-2.300 1.800-4.600 0z"
-            transform="rotate(-45 9 32)"
+            transform="rotate(-45)"
           />
         </g>
         <path
@@ -1226,7 +1224,7 @@ const ART: Record<IconKind, (paint: Paint) => ReactNode> = {
   ),
   rocket: ({ main, deep, light }) => (
     <g className="pi-launch">
-      <g transform="rotate(45 24 24)">
+      <g transform="rotate(45)">
         <path className="pi-flame" d="M19 34q5 16 10 0z" fill="#f4682a" />
         <path d="M17 24l-7 12 8-2zM31 24l7 12-8-2z" fill="#e8435f" />
         <path
@@ -1386,7 +1384,7 @@ const ART: Record<IconKind, (paint: Paint) => ReactNode> = {
           ry="1.8"
           fill="#fff"
           opacity="0.6"
-          transform="rotate(-35 18.5 10.5)"
+          transform="rotate(-35)"
         />
         <path d="M5.500 32h4M5.500 36h4" fill="none" stroke="#cfe0ff" strokeWidth="1.4" />
         <circle cx="7.5" cy="41.5" r="1.3" fill="#fff" />
