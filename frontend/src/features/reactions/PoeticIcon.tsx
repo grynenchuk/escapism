@@ -27,6 +27,15 @@ export type PoeticKind =
   | 'party'
   | 'shy'
   | 'sleepy'
+  | 'sun'
+  | 'rainbow'
+  | 'ghost'
+  | 'balloon'
+  | 'cookie'
+  | 'writing'
+  | 'eye'
+  | 'manicure'
+  | 'lipbite'
   // Sold for Sparks.
   | 'rose'
   | 'raven'
@@ -39,7 +48,12 @@ export type PoeticKind =
   | 'snowman'
   | 'bear'
   | 'fireworks'
-  | 'dragon';
+  | 'dragon'
+  | 'rocket'
+  | 'fox'
+  | 'whale'
+  | 'jellyfish'
+  | 'volcano';
 
 /** The everyday reactions, drawn the same way so that a row of them reads as one set. */
 export type EverydayKind =
@@ -98,7 +112,21 @@ const SHADES: Record<IconKind, [string, string, string]> = {
   bear: ['#dcae7c', '#b0743f', '#734520'],
   fireworks: ['#ffe27a', '#ff6f91', '#6a4bd6'],
   dragon: ['#b6ec9a', '#3fae6a', '#14694a'],
-  thumb: ['#a8ccff', '#4a86e0', '#2453a3'],
+  sun: ['#ffe27a', '#fbbd35', '#d9801c'],
+  rainbow: ['#ffd65c', '#ff6f91', '#3f9be8'],
+  ghost: ['#ffffff', '#e9e6fb', '#8d84c4'],
+  balloon: ['#ff9aa8', '#e8435f', '#a31739'],
+  cookie: ['#f3cf8e', '#d99f55', '#8a5424'],
+  writing: ['#ffd9ae', '#f3b07c', '#bd7442'],
+  eye: ['#9fe0ff', '#3f8fd0', '#1d4d80'],
+  manicure: ['#ffd9ae', '#f3b07c', '#bd7442'],
+  lipbite: ['#ff8a9a', '#d93a5c', '#8c1536'],
+  rocket: ['#f4f7ff', '#c9d6f2', '#4a5aa8'],
+  fox: ['#ffc07a', '#ec7a2c', '#a6470f'],
+  whale: ['#a9dcf2', '#3f8fd0', '#1f5486'],
+  jellyfish: ['#f3c4f0', '#c97ad6', '#7d3d93'],
+  volcano: ['#b98a72', '#7d5544', '#4c2f25'],
+  thumb: ['#ffeaa6', '#fbbd35', '#c9780c'],
   heart: ['#ff9aa8', '#e8435f', '#a31739'],
   laugh: FACE,
   wow: FACE,
@@ -976,35 +1004,319 @@ const ART: Record<IconKind, (paint: Paint) => ReactNode> = {
       </g>
     </>
   ),
-  thumb: ({ main, shade }) => (
+  sun: ({ main, deep, light }) => (
+    <>
+      <path
+        className="pi-rays"
+        d="M24 2v7M24 39v7M2 24h7M39 24h7M8.500 8.500l5 5M34.500 34.500l5 5M39.500 8.500l-5 5M13.500 34.500l-5 5"
+        fill="none"
+        stroke={main}
+        strokeWidth="3.6"
+      />
+      <circle cx="24" cy="24" r="11.500" fill={light} stroke={deep} strokeWidth="1.5" />
+      <path
+        d="M18.500 22q2-2.500 4 0M25.500 22q2-2.500 4 0M19 27q5 5 10 0"
+        fill="none"
+        stroke={INK}
+        strokeWidth="1.8"
+      />
+    </>
+  ),
+  rainbow: () => (
+    <>
+      {['#e8435f', '#f2a93b', '#ffd65c', '#3fae6a', '#3f9be8', '#8579e6'].map((colour, i) => (
+        <path
+          key={colour}
+          className="pi-arc"
+          d={`M${String(5 + i * 2.8)} 34a${String(19 - i * 2.8)} ${String(19 - i * 2.8)} 0 0 1 ${String(38 - i * 5.6)} 0`}
+          pathLength="1"
+          fill="none"
+          stroke={colour}
+          strokeWidth="2.9"
+        />
+      ))}
+      <path
+        d="M2 38a5 5 0 017-5 6 6 0 019 5zM30 38a6 6 0 019-5 5 5 0 017 5z"
+        fill="#eaf4ff"
+        stroke="#9cbfe0"
+      />
+    </>
+  ),
+  ghost: ({ main, deep }) => (
+    <g className="pi-boo">
+      <path
+        d="M10 42V22a14 14 0 0128 0v20l-4.700-4-4.600 4-4.700-4-4.700 4-4.600-4z"
+        fill={main}
+        stroke={deep}
+        strokeWidth="1.8"
+      />
+      <ellipse cx="19" cy="21" rx="2.600" ry="3.600" fill={INK} />
+      <ellipse cx="29" cy="21" rx="2.600" ry="3.600" fill={INK} />
+      <ellipse cx="24" cy="29.500" rx="3" ry="3.800" fill={INK} />
+    </g>
+  ),
+  balloon: ({ main, deep, light }) => (
+    <g className="pi-lift">
+      <path d="M24 33c-4 5 5 6 0 13" fill="none" stroke={deep} strokeWidth="1.4" />
+      <ellipse cx="24" cy="18" rx="13" ry="15" fill={main} stroke={deep} strokeWidth="1.5" />
+      <path d="M21 35.500l3-3 3 3z" fill={deep} />
+      <path d="M17 15q1-6 6-8" fill="none" stroke={light} strokeWidth="3" />
+    </g>
+  ),
+  cookie: ({ main, deep, light }) => (
+    <>
+      <g className="pi-bite">
+        <path
+          d="M24 5a19 19 0 1019 19c-4 1-7-2-6-5-4 1-7-2-6-6-4 0-7-3-7-8z"
+          fill={main}
+          stroke={deep}
+          strokeWidth="1.8"
+        />
+        <path d="M11 20q1-7 8-10" fill="none" stroke={light} strokeWidth="2.4" />
+        <path
+          d="M17 19h.1M15 30h.1M25 35h.1M33 29h.1M25 24h.1"
+          fill="none"
+          stroke="#5a3316"
+          strokeWidth="5"
+        />
+      </g>
+      <path
+        className="pi-crumb"
+        d="M37 9h.1M43 13h.1M39 16h.1"
+        fill="none"
+        stroke={deep}
+        strokeWidth="3"
+      />
+    </>
+  ),
+  writing: ({ main, deep, light }) => (
+    <>
+      <path d="M3 43h42" fill="none" stroke="#c9b99a" strokeWidth="2" />
+      <path
+        className="pi-scrawl"
+        d="M4 40q3-5 6 0t6 0 6 0"
+        pathLength="1"
+        fill="none"
+        stroke="#3b4a9c"
+        strokeWidth="2.2"
+      />
+      <g className="pi-scribble">
+        <path d="M19 38l3-9 17-22 6 5-17 22z" fill="#5566c4" stroke="#2c377d" strokeWidth="1.4" />
+        <path d="M19 38l3-9 6 5z" fill="#f6e2bd" />
+        <path
+          d="M24 27c3-4 9-5 12-1l8 9q3 4-1 7l-6 3q-5 2-8-2l-7-8q-3-3 0-5 2-1 4 1l3 3z"
+          fill={main}
+          stroke={deep}
+          strokeWidth="1.5"
+        />
+        <path d="M31 38l8-5M34 42l8-5" fill="none" stroke={light} strokeWidth="1.6" />
+      </g>
+    </>
+  ),
+  eye: ({ main, deep }) => (
+    <g className="pi-shut">
+      <path
+        d="M3 25Q13 10 24 10t21 15Q35 39 24 39T3 25z"
+        fill="#fff"
+        stroke={INK}
+        strokeWidth="2"
+      />
+      <g className="pi-glance">
+        <circle cx="24" cy="24.500" r="10" fill={main} stroke={deep} strokeWidth="1.5" />
+        <circle cx="24" cy="24.500" r="4.500" fill="#15202e" />
+        <circle cx="27.500" cy="21" r="2.400" fill="#fff" />
+      </g>
+      <path
+        d="M3 25Q13 8 24 8t21 17M9 16l-4-5M17 10l-2-6M31 10l2-6M39 16l4-5"
+        fill="none"
+        stroke={INK}
+        strokeWidth="2.6"
+      />
+    </g>
+  ),
+  manicure: ({ main, deep }) => (
+    <>
+      <g className="pi-flaunt">
+        <path
+          d="M12 30V16M20 28V9M28 28V8M36 30V13M13 40l-8-9"
+          fill="none"
+          stroke={deep}
+          strokeWidth="8"
+        />
+        <rect
+          x="9"
+          y="26"
+          width="31"
+          height="19"
+          rx="9"
+          fill={main}
+          stroke={deep}
+          strokeWidth="1.5"
+        />
+        <path
+          d="M12 30V16M20 28V9M28 28V8M36 30V13M13 40l-8-9"
+          fill="none"
+          stroke={main}
+          strokeWidth="5.6"
+        />
+        <path
+          d="M12 19v-4M20 13V8M28 12V7M36 17v-5M7 33.500l-2.500-3"
+          fill="none"
+          stroke="#e0245e"
+          strokeWidth="4.6"
+        />
+      </g>
+      <g className="pi-paint">
+        <path d="M30 14l9-9" fill="none" stroke="#5a6478" strokeWidth="2.4" />
+        <path d="M37 3l6-2 4 4-2 6z" fill="#e0245e" stroke="#8c0f33" strokeWidth="1.2" />
+        <path d="M27.500 12.500l3.500-1 1 3.500-4 1.500z" fill="#e0245e" />
+      </g>
+      <path
+        className="pi-glint"
+        d="M5 5l1.500 4 4 1.500-4 1.500L5 16l-1.500-4-4-1.500 4-1.500z"
+        fill="#ffc933"
+      />
+    </>
+  ),
+  lipbite: ({ main, deep, light }) => (
+    <g className="pi-smirk">
+      <path
+        d="M4 23Q14 6 24 15q10-9 20 8Q24 31 4 23z"
+        fill={main}
+        stroke={deep}
+        strokeWidth="1.5"
+      />
+      <path d="M7 24q17 7 34 0Q36 41 24 41T7 24z" fill={main} stroke={deep} strokeWidth="1.5" />
+      <g className="pi-nibble">
+        <path
+          d="M16 24h7v6q-3.500 2.500-7 0zM24 24h7v6q-3.500 2.500-7 0z"
+          fill="#fff"
+          stroke="#c9bfd0"
+          strokeWidth="0.8"
+        />
+      </g>
+      <path d="M13 34q4 4 9 4.500M12 16q3-4 7-3" fill="none" stroke={light} strokeWidth="2.4" />
+    </g>
+  ),
+  rocket: ({ main, deep, light }) => (
+    <g className="pi-launch">
+      <g transform="rotate(45 24 24)">
+        <path className="pi-flame" d="M19 34q5 16 10 0z" fill="#f4682a" />
+        <path d="M17 24l-7 12 8-2zM31 24l7 12-8-2z" fill="#e8435f" />
+        <path
+          d="M24 2c9 8 9 22 6 33H18c-3-11-3-25 6-33z"
+          fill={main}
+          stroke={deep}
+          strokeWidth="1.5"
+        />
+        <circle cx="24" cy="18" r="4.500" fill="#7cc4f5" stroke={deep} strokeWidth="1.8" />
+        <path d="M21 9q-3 5-3 11" fill="none" stroke={light} strokeWidth="2" />
+      </g>
+    </g>
+  ),
+  fox: ({ main, deep }) => (
+    <g className="pi-cock">
+      <path
+        d="M6 5l13 8h10l13-8-2 20q-3 12-16 19Q11 37 8 25z"
+        fill={main}
+        stroke={deep}
+        strokeWidth="1.5"
+      />
+      <path d="M9 9l8 6-7 5zM39 9l-8 6 7 5z" fill={deep} />
+      <path d="M8 25q9 0 13 8l3 11Q11 37 8 25zM40 25q-9 0-13 8l-3 11q13-7 16-19z" fill="#fff7ec" />
+      <g className="pi-blink">
+        <ellipse cx="17" cy="24" rx="2.200" ry="3" fill={INK} />
+        <ellipse cx="31" cy="24" rx="2.200" ry="3" fill={INK} />
+      </g>
+      <ellipse cx="24" cy="38" rx="3.500" ry="2.600" fill={INK} />
+    </g>
+  ),
+  whale: ({ main, deep }) => (
+    <>
+      <path
+        className="pi-spout"
+        d="M18 15V7M18 8q-2-6-8-3M18 8q2-6 8-3"
+        fill="none"
+        stroke="#7cc4f5"
+        strokeWidth="2.6"
+      />
+      <g className="pi-swim">
+        <path
+          d="M4 29c0-9 8-13 16-13s16 5 18 11l3-6-1-7 4 4 4-3-2 8-5 5c-2 10-10 15-20 15S4 38 4 29z"
+          fill={main}
+          stroke={deep}
+          strokeWidth="1.5"
+        />
+        <path d="M6 34q14 7 30-1-5 10-15 10T6 34z" fill="#eaf6ff" />
+        <circle cx="13" cy="27" r="2.400" fill={INK} />
+        <path d="M6 32q4 3 9 1" fill="none" stroke={deep} strokeWidth="1.6" />
+      </g>
+    </>
+  ),
+  jellyfish: ({ main, deep, light }) => (
+    <g className="pi-drift">
+      <g className="pi-tentacles">
+        <path
+          d="M13 26q-5 6 0 10t-1 9M21 27q-4 7 1 10t-1 9M29 27q5 7 0 10t2 9M35 26q5 6 0 10t1 9"
+          fill="none"
+          stroke={deep}
+          strokeWidth="2.2"
+        />
+      </g>
+      <g className="pi-pulse">
+        <path
+          d="M6 27C6 13 14 4 24 4s18 9 18 23q-4.500-3-9 0-4.500-3-9 0-4.500-3-9 0-4.500-3-9 0z"
+          fill={main}
+          stroke={deep}
+          strokeWidth="1.5"
+        />
+        <path d="M13 17q3-7 9-8" fill="none" stroke={light} strokeWidth="3" />
+        <path d="M18 19h.1M30 19h.1" fill="none" stroke={INK} strokeWidth="4" />
+        <path d="M21 22q3 2.500 6 0" fill="none" stroke={INK} strokeWidth="1.6" />
+      </g>
+    </g>
+  ),
+  volcano: ({ main, deep }) => (
+    <>
+      <g className="pi-erupt" fill="none" strokeWidth="5">
+        <path d="M24 12h.1M14 8h.1" stroke="#f4682a" />
+        <path d="M34 7h.1M25 3h.1" stroke="#ffd65c" />
+      </g>
+      <g className="pi-quake">
+        <path d="M3 44l14-26h14l14 26z" fill={main} stroke={deep} strokeWidth="1.5" />
+        <path d="M17 18h14l3 6q-3 1-3 7t-4 4q-2-1-2-7t-4-2-4 1q-2 2-3-1z" fill="#f4682a" />
+        <ellipse cx="24" cy="18" rx="7" ry="2.500" fill="#ffd65c" />
+      </g>
+    </>
+  ),
+  thumb: ({ main, light, deep }) => (
     <g className="pi-nod">
       <path
-        d="M16 21l7-15.5c.5-1.2 1.7-1.7 3-1.3 3.2 1 4.7 3.8 4 7.3L28.7 18H39c3.2 0 5.3 2.7 4.6 5.8l-3 14c-.6 2.7-2.7 4.2-5.4 4.2H22c-2.5 0-4.3-.7-6-2z"
+        d="M15 23c5-2 7-6 8.500-12 .5-5 1.500-7.500 4.500-7 4 1 4.500 6 3 11l-1 4h10c4 0 5.500 4 3 6.500 3 1.500 2.500 6-.5 7 2 2.500 1 6-2 6.500 1 3-1 5.500-4.500 5.500H25c-4 0-6-1.500-10-2.500z"
         fill={main}
+        stroke={deep}
+        strokeWidth="1.5"
       />
-      <rect x="4" y="20" width="11" height="23" rx="3" fill={shade} />
       <path
-        d="M31 24.5h9M30 30.5h9.5M29 36.5h8.5"
+        d="M43 25.500H33.500M42.500 32.500h-9M40.500 39H32"
         fill="none"
-        stroke="#2453a3"
-        strokeWidth="1.8"
-        opacity="0.55"
-      />
-      <circle cx="9.5" cy="37" r="2" fill="#dbe8ff" />
-      <ellipse
-        cx="23"
-        cy="11"
-        rx="1.8"
-        ry="4"
-        fill="#fff"
-        opacity="0.55"
-        transform="rotate(24 23 11)"
+        stroke={deep}
+        strokeWidth="1.5"
+        opacity="0.75"
       />
       <path
-        d="M16 38c5 3 12 4 19 3l-2 1.500H22c-2.500 0-4.300-.7-6-2z"
-        fill="#2453a3"
-        opacity="0.45"
+        d="M26.500 8c-1 6-3 11-7 15"
+        fill="none"
+        stroke={light}
+        strokeWidth="2.6"
+        opacity="0.9"
       />
+      <rect x="3" y="21" width="12" height="23" rx="3.500" fill="#3f6fd1" />
+      <path
+        d="M3 24.500c0-2 1.500-3.500 3.500-3.500H9v23H6.500c-2 0-3.500-1.500-3.500-3.500z"
+        fill="#7da7f0"
+      />
+      <circle cx="10.500" cy="38" r="2.200" fill="#ffe08a" stroke="#a8731a" strokeWidth="0.8" />
     </g>
   ),
   heart: () => (

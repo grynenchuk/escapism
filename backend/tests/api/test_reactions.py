@@ -49,10 +49,40 @@ async def test_the_new_reactions_are_kept_free_and_bought(world: World) -> None:
     me = await writer(world, client, "a@example.com", "Ада")
     post = await client.post(f"{API}/posts", json={"body": "Перший допис.", "topic": "Про зиму"})
     url = f"{API}/posts/{post.json()['id']}/reaction"
-    for kind in ("hug", "clap", "kiss", "cry", "think", "party", "shy", "sleepy"):
+    for kind in (
+        "hug",
+        "clap",
+        "kiss",
+        "cry",
+        "think",
+        "party",
+        "shy",
+        "sleepy",
+        "sun",
+        "rainbow",
+        "ghost",
+        "balloon",
+        "cookie",
+        "writing",
+        "eye",
+        "manicure",
+        "lipbite",
+    ):
         assert (await client.put(url, json={"kind": kind})).status_code == 204, kind
-    await fill(world, me["id"], 1000)
-    for kind in ("cat", "owl", "snowman", "bear", "fireworks", "dragon"):
+    await fill(world, me["id"], 2000)
+    for kind in (
+        "cat",
+        "owl",
+        "snowman",
+        "bear",
+        "fireworks",
+        "dragon",
+        "rocket",
+        "fox",
+        "whale",
+        "jellyfish",
+        "volcano",
+    ):
         assert (await client.put(url, json={"kind": kind})).status_code == 403, kind
         assert (await client.post(f"{API}/reactions/{kind}/buy")).status_code == 200, kind
         assert (await client.put(url, json={"kind": kind})).status_code == 204, kind

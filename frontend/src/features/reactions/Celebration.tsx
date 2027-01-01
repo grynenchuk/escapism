@@ -1,6 +1,6 @@
 import './celebration.css';
 
-import { type CSSProperties, useEffect, useState } from 'react';
+import { type CSSProperties, useEffect, useRef, useState } from 'react';
 
 import type { IconKind } from './PoeticIcon';
 
@@ -96,6 +96,20 @@ const THEMES: Record<IconKind, Theme> = {
   bear: theme('rise', ['heart'], ['#b0743f', '#e8435f', '#dcae7c']),
   fireworks: theme('burst', ['dot', 'star'], PARTY, true),
   dragon: theme('burst', ['drop', 'dot'], ['#f4682a', '#ffe07a', '#3fae6a']),
+  sun: theme('burst', ['strip', 'dot'], GOLD, true),
+  rainbow: theme('rise', ['dot', 'star'], PARTY),
+  ghost: theme('rise', ['dot'], VIOLET),
+  balloon: theme('rise', ['heart', 'dot'], ROSE),
+  cookie: theme('fall', ['dot'], ['#d99f55', '#8a5424', '#f3cf8e']),
+  writing: theme('fall', ['feather', 'dot'], ['#6470ad', '#343d73', '#c5cbe8']),
+  eye: theme('burst', ['dot', 'star'], SKY, true),
+  manicure: theme('burst', ['star'], ['#e0245e', '#ff6f91', '#ffd65c']),
+  lipbite: theme('rise', ['heart'], ['#d93a5c', '#ff6f91', '#8c1536']),
+  rocket: theme('fall', ['drop', 'star'], ['#f4682a', '#ffd65c', '#c9d6f2']),
+  fox: theme('fall', ['leaf'], AUTUMN),
+  whale: theme('rise', ['drop'], SKY, true),
+  jellyfish: theme('rise', ['dot', 'heart'], ['#f3c4f0', '#c97ad6', '#a9dcf2']),
+  volcano: theme('burst', ['drop', 'dot'], ['#f4682a', '#ffd65c', '#d6392a']),
 };
 
 /** What the drawing itself does as it settles: its own little turn, on top of how it already moves. */
@@ -148,10 +162,48 @@ const ACTS: Record<IconKind, string> = {
   bear: 'squeeze',
   fireworks: 'grow',
   dragon: 'roar',
+  sun: 'spin',
+  rainbow: 'grow',
+  ghost: 'peek',
+  balloon: 'loop',
+  cookie: 'roll',
+  writing: 'sway',
+  eye: 'beat',
+  manicure: 'flip',
+  lipbite: 'tilt',
+  rocket: 'jump',
+  fox: 'tilt',
+  whale: 'sway',
+  jellyfish: 'squeeze',
+  volcano: 'shake',
 };
 
 const BITS = 12;
-const LASTS = 1500;
+/** When the drawing starts to come to rest, and how long it takes over it. */
+const SETTLES = 1500;
+const SETTLING = 1100;
+const LASTS = SETTLES + SETTLING + 100;
+
+/**
+ * Takes each moving part from wherever it is to how it is drawn when still, slowing as it arrives: a
+ * movement that never ends by itself would otherwise break off. Gives back the parts it held.
+ */
+function settle(button: Element): SVGElement[] {
+  if (!('getAnimations' in button)) return [];
+  const held: SVGElement[] = [];
+  for (const animation of button.getAnimations({ subtree: true })) {
+    const part = animation.effect instanceof KeyframeEffect ? animation.effect.target : null;
+    if (!(part instanceof SVGElement) || !part.parentElement?.closest('.poetic-icon')) continue;
+    const { transform, opacity, strokeDashoffset } = getComputedStyle(part);
+    part.style.animation = 'none';
+    part.animate([{ transform, opacity, strokeDashoffset, offset: 0 }], {
+      duration: SETTLING,
+      easing: 'cubic-bezier(0.25, 0.6, 0.25, 1)',
+    });
+    held.push(part);
+  }
+  return held;
+}
 
 /** Where each piece flies. Uneven on purpose, and the same every time. */
 const PIECES = Array.from({ length: BITS }, (_, index) => {
@@ -172,11 +224,22 @@ const PIECES = Array.from({ length: BITS }, (_, index) => {
  */
 export function Celebration({ kind }: { kind: string }) {
   const [over, setOver] = useState(false);
+  const here = useRef<HTMLSpanElement>(null);
   useEffect(() => {
+    let held: SVGElement[] = [];
+    const rest = window.setTimeout(() => {
+      const button = here.current?.parentElement;
+      if (button) held = settle(button);
+    }, SETTLES);
     const end = window.setTimeout(() => {
       setOver(true);
+      // After the page has dropped the effect, so that nothing starts moving again.
+      window.requestAnimationFrame(() => {
+        for (const part of held) part.style.animation = '';
+      });
     }, LASTS);
     return () => {
+      window.clearTimeout(rest);
       window.clearTimeout(end);
     };
   }, []);
@@ -184,7 +247,7 @@ export function Celebration({ kind }: { kind: string }) {
   const { shapes, colours, move, rings } = THEMES[kind as IconKind];
 
   return (
-    <span className={`rx-fx rx-act-${ACTS[kind as IconKind]}`} aria-hidden="true">
+    <span ref={here} className={`rx-fx rx-act-${ACTS[kind as IconKind]}`} aria-hidden="true">
       {(rings ? [0, 0.18] : [0]).map((wait) => (
         <span
           key={wait}

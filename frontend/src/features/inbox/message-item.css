@@ -674,3 +674,13 @@
   font-weight: 700;
   cursor: pointer;
 }
+
+/* All the reactions at once would fill the screen: a few rows, and the rest scrolled up and down. */
+.mx-reactions {
+  max-height: 11.5rem;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scroll-behavior: smooth;
+  scrollbar-width: none;
+  touch-action: pan-y;
+}

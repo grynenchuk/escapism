@@ -89,6 +89,20 @@ class ReactionKind(StrEnum):
     BEAR = "bear"
     FIREWORKS = "fireworks"
     DRAGON = "dragon"
+    SUN = "sun"
+    RAINBOW = "rainbow"
+    GHOST = "ghost"
+    BALLOON = "balloon"
+    COOKIE = "cookie"
+    WRITING = "writing"
+    EYE = "eye"
+    MANICURE = "manicure"
+    LIPBITE = "lipbite"
+    ROCKET = "rocket"
+    FOX = "fox"
+    WHALE = "whale"
+    JELLYFISH = "jellyfish"
+    VOLCANO = "volcano"
 
 
 PREMIUM_REACTIONS = frozenset(
@@ -443,6 +457,20 @@ class MessageReactionKind(StrEnum):
     BEAR = "bear"
     FIREWORKS = "fireworks"
     DRAGON = "dragon"
+    SUN = "sun"
+    RAINBOW = "rainbow"
+    GHOST = "ghost"
+    BALLOON = "balloon"
+    COOKIE = "cookie"
+    WRITING = "writing"
+    EYE = "eye"
+    MANICURE = "manicure"
+    LIPBITE = "lipbite"
+    ROCKET = "rocket"
+    FOX = "fox"
+    WHALE = "whale"
+    JELLYFISH = "jellyfish"
+    VOLCANO = "volcano"
 
 
 class Conversation(Base):

@@ -23,6 +23,11 @@ PRICES = {
     "bear": 90,
     "fireworks": 100,
     "dragon": 150,
+    "rocket": 80,
+    "fox": 90,
+    "whale": 110,
+    "jellyfish": 120,
+    "volcano": 140,
 }
 
 

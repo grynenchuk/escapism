@@ -14,8 +14,8 @@
   button:has(> .rx-fx) .poetic-icon,
   .sp-reaction-picker .poetic-icon,
   .mx-reactions .poetic-icon,
-  button:hover .poetic-icon,
-  button:focus-visible .poetic-icon
+  button:not(.sp-reaction, .msg-reactions button):hover .poetic-icon,
+  button:not(.sp-reaction, .msg-reactions button):focus-visible .poetic-icon
 ) {
   .pi-sway {
     transform-origin: bottom;
@@ -136,6 +136,81 @@
   .pi-tail {
     transform-origin: left bottom;
     animation: pi-tail 1.8s ease-in-out infinite;
+  }
+  .pi-rays {
+    animation: pi-rays 4s linear infinite;
+  }
+  .pi-arc {
+    animation: pi-arc 2.6s ease-in-out infinite;
+  }
+  .pi-boo {
+    animation: pi-boo 2.4s ease-in-out infinite;
+  }
+  .pi-lift {
+    animation: pi-lift 2.8s ease-in-out infinite;
+  }
+  .pi-bite {
+    animation: pi-bite 2s ease-in-out infinite;
+  }
+  .pi-crumb {
+    animation: pi-crumb 2s ease-in infinite;
+  }
+  .pi-launch {
+    animation: pi-launch 1.8s ease-in-out infinite;
+  }
+  .pi-flame {
+    animation: pi-flame 0.3s ease-in-out infinite;
+  }
+  .pi-cock {
+    animation: pi-cock 2.6s ease-in-out infinite;
+  }
+  .pi-spout {
+    animation: pi-spout 2.2s ease-out infinite;
+  }
+  .pi-swim {
+    animation: pi-swim 2.8s ease-in-out infinite;
+  }
+  .pi-drift {
+    animation: pi-drift 3s ease-in-out infinite;
+  }
+  .pi-tentacles {
+    animation: pi-tentacles 1.5s ease-in-out infinite;
+  }
+  .pi-pulse {
+    animation: pi-pulse 1.5s ease-in-out infinite;
+  }
+  .pi-erupt {
+    animation: pi-erupt 1.4s ease-out infinite;
+  }
+  .pi-quake {
+    animation: pi-quake 1.4s linear infinite;
+  }
+  .pi-scribble {
+    animation: pi-scribble 0.7s ease-in-out infinite;
+  }
+  .pi-scrawl {
+    animation: pi-scrawl 2.8s linear infinite;
+  }
+  .pi-shut {
+    animation: pi-shut 3.4s ease-in-out infinite;
+  }
+  .pi-glance {
+    animation: pi-glance 3.4s ease-in-out infinite;
+  }
+  .pi-flaunt {
+    animation: pi-flaunt 2.4s ease-in-out infinite;
+  }
+  .pi-glint {
+    animation: pi-glint 1.6s ease-in-out infinite;
+  }
+  .pi-smirk {
+    animation: pi-smirk 2.6s ease-in-out infinite;
+  }
+  .pi-nibble {
+    animation: pi-nibble 2.6s ease-in-out infinite;
+  }
+  .pi-paint {
+    animation: pi-paint 1.2s ease-in-out infinite;
   }
   .pi-blink {
     animation: pi-blink 3.2s linear infinite;
@@ -322,6 +397,228 @@
 @keyframes pi-tail {
   50% {
     transform: rotate(-22deg);
+  }
+}
+@keyframes pi-rays {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes pi-arc {
+  0% {
+    stroke-dasharray: 0 1;
+  }
+  45%,
+  100% {
+    stroke-dasharray: 1 0;
+  }
+}
+@keyframes pi-boo {
+  30% {
+    transform: translateY(-4px) rotate(-7deg);
+  }
+  55% {
+    transform: scale(1.12);
+  }
+  75% {
+    transform: translateY(2px) rotate(7deg);
+  }
+}
+@keyframes pi-lift {
+  35% {
+    transform: translateY(-5px) rotate(7deg);
+  }
+  70% {
+    transform: translateY(-1px) rotate(-7deg);
+  }
+}
+@keyframes pi-bite {
+  20%,
+  40% {
+    transform: rotate(-12deg) scale(0.92);
+  }
+  55% {
+    transform: rotate(8deg) scale(1.06);
+  }
+}
+@keyframes pi-crumb {
+  0%,
+  30% {
+    opacity: 0;
+    transform: none;
+  }
+  40% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(3px, 14px);
+  }
+}
+@keyframes pi-launch {
+  20% {
+    transform: translate(-3px, 3px);
+  }
+  55% {
+    transform: translate(6px, -6px);
+  }
+}
+@keyframes pi-flame {
+  50% {
+    transform: scale(0.75, 1.35);
+  }
+}
+@keyframes pi-cock {
+  30%,
+  45% {
+    transform: rotate(-11deg);
+  }
+  65%,
+  80% {
+    transform: rotate(9deg);
+  }
+}
+@keyframes pi-spout {
+  0%,
+  20% {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.1);
+  }
+  90%,
+  100% {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+}
+@keyframes pi-swim {
+  40% {
+    transform: translateY(-3px) rotate(6deg);
+  }
+  75% {
+    transform: translateY(1px) rotate(-4deg);
+  }
+}
+@keyframes pi-drift {
+  45% {
+    transform: translateY(-5px);
+  }
+}
+@keyframes pi-tentacles {
+  45% {
+    transform: scale(0.82, 1.1);
+  }
+}
+@keyframes pi-pulse {
+  45% {
+    transform: scale(1.1, 0.86);
+  }
+}
+@keyframes pi-erupt {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.4);
+  }
+  35% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-5px) scale(1.2);
+  }
+}
+@keyframes pi-quake {
+  10%,
+  30% {
+    transform: translateX(-1.2px);
+  }
+  20%,
+  40% {
+    transform: translateX(1.2px);
+  }
+  50% {
+    transform: none;
+  }
+}
+@keyframes pi-scribble {
+  25% {
+    transform: translate(2px, -1px) rotate(-5deg);
+  }
+  50% {
+    transform: translate(-1px, 1px);
+  }
+  75% {
+    transform: translate(3px, 0) rotate(4deg);
+  }
+}
+@keyframes pi-scrawl {
+  0% {
+    stroke-dasharray: 0 1;
+  }
+  70%,
+  100% {
+    stroke-dasharray: 1 0;
+  }
+}
+@keyframes pi-shut {
+  0%,
+  78%,
+  90%,
+  100% {
+    transform: scaleY(1);
+  }
+  84% {
+    transform: scaleY(0.08);
+  }
+}
+@keyframes pi-glance {
+  15%,
+  35% {
+    transform: translateX(-6px);
+  }
+  50%,
+  70% {
+    transform: translateX(6px);
+  }
+}
+@keyframes pi-flaunt {
+  30% {
+    transform: rotate(-12deg) translateY(-2px);
+  }
+  65% {
+    transform: rotate(9deg);
+  }
+}
+@keyframes pi-glint {
+  0%,
+  30%,
+  100% {
+    opacity: 0;
+    transform: scale(0.3) rotate(0);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(1.15) rotate(90deg);
+  }
+}
+@keyframes pi-smirk {
+  35%,
+  70% {
+    transform: rotate(-6deg) scale(1.05);
+  }
+}
+@keyframes pi-nibble {
+  30%,
+  70% {
+    transform: translateY(5px);
+  }
+}
+@keyframes pi-paint {
+  50% {
+    transform: translate(-3px, 4px) rotate(-6deg);
   }
 }
 @keyframes pi-blink {
