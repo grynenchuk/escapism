@@ -9282,7 +9282,7 @@ export interface components {
          * MessageReactionKind
          * @enum {string}
          */
-        MessageReactionKind: "like" | "fire" | "laugh" | "bravo" | "book" | "dandelion" | "candle" | "moon" | "ripple" | "feather" | "jester" | "cup" | "leaf" | "lighthouse" | "hourglass" | "comet" | "mask" | "plane" | "key" | "sprout" | "umbrella" | "hug" | "clap" | "kiss" | "cry" | "think" | "party" | "shy" | "sleepy" | "rose" | "raven" | "butterfly" | "lantern" | "crystal" | "phoenix" | "cat" | "owl" | "snowman" | "bear" | "fireworks" | "dragon" | "sun" | "rainbow" | "ghost" | "balloon" | "cookie" | "writing" | "eye" | "manicure" | "lipbite" | "rocket" | "fox" | "whale" | "jellyfish" | "volcano";
+        MessageReactionKind: "like" | "fire" | "laugh" | "bravo" | "book" | "dandelion" | "candle" | "moon" | "ripple" | "feather" | "jester" | "cup" | "leaf" | "lighthouse" | "hourglass" | "comet" | "mask" | "plane" | "key" | "sprout" | "umbrella" | "hug" | "clap" | "kiss" | "cry" | "think" | "party" | "shy" | "sleepy" | "rose" | "raven" | "butterfly" | "lantern" | "crystal" | "phoenix" | "cat" | "owl" | "snowman" | "bear" | "fireworks" | "dragon" | "sun" | "rainbow" | "ghost" | "balloon" | "cookie" | "writing" | "eye" | "manicure" | "lipbite" | "pepper" | "wilted" | "blackheart" | "wine" | "skull" | "rocket" | "fox" | "whale" | "jellyfish" | "volcano";
         /** MessageReactionOut */
         MessageReactionOut: {
             kind: components["schemas"]["MessageReactionKind"];
@@ -10685,7 +10685,7 @@ export interface components {
          * ReactionKind
          * @enum {string}
          */
-        ReactionKind: "like" | "love" | "laugh" | "wow" | "support" | "fire" | "crown" | "sparkle" | "rofl" | "melt" | "quill" | "dandelion" | "candle" | "moon" | "ripple" | "feather" | "jester" | "cup" | "leaf" | "lighthouse" | "hourglass" | "comet" | "mask" | "plane" | "key" | "sprout" | "umbrella" | "hug" | "clap" | "kiss" | "cry" | "think" | "party" | "shy" | "sleepy" | "rose" | "raven" | "butterfly" | "lantern" | "crystal" | "phoenix" | "cat" | "owl" | "snowman" | "bear" | "fireworks" | "dragon" | "sun" | "rainbow" | "ghost" | "balloon" | "cookie" | "writing" | "eye" | "manicure" | "lipbite" | "rocket" | "fox" | "whale" | "jellyfish" | "volcano";
+        ReactionKind: "like" | "love" | "laugh" | "wow" | "support" | "fire" | "crown" | "sparkle" | "rofl" | "melt" | "quill" | "dandelion" | "candle" | "moon" | "ripple" | "feather" | "jester" | "cup" | "leaf" | "lighthouse" | "hourglass" | "comet" | "mask" | "plane" | "key" | "sprout" | "umbrella" | "hug" | "clap" | "kiss" | "cry" | "think" | "party" | "shy" | "sleepy" | "rose" | "raven" | "butterfly" | "lantern" | "crystal" | "phoenix" | "cat" | "owl" | "snowman" | "bear" | "fireworks" | "dragon" | "sun" | "rainbow" | "ghost" | "balloon" | "cookie" | "writing" | "eye" | "manicure" | "lipbite" | "pepper" | "wilted" | "blackheart" | "wine" | "skull" | "rocket" | "fox" | "whale" | "jellyfish" | "volcano";
         /** ReactionSet */
         ReactionSet: {
             kind: components["schemas"]["ReactionKind"];

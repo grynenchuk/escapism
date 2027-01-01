@@ -67,6 +67,11 @@ async def test_the_new_reactions_are_kept_free_and_bought(world: World) -> None:
         "eye",
         "manicure",
         "lipbite",
+        "pepper",
+        "wilted",
+        "blackheart",
+        "wine",
+        "skull",
     ):
         assert (await client.put(url, json={"kind": kind})).status_code == 204, kind
     await fill(world, me["id"], 2000)

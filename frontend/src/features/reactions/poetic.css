@@ -224,6 +224,39 @@
   .pi-coat3 {
     animation: pi-coat3 1.5s ease-in-out both;
   }
+  .pi-flare {
+    animation: pi-flare 1.5s ease-in-out both;
+  }
+  .pi-sizzle {
+    animation: pi-sizzle 1.5s ease-in-out both;
+  }
+  .pi-droop {
+    animation: pi-droop 1.5s ease-in-out both;
+  }
+  .pi-petal {
+    animation: pi-petal 1.5s ease-in-out both;
+  }
+  .pi-smoke {
+    animation: pi-smoke 1.5s ease-in-out both;
+  }
+  .pi-throb {
+    animation: pi-throb 1.5s ease-in-out both;
+  }
+  .pi-swirl {
+    animation: pi-swirl 1.5s ease-in-out both;
+  }
+  .pi-slosh {
+    animation: pi-slosh 1.5s ease-in-out both;
+  }
+  .pi-splash {
+    animation: pi-splash 1.5s ease-in-out both;
+  }
+  .pi-rattle {
+    animation: pi-rattle 1.5s ease-in-out both;
+  }
+  .pi-jaw {
+    animation: pi-jaw 1.5s ease-in-out both;
+  }
   .pi-blink {
     animation: pi-blink 3.2s linear infinite;
   }
@@ -726,6 +759,157 @@
   45%,
   76% {
     transform: rotate(-4deg) scale(1.05);
+  }
+}
+@keyframes pi-flare {
+  0% {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  30% {
+    opacity: 1;
+    transform: scale(1.15);
+  }
+  45% {
+    transform: scale(0.95, 1.1);
+  }
+  60% {
+    transform: scale(1.1, 1);
+  }
+  80% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+@keyframes pi-sizzle {
+  25%,
+  45%,
+  65% {
+    transform: rotate(-9deg);
+  }
+  35%,
+  55% {
+    transform: rotate(9deg);
+  }
+}
+@keyframes pi-droop {
+  0% {
+    transform: rotate(-14deg);
+  }
+  55% {
+    transform: rotate(7deg);
+  }
+  78% {
+    transform: rotate(-2deg);
+  }
+}
+@keyframes pi-petal {
+  0%,
+  30% {
+    transform: translate(-6px, -24px);
+  }
+  50% {
+    transform: translate(3px, -16px) rotate(45deg);
+  }
+  70% {
+    transform: translate(-4px, -8px) rotate(-30deg);
+  }
+}
+@keyframes pi-smoke {
+  0% {
+    opacity: 0;
+    transform: translateY(7px);
+  }
+  45% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0.8;
+    transform: none;
+  }
+}
+@keyframes pi-throb {
+  22% {
+    transform: scale(1.14);
+  }
+  34% {
+    transform: scale(0.96);
+  }
+  50% {
+    transform: scale(1.12);
+  }
+  68% {
+    transform: none;
+  }
+}
+@keyframes pi-swirl {
+  22% {
+    transform: rotate(-13deg);
+  }
+  44% {
+    transform: rotate(11deg);
+  }
+  64% {
+    transform: rotate(-6deg);
+  }
+  82% {
+    transform: rotate(3deg);
+  }
+}
+@keyframes pi-slosh {
+  22% {
+    transform: skewY(11deg);
+  }
+  44% {
+    transform: skewY(-10deg);
+  }
+  64% {
+    transform: skewY(5deg);
+  }
+  82% {
+    transform: skewY(-2deg);
+  }
+}
+@keyframes pi-splash {
+  0%,
+  25% {
+    opacity: 0;
+    transform: translateY(6px) scale(0.6);
+  }
+  45% {
+    opacity: 1;
+  }
+  80%,
+  100% {
+    opacity: 0;
+    transform: translateY(-4px) scale(1.1);
+  }
+}
+@keyframes pi-rattle {
+  20%,
+  40%,
+  60% {
+    transform: rotate(-6deg);
+  }
+  30%,
+  50% {
+    transform: rotate(6deg);
+  }
+}
+@keyframes pi-jaw {
+  12%,
+  32%,
+  52%,
+  72% {
+    transform: translateY(4px);
+  }
+  22%,
+  42%,
+  62% {
+    transform: none;
   }
 }
 @keyframes pi-blink {

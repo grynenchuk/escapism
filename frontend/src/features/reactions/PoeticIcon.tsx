@@ -36,6 +36,11 @@ export type PoeticKind =
   | 'eye'
   | 'manicure'
   | 'lipbite'
+  | 'pepper'
+  | 'wilted'
+  | 'blackheart'
+  | 'wine'
+  | 'skull'
   // Sold for Sparks.
   | 'rose'
   | 'raven'
@@ -121,6 +126,11 @@ const SHADES: Record<IconKind, [string, string, string]> = {
   eye: ['#9fe0ff', '#3f8fd0', '#1d4d80'],
   manicure: ['#ffd9ae', '#f3b07c', '#bd7442'],
   lipbite: ['#ffa3b5', '#e65a7d', '#b02a55'],
+  pepper: ['#ff7a5c', '#d92b1f', '#8c1208'],
+  wilted: ['#a8395a', '#6d1233', '#3b0619'],
+  blackheart: ['#6a6478', '#25212e', '#0d0b12'],
+  wine: ['#d9486a', '#8c1238', '#4d0620'],
+  skull: ['#ffffff', '#ecebf3', '#6d6885'],
   rocket: ['#f4f7ff', '#c9d6f2', '#4a5aa8'],
   fox: ['#ffc07a', '#ec7a2c', '#a6470f'],
   whale: ['#a9dcf2', '#3f8fd0', '#1f5486'],
@@ -1200,12 +1210,12 @@ const ART: Record<IconKind, (paint: Paint) => ReactNode> = {
         <path d="M11 32q3 4.500 9 5.500" fill="none" stroke={light} strokeWidth="2.400" />
       </g>
       <path
-        d="M20.500 22.200q5.500-1 11 0q-.3 3.300-2.800 3.800q-2.500.6-5.400 0q-2.500-.5-2.800-3.800z"
-        fill="#fff6f2"
+        d="M22.500 23q3.500-.6 7 0q-.3 1.800-1.800 2.100q-1.700.3-3.400 0q-1.500-.3-1.800-2.100z"
+        fill="#f4dcdf"
       />
       <g className="pi-plump">
         <path
-          d="M20 25.800q6 2.200 12-.3"
+          d="M21 25.300q5 1.600 10-.2"
           fill="none"
           stroke={deep}
           strokeWidth="1"
@@ -1223,6 +1233,109 @@ const ART: Record<IconKind, (paint: Paint) => ReactNode> = {
         stroke={main}
         strokeWidth="1.700"
       />
+    </g>
+  ),
+  pepper: ({ main, deep, light }) => (
+    <>
+      <path
+        className="pi-flare"
+        d="M22 46C9 46 3 36 8 26q1 6 5 6Q9 19 20 9q-1 9 5 11 1-9 9-14-3 11 4 16 2-2 2-6 10 11 2 22-6 8-20 8z"
+        fill="#ffb02e"
+      />
+      <g className="pi-sizzle">
+        <path
+          d="M31 13c9 2 9 14 1 22-7 7-16 10-25 8q-2-1 0-2c8-2 13-6 15-12 2-7 2-15 9-16z"
+          fill={main}
+          stroke={deep}
+          strokeWidth="1.500"
+        />
+        <path d="M27 15q4-5 9 0l-2 3q-2-2-3 1-2-3-4-1z" fill="#3fae6a" />
+        <path d="M31 13q0-6 7-8" fill="none" stroke="#2c7d49" strokeWidth="3" />
+        <path d="M34 21q1 7-6 13" fill="none" stroke={light} strokeWidth="2.400" />
+      </g>
+    </>
+  ),
+  wilted: ({ main, deep, light }) => (
+    <>
+      <path d="M21 46q6-12 3-23q-1-9 8-11" fill="none" stroke="#3d5a3a" strokeWidth="2.600" />
+      <path d="M24 33q-9-6-15 1 8 7 15-1z" fill="#4d7049" />
+      <g className="pi-droop">
+        <path
+          d="M28 9q9-6 15 2 3 11-5 18-9 4-14-4-3-9 4-16z"
+          fill={main}
+          stroke={deep}
+          strokeWidth="1.400"
+        />
+        <path
+          d="M31 14q7-3 9 4-1 8-7 7-5-2-2-7 3-2 4 1M27 22q5 8 13 3"
+          fill="none"
+          stroke={light}
+        />
+      </g>
+      <path className="pi-petal" d="M37 38q7-2 7 4-3 5-8 2-2-4 1-6z" fill={main} stroke={deep} />
+    </>
+  ),
+  blackheart: ({ main, deep, light }) => (
+    <>
+      <path
+        className="pi-smoke"
+        d="M16 14q-5-4 0-7t0-6M30 13q6-3 1-7t1-5"
+        fill="none"
+        stroke="#9a93ad"
+        strokeWidth="2.400"
+      />
+      <g className="pi-throb">
+        <path
+          d="M24 43C12 35 5 28 5 20c0-6 4.500-10 10-10 4 0 7 2 9 5.500C26 12 29 10 33 10c5.500 0 10 4 10 10 0 8-7 15-19 23z"
+          fill={main}
+          stroke={deep}
+          strokeWidth="1.500"
+        />
+        <path d="M10 21q0-6 6-7" fill="none" stroke={light} strokeWidth="3" />
+      </g>
+    </>
+  ),
+  wine: ({ main, deep }) => (
+    <g className="pi-swirl">
+      <path
+        d="M12 5h24q3 22-12 24Q9 27 12 5z"
+        fill="#eef6fb"
+        stroke="#8fa9bd"
+        strokeWidth="1.500"
+      />
+      <path
+        className="pi-slosh"
+        d="M11.800 15q6-3 12 0t12.400 0Q34 27 24 27.500T11.800 15z"
+        fill={main}
+      />
+      <path d="M24 29v13M15 44h18" fill="none" stroke="#8fa9bd" strokeWidth="2.600" />
+      <path d="M16 8q-1.500 8 1.500 13" fill="none" stroke="#fff" strokeWidth="2.200" />
+      <path
+        className="pi-splash"
+        d="M39 9h.1M43 15h.1M8 11h.1"
+        fill="none"
+        stroke={deep}
+        strokeWidth="3.400"
+      />
+    </g>
+  ),
+  skull: ({ main, deep }) => (
+    <g className="pi-rattle">
+      <path
+        className="pi-jaw"
+        d="M14 31h20v7q-2 6-10 6t-10-6z"
+        fill={main}
+        stroke={deep}
+        strokeWidth="1.500"
+      />
+      <path
+        d="M24 4C13 4 6 12 6 21q0 7 6 10v4q2 2 4 0 2 2 4 0 2 2 4 0 2 2 4 0 2 2 4 0 2 2 4 0v-4q6-3 6-10C42 12 35 4 24 4z"
+        fill={main}
+        stroke={deep}
+        strokeWidth="1.500"
+      />
+      <path d="M12 20q4-4 10 0 0 7-5.500 7T12 20zM26 20q6-4 10 0 0 7-4.500 7T26 20z" fill={INK} />
+      <path d="M24 26l-2.500 5h5z" fill={INK} />
     </g>
   ),
   rocket: ({ main, deep, light }) => (

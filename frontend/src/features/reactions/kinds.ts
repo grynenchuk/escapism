@@ -35,6 +35,11 @@ export const POETIC_REACTIONS: { kind: PoeticKind; label: string }[] = [
   { kind: 'eye', label: 'Бачу' },
   { kind: 'manicure', label: 'Королівськи' },
   { kind: 'lipbite', label: 'Ммм' },
+  { kind: 'pepper', label: 'Перчинка' },
+  { kind: 'wilted', label: 'Фатально' },
+  { kind: 'blackheart', label: 'Темна романтика' },
+  { kind: 'wine', label: 'Під келих' },
+  { kind: 'skull', label: 'Мене вбило' },
 ];
 
 /** Reactions sold for Sparks; the price is the server's. */
