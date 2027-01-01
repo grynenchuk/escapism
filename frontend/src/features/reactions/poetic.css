@@ -188,9 +188,6 @@
   .pi-scribble {
     animation: pi-scribble 1.5s ease-in-out both;
   }
-  .pi-scrawl {
-    animation: pi-scrawl 1.5s ease-in-out both;
-  }
   .pi-shut {
     animation: pi-shut 1.5s ease-in-out both;
   }
@@ -208,9 +205,6 @@
   }
   .pi-nibble {
     animation: pi-nibble 1.5s ease-in-out both;
-  }
-  .pi-plump {
-    animation: pi-plump 1.5s ease-in-out both;
   }
   .pi-brush {
     animation: pi-brush 1.5s ease-in-out both;
@@ -256,6 +250,24 @@
   }
   .pi-jaw {
     animation: pi-jaw 1.5s ease-in-out both;
+  }
+  .pi-apart-left {
+    animation: pi-apart-left 1.5s ease-in-out both;
+  }
+  .pi-apart-right {
+    animation: pi-apart-right 1.5s ease-in-out both;
+  }
+  .pi-shard {
+    animation: pi-shard 1.5s ease-in-out both;
+  }
+  .pi-line1 {
+    animation: pi-line1 1.5s linear both;
+  }
+  .pi-line2 {
+    animation: pi-line2 1.5s linear both;
+  }
+  .pi-line3 {
+    animation: pi-line3 1.5s linear both;
   }
   .pi-blink {
     animation: pi-blink 3.2s linear infinite;
@@ -589,36 +601,6 @@
   }
 }
 /* Scenes: played once, each ends exactly as the drawing rests. */
-@keyframes pi-scribble {
-  12% {
-    transform: translate(-3px, 1px);
-  }
-  24% {
-    transform: translate(-1px, -1px) rotate(-3deg);
-  }
-  36% {
-    transform: translate(1px, 1px);
-  }
-  48% {
-    transform: translate(3px, -1px) rotate(-3deg);
-  }
-  60% {
-    transform: translate(5px, 1px);
-  }
-  74% {
-    transform: translate(7px, -1px);
-  }
-}
-@keyframes pi-scrawl {
-  0%,
-  12% {
-    stroke-dasharray: 0 1;
-  }
-  74%,
-  100% {
-    stroke-dasharray: 1 0;
-  }
-}
 @keyframes pi-glance {
   16%,
   32% {
@@ -723,33 +705,14 @@
   }
 }
 @keyframes pi-nibble {
-  0% {
-    transform: none;
+  28% {
+    transform: translateY(1.4px);
   }
-  18% {
-    transform: translateY(3.5px);
+  55% {
+    transform: translateY(-1.5px);
   }
-  45% {
-    transform: translateY(-1.2px);
-  }
-  60% {
+  78% {
     transform: translateY(0.6px);
-  }
-  76% {
-    transform: translateY(-1px);
-  }
-  100% {
-    transform: none;
-  }
-}
-@keyframes pi-plump {
-  0%,
-  18% {
-    opacity: 0;
-  }
-  45%,
-  100% {
-    opacity: 1;
   }
 }
 @keyframes pi-smirk {
@@ -910,6 +873,139 @@
   42%,
   62% {
     transform: none;
+  }
+}
+/* Whole at first, a shudder, then the halves part and stay so. */
+@keyframes pi-apart-left {
+  0% {
+    transform: translateX(3px);
+  }
+  12%,
+  28% {
+    transform: translateX(2px) rotate(2deg);
+  }
+  20%,
+  36% {
+    transform: translateX(4px) rotate(-2deg);
+  }
+  55% {
+    transform: translateX(-3px) rotate(-11deg);
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes pi-apart-right {
+  0% {
+    transform: translateX(-3px);
+  }
+  12%,
+  28% {
+    transform: translateX(-4px) rotate(2deg);
+  }
+  20%,
+  36% {
+    transform: translateX(-2px) rotate(-2deg);
+  }
+  55% {
+    transform: translateX(3px) rotate(11deg);
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes pi-shard {
+  0%,
+  38% {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  52% {
+    opacity: 1;
+  }
+  85%,
+  100% {
+    opacity: 0;
+    transform: translateY(-2px);
+  }
+}
+/* The nib goes where each line is being written and comes to rest at the end of the last. */
+@keyframes pi-scribble {
+  8% {
+    transform: translate(-15px, -17px);
+  }
+  18% {
+    transform: translate(-7px, -19px) rotate(-3deg);
+  }
+  28% {
+    transform: translate(2px, -20px);
+  }
+  38% {
+    transform: translate(-12px, -8px);
+  }
+  47% {
+    transform: translate(-4px, -11px) rotate(-3deg);
+  }
+  56% {
+    transform: translate(4px, -12px);
+  }
+  66% {
+    transform: translate(-11px, 2px);
+  }
+  75% {
+    transform: translate(-6px, 0) rotate(-3deg);
+  }
+  86%,
+  100% {
+    transform: none;
+  }
+}
+@keyframes pi-line1 {
+  0%,
+  7% {
+    opacity: 0;
+    stroke-dasharray: 0 1;
+  }
+  8% {
+    opacity: 1;
+    stroke-dasharray: 0 1;
+  }
+  28%,
+  100% {
+    opacity: 1;
+    stroke-dasharray: 1 0;
+  }
+}
+@keyframes pi-line2 {
+  0%,
+  37% {
+    opacity: 0;
+    stroke-dasharray: 0 1;
+  }
+  38% {
+    opacity: 1;
+    stroke-dasharray: 0 1;
+  }
+  56%,
+  100% {
+    opacity: 1;
+    stroke-dasharray: 1 0;
+  }
+}
+@keyframes pi-line3 {
+  0%,
+  65% {
+    opacity: 0;
+    stroke-dasharray: 0 1;
+  }
+  66% {
+    opacity: 1;
+    stroke-dasharray: 0 1;
+  }
+  86%,
+  100% {
+    opacity: 1;
+    stroke-dasharray: 1 0;
   }
 }
 @keyframes pi-blink {

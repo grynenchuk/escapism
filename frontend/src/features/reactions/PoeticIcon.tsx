@@ -41,6 +41,7 @@ export type PoeticKind =
   | 'blackheart'
   | 'wine'
   | 'skull'
+  | 'heartbreak'
   // Sold for Sparks.
   | 'rose'
   | 'raven'
@@ -122,15 +123,16 @@ const SHADES: Record<IconKind, [string, string, string]> = {
   ghost: ['#ffffff', '#e9e6fb', '#8d84c4'],
   balloon: ['#ff9aa8', '#e8435f', '#a31739'],
   cookie: ['#f3cf8e', '#d99f55', '#8a5424'],
-  writing: ['#ffd9ae', '#f3b07c', '#bd7442'],
+  writing: ['#ffe2c4', '#f6c297', '#a9653f'],
   eye: ['#9fe0ff', '#3f8fd0', '#1d4d80'],
   manicure: ['#ffd9ae', '#f3b07c', '#bd7442'],
-  lipbite: ['#ffa3b5', '#e65a7d', '#b02a55'],
+  lipbite: ['#ff8ca6', '#e9486e', '#b92a52'],
   pepper: ['#ff7a5c', '#d92b1f', '#8c1208'],
   wilted: ['#a8395a', '#6d1233', '#3b0619'],
   blackheart: ['#6a6478', '#25212e', '#0d0b12'],
   wine: ['#d9486a', '#8c1238', '#4d0620'],
   skull: ['#ffffff', '#ecebf3', '#6d6885'],
+  heartbreak: ['#ff8a9a', '#e0334f', '#8f0f28'],
   rocket: ['#f4f7ff', '#c9d6f2', '#4a5aa8'],
   fox: ['#ffc07a', '#ec7a2c', '#a6470f'],
   whale: ['#a9dcf2', '#3f8fd0', '#1f5486'],
@@ -1067,42 +1069,34 @@ const ART: Record<IconKind, (paint: Paint) => ReactNode> = {
       />
     </>
   ),
-  writing: ({ main, deep, light }) => (
+  writing: ({ main }) => (
     <>
       <path
-        className="pi-scrawl"
-        d="M4 46q2-2.500 4 0t4 0 4 0 4 0"
-        pathLength="1"
-        fill="none"
-        stroke="#3b4a9c"
-        strokeWidth="1.600"
+        d="M2 11Q14 9 25 2l16 35q-10 4-19 9-7 1-9-6Q8 25 2 11z"
+        fill="#fff"
+        stroke="#141418"
+        strokeWidth="2.200"
       />
+      <g fill="none" stroke="#0c6fff" strokeWidth="2.400">
+        <path className="pi-line1" d="M9 17q5-.5 8-2t9-1" pathLength="1" />
+        <path className="pi-line2" d="M12 26q4-1 8-2.500t8-1.500" pathLength="1" />
+        <path className="pi-line3" d="M13 37q3-1.500 5.500-1t5.500-2" pathLength="1" />
+      </g>
       <g className="pi-scribble">
-        <path d="M6 40L33 4.500" fill="none" stroke="#2b2b38" strokeWidth="3.200" />
-        <path d="M6.500 39.500L4 43" fill="none" stroke="#8a8f9e" strokeWidth="1.600" />
+        <path d="M27 30L39.500 10" fill="none" stroke="#141418" strokeWidth="4.400" />
+        <path d="M24 34.500l1.200-5.500 3.600 2.300z" fill="#141418" />
+        <path d="M36.500 14.800l2.500-4" fill="none" stroke="#0c6fff" strokeWidth="2" />
         <path
-          d="M48 23C43 22 40 17.500 33 17.500C25 17.500 18 21.500 13.500 27C12 29.500 14 31.500 16.500 30.500C13 32 12.500 36.500 16 36.800C17 37 19 36.500 20.500 36C17.500 37.500 17.500 41 20.500 41.200C22 41.500 23.500 41 25 40.500C24 42.500 25.500 44 28 43.800C34 43.800 37.500 41 41 39L48 38.500z"
+          d="M47.500 30C45 25 43 21 38.500 20.500C34 20 30 24 27.500 28C26 30.500 28.500 32.500 30.500 31L33.500 28C31 31 29.500 34.500 31.500 35.800C33 36.800 35 35.500 36 34C34.500 37 34.500 39.500 36.500 40C38.500 40.500 39.500 39 40.500 37.500C41 40.500 43 43 45.500 45"
           fill={main}
-          stroke={deep}
-          strokeWidth="1.100"
-        />
-        <path
-          d="M38 30.500C33 25.500 25 26.500 18 29.500C15 31 15.500 34.500 19 34C25 32.500 30 33 33.500 36.500"
-          fill={main}
-          stroke={deep}
-          strokeWidth="1.100"
-        />
-        <path
-          d="M15.500 30Q22 24 31 24.500M20.500 36Q26 35 30 37.500M25 40.500Q29 39.500 32 40.500M33 20Q37 22 39 25"
-          fill="none"
-          stroke={deep}
-          strokeWidth="0.900"
-        />
-        <path
-          d="M16.500 27.500q2-2 4.500-3.500M18.500 32l3-1"
-          fill="none"
-          stroke={light}
+          stroke="#141418"
           strokeWidth="2"
+        />
+        <path
+          d="M36 34q2-2.500 4.500-3M40.500 37.500q.5-2 2.500-3M36 24q3 0 5 3"
+          fill="none"
+          stroke="#141418"
+          strokeWidth="1.300"
         />
       </g>
     </>
@@ -1201,37 +1195,33 @@ const ART: Record<IconKind, (paint: Paint) => ReactNode> = {
   ),
   lipbite: ({ main, deep, light }) => (
     <g className="pi-smirk">
-      <path d="M5 24Q14 20 24 21.500Q34 20 43 24Q34 29.500 22 29T5 24z" fill="#5a0f25" />
+      <path d="M2 28C10 24 17 21 24 21s14 3 22 7c-8 7-14 8-22 8S10 35 2 28z" fill="#150409" />
+      <path d="M11 24C15 20.500 20 19 24 19s9 1.500 13 5c-8-1-18-1-26 0z" fill="#fff" />
       <g className="pi-nibble">
         <path
-          d="M4 24Q11 30 18 28.500C21.500 27.500 22 25 25.500 24.500S31 26 34 25.500S41 24 44 24C41 35 33 40.500 24 40.500S7 35 4 24z"
+          d="M2 28c8 2 14 1.500 22 1.500S38 30 46 28c-5 8-12 12.500-22 12.500S7 36 2 28z"
           fill={main}
-        />
-        <path d="M11 32q3 4.500 9 5.500" fill="none" stroke={light} strokeWidth="2.400" />
-      </g>
-      <path
-        d="M22.500 23q3.500-.6 7 0q-.3 1.800-1.800 2.100q-1.700.3-3.400 0q-1.500-.3-1.800-2.100z"
-        fill="#f4dcdf"
-      />
-      <g className="pi-plump">
-        <path
-          d="M21 25.300q5 1.600 10-.2"
-          fill="none"
           stroke={deep}
-          strokeWidth="1"
-          opacity="0.8"
+          strokeWidth="0.800"
         />
-        <path d="M23 31.500q7 3 13-2.500" fill="none" stroke={light} strokeWidth="2.600" />
+        <path
+          d="M13 34.500q5 3.500 11 3.500t11-3.500"
+          fill="none"
+          stroke={light}
+          strokeWidth="2.200"
+        />
       </g>
       <path
-        d="M3 24q6-2 12-10q4.500-4.500 9 1q4.500-5.500 9-1q6 8 12 10q-9-2.500-15-1.500q-6 1.500-12 0q-6-1-15 1.500z"
+        d="M2 28C8 24 13 10 18.500 8.500c2.500-.7 3.500 2 5.500 2s3-2.700 5.500-2C35 10 40 24 46 28c-8-2-15-9-22-9S10 26 2 28z"
         fill={deep}
+        stroke={deep}
+        strokeWidth="0.800"
       />
       <path
-        d="M13.500 18.500q3-4 6-3M29 15q3 .5 5 4"
+        d="M12 19q3-5.500 6-7M36 19q-3-5.500-6-7"
         fill="none"
         stroke={main}
-        strokeWidth="1.700"
+        strokeWidth="1.600"
       />
     </g>
   ),
@@ -1337,6 +1327,33 @@ const ART: Record<IconKind, (paint: Paint) => ReactNode> = {
       <path d="M12 20q4-4 10 0 0 7-5.500 7T12 20zM26 20q6-4 10 0 0 7-4.500 7T26 20z" fill={INK} />
       <path d="M24 26l-2.500 5h5z" fill={INK} />
     </g>
+  ),
+  heartbreak: ({ main, deep, light }) => (
+    <>
+      <g className="pi-apart-left">
+        <path
+          d="M22 12C19.500 9 17 8 13.500 8C8 8 4 12.500 4 19c0 9 8 16 18 23l-2-8 5-6-6-6 5-5z"
+          fill={main}
+          stroke={deep}
+          strokeWidth="1.500"
+        />
+        <path d="M9 19q0-6 6-7" fill="none" stroke={light} strokeWidth="3" />
+      </g>
+      <path
+        className="pi-apart-right"
+        d="M26 12c2.500-3 5-4 8.500-4C40 8 44 12.500 44 19c0 9-8 16-18 23l-2-8 5-6-6-6 5-5z"
+        fill={main}
+        stroke={deep}
+        strokeWidth="1.500"
+      />
+      <path
+        className="pi-shard"
+        d="M23 4v-2M17 5l-2-3M30 5l2-3"
+        fill="none"
+        stroke={deep}
+        strokeWidth="2.200"
+      />
+    </>
   ),
   rocket: ({ main, deep, light }) => (
     <g className="pi-launch">
