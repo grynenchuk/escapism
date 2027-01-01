@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import Select, select
+from sqlalchemy import Select, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
 
@@ -86,16 +86,18 @@ async def recent(session: AsyncSession, user: User, asked: Asked) -> list[Activi
 
     if asked.wants("comment"):
         parent = aliased(Post)
-        comments = select(Post).where(
-            Post.user_id == user.id, Post.parent_id.is_not(None), Post.id.in_(readable)
-        )
+        # A comment under a work starts a thread there; an answer has something above it.
+        said = or_(Post.parent_id.is_not(None), Post.work_id.is_not(None))
+        comments = select(Post).where(Post.user_id == user.id, said, Post.id.in_(readable))
         rows = (await session.scalars(asked.latest(comments, Post.published_at))).unique().all()
         # A comment under a work stands by the work's name, any other by the words it answers.
         names = await session.execute(
             select(Post.id, Work.title, parent)
-            .join(parent, parent.id == Post.parent_id)
+            .outerjoin(parent, parent.id == Post.parent_id)
             .outerjoin(Work, Work.id == Post.work_id)
-            .where(Post.id.in_([row.id for row in rows]), parent.id.in_(readable))
+            .where(
+                Post.id.in_([row.id for row in rows]), or_(Post.parent_id.is_(None), parent.id.in_(readable))
+            )
         )
         about = {post_id: work or _words(answered) for post_id, work, answered in names.unique()}
         for row in rows:

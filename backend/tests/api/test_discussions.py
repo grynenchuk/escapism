@@ -143,7 +143,9 @@ async def test_points_for_breaking_the_rules_silence_for_a_while(world: World) -
             return answer.json()
 
         async def write_post() -> int:
-            return (await world.client.post(f"{API}/posts", json={"body": "Рядок"})).status_code
+            return (
+                await world.client.post(f"{API}/posts", json={"body": "Рядок", "topic": "Зима"})
+            ).status_code
 
         warned = await judge(0)
         assert (warned["points"], warned["silent_until"]) == (0, None)

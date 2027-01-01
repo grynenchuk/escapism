@@ -178,7 +178,7 @@ async def test_the_author_hears_of_shares_and_shelves_and_the_reader_keeps_a_his
             for _ in range(2):
                 assert (await reader.put(f"{url}/{mark}")).status_code == 204
         assert await news() == {"save", "repost"}
-        follow = await reader.put(f"{API}/authors/{author['slug']}/follow")
+        follow = await reader.put(f"{API}/follows/{author['slug']}")
         assert follow.is_success, follow.text
         comment = await reader.post(f"{API}/posts", json={"body": "Гарно", "work_slug": work["slug"]})
         assert comment.status_code == 201, comment.text
@@ -186,14 +186,14 @@ async def test_the_author_hears_of_shares_and_shelves_and_the_reader_keeps_a_his
         assert reply.status_code == 201, reply.text
 
         done = (await reader.get(f"{API}/me/activity")).json()
-        assert [row["kind"] for row in done] == ["comment", "follow", "repost", "save"]
-        assert done[0]["title"] == "Гарно"
-        older = await reader.get(f"{API}/me/activity", params={"before": done[1]["created_at"], "limit": 1})
+        assert [row["kind"] for row in done] == ["comment", "comment", "follow", "repost", "save"]
+        assert [(row["title"], row["text"]) for row in done[:2]] == [("Сніг", "І ще"), ("Сніг", "Гарно")]
+        older = await reader.get(f"{API}/me/activity", params={"before": done[2]["created_at"], "limit": 1})
         assert [row["kind"] for row in older.json()] == ["repost"]
         only = await reader.get(f"{API}/me/activity", params={"kind": "save"})
         assert [row["kind"] for row in only.json()] == ["save"]
-        fresh = await reader.get(f"{API}/me/activity", params={"after": done[1]["created_at"]})
-        assert [row["kind"] for row in fresh.json()] == ["comment", "follow"]
+        fresh = await reader.get(f"{API}/me/activity", params={"after": done[2]["created_at"]})
+        assert [row["kind"] for row in fresh.json()] == ["comment", "comment", "follow"]
         # Each history is one's own.
         assert (await world.client.get(f"{API}/me/activity")).json() == []
 
