@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { X } from 'lucide-react';
+import { Heart, X } from 'lucide-react';
 import { Link } from 'react-router';
 
 import { UserBadge } from '@/features/economy/Cosmetics';
@@ -41,11 +41,14 @@ export function StoryViews({ storyId, onClose }: { storyId: string; onClose: () 
           <p className="st-comments-note">Ще ніхто не заглядав.</p>
         ) : null}
         <ul>
-          {viewers.map(({ author, viewed_at: at }) => (
+          {viewers.map(({ author, viewed_at: at, liked }) => (
             <li key={author.slug} className="st-viewed">
               <Avatar name={author.alias} size="sm" appearance={author.appearance} />
               <Link to={`/authors/${author.slug}`}>{author.alias}</Link>
               <UserBadge appearance={author.appearance} size={14} />
+              {liked ? (
+                <Heart role="img" aria-label="Вподобано" size={14} fill="currentColor" />
+              ) : null}
               {at ? <time dateTime={at}>{since(at)}</time> : null}
             </li>
           ))}

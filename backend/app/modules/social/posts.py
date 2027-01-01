@@ -22,6 +22,7 @@ from app.modules.achievements.signals import touched
 from app.modules.audit import service as audit
 from app.modules.communities import service as communities
 from app.modules.contests import summary as contest_summary
+from app.modules.discipline import service as discipline
 from app.modules.events import service as events
 from app.modules.events.visibility import listed_event_ids
 from app.modules.follows.models import Follow
@@ -775,6 +776,7 @@ async def _tell_mentioned(session: AsyncSession, post: Post, answered: uuid.UUID
 
 
 async def create(session: AsyncSession, user: User, body: PostCreate) -> PostOut:
+    await discipline.ensure_may_write(session, user)
     text = body.body.strip()
     topic = (body.topic or "").strip() or None
     quote = (body.quote or "").strip() or None
@@ -885,6 +887,7 @@ async def update(session: AsyncSession, user: User, post_id: uuid.UUID, body: Po
     post = await _visible(session, post_id, user)
     if post.user_id != user.id:
         raise Forbidden("Змінювати можна лише власні дописи.")
+    await discipline.ensure_may_write(session, user)
     now = datetime.now(UTC)
     out = post.published_at is not None and post.published_at <= now
     if body.status is not None and out and body.status != "published":

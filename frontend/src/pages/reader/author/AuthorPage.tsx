@@ -35,6 +35,7 @@ import { Bookplate, coverStyle, dress, UserBadge } from '@/features/economy/Cosm
 import { Emblem } from '@/features/economy/Emblem';
 import { hue, initials, Photo } from '@/features/shell/AppShell';
 import { awaited, useStories } from '@/features/stories/api';
+import { byOwner, opening } from '@/features/stories/group';
 import { StoryViewer } from '@/features/stories/StoryViewer';
 import { FeedList } from '@/features/social/FeedList';
 import { useAuthorPosts, useOpenConversation } from '@/features/social/social';
@@ -182,6 +183,8 @@ export function AuthorPage() {
   const plate = designs?.get(author.appearance['bookplate'] ?? '');
 
   const own = stories.data ?? [];
+  // The server gives the newest first; they are watched in the order they were posted.
+  const first = opening(byOwner(own)[0] ?? [])?.id;
   const portrait = (preview: string | null = null) => (
     <span className={`ap-avatar ${dressed.className}`} style={dressed.style} aria-hidden="true">
       {preview ? (
@@ -233,9 +236,9 @@ export function AuthorPage() {
               editing={editing}
               portrait={portrait}
               onStories={
-                own[0]
+                first
                   ? () => {
-                      setViewing(own[0]?.id ?? null);
+                      setViewing(first);
                     }
                   : undefined
               }
@@ -246,7 +249,7 @@ export function AuthorPage() {
               className="ap-ring has-story"
               aria-label={`Історії автора ${author.alias}`}
               onClick={() => {
-                setViewing(own[0]?.id ?? null);
+                setViewing(first ?? null);
               }}
             >
               {portrait()}

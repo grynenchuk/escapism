@@ -158,3 +158,46 @@ async def test_the_author_of_a_post_sees_who_reacted(world: World) -> None:
         people = (await world.client.get(f"{where}/likes")).json()
         assert [(row["person"]["alias"], row["kind"]) for row in people] == [("Леся", "moon")]
         assert (await reader.get(f"{where}/likes")).status_code == 403
+
+
+async def test_the_author_hears_of_shares_and_shelves_and_the_reader_keeps_a_history(world: World) -> None:
+    author = await person(world, world.client, "author@example.com", "Автор")
+    work = (await world.client.post(f"{API}/me/works", json={"format": "post", "title": "Сніг"})).json()
+    await world.client.patch(f"{API}/manage/works/{work['id']}", json={"body": "Рядок"})
+    assert (await world.client.post(f"{API}/manage/works/{work['id']}/publish")).status_code == 200
+    url = f"{API}/works/{work['slug']}"
+
+    async def news() -> set[str]:
+        rows = (await world.client.get(f"{API}/notifications")).json()
+        return {row["kind"] for row in rows}
+
+    async with world.other_client() as reader, world.other_client() as guest:
+        await person(world, reader, "lesia@example.com", "Леся")
+        assert (await guest.get(f"{API}/me/activity")).status_code == 401
+        for mark in ("save", "repost"):
+            for _ in range(2):
+                assert (await reader.put(f"{url}/{mark}")).status_code == 204
+        assert await news() == {"save", "repost"}
+        follow = await reader.put(f"{API}/authors/{author['slug']}/follow")
+        assert follow.is_success, follow.text
+        comment = await reader.post(f"{API}/posts", json={"body": "Гарно", "work_slug": work["slug"]})
+        assert comment.status_code == 201, comment.text
+        reply = await reader.post(f"{API}/posts", json={"body": "І ще", "parent_id": comment.json()["id"]})
+        assert reply.status_code == 201, reply.text
+
+        done = (await reader.get(f"{API}/me/activity")).json()
+        assert [row["kind"] for row in done] == ["comment", "follow", "repost", "save"]
+        assert done[0]["title"] == "Гарно"
+        older = await reader.get(f"{API}/me/activity", params={"before": done[1]["created_at"], "limit": 1})
+        assert [row["kind"] for row in older.json()] == ["repost"]
+        # Each history is one's own.
+        assert (await world.client.get(f"{API}/me/activity")).json() == []
+
+        # What is taken back leaves both the history and the author's notifications.
+        for mark in ("save", "repost"):
+            assert (await reader.delete(f"{url}/{mark}")).status_code == 204
+        assert not {"save", "repost"} & await news()
+        # A work its author took back is no longer named in anyone's history.
+        assert (await reader.put(f"{url}/like")).status_code == 204
+        await world.client.post(f"{API}/manage/works/{work['id']}/unpublish")
+        assert "like" not in [row["kind"] for row in (await reader.get(f"{API}/me/activity")).json()]

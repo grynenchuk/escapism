@@ -6,6 +6,7 @@ import {
   AtSign,
   Award,
   Bell,
+  Bookmark,
   CalendarDays,
   CheckCheck,
   CircleCheck,
@@ -20,6 +21,7 @@ import {
   Lightbulb,
   type LucideIcon,
   MessageCircle,
+  Repeat2,
   Server,
   Shield,
   Sparkles,
@@ -57,6 +59,8 @@ type Kind = Notification['kind'];
 
 export const KIND: Record<Kind, { icon: LucideIcon; tone: string }> = {
   like: { icon: Heart, tone: 'hsl(350 65% 52%)' },
+  repost: { icon: Repeat2, tone: 'hsl(150 45% 38%)' },
+  save: { icon: Bookmark, tone: 'hsl(35 70% 42%)' },
   reply: { icon: MessageCircle, tone: 'hsl(215 60% 50%)' },
   follow: { icon: UserPlus, tone: 'hsl(150 45% 38%)' },
   mention: { icon: AtSign, tone: 'hsl(215 60% 50%)' },
@@ -101,6 +105,8 @@ export const KIND: Record<Kind, { icon: LucideIcon; tone: string }> = {
   editorial_proposal: { icon: Feather, tone: 'hsl(35 70% 42%)' },
 };
 
+const UNKNOWN = { icon: Bell, tone: 'hsl(215 60% 50%)' };
+
 /** Decisions: what happened comes first, then what it was about. */
 const HEADINGS = {
   request_approved: 'Погоджено',
@@ -127,6 +133,8 @@ const isDecision = (kind: Kind): kind is Decision => kind in HEADINGS;
 /** What happened, said of one person and of several. */
 const VERBS: Record<Exclude<Kind, Decision>, [string, string]> = {
   like: ['реагує на твій допис', 'реагують на твій допис'],
+  repost: ['поширює твій твір', 'поширили твій твір'],
+  save: ['ставить на полицю твій твір', 'поставили на полицю твій твір'],
   reply: ['відповідає тобі', 'відповідають тобі'],
   story_like: ['вподобує твою історію', 'вподобали твою історію'],
   story_comment: ['коментує твою історію', 'коментують твою історію'],
@@ -209,7 +217,8 @@ export function targetOf(note: Notification): string {
 
 export function NoteRow({ note, onOpen }: { note: Notification; onOpen?: () => void }) {
   const read = useReadNotifications();
-  const kind = KIND[note.kind];
+  // A tab left open since before an update can be sent a kind it has never heard of.
+  const kind = (KIND as Partial<typeof KIND>)[note.kind] ?? UNKNOWN;
   const Icon = kind.icon;
   // None where the platform itself speaks.
   const faces = (note.actors.length ? note.actors : note.actor ? [note.actor] : []).slice(0, 2);
@@ -252,7 +261,8 @@ export function NoteRow({ note, onOpen }: { note: Notification; onOpen?: () => v
                   ? note.count > 1
                     ? 'вподобали твій твір'
                     : 'вподобує твій твір'
-                  : VERBS[note.kind][note.count > 1 ? 1 : 0]}
+                  : ((VERBS as Partial<typeof VERBS>)[note.kind]?.[note.count > 1 ? 1 : 0] ??
+                    '— щось нове, онови сторінку')}
               {note.subject && note.kind !== 'mention' ? `: ${note.subject}` : subjectOf(note)}
               {note.work_title ? <> до «{note.work_title}»</> : null}
             </>

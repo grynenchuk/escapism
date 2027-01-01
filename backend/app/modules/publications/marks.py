@@ -1,7 +1,8 @@
 """A reader's own marks on a work: the like, the save and the repost.
 
-Who liked a work is told to its author alone; others see only how many likes there are. A save is private to
-the reader. A repost is public: the work appears on the page of the person who shared it.
+Who liked a work is told to its author alone; others see only how many likes there are. A save is known to
+the reader and, by a notification, to the author. A repost is public: the work appears on the page of the
+person who shared it.
 """
 
 import uuid
@@ -70,19 +71,24 @@ async def likers(session: AsyncSession, user: User, slug: str) -> list[LikeOut]:
     return [LikeOut(person=AuthorOut.of(profile), kind="like", created_at=at) for profile, at in rows]
 
 
-async def _tell(session: AsyncSession, work: Work, user: User, liked: bool) -> None:
-    """The author hears of a like; one taken back does not leave its notification behind."""
+async def _tell(session: AsyncSession, work: Work, user: User, mark: Mark, on: bool) -> None:
+    """The author hears of a mark; one taken back does not leave its notification behind."""
     # Imported here: the social module shows works, so it imports this package.
     from app.modules.social.models import Notification, NotificationKind
     from app.modules.social.notify import notify
 
-    group = f"work-like:{work.id}"
-    if liked:
+    kind = {
+        WorkLike: NotificationKind.LIKE,
+        WorkSave: NotificationKind.SAVE,
+        WorkRepost: NotificationKind.REPOST,
+    }[mark]
+    group = f"work-{kind}:{work.id}"
+    if on:
         await notify(
             session,
             [work.author_id],
             user.id,
-            NotificationKind.LIKE,
+            kind,
             group=group,
             subject=work.title,
             link=f"/works/{work.slug}",
@@ -153,13 +159,12 @@ async def _set_mark(
         added_new = added.first() is not None
         if added_new and work.author_id != user.id:
             people = {user.id, work.author_id} if mark is WorkLike else {user.id}
-        if added_new and mark is WorkLike:
-            await _tell(session, work, user, True)
+        if added_new:
+            await _tell(session, work, user, mark, True)
     else:
         await session.execute(delete(mark).where(mark.work_id == work.id, mark.user_id == user.id))
         added_new = False
-        if mark is WorkLike:
-            await _tell(session, work, user, False)
+        await _tell(session, work, user, mark, False)
     return work, added_new, people
 
 

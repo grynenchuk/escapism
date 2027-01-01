@@ -6,6 +6,9 @@ export const ownerKey = (story: Story) =>
 
 export const ownerName = (story: Story) => story.community?.name ?? story.author.alias;
 
+/** The story a ring opens with: the oldest not seen yet, or the oldest of all. */
+export const opening = (group: Story[]) => group.find((item) => !item.seen) ?? group[0];
+
 export const allSeen = (group: Story[]) => group.every((story) => story.seen);
 
 /** One group per owner, oldest story first; owners with something unseen come first. */

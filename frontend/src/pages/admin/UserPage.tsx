@@ -39,6 +39,8 @@ import type { components } from '@/shared/api/schema';
 import { Button, ButtonLink } from '@/shared/components/Button';
 import { Notice } from '@/shared/components/Notice';
 
+import { Violations } from './Violations';
+
 type Summary = components['schemas']['UserSummary'];
 type Activity = components['schemas']['UserActivity'];
 type Role = components['schemas']['Role'];
@@ -70,6 +72,7 @@ export function UserPage() {
             <span>{found.roles.map((role) => ROLE_NAMES[role]).join(', ')}</span>
           </CardHead>
           <Account user={found} life={activity.data} />
+          <ViolationsOf userId={found.id} />
           <Data query={activity}>{(data) => <Life user={found} data={data} />}</Data>
           <PremiumChronicle userId={found.id} />
         </>
@@ -126,6 +129,12 @@ function PremiumChronicle({ userId }: { userId: string }) {
       </Data>
     </Panel>
   );
+}
+
+function ViolationsOf({ userId }: { userId: string }) {
+  const me = useMe().data;
+  const may = me?.permissions.includes('comment.moderate') && me.id !== userId;
+  return may ? <Violations userId={userId} /> : null;
 }
 
 /** Everything that can be done with this account, each with what will happen. */

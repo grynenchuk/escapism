@@ -484,6 +484,11 @@ async def _unique_slug(repository: UserRepository, alias: str) -> str:
     return slug
 
 
+async def moderated(session: AsyncSession, actor: User, user_id: uuid.UUID) -> User:
+    """An account a moderator may act on: not their own, and below them in rank."""
+    return await _target(UserRepository(session), actor, user_id)
+
+
 async def _target(repository: UserRepository, actor: User, user_id: uuid.UUID) -> User:
     """The account an administrator acts on: never their own, never one of equal or higher rank."""
     if user_id == actor.id:

@@ -312,3 +312,8 @@
     grid-template-columns: 9rem minmax(0, 52rem) minmax(24rem, 1fr);
   }
 }
+
+/* A post with a photo has no cover beside its title, which the rules above would leave a column for. */
+.wk-hero.has-photo .wk-hero-text {
+  grid-column: 1;
+}

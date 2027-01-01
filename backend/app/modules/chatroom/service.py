@@ -14,6 +14,7 @@ from app.modules.achievements.signals import touched
 from app.modules.audit import service as audit
 from app.modules.chatroom.models import Channel, ChatroomMessage, ChatroomReaction, ChatroomRead
 from app.modules.chatroom.schemas import ChatroomMessageOut
+from app.modules.discipline import service as discipline
 from app.modules.publications.schemas import AuthorOut
 from app.modules.reactions import service as reactions
 from app.modules.social.cards import cards, post_in
@@ -136,6 +137,7 @@ async def messages(session: AsyncSession, user: User) -> list[ChatroomMessageOut
 async def send(
     session: AsyncSession, user: User, channel: Channel, body: str, reply_to: uuid.UUID | None
 ) -> ChatroomMessageOut:
+    await discipline.ensure_may_write(session, user)
     if reply_to is not None and (await _message(session, reply_to)).channel != channel:
         raise NotFound("Повідомлення не знайдено.")
     message = ChatroomMessage(

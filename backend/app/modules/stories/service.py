@@ -15,6 +15,7 @@ from app.core.errors import Forbidden, Invalid, NotFound
 from app.core.text import mentioned_slugs
 from app.modules.audit import service as audit
 from app.modules.communities import service as communities
+from app.modules.discipline import service as discipline
 from app.modules.media import service as media_service
 from app.modules.media.models import MediaPurpose
 from app.modules.publications import service as publications
@@ -151,6 +152,7 @@ def _check_content(story: Story) -> None:
 
 
 async def create(session: AsyncSession, user: User, body: StoryCreate) -> Story:
+    await discipline.ensure_may_write(session, user)
     community_id = None
     if body.community_slug is not None:
         community_id = await _staffed_community(session, user, body.community_slug)
@@ -205,6 +207,7 @@ async def _managed(session: AsyncSession, user: User, story_id: uuid.UUID, *, re
 async def update(session: AsyncSession, user: User, story_id: uuid.UUID, body: StoryUpdate) -> Story:
     """What a story shows may change; whose it is and how long it lasts may not."""
     story = await _managed(session, user, story_id, removing=False)
+    await discipline.ensure_may_write(session, user)
     repository = StoryRepository(session)
     if story.expires_at <= datetime.now(UTC):
         raise NotFound("Історія вже зникла.")
@@ -286,7 +289,7 @@ async def view_counts(
 
 async def viewers(
     session: AsyncSession, user: User, story_id: uuid.UUID
-) -> tuple[list[tuple[Profile, datetime | None]], int]:
+) -> tuple[list[tuple[Profile, datetime | None, bool]], int]:
     """Who saw a story: for those who manage it. The second number is of closed profiles, unnamed."""
     repository = StoryRepository(session)
     story = await _visible(repository, user, story_id)
@@ -391,6 +394,7 @@ async def comments(session: AsyncSession, user: User, story_id: uuid.UUID) -> li
 
 
 async def comment(session: AsyncSession, user: User, story_id: uuid.UUID, body: str) -> StoryComment:
+    await discipline.ensure_may_write(session, user)
     # Comments are signed, so writing one needs a public profile.
     if not user.profile.is_public:
         raise Forbidden("Щоб коментувати, відкрий свій профіль для читачів.", "profile_required")

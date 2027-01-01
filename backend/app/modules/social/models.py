@@ -19,6 +19,7 @@ from sqlalchemy import (
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.infrastructure.database import Base, one_of
+from app.infrastructure.sealed import SealedText
 from app.modules.media.models import Media
 from app.modules.publications.models import Work
 from app.modules.users.models import Profile
@@ -244,6 +245,8 @@ class NotificationKind(StrEnum):
     STORY_LIKE = "story_like"
     STORY_COMMENT = "story_comment"  # to whoever made the story
     STORY_REPLY = "story_reply"  # to whoever is answered under a story
+    REPOST = "repost"  # someone shares the reader's work on their own page
+    SAVE = "save"  # someone puts the reader's work on their shelf
 
 
 class NotificationCategory(StrEnum):
@@ -277,6 +280,8 @@ class NotificationFrequency(StrEnum):
 
 CATEGORY_OF = {
     NotificationKind.LIKE: NotificationCategory.REACTIONS,
+    NotificationKind.REPOST: NotificationCategory.REACTIONS,
+    NotificationKind.SAVE: NotificationCategory.REACTIONS,
     NotificationKind.REPLY: NotificationCategory.REPLIES,
     NotificationKind.FOLLOW: NotificationCategory.FOLLOWS,
     NotificationKind.MENTION: NotificationCategory.MENTIONS,
@@ -440,7 +445,7 @@ class Message(Base):
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
     conversation_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("conversations.id", ondelete="CASCADE"))
     sender_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
-    body: Mapped[str] = mapped_column(Text)
+    body: Mapped[str] = mapped_column(SealedText)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     edited_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     reply_to_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("messages.id", ondelete="SET NULL"))
@@ -451,7 +456,9 @@ class Message(Base):
 
     __table_args__ = (
         CheckConstraint(
-            "char_length(body) <= 2000 and (body <> '' or attachment_id is not null)", name="body_length"
+            # Sealed text is longer than what was typed; the length of that is checked on the way in.
+            "char_length(body) <= 12000 and (body <> '' or attachment_id is not null)",
+            name="body_length",
         ),
         UniqueConstraint("attachment_id"),
         Index("ix_messages_conversation_created", "conversation_id", "created_at"),

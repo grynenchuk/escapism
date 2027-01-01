@@ -23,6 +23,7 @@ from app.modules.communities.models import (
     MemberStatus,
 )
 from app.modules.communities.schemas import image_url
+from app.modules.discipline import service as discipline
 from app.modules.publications.schemas import AuthorOut
 from app.modules.reactions import service as reactions
 from app.modules.social.cards import cards, post_in
@@ -248,6 +249,7 @@ async def topics(session: AsyncSession, user: User, slug: str) -> list[TopicOut]
 
 
 async def add_topic(session: AsyncSession, user: User, slug: str, title: str) -> TopicOut:
+    await discipline.ensure_may_write(session, user)
     community, mine = await _inside(session, user, slug)
     if not service.is_staff(mine):
         raise Forbidden("Гілки створюють власник, адміністратори та модератори.")
@@ -311,6 +313,7 @@ async def send(
     body: str,
     reply_to: uuid.UUID | None,
 ) -> ChatMessageOut:
+    await discipline.ensure_may_write(session, user)
     community, mine = await _inside(session, user, slug)
     topic = await _topic(session, community, topic_id)
     await _require_writing(session, user, mine, topic)

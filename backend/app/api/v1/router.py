@@ -3,6 +3,7 @@ from fastapi import APIRouter, Depends
 from app.api.dependencies import check_origin
 from app.api.errors import ErrorResponse
 from app.modules.achievements.router import router as honours
+from app.modules.activity.router import router as activity
 from app.modules.admin.router import router as admin
 from app.modules.analytics.collect import router as collect
 from app.modules.analytics.router import own as own_analytics
@@ -18,6 +19,7 @@ from app.modules.communities.chat_router import router as community_chat
 from app.modules.communities.router import router as communities
 from app.modules.contests.router import router as contests
 from app.modules.decor.router import router as decor
+from app.modules.discipline.router import router as discipline
 from app.modules.duels.router import router as duels
 from app.modules.editorial.router import router as editorial
 from app.modules.events.router import router as events
@@ -47,7 +49,9 @@ from app.modules.wallet.router import router as wallet
 router = APIRouter(
     prefix="/api/v1", responses={"default": {"model": ErrorResponse}}, dependencies=[Depends(check_origin)]
 )
+router.include_router(activity)
 router.include_router(auth)
+router.include_router(discipline)
 router.include_router(chatroom)
 router.include_router(community_chat)
 router.include_router(my_group_chats)

@@ -209,3 +209,15 @@ async def test_a_text_is_stretched_and_turned_within_limits(world: World) -> Non
     assert text.items() <= made.json()["texts"][0].items() and made.json()["background"] == "night"
     for wrong in ({"scale": 9}, {"angle": 200}, {"font": "comic"}):
         assert (await world.client.post(f"{API}/stories", json={"texts": [text | wrong]})).status_code == 422
+
+
+async def test_the_owner_sees_which_viewers_liked_the_story(world: World) -> None:
+    url = f"{API}/stories/{(await story(world))['id']}"
+    async with world.other_client() as fan, world.other_client() as passerby:
+        for client, mail, alias in ((fan, "fan@example.com", "Фан"), (passerby, "by@example.com", "Гість")):
+            await world.register(mail, alias=alias, client=client)
+            await client.patch(f"{API}/me", json={"is_public": True})
+            assert (await client.put(f"{url}/view")).status_code == 204
+        assert (await fan.put(f"{url}/like")).status_code == 204
+    viewers = (await world.client.get(f"{url}/views")).json()["viewers"]
+    assert [(row["author"]["alias"], row["liked"]) for row in viewers] == [("Фан", True), ("Гість", False)]

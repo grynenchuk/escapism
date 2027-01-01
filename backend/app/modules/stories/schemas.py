@@ -197,6 +197,7 @@ class StoryOut(In):
 class StoryViewerOut(In):
     author: AuthorOut
     viewed_at: datetime | None  # null: not kept, or the person hides when they are here
+    liked: bool
 
 
 class StoryViewsOut(In):

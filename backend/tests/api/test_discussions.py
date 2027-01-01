@@ -6,7 +6,9 @@ from typing import Any
 import httpx
 from sqlalchemy import text
 
+from app.modules.users.models import Role
 from tests.api.conftest import World
+from tests.api.test_communities import person
 from tests.api.test_follows import publish_profile
 
 API = "/api/v1"
@@ -124,3 +126,36 @@ async def test_search_looks_in_topics_texts_and_writers(world: World) -> None:
     assert await _listed(writer, q="марта") == ["Хоку", "Сонет", "Верлібр"]
     assert await _listed(writer, q="марта", about="works") == []
     assert await _listed(writer, q="нічого такого") == []
+
+
+async def test_points_for_breaking_the_rules_silence_for_a_while(world: World) -> None:
+    offender = await person(world, world.client, "author@example.com", "Автор")
+    async with world.other_client() as moderator:
+        mod = await person(world, moderator, "mod@example.com", "Модератор")
+        await world.grant(mod["id"], Role.MODERATOR)
+        url = f"{API}/admin/users/{offender['id']}/violations"
+        # Nobody judges themselves or without the right.
+        assert (await world.client.post(url, json={"points": 1, "reason": "Лайка"})).status_code == 403
+
+        async def judge(points: int) -> dict[str, Any]:
+            answer = await moderator.post(url, json={"points": points, "reason": "Лайка"})
+            assert answer.status_code == 200, answer.text
+            return answer.json()
+
+        async def write_post() -> int:
+            return (await world.client.post(f"{API}/posts", json={"body": "Рядок"})).status_code
+
+        warned = await judge(0)
+        assert (warned["points"], warned["silent_until"]) == (0, None)
+        assert (await judge(2))["silent_until"] is None
+        assert await write_post() == 201
+        silenced = await judge(1)
+        assert silenced["points"] == 3 and silenced["silent_until"] is not None
+        assert await write_post() == 403
+
+        lifted = await moderator.delete(f"{url}/{silenced['violations'][0]['id']}")
+        assert lifted.status_code == 200, lifted.text
+        assert lifted.json()["points"] == 2 and lifted.json()["silent_until"] is None
+        assert await write_post() == 201
+    news = (await world.client.get(f"{API}/notifications")).json()
+    assert {"moderation", "moderation_lifted"} <= {row["kind"] for row in news}

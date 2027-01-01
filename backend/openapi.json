@@ -59,6 +59,72 @@
         }
       }
     },
+    "/api/v1/me/activity": {
+      "get": {
+        "tags": [
+          "social"
+        ],
+        "summary": "My Activity",
+        "operationId": "my_activity_api_v1_me_activity_get",
+        "parameters": [
+          {
+            "name": "before",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Before"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 30,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ActivityOut"
+                  },
+                  "title": "Response My Activity Api V1 Me Activity Get"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        }
+      }
+    },
     "/api/v1/auth/register": {
       "post": {
         "tags": [
@@ -597,6 +663,153 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/users/{user_id}/violations": {
+      "get": {
+        "tags": [
+          "administration"
+        ],
+        "summary": "Violations",
+        "operationId": "violations_api_v1_admin_users__user_id__violations_get",
+        "parameters": [
+          {
+            "name": "user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "User Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandingOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "administration"
+        ],
+        "summary": "Add Violation",
+        "operationId": "add_violation_api_v1_admin_users__user_id__violations_post",
+        "parameters": [
+          {
+            "name": "user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "User Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ViolationIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandingOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/users/{user_id}/violations/{violation_id}": {
+      "delete": {
+        "tags": [
+          "administration"
+        ],
+        "summary": "Revoke Violation",
+        "operationId": "revoke_violation_api_v1_admin_users__user_id__violations__violation_id__delete",
+        "parameters": [
+          {
+            "name": "user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "User Id"
+            }
+          },
+          {
+            "name": "violation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Violation Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandingOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
           }
         }
       }
@@ -20768,6 +20981,49 @@
         ],
         "title": "ActionMove"
       },
+      "ActivityOut": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "like",
+              "save",
+              "repost",
+              "reaction",
+              "comment",
+              "follow"
+            ],
+            "title": "Kind"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "link": {
+            "type": "string",
+            "title": "Link"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "created_at",
+          "title",
+          "text",
+          "link"
+        ],
+        "title": "ActivityOut"
+      },
       "Adjustment": {
         "properties": {
           "amount": {
@@ -30763,7 +31019,9 @@
           "user_registered",
           "story_like",
           "story_comment",
-          "story_reply"
+          "story_reply",
+          "repost",
+          "save"
         ],
         "title": "NotificationKind"
       },
@@ -35836,6 +36094,41 @@
         ],
         "title": "SpotlightOut"
       },
+      "StandingOut": {
+        "properties": {
+          "points": {
+            "type": "integer",
+            "title": "Points"
+          },
+          "silent_until": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Silent Until"
+          },
+          "violations": {
+            "items": {
+              "$ref": "#/components/schemas/ViolationOut"
+            },
+            "type": "array",
+            "title": "Violations"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "points",
+          "silent_until",
+          "violations"
+        ],
+        "title": "StandingOut"
+      },
       "StatsOut": {
         "properties": {
           "works": {
@@ -36741,13 +37034,18 @@
               }
             ],
             "title": "Viewed At"
+          },
+          "liked": {
+            "type": "boolean",
+            "title": "Liked"
           }
         },
         "additionalProperties": false,
         "type": "object",
         "required": [
           "author",
-          "viewed_at"
+          "viewed_at",
+          "liked"
         ],
         "title": "StoryViewerOut"
       },
@@ -39149,6 +39447,73 @@
           "hidden"
         ],
         "title": "UserWorks"
+      },
+      "ViolationIn": {
+        "properties": {
+          "points": {
+            "type": "integer",
+            "maximum": 5.0,
+            "minimum": 0.0,
+            "title": "Points"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 3,
+            "title": "Reason"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "points",
+          "reason"
+        ],
+        "title": "ViolationIn"
+      },
+      "ViolationOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "points": {
+            "type": "integer",
+            "title": "Points"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "revoked_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revoked At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "points",
+          "reason",
+          "created_at",
+          "revoked_at"
+        ],
+        "title": "ViolationOut"
       },
       "Visit": {
         "properties": {

@@ -1,0 +1,50 @@
+.activity {
+  max-width: 42rem;
+  margin: 0 auto;
+  padding: 1.5rem 1rem 3rem;
+}
+.activity h1 {
+  font-family: var(--font-display);
+  font-size: 1.75rem;
+}
+.activity header p,
+.activity-empty,
+.activity small,
+.activity time {
+  color: var(--ink-quiet);
+}
+.activity ul {
+  margin-top: 1rem;
+}
+.activity li a {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 0.75rem;
+  align-items: start;
+  padding: 0.75rem 0;
+  border-bottom: 1px solid color-mix(in srgb, currentColor 12%, transparent);
+}
+.activity li svg {
+  margin-top: 0.2rem;
+}
+.activity li a > span {
+  display: grid;
+  overflow-wrap: anywhere;
+}
+.activity li strong,
+.activity li a > span > span {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.activity time {
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+.activity-more {
+  display: block;
+  min-height: 2.75rem;
+  margin: 1rem auto 0;
+  text-decoration: underline;
+}

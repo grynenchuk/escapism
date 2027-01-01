@@ -28,6 +28,9 @@ class Settings(BaseSettings):
     redis_url: str
     # Signs access tokens. Changing it signs everyone out within the access token's lifetime.
     secret_key: str = Field(min_length=32)
+    # Encrypts private messages in the database; empty: the key is made from secret_key. Keep a copy of
+    # whichever is used apart from the database backups: without it the messages cannot be read.
+    message_key: str = ""
     log_level: str = "INFO"
     database_pool_size: int = 20
 

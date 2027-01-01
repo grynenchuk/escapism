@@ -37,6 +37,10 @@ export function WorkMenu({
   const me = useMe().data;
   const client = useQueryClient();
   const [asking, setAsking] = useState(false);
+  // Lists of works are many: shelves, feeds, the catalogue. All of them are asked again, and bring the
+  // reader's marks with them: asked for card by card as well, those were dozens of requests at once.
+  const allButMarks = () =>
+    client.invalidateQueries({ predicate: (query) => query.queryKey[0] !== 'work-marks' });
   const remove = useMutation({
     mutationFn: () =>
       unwrap(
@@ -45,8 +49,7 @@ export function WorkMenu({
     onSuccess: async () => {
       await onDeleted?.();
       client.removeQueries({ queryKey: ['work', work.slug] });
-      // Lists of works are many: shelves, feeds, the catalogue. All of them are asked again.
-      await client.invalidateQueries();
+      await allButMarks();
     },
     onError: (error) => {
       void showMessage({ title: 'Твір не видалено', message: error.message });
@@ -61,7 +64,7 @@ export function WorkMenu({
           : api.PUT('/api/v1/manage/works/{work_id}/pin', { params }),
       );
     },
-    onSuccess: () => client.invalidateQueries(),
+    onSuccess: () => allButMarks(),
     onError: (error) => {
       void showMessage({
         title: work.pinned ? 'Твір не відкріплено' : 'Твір не закріплено',

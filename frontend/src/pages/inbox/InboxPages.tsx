@@ -80,6 +80,8 @@ function bucket(note: Notification): string {
 
 const KIND_LABELS: Record<Kind, string> = {
   like: 'Вподобання',
+  repost: 'Поширення',
+  save: 'На полиці',
   reply: 'Відповіді',
   follow: 'Нові читачі',
   mention: 'Згадки',

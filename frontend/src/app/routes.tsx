@@ -129,6 +129,12 @@ const authRoutes: RouteObject[] = [
         lazy: async () => ({ Component: (await import('@/pages/shelf/ShelfPage')).ShelfPage }),
       },
       {
+        path: 'activity',
+        lazy: async () => ({
+          Component: (await import('@/pages/activity/ActivityPage')).ActivityPage,
+        }),
+      },
+      {
         path: 'discover',
         lazy: async () => ({
           Component: (await import('@/pages/discover/DiscoverPage')).DiscoverPage,

@@ -43,6 +43,7 @@ import { Picture } from '@/shared/components/Picture';
 import { EXCERPTS } from '@/shared/content/excerpts';
 import { shareLink } from '@/shared/lib/shareLink';
 
+import { type Peek, WorkPeek } from './author/WorkPeek';
 import { HomeHub } from './HomeHub';
 import { DayCard, RecognisedShelf, TopShelf, WeekCard } from './Showcase';
 
@@ -228,6 +229,7 @@ function LineOfDay({ authors }: { authors: Line[] }) {
 /** New works, all of them or of one rubric, a page at a time. */
 function Stream({ featured }: { featured: Work | null }) {
   const [rubric, setRubric] = useState('');
+  const [peek, setPeek] = useState<Peek | null>(null);
   const categories = useQuery({
     queryKey: ['categories'],
     queryFn: () => unwrap(api.GET('/api/v1/categories')),
@@ -297,9 +299,20 @@ function Stream({ featured }: { featured: Work | null }) {
       ) : null}
       <div className="rh-posts" aria-busy={works.isPlaceholderData}>
         {items.map((work) => (
-          <Post key={work.id} work={work} />
+          <Post key={work.id} work={work} onPeek={setPeek} />
         ))}
       </div>
+      {peek ? (
+        <WorkPeek
+          peek={peek}
+          works={items}
+          state={undefined}
+          showAuthor
+          onClose={() => {
+            setPeek(null);
+          }}
+        />
+      ) : null}
       {works.hasNextPage ? (
         <MoreOnScroll
           busy={works.isFetchingNextPage}
@@ -334,7 +347,13 @@ function Door({
 }
 
 /** A post in the feed. */
-const Post = memo(function Post({ work }: { work: FeedWork }) {
+const Post = memo(function Post({
+  work,
+  onPeek,
+}: {
+  work: FeedWork;
+  onPeek: (peek: Peek) => void;
+}) {
   // The list brought the marks along, so the posts do not ask for them one by one.
   const { liked, saved, toggleLike, toggleSave } = useWorkMarks(work.slug, {
     liked: work.liked,
@@ -363,6 +382,12 @@ const Post = memo(function Post({ work }: { work: FeedWork }) {
       <Link
         to={`/works/${work.slug}`}
         className={`rh-post-body ${work.cover_url ? 'has-picture' : ''}`}
+        // A plain tap looks inside without leaving the feed; opening in a new tab still goes to the work.
+        onClick={(event) => {
+          if (event.ctrlKey || event.metaKey || event.shiftKey) return;
+          event.preventDefault();
+          onPeek({ work, talk: false });
+        }}
       >
         <div>
           <h3>{work.title}</h3>

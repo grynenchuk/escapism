@@ -110,13 +110,18 @@ class StoryRepository:
         )
         return {story: count for story, count in rows.all()}
 
-    async def viewers(self, story: Story, limit: int = 200) -> list[tuple[Profile, datetime | None]]:
+    async def viewers(self, story: Story, limit: int = 200) -> list[tuple[Profile, datetime | None, bool]]:
         """Viewers with an open profile, the latest first. The time is left out for those who keep
         their presence to themselves (Premium's `hide_online`)."""
         hides = and_(Profile.hide_online.is_(True), Profile.premium_until > func.now())
         seen_at = case((hides, None), else_=StoryView.viewed_at)
+        liked = (
+            select(StoryLike.user_id)
+            .where(StoryLike.story_id == story.id, StoryLike.user_id == Profile.user_id)
+            .exists()
+        )
         rows = await self.session.execute(
-            select(Profile, seen_at)
+            select(Profile, seen_at, liked)
             .join(StoryView, StoryView.user_id == Profile.user_id)
             .join(User, User.id == Profile.user_id)
             .where(
@@ -125,10 +130,10 @@ class StoryRepository:
                 User.status == UserStatus.ACTIVE,
                 Profile.is_public.is_(True),
             )
-            .order_by(seen_at.desc().nulls_last(), Profile.alias, Profile.user_id)
+            .order_by(liked.desc(), seen_at.desc().nulls_last(), Profile.alias, Profile.user_id)
             .limit(limit)
         )
-        return [(profile, at) for profile, at in rows.tuples()]
+        return [(profile, at, likes) for profile, at, likes in rows.tuples()]
 
     async def closed_viewers(self, story: Story) -> int:
         """Viewers whose profile is closed: counted, never named."""

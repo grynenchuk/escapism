@@ -139,7 +139,10 @@ async def view_story(story_id: uuid.UUID, user: UserDep, session: SessionDep) ->
 async def story_views(story_id: uuid.UUID, user: UserDep, session: SessionDep) -> StoryViewsOut:
     rows, closed = await service.viewers(session, user, story_id)
     return StoryViewsOut(
-        viewers=[StoryViewerOut(author=AuthorOut.of(profile), viewed_at=at) for profile, at in rows],
+        viewers=[
+            StoryViewerOut(author=AuthorOut.of(profile), viewed_at=at, liked=liked)
+            for profile, at, liked in rows
+        ],
         closed=closed,
     )
 

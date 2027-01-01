@@ -25,6 +25,8 @@ x-backend: &backend
     ESC_DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-escapism}:${POSTGRES_PASSWORD:?set it in .env}@db:5432/${POSTGRES_DB:-escapism}
     ESC_REDIS_URL: redis://redis:6379/0
     ESC_SECRET_KEY: ${ESC_SECRET_KEY:?set it in .env}
+    # Encrypts private messages; see .env.example.
+    ESC_MESSAGE_KEY: ${ESC_MESSAGE_KEY:-}
     ESC_SITE_URL: ${ESC_SITE_URL:?set it in .env}
     ESC_ALLOWED_ORIGINS: ${ESC_ALLOWED_ORIGINS:?set it in .env}
     ESC_LOG_LEVEL: ${ESC_LOG_LEVEL:-INFO}

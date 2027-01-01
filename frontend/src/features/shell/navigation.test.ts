@@ -50,6 +50,7 @@ describe('navigation', () => {
       'chat',
       'notifications',
       'shelf',
+      'activity',
       'discover',
       'top-authors',
       'discussions',

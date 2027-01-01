@@ -9,14 +9,11 @@ import { useMe } from '@/features/auth/session';
 import { PinnedBadge } from '@/features/economy/Cosmetics';
 import { Avatar, hue } from '@/features/shell/AppShell';
 
-import { type Story, useStories } from './api';
-import { allSeen, byOwner, ownerKey, ownerName } from './group';
+import { useStories } from './api';
+import { allSeen, byOwner, ownerKey, ownerName, opening } from './group';
 import { StoryEditor } from './StoryEditor';
 import { StoryViewer } from './StoryViewer';
 import { warm } from './warm';
-
-/** The story a ring opens with. */
-const opening = (group: Story[]) => group.find((item) => !item.seen) ?? group[0];
 
 /** How many rings get their first picture in advance, and how long the page itself goes first. */
 const AHEAD = 2;

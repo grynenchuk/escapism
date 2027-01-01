@@ -44,6 +44,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/activity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My Activity */
+        get: operations["my_activity_api_v1_me_activity_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/register": {
         parameters: {
             query?: never;
@@ -281,6 +298,41 @@ export interface paths {
          */
         post: operations["change_password_api_v1_me_password_post"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/users/{user_id}/violations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Violations */
+        get: operations["violations_api_v1_admin_users__user_id__violations_get"];
+        put?: never;
+        /** Add Violation */
+        post: operations["add_violation_api_v1_admin_users__user_id__violations_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/users/{user_id}/violations/{violation_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Revoke Violation */
+        delete: operations["revoke_violation_api_v1_admin_users__user_id__violations__violation_id__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -5922,6 +5974,25 @@ export interface components {
              */
             sheet: components["schemas"]["Sheet"] | "";
         };
+        /** ActivityOut */
+        ActivityOut: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "like" | "save" | "repost" | "reaction" | "comment" | "follow";
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Title */
+            title: string;
+            /** Text */
+            text: string;
+            /** Link */
+            link: string;
+        };
         /** Adjustment */
         Adjustment: {
             /** Amount */
@@ -9525,7 +9596,7 @@ export interface components {
          * NotificationKind
          * @enum {string}
          */
-        NotificationKind: "like" | "reply" | "follow" | "mention" | "community_invite" | "event_invite" | "team_invite" | "event_changed" | "event_cancelled" | "contest_results" | "contest_published" | "contest_closing" | "contest_joined" | "contest_full" | "contest_changed" | "contest_cancelled" | "contest_judge_invite" | "contest_judging" | "duel_challenge" | "duel_update" | "request_new" | "request_approved" | "request_rejected" | "member_removed" | "invite_accepted" | "invite_declined" | "role_changed" | "honour_granted" | "honour_revoked" | "moderation" | "moderation_lifted" | "sparks_adjusted" | "auction_won" | "complaint_decided" | "suggestion_answered" | "editorial_new" | "editorial_note" | "editorial_proposal" | "system_alert" | "user_registered" | "story_like" | "story_comment" | "story_reply";
+        NotificationKind: "like" | "reply" | "follow" | "mention" | "community_invite" | "event_invite" | "team_invite" | "event_changed" | "event_cancelled" | "contest_results" | "contest_published" | "contest_closing" | "contest_joined" | "contest_full" | "contest_changed" | "contest_cancelled" | "contest_judge_invite" | "contest_judging" | "duel_challenge" | "duel_update" | "request_new" | "request_approved" | "request_rejected" | "member_removed" | "invite_accepted" | "invite_declined" | "role_changed" | "honour_granted" | "honour_revoked" | "moderation" | "moderation_lifted" | "sparks_adjusted" | "auction_won" | "complaint_decided" | "suggestion_answered" | "editorial_new" | "editorial_note" | "editorial_proposal" | "system_alert" | "user_registered" | "story_like" | "story_comment" | "story_reply" | "repost" | "save";
         /** NotificationOut */
         NotificationOut: {
             /**
@@ -11333,6 +11404,15 @@ export interface components {
             author: components["schemas"]["AuthorOut"] | null;
             voice: components["schemas"]["AuthorOut"] | null;
         };
+        /** StandingOut */
+        StandingOut: {
+            /** Points */
+            points: number;
+            /** Silent Until */
+            silent_until: string | null;
+            /** Violations */
+            violations: components["schemas"]["ViolationOut"][];
+        };
         /** StatsOut */
         StatsOut: {
             /** Works */
@@ -11619,6 +11699,8 @@ export interface components {
             author: components["schemas"]["AuthorOut"];
             /** Viewed At */
             viewed_at: string | null;
+            /** Liked */
+            liked: boolean;
         };
         /** StoryViewsOut */
         StoryViewsOut: {
@@ -12451,6 +12533,32 @@ export interface components {
             /** Hidden */
             hidden: number;
         };
+        /** ViolationIn */
+        ViolationIn: {
+            /** Points */
+            points: number;
+            /** Reason */
+            reason: string;
+        };
+        /** ViolationOut */
+        ViolationOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Points */
+            points: number;
+            /** Reason */
+            reason: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Revoked At */
+            revoked_at: string | null;
+        };
         /** Visit */
         Visit: {
             /** Path */
@@ -12986,6 +13094,38 @@ export interface operations {
             };
         };
     };
+    my_activity_api_v1_me_activity_get: {
+        parameters: {
+            query?: {
+                before?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActivityOut"][];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     register_api_v1_auth_register_post: {
         parameters: {
             query?: never;
@@ -13370,6 +13510,104 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    violations_api_v1_admin_users__user_id__violations_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StandingOut"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    add_violation_api_v1_admin_users__user_id__violations_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ViolationIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StandingOut"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    revoke_violation_api_v1_admin_users__user_id__violations__violation_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+                violation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StandingOut"];
+                };
             };
             /** @description Default Response */
             default: {
