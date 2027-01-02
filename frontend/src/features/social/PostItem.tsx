@@ -26,6 +26,7 @@ import { plain } from '@/shared/lib/rich';
 import { askConfirm } from '@/shared/popups/popups';
 
 import { LikeHeart } from '@/features/works/LikeHeart';
+import { useFlip } from '@/features/works/useFlip';
 import { PostEditor } from './PostEditor';
 import { Reactions } from './Reactions';
 import { SharePost } from './SharePost';
@@ -119,6 +120,7 @@ export function PostItem({
 }) {
   const react = useReact();
   const [burst, setBurst] = useState(false);
+  const flipLike = useFlip(post.my_reaction === 'like', post.id);
   const pin = usePinPost();
   // Posts of communities and events take any reaction; comments elsewhere stay a like.
   const spaced = Boolean(post.community ?? post.event);
@@ -357,7 +359,7 @@ export function PostItem({
             aria-pressed={post.my_reaction === 'like'}
             aria-label={post.my_reaction === 'like' ? 'Прибрати вподобання' : 'Вподобати'}
             onClick={() => {
-              const like = post.my_reaction !== 'like';
+              const like = flipLike();
               setBurst(like);
               react.mutate({ id: post.id, kind: like ? 'like' : null });
             }}

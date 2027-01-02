@@ -11,6 +11,11 @@ type Mark = 'like' | 'save' | 'repost';
 const FIELD = { like: 'liked', save: 'saved', repost: 'reposted' } as const;
 const NONE: Marks = { liked: false, saved: false, reposted: false };
 
+/** What the server is known to keep while quick clicks follow one another; one for the whole run. */
+interface Run {
+  kept: boolean;
+}
+
 /** One mark of one work: shown at once and put back if the server refuses. */
 function useSetMark(slug: string, mark: Mark) {
   const client = useQueryClient();
@@ -18,10 +23,11 @@ function useSetMark(slug: string, mark: Mark) {
   const queryKey = ['work-marks', slug];
   const mutationKey = ['work-mark', slug, mark];
   const path = { params: { path: { slug } } };
+  const shown = () => (client.getQueryData<Marks>(queryKey) ?? NONE)[FIELD[mark]];
   const show = (on: boolean) => {
     client.setQueryData<Marks>(queryKey, (marks) => ({ ...(marks ?? NONE), [FIELD[mark]]: on }));
   };
-  return useMutation({
+  const change = useMutation<unknown, Error, boolean, Run>({
     mutationKey,
     // Quick clicks reach the server in the order they were made.
     scope: { id: mutationKey.join(':') },
@@ -45,14 +51,23 @@ function useSetMark(slug: string, mark: Mark) {
           : api.DELETE('/api/v1/works/{slug}/repost', path),
       );
     },
-    onMutate: async (on) => {
-      await client.cancelQueries({ queryKey });
+    // Nothing is waited for here: the heart must change in the frame of the tap.
+    onMutate: (on) => {
+      void client.cancelQueries({ queryKey });
+      const [before] = client
+        .getMutationCache()
+        .findAll({ mutationKey, status: 'pending' })
+        .flatMap(({ state }) => (state.context ? [state.context as Run] : []));
+      const run = before ?? { kept: shown() };
       show(on);
+      return run;
     },
-    onError: (_error, on) => {
-      show(!on);
+    onError: (_error, _on, run) => {
+      // A later click of the run is still on its way: what it shows stays, and it will answer for it.
+      if (run && client.isMutating({ mutationKey }) === 1) show(run.kept);
     },
-    onSuccess: () => {
+    onSuccess: (_data, on, run) => {
+      run.kept = on;
       // The bookcase takes this in when it is next looked at, not under an open volume.
       if (mark === 'save')
         void client.invalidateQueries({ queryKey: ['shelf'], refetchType: 'none' });
@@ -66,9 +81,14 @@ function useSetMark(slug: string, mark: Mark) {
     onSettled: () => {
       // While another mark of this work is on its way, the server's answer would undo it on screen.
       if (client.isMutating({ mutationKey: ['work-mark', slug] }) > 1) return;
-      return client.invalidateQueries({ queryKey });
+      // Not returned: the next click would wait for the answer.
+      void client.invalidateQueries({ queryKey });
     },
   });
+  // What is kept, not what was drawn last: a second tap may come before the first is on screen.
+  return () => {
+    change.mutate(!shown());
+  };
 }
 
 /**
@@ -96,9 +116,9 @@ export function useWorkMarks(slug: string, known?: Marks) {
     before.current = listed;
     if (known) client.setQueryData<Marks>(['work-marks', slug], known);
   });
-  const like = useSetMark(slug, 'like');
-  const save = useSetMark(slug, 'save');
-  const repost = useSetMark(slug, 'repost');
+  const toggleLike = useSetMark(slug, 'like');
+  const toggleSave = useSetMark(slug, 'save');
+  const toggleRepost = useSetMark(slug, 'repost');
   const { liked, saved, reposted } = query.data ?? NONE;
   return {
     liked,
@@ -106,14 +126,8 @@ export function useWorkMarks(slug: string, known?: Marks) {
     reposted,
     /** False until the server has said what the reader marked. */
     loaded: query.data !== undefined,
-    toggleLike: () => {
-      like.mutate(!liked);
-    },
-    toggleSave: () => {
-      save.mutate(!saved);
-    },
-    toggleRepost: () => {
-      repost.mutate(!reposted);
-    },
+    toggleLike,
+    toggleSave,
+    toggleRepost,
   };
 }

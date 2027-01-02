@@ -78,9 +78,20 @@
   font-style: normal;
 }
 /* A low leaf has the height for fewer lines: none of them is cut through. */
-@container (max-height: 10rem) {
+@container (max-height: 11rem) {
   .leaf-lines > span {
     -webkit-line-clamp: 3;
+  }
+}
+/* A wide one has larger letters and margins, so the same height holds fewer. */
+@container (min-width: 24rem) and (max-height: 13.5rem) {
+  .leaf-lines > span {
+    -webkit-line-clamp: 3;
+  }
+}
+@container (min-width: 24rem) and (max-height: 11.25rem) {
+  .leaf-lines > span {
+    -webkit-line-clamp: 2;
   }
 }
 /* Too narrow for words, which came out in pieces: the sign stands for them, in a thin gold frame. */

@@ -172,7 +172,6 @@
     /* Smaller on a phone, but still the size the reader chose with «−» and «+». */
     font-size: calc(var(--size) * 0.92);
     line-height: 1.6;
-    overflow-wrap: anywhere;
   }
   .wk-prose::first-letter {
     font-size: 2.8em;

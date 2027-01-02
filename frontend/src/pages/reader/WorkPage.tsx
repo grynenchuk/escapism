@@ -2,8 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Link, useLocation, useParams } from 'react-router';
 
 import { useReadingReport } from '@/features/tracking/useReadingReport';
-import { alignClass } from '@/features/works/align';
-import { WorkFrame } from '@/features/works/WorkFrame';
+import { WorkText } from '@/features/works/WorkText';
 import { isPoetry } from '@/pages/reader/leafKind';
 import { api, unwrap } from '@/shared/api/client';
 
@@ -14,7 +13,6 @@ import { WorkReading } from './WorkReading';
 export { WorkReading };
 import { Loader } from '@/shared/components/Loader';
 import { ErrorState } from '@/shared/components/ErrorState';
-import { RichText } from '@/shared/components/RichText';
 
 export function WorkPage() {
   const { slug = '' } = useParams();
@@ -95,15 +93,11 @@ export function ChapterPage() {
         <p className="reader-kicker">РОЗДІЛ {query.data.position}</p>
         <h1>{query.data.title}</h1>
       </header>
-      <article
-        className={`reader-prose ${book.data && isPoetry(book.data) ? 'is-verse' : ''} ${alignClass(query.data.align, query.data.line_align)}`}
-      >
-        <WorkFrame frame={query.data.frame}>
-          <div className="wk-lines">
-            <RichText text={query.data.body} compact />
-          </div>
-        </WorkFrame>
-      </article>
+      <WorkText
+        text={query.data}
+        verse={Boolean(book.data && isPoetry(book.data))}
+        className="reader-prose"
+      />
       <Link className="reader-back" to={`/works/${slug}`} state={state}>
         До змісту твору →
       </Link>

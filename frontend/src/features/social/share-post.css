@@ -154,7 +154,8 @@
   display: grid;
   flex: none;
   margin-inline: 1.25rem;
-  grid-template-columns: repeat(3, 1fr);
+  /* Equal, but never narrower than its words: they stay on one line on a small phone. */
+  grid-template-columns: repeat(3, minmax(max-content, 1fr));
   border-bottom: 1px solid var(--rule);
 }
 .share-where button {

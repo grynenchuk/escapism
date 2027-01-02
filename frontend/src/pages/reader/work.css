@@ -348,19 +348,22 @@
 }
 
 /* The text */
-.wk-lines {
-  /* As wide as its longest line, so that an ornament spans a poem, not the page. */
-  width: fit-content;
-  max-width: 100%;
-}
 .wk-prose {
   font-family: var(--font-reading);
   font-size: var(--size);
   line-height: 1.65;
   white-space: pre-wrap;
   hyphens: auto;
+  /* A word longer than the line breaks instead of running out of the frame. */
+  overflow-wrap: break-word;
   transition: font-size 0.2s ease;
   animation: wk-rise 0.7s 0.2s var(--motion-base) both;
+}
+/* The lines of a poem have room here; beside the large first letter a short word would be cut in two. */
+@media (min-width: 40rem) {
+  .wk-prose.is-verse {
+    overflow-wrap: normal;
+  }
 }
 .wk-prose::first-letter {
   float: left;
