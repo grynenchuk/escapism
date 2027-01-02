@@ -7,6 +7,7 @@ from fastapi import APIRouter, Query, Request, Response, status
 
 from app.api.body import IMAGE_BODY, read_body
 from app.api.dependencies import OptionalUserDep, SessionDep, UserDep
+from app.api.pictures import small_picture
 from app.api.schemas import Page
 from app.core.images import MAX_IMAGE
 from app.modules.events import highlights, service, team
@@ -31,7 +32,6 @@ from app.modules.events.schemas import (
     TeamMemberOut,
     Transfer,
 )
-from app.modules.media.service import KEEP as KEEP_MEDIA
 
 router = APIRouter(tags=["events"])
 
@@ -170,11 +170,11 @@ async def add_image(
 
 @router.get("/events/{slug}/images/{image_id}", response_class=Response)
 async def event_image(
-    slug: str, image_id: uuid.UUID, session: SessionDep, viewer: OptionalUserDep
+    slug: str, image_id: uuid.UUID, request: Request, session: SessionDep, viewer: OptionalUserDep
 ) -> Response:
-    data, content_type = await service.image(session, viewer, slug, image_id)
+    media = await service.image(session, viewer, slug, image_id)
     # A picture never changes under its address, but who may see it can.
-    return Response(data, media_type=content_type, headers={"Cache-Control": KEEP_MEDIA})
+    return await small_picture(request, session, media)
 
 
 @router.delete("/events/{slug}/images/{image_id}", status_code=status.HTTP_204_NO_CONTENT)

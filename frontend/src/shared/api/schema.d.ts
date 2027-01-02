@@ -5042,7 +5042,7 @@ export interface paths {
         };
         /**
          * Media Thumbnail
-         * @description The picture itself until thumbnails are made.
+         * @description The picture in the size pages show it in; the picture itself when it is small already.
          */
         get: operations["media_thumbnail_api_v1_media__media_id__thumb_get"];
         put?: never;
@@ -12938,6 +12938,10 @@ export interface components {
             line_align: "" | "left" | "center" | "right";
             /** Chapters */
             chapters: components["schemas"]["ChapterHead"][];
+            /** Cover Width */
+            cover_width?: number | null;
+            /** Cover Height */
+            cover_height?: number | null;
             /** Like Count */
             like_count: number;
             /** Liked */

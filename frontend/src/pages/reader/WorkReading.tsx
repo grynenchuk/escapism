@@ -283,7 +283,20 @@ export function WorkReading({
         </div>
       </header>
 
-      {photo ? <img className="wk-photo" src={photo} alt={work.title} /> : null}
+      {photo ? (
+        <img
+          className="wk-photo"
+          src={photo}
+          alt={work.title}
+          // The room for it is kept before it comes.
+          style={
+            work.cover_width && work.cover_height
+              ? ({ '--wide': work.cover_width, '--high': work.cover_height } as CSSProperties)
+              : undefined
+          }
+          fetchPriority="high"
+        />
+      ) : null}
 
       {work.format === 'book' ? <EditionFacts edition={work.edition} /> : null}
 
@@ -481,7 +494,7 @@ function AuthorLine({
   const { alias, slug, appearance } = author;
   return (
     <p className="wk-byline">
-      <Avatar name={alias} size="sm" appearance={appearance} />
+      <Avatar name={alias} size="sm" appearance={appearance} first />
       <span>
         <Link to={`/authors/${slug}`}>
           {alias}

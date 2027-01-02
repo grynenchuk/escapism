@@ -18,6 +18,11 @@
   height: auto;
   max-height: 20rem;
 }
+/* Its size is known before it comes, so what is written below it does not move. */
+.msg-picture img[style] {
+  width: min(18rem, var(--wide) * 1px, 20rem * var(--wide) / var(--high));
+  aspect-ratio: var(--wide) / var(--high);
+}
 .msg-bubble .msg-picture + p {
   margin-top: 0.4rem;
 }

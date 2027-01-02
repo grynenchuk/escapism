@@ -33,7 +33,7 @@ from app.modules.communities.schemas import (
 from app.modules.communities.visibility import hosted_community_ids, member_community_ids
 from app.modules.contests import participation as contests
 from app.modules.media import service as media_service
-from app.modules.media.models import MediaPurpose
+from app.modules.media.models import Media, MediaPurpose
 from app.modules.publications import service as publications
 from app.modules.social.models import NotificationKind
 from app.modules.social.notify import notify, retract, settle_request
@@ -413,14 +413,12 @@ async def set_image(
     return CommunityImageOut(kind=kind, url=image_url(slug, kind, image.id))
 
 
-async def image(
-    session: AsyncSession, viewer: User | None, slug: str, kind: CommunityImageKind
-) -> tuple[bytes, str]:
+async def image(session: AsyncSession, viewer: User | None, slug: str, kind: CommunityImageKind) -> Media:
     community, _ = await _find(session, viewer, slug)
     found = await CommunityRepository(session).image(community.id, kind)
     if found is None:
         raise NotFound("Зображення не знайдено.")
-    return await media_service.content(session, found.media), found.content_type
+    return found.media
 
 
 async def delete_image(session: AsyncSession, user: User, slug: str, kind: CommunityImageKind) -> None:

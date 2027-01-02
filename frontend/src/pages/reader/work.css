@@ -72,10 +72,17 @@
 }
 .wk-photo {
   display: block;
+  width: auto;
   max-width: 100%;
+  height: auto;
   max-height: 80svh;
   margin-inline: auto;
   border-radius: var(--radius-md);
+}
+/* Its size is known before it comes: as large as it is, but within the page and most of the screen. */
+.wk-photo[style] {
+  width: min(100%, var(--wide) * 1px, 80svh * var(--wide) / var(--high));
+  aspect-ratio: var(--wide) / var(--high);
 }
 .wk-cover {
   width: 8.5rem;

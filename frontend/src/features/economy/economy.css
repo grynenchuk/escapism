@@ -76,6 +76,9 @@
     0 1px 0 rgb(255 255 255 / 0.5) inset,
     0 6px 18px -4px color-mix(in srgb, var(--gold-2) 75%, transparent);
 }
+.eco-chip.is-coming {
+  visibility: hidden;
+}
 .eco-chip-number {
   line-height: 1;
 }

@@ -6,6 +6,7 @@ from fastapi import APIRouter, Query, Request, Response, status
 
 from app.api.body import IMAGE_BODY, read_body
 from app.api.dependencies import OptionalUserDep, SessionDep, UserDep
+from app.api.pictures import small_picture
 from app.api.schemas import Page
 from app.core.images import MAX_IMAGE
 from app.modules.communities import service
@@ -20,7 +21,6 @@ from app.modules.communities.schemas import (
     MemberUpdate,
     Removal,
 )
-from app.modules.media.service import KEEP as KEEP_MEDIA
 
 router = APIRouter(tags=["communities"])
 
@@ -134,11 +134,11 @@ async def set_community_image(
 
 @router.get("/communities/{slug}/images/{kind}", response_class=Response)
 async def community_image(
-    slug: str, kind: CommunityImageKind, session: SessionDep, viewer: OptionalUserDep
+    slug: str, kind: CommunityImageKind, request: Request, session: SessionDep, viewer: OptionalUserDep
 ) -> Response:
-    data, content_type = await service.image(session, viewer, slug, kind)
+    media = await service.image(session, viewer, slug, kind)
     # A new picture gets a new address (?v=), but who may see it can change.
-    return Response(data, media_type=content_type, headers={"Cache-Control": KEEP_MEDIA})
+    return await small_picture(request, session, media)
 
 
 @router.delete("/communities/{slug}/images/{kind}", status_code=status.HTTP_204_NO_CONTENT)

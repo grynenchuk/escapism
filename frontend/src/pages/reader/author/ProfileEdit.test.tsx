@@ -110,7 +110,10 @@ it('changes the photo by the portrait itself', async () => {
     new File(['png'], 'a.png', { type: 'image/png' }),
   );
   await waitFor(() => {
-    expect(document.querySelector('.ap-avatar img')).toHaveAttribute('src', '/api/v1/media/new');
+    expect(document.querySelector('.ap-avatar img')).toHaveAttribute(
+      'src',
+      '/api/v1/media/new/thumb',
+    );
   });
   expect(sent).toMatchObject([{ method: 'PUT', path: '/api/v1/me/photo', type: 'image/png' }]);
 });

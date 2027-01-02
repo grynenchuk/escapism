@@ -21,6 +21,8 @@ import { Link, useSearchParams } from 'react-router';
 import { touchScreen } from '@/shared/lib/touch';
 import { useMe } from '@/features/auth/session';
 import { Composer } from '@/features/social/Composer';
+import { useWeekAuthor } from '@/features/auction/api';
+import { usePromoted } from '@/features/premium/api';
 import { PromotedShelf } from '@/features/premium/PromotedShelf';
 import { FeedList } from '@/features/social/FeedList';
 import {
@@ -29,6 +31,7 @@ import {
   useDiscussions,
   usePrefetchDiscussions,
 } from '@/features/social/social';
+import { Late } from '@/shared/components/Late';
 import { Masthead } from '@/shared/components/Masthead';
 import { SearchField } from '@/shared/components/SearchField';
 import { searchTerm } from '@/shared/lib/search';
@@ -148,6 +151,8 @@ export function DiscussionsPage() {
   const [term, setTerm] = useState(() => params.get('q') ?? '');
   const q = tag ? '' : (params.get('q') ?? '');
   const discussions = useDiscussions(tag ? { tag } : { q, view, about: about(kind) });
+  const promoted = [usePromoted(), useWeekAuthor()];
+  const promotedKnown = promoted.every((one) => !one.isPending);
   const composer = useRef<HTMLElement>(null);
   const panel = useRef<HTMLElement>(null);
 
@@ -401,7 +406,12 @@ export function DiscussionsPage() {
               </>
             )}
 
-            {tag || q ? null : <PromotedShelf />}
+            {/* Comes with the list, over its first lines; the list does not wait for it. */}
+            {tag || q || discussions.isPending ? null : (
+              <Late ready={promotedKnown}>
+                <PromotedShelf />
+              </Late>
+            )}
 
             <div className="dp-feed" aria-busy={discussions.isPlaceholderData}>
               <FeedList query={discussions} empty={empty} />

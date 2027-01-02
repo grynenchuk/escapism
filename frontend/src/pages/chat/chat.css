@@ -26,6 +26,10 @@
   .feed.shell .chat-side-head {
     display: none;
   }
+  /* The button of what is pinned stands at the end of the channels then. */
+  .chat-side:has(+ .chat-room .pins-open) {
+    padding-right: 3.75rem;
+  }
 }
 @media (min-width: 56rem) {
   .chat {
@@ -197,7 +201,8 @@
 }
 .chat-room-head {
   display: flex;
-  align-items: baseline;
+  align-items: center;
+  justify-content: space-between;
   gap: 1rem;
   padding: 1.25rem 0 0.9rem;
   border-bottom: 1px solid var(--rule);
@@ -327,8 +332,20 @@
     min-height: 2.75rem;
     font-size: 1.1rem;
   }
-  /* The chosen channel is already marked above: its title only repeats it on a small screen. */
+  /* The chosen channel is already marked above: its title only repeats it on a small screen. What is
+     pinned in it is one tap away in the corner, and takes no row of its own. */
+  .chat {
+    position: relative;
+  }
   .chat-room-head {
+    position: absolute;
+    z-index: 1;
+    top: 0;
+    right: 0;
+    border: 0;
+    padding: 0;
+  }
+  .chat-room-head > div {
     position: absolute;
     width: 1px;
     height: 1px;

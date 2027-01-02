@@ -53,7 +53,8 @@ export function compact(value: number): string {
  * floats away from it. A dot says that today's gift is still waiting.
  */
 export function BalanceChip() {
-  const wallet = useWallet().data;
+  const query = useWallet();
+  const wallet = query.data;
   const balance = wallet?.balance;
   const shown = useCounting(balance);
   const previous = useRef(balance);
@@ -66,7 +67,14 @@ export function BalanceChip() {
     setChange((last) => ({ id: (last?.id ?? 0) + 1, by: balance - before }));
   }, [balance]);
 
-  if (balance === undefined) return null;
+  // Its place in the header is kept until the balance is known.
+  if (balance === undefined)
+    return query.isLoading ? (
+      <span className="eco-chip is-coming" aria-hidden="true">
+        <Spark size={18} />
+        <span className="eco-chip-number">000</span>
+      </span>
+    ) : null;
   const waiting = wallet?.daily_available ?? false;
   return (
     <Link

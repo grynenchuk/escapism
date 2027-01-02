@@ -1,7 +1,7 @@
 import './group-chat.css';
 
 import { ArrowDown, ArrowLeft, Megaphone, Pin, PinOff, Trash2, VolumeX } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { type RefObject, useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router';
 
 import { UserBadge } from '@/features/economy/Cosmetics';
@@ -26,7 +26,7 @@ import { GroupFace } from '@/features/inbox/InboxParts';
 import { MessageItem } from '@/features/inbox/MessageItem';
 import { drawn, quoteOf } from '@/features/inbox/messages';
 import type { MessageExtra } from '@/features/inbox/MessageShell';
-import { ChatWindow, PinBar } from '@/features/inbox/PinBar';
+import { ChatWindow, PinsButton } from '@/features/inbox/Pins';
 import { UnreadLine } from '@/features/inbox/UnreadLine';
 import { useChatScroll } from '@/features/inbox/useChatScroll';
 import { useUnread } from '@/features/inbox/useUnread';
@@ -59,6 +59,7 @@ export function GroupChatPane({ slug, topicId }: { slug: string; topicId: string
   const topics = useTopics(slug);
   const navigate = useNavigate();
   const { remove, update } = useTopicManage(slug);
+  const scroller = useRef<HTMLDivElement>(null);
 
   if (community.isPending || topics.isPending)
     return (
@@ -107,6 +108,7 @@ export function GroupChatPane({ slug, topicId }: { slug: string; topicId: string
             </small>
           </span>
         </Link>
+        {open ? <TopicPins key={open.id} slug={slug} topicId={open.id} thread={scroller} /> : null}
         {open && host ? (
           <button
             type="button"
@@ -169,22 +171,53 @@ export function GroupChatPane({ slug, topicId }: { slug: string; topicId: string
         </nav>
       ) : null}
 
-      {open ? <Thread key={open.id} slug={slug} topic={open} /> : null}
+      {open ? <Thread key={open.id} slug={slug} topic={open} scroller={scroller} /> : null}
     </section>
   );
 }
 
+/** What is pinned in the open thread. */
+function TopicPins({
+  slug,
+  topicId,
+  thread,
+}: {
+  slug: string;
+  topicId: string;
+  thread: RefObject<HTMLElement | null>;
+}) {
+  const pins = useTopicPins(slug, topicId).data ?? [];
+  const { pin } = useTopicOrder(slug, topicId);
+  return (
+    <PinsButton
+      chat={`topic.${topicId}`}
+      pins={pins}
+      thread={thread}
+      onUnpin={(id) => {
+        pin.mutate({ id, pinned: false });
+      }}
+      error={pin.error?.message}
+    />
+  );
+}
+
 /** The messages of one thread and the field to write in. Reading them marks them as read. */
-function Thread({ slug, topic }: { slug: string; topic: Topic }) {
+function Thread({
+  slug,
+  topic,
+  scroller,
+}: {
+  slug: string;
+  topic: Topic;
+  scroller: RefObject<HTMLDivElement | null>;
+}) {
   const messages = useTopicMessages(slug, topic.id);
   const actions = useTopicActions(slug, topic.id);
   const markRead = useReadTopic(slug);
-  const pins = useTopicPins(slug, topic.id).data ?? [];
   const { pin, mute, error: refused } = useTopicOrder(slug, topic.id);
   const [muting, setMuting] = useState<ChatPost['author'] | null>(null);
   const [replyTo, setReplyTo] = useState<ChatPost | null>(null);
   const [editing, setEditing] = useState<ChatPost | null>(null);
-  const scroller = useRef<HTMLDivElement>(null);
   const field = useRef<RichFieldElement>(null);
   const hiding = useHiding();
   const list = withoutHidden(messages.data ?? [], hiding.gone);
@@ -246,13 +279,6 @@ function Thread({ slug, topic }: { slug: string; topic: Topic }) {
 
   return (
     <>
-      <PinBar
-        pins={pins}
-        thread={scroller}
-        onUnpin={(id) => {
-          pin.mutate({ id, pinned: false });
-        }}
-      />
       {muting ? (
         <ChatWindow
           title="Попросити тиші"

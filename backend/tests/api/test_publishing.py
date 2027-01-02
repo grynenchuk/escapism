@@ -155,7 +155,16 @@ async def test_a_cover_is_rewritten_served_replaced_and_removed(world: World) ->
         assert stored.size == (1200, 1800)
         assert not stored.getexif()  # what the camera recorded is gone
 
+    await world.client.patch(f"{API}/manage/works/{work['id']}", json={"body": "Сад цвіте."})
+    published = await world.client.post(f"{API}/manage/works/{work['id']}/publish")
+    assert published.status_code == 200, published.text
+    page = f"{API}/works/{published.json()['slug']}"
+    shown = (await world.client.get(page)).json()
+    assert (shown["cover_width"], shown["cover_height"]) == (1200, 1800)  # room is kept for it on the page
+
     second = (await world.client.put(url, content=picture(20, 30), headers=kind)).json()["cover_url"]
+    shown = (await world.client.get(page)).json()
+    assert (shown["cover_width"], shown["cover_height"]) == (20, 30)
     assert second != first
     assert (await world.client.get(first)).status_code == 404
 

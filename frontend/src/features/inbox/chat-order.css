@@ -1,64 +1,47 @@
 /* Keeping order in the chats of many people: what is pinned, who is who, and the windows for it. */
 
-.pin-bar {
-  display: flex;
+.pins-open {
+  position: relative;
+  display: inline-flex;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
   flex: none;
-  align-items: stretch;
-  border-bottom: 1px solid var(--rule);
-  background: color-mix(in srgb, var(--margin) 5%, var(--paper));
-}
-.pin-bar-main {
-  display: flex;
-  min-width: 0;
-  min-height: 3rem;
-  flex: 1;
   align-items: center;
-  gap: 0.7rem;
+  justify-content: center;
+  gap: 0.3rem;
   border: 0;
+  border-radius: 999px;
   background: none;
-  padding: 0.35rem 0.9rem;
-  color: var(--ink);
-  cursor: pointer;
-  font: inherit;
-  text-align: left;
-}
-.pin-bar-main > svg {
-  flex: none;
-  color: var(--margin);
-  rotate: 35deg;
-}
-.pin-bar-main > span {
-  display: grid;
-  min-width: 0;
-  line-height: 1.3;
-}
-.pin-bar b {
-  color: var(--margin);
-  font-size: 0.8rem;
-  font-weight: 600;
-}
-.pin-bar-main span span {
-  overflow: hidden;
-  font-size: 0.92rem;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.pin-bar-all {
-  display: grid;
-  width: 3rem;
-  flex: none;
-  place-items: center;
-  border: 0;
-  background: none;
+  padding-inline: 0.6rem;
   color: var(--ink-quiet);
   cursor: pointer;
+  font: inherit;
+  font-size: 0.88rem;
+  font-variant-numeric: tabular-nums;
 }
-.pin-bar > button:hover {
+.pins-open > svg {
+  rotate: 35deg;
+}
+.pins-open:hover,
+.pins-open[aria-expanded='true'] {
   background: color-mix(in srgb, var(--margin) 9%, transparent);
+  color: var(--margin);
 }
-.pin-bar > button:focus-visible {
+.pins-open:focus-visible {
   outline: 2px solid var(--margin);
   outline-offset: -2px;
+}
+/* Something was pinned since the list was last open. */
+.pins-mark {
+  position: absolute;
+  top: 0.5rem;
+  left: 1.45rem;
+  width: 0.55rem;
+  height: 0.55rem;
+  border: 2px solid var(--paper);
+  border-radius: 50%;
+  background: var(--margin);
+  box-sizing: content-box;
 }
 
 .chat-role {
@@ -141,7 +124,17 @@
 .pin-list .msg-post {
   margin: 0.4rem 0;
 }
-.pin-list li > button,
+.pin-list-actions {
+  display: flex;
+  flex-wrap: wrap;
+  min-height: 2.75rem;
+  align-items: center;
+  column-gap: 1.25rem;
+}
+.pin-list-actions small {
+  color: var(--ink-quiet);
+}
+.pin-list-actions button,
 .mute-choices button {
   display: inline-flex;
   min-height: 2.75rem;
@@ -155,7 +148,7 @@
   font: inherit;
   font-size: 0.9rem;
 }
-.pin-list li > button:hover {
+.pin-list-actions button:hover {
   color: var(--ink);
 }
 .mute-choices {

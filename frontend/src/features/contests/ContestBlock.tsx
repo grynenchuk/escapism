@@ -1,5 +1,7 @@
 import { Link } from 'react-router';
 
+import { Skeleton } from '@/shared/components/Loader';
+
 import { useContests } from './api';
 import { CONTEST_GRID, ContestCard } from './ContestCard';
 import { stateOf, timeLeft } from './labels';
@@ -22,7 +24,10 @@ export function ContestBlock({
   const running = (query.data?.pages.flatMap((page) => page.items) ?? [])
     .filter((contest) => contest.status === 'published' && contest.phase !== 'finished')
     .slice(0, 3);
-  if (!query.isSuccess || (!running.length && !signedIn)) return null;
+  // Whoever is signed in always sees something here, so its place is kept.
+  if (!query.isPending && !query.isSuccess) return null;
+  if (query.isPending && !signedIn) return null;
+  if (query.isSuccess && !running.length && !signedIn) return null;
   return (
     <section aria-labelledby="contests-block" className={`grid min-w-0 gap-4 ${className}`}>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -33,7 +38,9 @@ export function ContestBlock({
           Усі конкурси
         </Link>
       </div>
-      {running.length && compact ? (
+      {query.isPending ? (
+        <Skeleton variant={compact ? 'line' : 'card'} count={compact ? 2 : 3} />
+      ) : running.length && compact ? (
         <ul className="contest-lines">
           {running.map((contest) => (
             <li key={contest.id}>

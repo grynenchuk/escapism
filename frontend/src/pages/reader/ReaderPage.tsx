@@ -18,23 +18,28 @@ import { Link } from 'react-router';
 
 import { RichPreview } from '@/shared/components/RichText';
 import { MoreOnScroll } from '@/shared/components/MoreOnScroll';
-import { Loader } from '@/shared/components/Loader';
+import { Late } from '@/shared/components/Late';
+import { Loader, Skeleton } from '@/shared/components/Loader';
 import { ErrorState } from '@/shared/components/ErrorState';
 import { authorLines, type Line } from '@/features/showcase/lines';
 import { UserBadge } from '@/features/economy/Cosmetics';
 import { useMe } from '@/features/auth/session';
-import { TopAuthorsBlock } from '@/features/authors/TopAuthors';
+import { TopAuthorsBlock, useTopAuthors } from '@/features/authors/TopAuthors';
+import { useWeekAuthor } from '@/features/auction/api';
+import { useContests } from '@/features/contests/api';
 import { ContestBlock } from '@/features/contests/ContestBlock';
+import { useHighlights } from '@/features/events/highlights';
 import { HighlightStrip } from '@/features/events/HighlightStrip';
 import { LikeHeart } from '@/features/works/LikeHeart';
 import { useSeen } from '@/features/tracking/seen';
 import { useWorkMarks } from '@/features/works/marks';
-import { canPromote, promotePath } from '@/features/premium/api';
+import { canPromote, promotePath, usePromoted } from '@/features/premium/api';
+import { useDuels } from '@/features/duels/api';
 import { LiveDuels } from '@/features/duels/LiveDuels';
 import { PromotedShelf } from '@/features/premium/PromotedShelf';
-import { OnlineNow } from '@/features/shell/OnlineNow';
+import { OnlineNow, useOnline } from '@/features/shell/OnlineNow';
 import { Avatar } from '@/features/shell/AppShell';
-import { SpotlightBlock } from '@/features/spotlight/SpotlightBlock';
+import { SpotlightBlock, useSpotlight } from '@/features/spotlight/SpotlightBlock';
 import { awaited, useStories } from '@/features/stories/api';
 import { StoryStrip } from '@/features/stories/StoryStrip';
 import { EchoExplorer } from '@/features/workspaces/EchoExplorer';
@@ -52,6 +57,9 @@ type Work = components['schemas']['WorkCard'];
 type FeedWork = components['schemas']['AuthorWorkCard'];
 
 const PAGE = 8;
+
+/** Answered, one way or another. */
+const settled = (...asked: { isPending: boolean }[]) => asked.every((one) => !one.isPending);
 
 /** The greeting and the line under it follow the hour. */
 function greeting(hour: number): [string, string] {
@@ -90,6 +98,12 @@ export function ReaderPage() {
   });
   // Asked for together with the rest: the strip itself appears, and would ask, only after it.
   const stories = useStories({}, Boolean(person));
+  // The extras around the works: also asked for now, but the page does not wait for them.
+  const extras = {
+    above: settled(useOnline(), useHighlights(), useDuels(false), usePromoted(), useWeekAuthor()),
+    beside: settled(useSpotlight(), useTopAuthors(5)),
+  };
+  useContests({}, 100);
   const { day, week, recognised, top } = showcase.data ?? {
     day: null,
     week: null,
@@ -182,13 +196,17 @@ export function ReaderPage() {
             />
           ) : null}
           {day && week && day.id !== week.id ? <WeekCard work={week} /> : null}
-          <OnlineNow />
-          <HighlightStrip />
-          <LiveDuels />
+          <Late ready={extras.above} className="rh-extras">
+            <OnlineNow />
+            <HighlightStrip />
+            <LiveDuels />
+          </Late>
           <RecognisedShelf items={recognised} />
           <TopShelf items={top} />
 
-          <PromotedShelf />
+          <Late ready={extras.above} className="rh-extras">
+            <PromotedShelf />
+          </Late>
 
           <Stream featured={featured} />
         </div>
@@ -196,8 +214,10 @@ export function ReaderPage() {
         <div className="rh-side">
           <ContestBlock signedIn compact />
           <HomeHub works={rest.length ? rest : works} />
-          <SpotlightBlock />
-          <TopAuthorsBlock />
+          <Late ready={extras.beside} className="rh-extras">
+            <SpotlightBlock />
+            <TopAuthorsBlock />
+          </Late>
         </div>
       </div>
 
@@ -273,6 +293,13 @@ function Stream({ featured }: { featured: Work | null }) {
           Усі твори <ArrowRight aria-hidden="true" size={14} />
         </Link>
       </header>
+      {categories.isPending ? (
+        <div className="rh-rubrics" aria-hidden="true">
+          <button type="button" disabled>
+            Усе
+          </button>
+        </div>
+      ) : null}
       {rubrics.length > 1 ? (
         <div className="rh-rubrics" role="group" aria-label="Рубрики">
           {[{ id: '', label: 'Усе' }, ...rubrics].map(({ id, label }) => (
@@ -289,7 +316,9 @@ function Stream({ featured }: { featured: Work | null }) {
           ))}
         </div>
       ) : null}
-      {works.isPending ? <Loader label="Гортаємо нові сторінки…" /> : null}
+      {works.isPending ? (
+        <Skeleton variant="post" count={3} label="Гортаємо нові сторінки…" />
+      ) : null}
       {works.isError ? (
         <ErrorState compact title="Твори не завантажились" onRetry={() => void works.refetch()} />
       ) : null}

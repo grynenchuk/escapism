@@ -1,5 +1,7 @@
 """Uploaded pictures: who may read and remove one, what is kept and what is thrown away."""
 
+import asyncio
+import io
 import struct
 import uuid
 from datetime import UTC, datetime, timedelta
@@ -8,10 +10,11 @@ import psycopg
 import pytest
 from alembic import command
 from alembic.config import Config
-from sqlalchemy import func, make_url, select, update
+from PIL import Image
+from sqlalchemy import delete, func, make_url, select, update
 
 from app.core.config import Settings
-from app.core.images import image_size
+from app.core.images import image_size, small_copy
 from app.infrastructure.database import Base
 from app.modules.media import router as media_router
 from app.modules.media import service as media_service
@@ -189,3 +192,69 @@ async def test_a_long_video_is_sent_in_pieces(world: World, monkeypatch: pytest.
     assert (await world.client.get(url)).content == clip
     tail = await world.client.get(url, headers={"Range": "bytes=-5"})
     assert tail.content == clip[-5:]
+
+
+def photo(width: int, height: int) -> bytes:
+    """A picture too rich to be light: noise over a wash of colour."""
+    out = io.BytesIO()
+    Image.merge("RGB", [Image.effect_noise((width, height), spread) for spread in (40, 60, 80)]).save(
+        out, "JPEG", quality=85
+    )
+    return out.getvalue()
+
+
+def size_of(data: bytes) -> tuple[int, int]:
+    with Image.open(io.BytesIO(data)) as picture:
+        return picture.size
+
+
+async def test_a_face_is_sent_small_and_kept_by_the_browser_alone(world: World) -> None:
+    await person(world, world.client, "a@example.com", "Ада")
+    large = photo(1200, 900)
+    jpeg = {"Content-Type": "image/jpeg"}
+    saved = (await world.client.put(f"{API}/me/photo", content=large, headers=jpeg)).json()
+    url = f"{API}/media/{saved['appearance']['photo']}"
+    small = await world.client.get(f"{url}/thumb")
+    assert small.headers["content-type"] == "image/webp" and size_of(small.content) == (320, 240)
+    assert len(small.content) < len(large) / 5
+    assert small.headers["cache-control"] == "private, max-age=2592000, immutable"
+    known = await world.client.get(f"{url}/thumb", headers={"If-None-Match": small.headers["etag"]})
+    assert known.status_code == 304 and not known.content
+    whole = await world.client.get(url)
+    assert whole.content == large and whole.headers["etag"] != small.headers["etag"]
+
+    # A new one is at a new address, and both copies of the old one are gone.
+    again = (await world.client.put(f"{API}/me/photo", content=large, headers=jpeg)).json()
+    assert again["appearance"]["photo"] not in url
+    assert (await world.client.get(f"{url}/thumb")).status_code == 404
+    assert await stored(world) == (1, 2)
+
+
+async def test_the_small_copy_of_an_older_picture_is_made_once(world: World) -> None:
+    await person(world, world.client, "a@example.com", "Ада")
+    made = (
+        await world.client.post(
+            f"{API}/media", content=photo(1400, 700), headers={"Content-Type": "image/jpeg"}
+        )
+    ).json()
+    async with world.database.session() as session:
+        media = await session.get_one(Media, uuid.UUID(made["id"]))
+        await session.execute(delete(MediaBlob).where(MediaBlob.key == media.thumb_key))
+        media.thumb_key = None
+        await session.commit()
+    async with world.other_client() as visitor:
+        assert (await visitor.get(made["thumb_url"])).status_code == 404
+    answers = await asyncio.gather(*(world.client.get(made["thumb_url"]) for _ in range(3)))
+    assert [size_of(answer.content) for answer in answers] == [(1280, 640)] * 3
+    assert answers[0].headers["cache-control"].startswith("private, max-age=300")
+    assert await stored(world) == (1, 2)
+    assert (await world.client.delete(made["url"])).status_code == 204
+    assert await stored(world) == (0, 0)
+
+
+def test_what_moves_or_is_light_is_sent_as_it_is() -> None:
+    frames = [Image.new("RGB", (900, 900), colour) for colour in ("red", "blue")]
+    out = io.BytesIO()
+    frames[0].save(out, "WEBP", save_all=True, append_images=frames[1:])
+    assert small_copy(out.getvalue(), 320) is None
+    assert small_copy(PNG, 320) is None

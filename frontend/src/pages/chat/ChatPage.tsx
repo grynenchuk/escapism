@@ -23,8 +23,10 @@ import { HiddenNote } from '@/features/inbox/HiddenNote';
 import { useHiding } from '@/features/inbox/hidden';
 import { MessageItem } from '@/features/inbox/MessageItem';
 import { quoteOf } from '@/features/inbox/messages';
-import { PinBar } from '@/features/inbox/PinBar';
+import { PinsButton } from '@/features/inbox/Pins';
 import { isOutgoing } from '@/shared/api/outgoing';
+import { ErrorState } from '@/shared/components/ErrorState';
+import { Skeleton } from '@/shared/components/Loader';
 import { UnreadLine } from '@/features/inbox/UnreadLine';
 import { useChatScroll } from '@/features/inbox/useChatScroll';
 import { useUnread } from '@/features/inbox/useUnread';
@@ -156,16 +158,18 @@ export function ChatPage() {
             <h2 id="chat-room-title">{current.name}</h2>
             <p>{current.about}</p>
           </div>
+          <PinsButton
+            key={channel}
+            chat={`chat.${channel}`}
+            pins={pins.filter((item) => item.channel === channel)}
+            thread={list}
+            onUnpin={(id) => {
+              pin.mutate({ id, pinned: false });
+            }}
+            error={pin.error?.message}
+          />
         </header>
 
-        <PinBar
-          key={`pins-${channel}`}
-          pins={pins.filter((item) => item.channel === channel)}
-          thread={list}
-          onUnpin={(id) => {
-            pin.mutate({ id, pinned: false });
-          }}
-        />
         <ol
           ref={list}
           className="chat-list"
@@ -246,13 +250,21 @@ export function ChatPage() {
               </li>
             );
           })}
-          {messages.length === 0 && !chat.loading ? (
-            <li className="chat-empty">
-              {chat.failed
-                ? 'Не вдалося завантажити чат.'
-                : 'Тут ще тихо. Напиши перше повідомлення.'}
+          {chat.loading ? (
+            <li>
+              <Skeleton variant="chat" count={5} label="Завантажуємо повідомлення…" />
             </li>
-          ) : null}
+          ) : messages.length ? null : chat.failed ? (
+            <li>
+              <ErrorState
+                compact
+                title="Повідомлення не завантажились"
+                onRetry={() => void chat.retry()}
+              />
+            </li>
+          ) : (
+            <li className="chat-empty">Тут ще тихо. Напиши перше повідомлення.</li>
+          )}
         </ol>
         {scroll.away ? (
           <div className="msg-down">

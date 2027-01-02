@@ -1,6 +1,8 @@
 import { type RefObject, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router';
 
+import { prefersReducedMotion } from '@/shared/motion';
+
 const scrollToEnd = (el: HTMLElement | null) => {
   if (el) el.scrollTop = el.scrollHeight;
 };
@@ -98,7 +100,7 @@ export function showMessage(
 ): boolean {
   const target = thread.querySelector<HTMLElement>(`[data-message-id="${CSS.escape(id)}"]`);
   if (!target) return false;
-  target.scrollIntoView({ block: 'center', behavior });
+  target.scrollIntoView({ block: 'center', behavior: prefersReducedMotion() ? 'auto' : behavior });
   target.focus({ preventScroll: true });
   // Restarted for whoever comes to the same message again.
   target.classList.remove('is-asked');

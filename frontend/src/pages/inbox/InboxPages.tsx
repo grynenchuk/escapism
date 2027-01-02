@@ -414,14 +414,14 @@ function ConversationList({
     )
     .sort((a, b) => b.at - a.at);
 
+  const loading = chats.isPending || groups.isPending;
   const known = new Set(chats.data?.map((chat) => chat.with.slug));
   const strangers =
-    filter === 'groups' || folder
+    filter === 'groups' || folder || loading
       ? []
       : (people.data ?? []).filter((person) => !known.has(person.slug)).slice(0, 6);
   const unreadPeople = (chats.data ?? []).reduce((sum, chat) => sum + chat.unread, 0);
   const unreadGroups = (groups.data ?? []).reduce((sum, chat) => sum + chat.unread, 0);
-  const loading = chats.isPending || groups.isPending;
   const nothing = !chats.data?.length && !groups.data?.length;
   const unreadIn = (item: Folder) =>
     (chats.data ?? []).reduce(
@@ -556,7 +556,8 @@ function ConversationList({
             onRetry={() => void chats.refetch()}
           />
         ) : null}
-        {(editing ? [] : entries).map((entry) =>
+        {/* People and communities come apart; the list is shown once it is whole and in order. */}
+        {(editing || loading ? [] : entries).map((entry) =>
           entry.kind === 'person' ? (
             <ConversationRow
               key={entry.key}
