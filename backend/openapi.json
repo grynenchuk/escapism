@@ -7684,6 +7684,22 @@
             }
           },
           {
+            "name": "kind",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/NotificationKind"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Kind"
+            }
+          },
+          {
             "name": "limit",
             "in": "query",
             "required": false,
@@ -7720,6 +7736,42 @@
               }
             },
             "description": "Default Response"
+          }
+        }
+      }
+    },
+    "/api/v1/notifications/kinds": {
+      "get": {
+        "tags": [
+          "social"
+        ],
+        "summary": "Notification Kinds",
+        "description": "How many entries of each kind there are in all, whatever the filters of the list.",
+        "operationId": "notification_kinds_api_v1_notifications_kinds_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/NotificationKindCount"
+                  },
+                  "type": "array",
+                  "title": "Response Notification Kinds Api V1 Notifications Kinds Get"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         }
       }
@@ -28355,6 +28407,17 @@
               }
             ],
             "title": "Next"
+          },
+          "total": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total"
           }
         },
         "additionalProperties": false,
@@ -31054,6 +31117,7 @@
         "enum": [
           "like",
           "reply",
+          "work_comment",
           "follow",
           "mention",
           "community_invite",
@@ -31100,6 +31164,24 @@
           "message_reaction"
         ],
         "title": "NotificationKind"
+      },
+      "NotificationKindCount": {
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/NotificationKind"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "count"
+        ],
+        "title": "NotificationKindCount"
       },
       "NotificationOut": {
         "properties": {

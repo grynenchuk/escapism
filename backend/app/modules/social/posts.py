@@ -59,6 +59,7 @@ from app.modules.social.schemas import (
     PostUpdate,
     ThreadOut,
 )
+from app.modules.social.service import comment_counts
 from app.modules.social.visibility import is_context_free, is_published, readable_posts, visible_posts
 from app.modules.users.appearance import is_premium
 from app.modules.users.models import Profile, User, UserStatus
@@ -77,6 +78,8 @@ TRENDING_DAYS = 30
 TRENDING_FADE = timedelta(days=3)
 TRENDING_MOST = 25
 REPLY_WEIGHT = 3.0
+# Shown above an opened answer: what it answers, and what that answers.
+MOST_ANCESTORS = 30
 # How many friends a post names; the rest are counted.
 NAMED_FRIENDS = 3
 
@@ -519,8 +522,11 @@ async def work_discussion(
     if work is None:
         raise NotFound("Опублікований твір не знайдено.")
     query = visible_posts(viewer).where(Post.work_id == work.id, Post.parent_id.is_(None), is_context_free())
+    total = (await comment_counts(session, [work.id], viewer)).get(work.id, 0)
     if not top:
-        return await _page(session, query, viewer, before, limit)
+        page = await _page(session, query, viewer, before, limit)
+        page.total = total
+        return page
     likes = (
         select(func.count())
         .select_from(PostLike)
@@ -529,7 +535,7 @@ async def work_discussion(
         .scalar_subquery()
     )
     rows = await _rows(session, query.order_by(likes.desc(), Post.published_at.desc()).limit(50))
-    return FeedPage(items=await _hydrate(session, rows, viewer), next=None)
+    return FeedPage(items=await _hydrate(session, rows, viewer), next=None, total=total)
 
 
 async def author_posts(
@@ -641,16 +647,35 @@ async def public_by_ids(
     return await _hydrate(session, [found[one] for one in ids if one in found], viewer)
 
 
+async def _ancestors(session: AsyncSession, post: Post, viewer: User | None) -> list[Post]:
+    """What the post answers, from the top down, up to the first thing the viewer may not read."""
+    if post.parent_id is None:
+        return []
+    above = (
+        select(Post.id, Post.parent_id, literal(1).label("depth"))
+        .where(Post.id == post.parent_id)
+        .cte("above", recursive=True)
+    )
+    above = above.union_all(
+        select(Post.id, Post.parent_id, above.c.depth + 1)
+        .join(above, Post.id == above.c.parent_id)
+        .where(above.c.depth < MOST_ANCESTORS)
+    )
+    found = {
+        row.id: row
+        for row in await _rows(session, visible_posts(viewer).where(Post.id.in_(select(above.c.id))))
+    }
+    chain: list[Post] = []
+    cursor = found.get(post.parent_id)
+    while cursor is not None:
+        chain.append(cursor)
+        cursor = found.get(cursor.parent_id) if cursor.parent_id else None
+    return chain[::-1]
+
+
 async def thread(session: AsyncSession, post_id: uuid.UUID, viewer: User | None) -> ThreadOut:
     post = await _visible(session, post_id, viewer)
-    ancestors: list[Post] = []
-    cursor = post
-    while cursor.parent_id is not None and len(ancestors) < 30:
-        found = await _rows(session, visible_posts(viewer).where(Post.id == cursor.parent_id))
-        if not found:
-            break
-        ancestors.insert(0, found[0])
-        cursor = found[0]
+    ancestors = await _ancestors(session, post, viewer)
     replies = await _rows(
         session,
         visible_posts(viewer).where(Post.parent_id == post.id).order_by(Post.published_at).limit(200),
@@ -746,15 +771,38 @@ async def _announce_reply(session: AsyncSession, post: Post, parent: Post) -> No
     )
 
 
-async def _tell_mentioned(session: AsyncSession, post: Post, answered: uuid.UUID | None) -> None:
-    """Keeps mention notifications in step with the post. Each person is told once; a draft tells nobody,
-    and a scheduled post tells when it comes out. `answered` already hears of the reply itself."""
-    ours = (Notification.post_id == post.id, Notification.kind == NotificationKind.MENTION)
-    mentioned: set[uuid.UUID] = set()
-    if post.published_at is not None:
-        rows = await session.scalars(select(PostMention.user_id).where(PostMention.post_id == post.id))
-        mentioned = set(rows) - {answered}
-    await session.execute(delete(Notification).where(*ours, Notification.user_id.not_in(mentioned)))
+async def _tell_work_author(session: AsyncSession, post: Post) -> None:
+    """The author of a work hears of a comment that begins a conversation under it, when it is out. An
+    answer further down is told to the one it answers."""
+    if post.work_id is None or post.parent_id is not None or post.community_id or post.event_id:
+        return
+    author_id = await session.scalar(select(Work.author_id).where(Work.id == post.work_id))
+    if author_id is not None:
+        await _tell(session, post, NotificationKind.WORK_COMMENT, f"work-comment:{post.id}", {author_id})
+
+
+async def _tell_mentioned(session: AsyncSession, post: Post) -> None:
+    """Keeps mention notifications in step with the post. Whoever already hears of the post itself, as the
+    one answered or as the author of the work, is not told again."""
+    mentioned = set(await session.scalars(select(PostMention.user_id).where(PostMention.post_id == post.id)))
+    told = await session.scalars(
+        select(Notification.user_id).where(
+            Notification.post_id == post.id,
+            Notification.kind.in_([NotificationKind.REPLY, NotificationKind.WORK_COMMENT]),
+        )
+    )
+    await _tell(session, post, NotificationKind.MENTION, f"mention:{post.id}", mentioned - set(told))
+
+
+async def _tell(
+    session: AsyncSession, post: Post, kind: NotificationKind, group: str, people: set[uuid.UUID]
+) -> None:
+    """These people, and nobody else, have one notification of this kind about the post. A draft tells
+    nobody, and a scheduled post tells when it comes out."""
+    ours = (Notification.post_id == post.id, Notification.kind == kind)
+    if post.published_at is None:
+        people = set()
+    await session.execute(delete(Notification).where(*ours, Notification.user_id.not_in(people)))
     if post.published_at is None:
         return
     now = datetime.now(UTC)
@@ -764,15 +812,7 @@ async def _tell_mentioned(session: AsyncSession, post: Post, answered: uuid.UUID
         sql_update(Notification).where(*ours, Notification.created_at > now).values(created_at=when)
     )
     told = set(await session.scalars(select(Notification.user_id).where(*ours)))
-    await notify(
-        session,
-        mentioned - told,
-        post.user_id,
-        NotificationKind.MENTION,
-        group=f"mention:{post.id}",
-        post_id=post.id,
-        at=when,
-    )
+    await notify(session, people - told, post.user_id, kind, group=group, post_id=post.id, at=when)
 
 
 async def create(session: AsyncSession, user: User, body: PostCreate) -> PostOut:
@@ -839,7 +879,8 @@ async def create(session: AsyncSession, user: User, body: PostCreate) -> PostOut
     await _set_voice(session, post, body.voice)
     if parent is not None:
         await _announce_reply(session, post, parent)
-    await _tell_mentioned(session, post, parent.user_id if parent else None)
+    await _tell_work_author(session, post)
+    await _tell_mentioned(session, post)
     if post.status == PostStatus.PUBLISHED and len(text) >= rewards.COMMENT_MIN_LENGTH:
         await rewards.award(session, user.id, "comment", str(post.id))
     # A comment may earn something for its writer and for the author of the work; it does not wait for it.
@@ -878,7 +919,7 @@ async def tell_outcome(
     session.add(post)
     await session.flush()
     await _index(session, post, [])
-    await _tell_mentioned(session, post, None)
+    await _tell_mentioned(session, post)
     return post
 
 
@@ -929,10 +970,9 @@ async def update(session: AsyncSession, user: User, post_id: uuid.UUID, body: Po
     await _index(session, post, media)
     if "voice" in sent:
         await _set_voice(session, post, body.voice)
-    answered = None
-    if post.parent_id is not None:
-        answered = await session.scalar(select(Post.user_id).where(Post.id == post.parent_id))
-    await _tell_mentioned(session, post, answered)
+    if not out:
+        await _tell_work_author(session, post)
+    await _tell_mentioned(session, post)
     if not out and post.status == PostStatus.PUBLISHED:
         await touched(session, post.user_id)
     await session.commit()

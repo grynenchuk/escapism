@@ -4,10 +4,10 @@ import uuid
 from collections.abc import Sequence
 from datetime import UTC, datetime
 
-from sqlalchemy import Select, and_, func, or_, select, update
+from sqlalchemy import Subquery, and_, func, or_, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import aliased
+from sqlalchemy.orm import aliased, defaultload
 from sqlalchemy.sql.elements import ColumnElement
 
 from app.modules.communities.models import Community
@@ -22,6 +22,7 @@ from app.modules.contests.models import (
 from app.modules.duels.models import Duel
 from app.modules.events.models import Event
 from app.modules.events.visibility import open_event_ids
+from app.modules.publications.models import Work
 from app.modules.publications.schemas import AuthorOut
 from app.modules.social.models import (
     Notification,
@@ -33,13 +34,14 @@ from app.modules.social.models import (
     Post,
 )
 from app.modules.social.schemas import (
+    NotificationKindCount,
     NotificationOut,
     NotificationPreferenceOut,
     NotificationPreferences,
     NotificationTarget,
 )
 from app.modules.social.visibility import visible_posts
-from app.modules.users.models import User, UserStatus
+from app.modules.users.models import Profile, User, UserStatus
 
 # The faces shown beside a gathered notification.
 SHOWN_ACTORS = 3
@@ -79,20 +81,14 @@ def _visible(user: User) -> ColumnElement[bool]:
     )
 
 
-def _rows(user: User) -> Select[tuple[uuid.UUID, str, bool]]:
-    unread = Notification.read_at.is_(None).label("unread")
-    return select(Notification.id, Notification.group_key, unread).where(_visible(user))
-
-
-async def notifications(
-    session: AsyncSession, user: User, *, before: datetime | None, unread_only: bool, limit: int
-) -> list[NotificationOut]:
-    """Newest first. What is new and what was read are gathered apart. For the next page, pass the
-    `created_at` of the last one as `before`."""
+def _gathered(user: User, unread_only: bool = False) -> Subquery:
+    """Every notification with its `place` in its entry: the first is the one shown. What is new and what
+    was read are gathered apart."""
     unread = Notification.read_at.is_(None)
     group = (Notification.group_key, unread)
     ranked = select(
         Notification.id,
+        Notification.kind,
         Notification.created_at,
         func.row_number()
         .over(partition_by=group, order_by=(Notification.created_at.desc(), Notification.id))
@@ -100,14 +96,46 @@ async def notifications(
     ).where(_visible(user))
     if unread_only:
         ranked = ranked.where(unread)
-    newest = ranked.subquery()
+    return ranked.subquery()
+
+
+async def kind_counts(session: AsyncSession, user: User) -> list[NotificationKindCount]:
+    """How many entries of each kind the whole list has, read and new."""
+    newest = _gathered(user)
+    rows = await session.execute(
+        select(newest.c.kind, func.count())
+        .where(newest.c.place == 1)
+        .group_by(newest.c.kind)
+        .order_by(newest.c.kind)
+    )
+    return [NotificationKindCount(kind=NotificationKind(kind), count=count) for kind, count in rows]
+
+
+async def notifications(
+    session: AsyncSession,
+    user: User,
+    *,
+    before: datetime | None,
+    unread_only: bool,
+    limit: int,
+    kind: NotificationKind | None = None,
+) -> list[NotificationOut]:
+    """Newest first. For the next page, pass the `created_at` of the last one as `before`."""
+    newest = _gathered(user, unread_only)
     query = select(newest.c.id).where(newest.c.place == 1)
+    if kind is not None:
+        query = query.where(newest.c.kind == kind)
     if before is not None:
         query = query.where(newest.c.created_at < before)
     ids = list(await session.scalars(query.order_by(newest.c.created_at.desc(), newest.c.id).limit(limit)))
     if not ids:
         return []
-    found = await session.scalars(select(Notification).where(Notification.id.in_(ids)))
+    found = await session.scalars(
+        select(Notification)
+        .where(Notification.id.in_(ids))
+        # Only the name of the work is told, not its whole text.
+        .options(defaultload(Notification.post).defaultload(Post.work).defer(Work.body))
+    )
     by_id = {row.id: row for row in found.unique()}
     heads = [by_id[item] for item in ids]
     actors = await _actors(session, user, [row.group_key for row in heads])
@@ -204,10 +232,8 @@ async def _actors(
     for key, fresh, actor_id in rows:
         people.setdefault((key, fresh), []).append(actor_id)
     shown = {actor for ids in people.values() for actor in ids[:SHOWN_ACTORS]}
-    profiles = await session.scalars(
-        select(Notification).where(Notification.user_id == user.id, Notification.actor_id.in_(shown))
-    )
-    faces = {row.actor_id: AuthorOut.of(row.actor) for row in profiles.unique() if row.actor}
+    profiles = await session.scalars(select(Profile).where(Profile.user_id.in_(shown)))
+    faces = {profile.user_id: AuthorOut.of(profile) for profile in profiles}
     return {key: ([faces[actor] for actor in ids[:SHOWN_ACTORS]], len(ids)) for key, ids in people.items()}
 
 
@@ -235,7 +261,8 @@ async def unread_count(session: AsyncSession, user: User) -> int:
 
 
 async def mark_read(session: AsyncSession, user: User, ids: list[uuid.UUID] | None) -> None:
-    """Marks the given notifications and all gathered with them, or everything when no ids are given."""
+    """Marks the given notifications and all gathered with them, or everything when no ids are given. What
+    came into the same entry after the given one was not seen yet, and stays new."""
     statement = update(Notification).where(
         Notification.user_id == user.id,
         Notification.read_at.is_(None),
@@ -243,8 +270,13 @@ async def mark_read(session: AsyncSession, user: User, ids: list[uuid.UUID] | No
     )
     if ids is not None:
         chosen = aliased(Notification)
-        groups = select(chosen.group_key).where(chosen.user_id == user.id, chosen.id.in_(ids))
-        statement = statement.where(Notification.group_key.in_(groups))
+        seen = select(chosen.id).where(
+            chosen.user_id == user.id,
+            chosen.id.in_(ids),
+            chosen.group_key == Notification.group_key,
+            chosen.created_at >= Notification.created_at,
+        )
+        statement = statement.where(seen.exists())
     await session.execute(statement.values(read_at=func.now()))
     await session.commit()
 

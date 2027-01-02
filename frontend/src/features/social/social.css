@@ -1074,6 +1074,23 @@
 .sp-focused {
   scroll-margin-top: 5rem;
 }
+/* What a notification is about: tinted for a moment, so that the eye finds it. */
+.sp-focused.is-marked {
+  animation: sp-marked 2.6s ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  /* No fading: the tint appears and goes. */
+  .sp-focused.is-marked {
+    animation-timing-function: step-end;
+  }
+}
+@keyframes sp-marked {
+  from,
+  35% {
+    background: color-mix(in srgb, var(--margin) 14%, transparent);
+    box-shadow: 0 0 0 0.6rem color-mix(in srgb, var(--margin) 14%, transparent);
+  }
+}
 
 /* ---- Posts of communities and events ---- */
 .sp-space {

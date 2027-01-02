@@ -158,11 +158,7 @@ export function WorkReading({
   const picked = fragment !== null;
   const [quote, setQuote] = useState<string | null>(null);
   // Same query as the discussion below (shared cache): how many people already talk about this text.
-  const discussion = useWorkDiscussion(slug, 'top');
-  const talk = (discussion.data?.pages[0]?.items ?? []).reduce(
-    (sum, post) => sum + 1 + post.reply_count,
-    0,
-  );
+  const talk = useWorkDiscussion(slug, 'new').data?.pages[0]?.total ?? 0;
   useEffect(() => {
     if (!picked) return;
     // The button keeps to the words while the handles are dragged and the page is scrolled.

@@ -11,7 +11,7 @@ import { Section } from './Section';
 
 const LABELS: Record<NotificationPreference['category'], string> = {
   mentions: 'Згадки про мене',
-  replies: 'Відповіді на мої дописи',
+  replies: 'Коментарі до моїх творів і відповіді мені',
   reactions: 'Реакції на мої дописи',
   follows: 'Нові читачі',
   invitations: 'Запрошення в спільноти, на події та в команди',

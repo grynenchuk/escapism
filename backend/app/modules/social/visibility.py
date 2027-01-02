@@ -4,12 +4,13 @@ words must not come out anywhere else."""
 from datetime import UTC, datetime
 
 from sqlalchemy import Select, and_, false, or_, select
-from sqlalchemy.orm import aliased
+from sqlalchemy.orm import aliased, defaultload
 from sqlalchemy.sql.elements import ColumnElement
 
 from app.modules.communities.models import Community, CommunityPrivacy
 from app.modules.communities.visibility import member_community_ids
 from app.modules.events.visibility import open_event_ids
+from app.modules.publications.models import Work
 from app.modules.social.models import Post, PostStatus
 from app.modules.users.models import Profile, User, UserStatus
 
@@ -56,6 +57,8 @@ def _posts(viewer: User | None, *, drafts: bool) -> Select[tuple[Post]]:
         .join(author, author.user_id == Post.user_id)
         .join(owner, owner.id == Post.user_id)
         .where(owner.status == UserStatus.ACTIVE, shown)
+        # A post shows a card of its work. The whole text, which may be a book, would come with every row.
+        .options(defaultload(Post.work).defer(Work.body))
     )
 
 

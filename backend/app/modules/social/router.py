@@ -15,7 +15,7 @@ from app.core.sounds import MAX_SOUND
 from app.modules.media.schemas import MediaOut
 from app.modules.publications.schemas import LikeOut
 from app.modules.social import inbox, posts, service
-from app.modules.social.models import PostKind, PostStatus
+from app.modules.social.models import NotificationKind, PostKind, PostStatus
 from app.modules.social.schemas import (
     ConversationOpen,
     ConversationOut,
@@ -25,6 +25,7 @@ from app.modules.social.schemas import (
     MessageCreate,
     MessageOut,
     MessageReactionIn,
+    NotificationKindCount,
     NotificationOut,
     NotificationPreferences,
     PostCreate,
@@ -216,10 +217,17 @@ async def notifications(
     session: SessionDep,
     before: Before = None,
     unread: bool = False,
+    kind: NotificationKind | None = None,
     limit: Annotated[int, Query(ge=1, le=100)] = 60,
 ) -> list[NotificationOut]:
     """Gathered, newest first. For the next page pass the last `created_at` as `before`."""
-    return await inbox.notifications(session, user, before=before, unread_only=unread, limit=limit)
+    return await inbox.notifications(session, user, before=before, unread_only=unread, limit=limit, kind=kind)
+
+
+@router.get("/notifications/kinds", tags=["social"])
+async def notification_kinds(user: UserDep, session: SessionDep) -> list[NotificationKindCount]:
+    """How many entries of each kind there are in all, whatever the filters of the list."""
+    return await inbox.kind_counts(session, user)
 
 
 @router.get("/me/notification-preferences", tags=["social"])

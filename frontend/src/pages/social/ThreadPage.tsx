@@ -2,7 +2,7 @@ import '@/features/social/social.css';
 
 import { ArrowLeft, MessageCircle } from 'lucide-react';
 import { useEffect, useRef } from 'react';
-import { Link, NavigationType, useNavigationType, useParams } from 'react-router';
+import { Link, NavigationType, useLocation, useNavigationType, useParams } from 'react-router';
 
 import { useBack } from '@/shared/lib/useBack';
 
@@ -20,7 +20,10 @@ export function ThreadPage() {
   const { id = '' } = useParams();
   const thread = useThread(id);
   const pending = usePendingPosts({ parent: id });
-  const answers = (thread.data?.replies.length ?? 0) + pending.length;
+  // The post itself may be known from a list while its answers are still on their way.
+  const waiting = thread.isPlaceholderData && thread.data.post.reply_count > 0;
+  const known = waiting ? thread.data.post.reply_count : (thread.data?.replies.length ?? 0);
+  const answers = known + pending.length;
   const reply = useRef<HTMLDivElement>(null);
 
   const back = useBack('/discussions');
@@ -29,10 +32,14 @@ export function ThreadPage() {
   // keeps the place the person was at, which ScrollRestoration puts back.
   const focused = useRef<HTMLDivElement>(null);
   const arrived = useNavigationType() !== NavigationType.Pop;
+  const { key: visit, state } = useLocation() as {
+    key: string;
+    state: { marked?: boolean } | null;
+  };
   const opened = thread.data?.ancestors.length ? thread.data.post.id : null;
   useEffect(() => {
     if (opened && arrived) focused.current?.scrollIntoView({ block: 'start' });
-  }, [opened, arrived]);
+  }, [opened, arrived, visit]);
 
   const focusReply = () => {
     reply.current?.scrollIntoView({ block: 'center' });
@@ -78,7 +85,11 @@ export function ThreadPage() {
           {thread.data.ancestors.map((post, index) => (
             <PostItem key={post.id} post={post} threadDown showSubject={index === 0} openOnTap />
           ))}
-          <div ref={focused} className="sp-focused">
+          <div
+            key={visit}
+            ref={focused}
+            className={`sp-focused ${arrived && state?.marked ? 'is-marked' : ''}`}
+          >
             <PostItem
               post={thread.data.post}
               focus
@@ -96,6 +107,9 @@ export function ThreadPage() {
           {answers ? (
             <>
               <p className="sp-section-label">Відповіді · {answers}</p>
+              {waiting ? (
+                <Skeleton variant="post" count={2} label="Завантажуємо відповіді…" />
+              ) : null}
               {thread.data.replies.map((post) => (
                 <PostItem key={post.id} post={post} openOnTap />
               ))}

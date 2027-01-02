@@ -2123,6 +2123,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/notifications/kinds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Notification Kinds
+         * @description How many entries of each kind there are in all, whatever the filters of the list.
+         */
+        get: operations["notification_kinds_api_v1_notifications_kinds_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/notification-preferences": {
         parameters: {
             query?: never;
@@ -8615,6 +8635,8 @@ export interface components {
             items: components["schemas"]["PostOut"][];
             /** Next */
             next: string | null;
+            /** Total */
+            total?: number | null;
         };
         /** FriendTouch */
         FriendTouch: {
@@ -9596,7 +9618,13 @@ export interface components {
          * NotificationKind
          * @enum {string}
          */
-        NotificationKind: "like" | "reply" | "follow" | "mention" | "community_invite" | "event_invite" | "team_invite" | "event_changed" | "event_cancelled" | "contest_results" | "contest_published" | "contest_closing" | "contest_joined" | "contest_full" | "contest_changed" | "contest_cancelled" | "contest_judge_invite" | "contest_judging" | "duel_challenge" | "duel_update" | "request_new" | "request_approved" | "request_rejected" | "member_removed" | "invite_accepted" | "invite_declined" | "role_changed" | "honour_granted" | "honour_revoked" | "moderation" | "moderation_lifted" | "sparks_adjusted" | "auction_won" | "complaint_decided" | "suggestion_answered" | "editorial_new" | "editorial_note" | "editorial_proposal" | "system_alert" | "user_registered" | "story_like" | "story_comment" | "story_reply" | "repost" | "save" | "message_reaction";
+        NotificationKind: "like" | "reply" | "work_comment" | "follow" | "mention" | "community_invite" | "event_invite" | "team_invite" | "event_changed" | "event_cancelled" | "contest_results" | "contest_published" | "contest_closing" | "contest_joined" | "contest_full" | "contest_changed" | "contest_cancelled" | "contest_judge_invite" | "contest_judging" | "duel_challenge" | "duel_update" | "request_new" | "request_approved" | "request_rejected" | "member_removed" | "invite_accepted" | "invite_declined" | "role_changed" | "honour_granted" | "honour_revoked" | "moderation" | "moderation_lifted" | "sparks_adjusted" | "auction_won" | "complaint_decided" | "suggestion_answered" | "editorial_new" | "editorial_note" | "editorial_proposal" | "system_alert" | "user_registered" | "story_like" | "story_comment" | "story_reply" | "repost" | "save" | "message_reaction";
+        /** NotificationKindCount */
+        NotificationKindCount: {
+            kind: components["schemas"]["NotificationKind"];
+            /** Count */
+            count: number;
+        };
         /** NotificationOut */
         NotificationOut: {
             /**
@@ -17887,6 +17915,7 @@ export interface operations {
             query?: {
                 before?: string | null;
                 unread?: boolean;
+                kind?: components["schemas"]["NotificationKind"] | null;
                 limit?: number;
             };
             header?: never;
@@ -17902,6 +17931,35 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["NotificationOut"][];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    notification_kinds_api_v1_notifications_kinds_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationKindCount"][];
                 };
             };
             /** @description Default Response */

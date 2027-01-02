@@ -129,6 +129,8 @@ class FeedPage(In):
     items: list[PostOut]
     # Pass as `before` to get the next, older page; null when there is nothing older.
     next: datetime | None
+    # Under a work only: every comment and the answers to them, whatever the order and the page.
+    total: int | None = None
 
 
 class ThreadOut(In):
@@ -155,6 +157,12 @@ class NotificationPreferenceOut(In):
 
 class NotificationPreferences(In):
     preferences: list[NotificationPreferenceOut] = Field(max_length=20)
+
+
+class NotificationKindCount(In):
+    kind: NotificationKind
+    # Entries of the whole list, whatever part of it is shown.
+    count: int
 
 
 class NotificationOut(In):
