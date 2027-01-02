@@ -1,5 +1,5 @@
 import { QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -89,6 +89,66 @@ describe('the marks of a work', () => {
       expect(button('like')).toHaveAttribute('aria-pressed', 'false');
     });
     expect(button('save')).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('shows a like in the same moment, before anything is sent', async () => {
+    server(json(200, { alias: 'Леся', appearance: {} }));
+    open();
+    await waitFor(() => {
+      expect(button('save')).toHaveAttribute('aria-pressed', 'true');
+    });
+    fireEvent.click(button('like'));
+    // Only the screen is let through; no answer and no request is waited for.
+    await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+    expect(button('like')).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('turns each of two quick taps over, though the page was not drawn between them', async () => {
+    const { asked, answer } = server(json(200, { alias: 'Леся', appearance: {} }));
+    open();
+    await waitFor(() => {
+      expect(button('save')).toHaveAttribute('aria-pressed', 'true');
+    });
+    act(() => {
+      button('like').click();
+      button('like').click();
+    });
+    await waitFor(() => {
+      expect(asked).toContain('PUT /api/v1/works/virsh/like');
+    });
+    answer(json(200, null));
+    await waitFor(() => {
+      expect(asked).toContain('DELETE /api/v1/works/virsh/like');
+    });
+    expect(asked.filter((key) => key.endsWith('/like'))).toHaveLength(2);
+    expect(button('like')).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  it('keeps the last of several taps on screen and goes back to what the server has', async () => {
+    const { asked, answer } = server(json(200, { alias: 'Леся', appearance: {} }));
+    open();
+    await waitFor(() => {
+      expect(button('save')).toHaveAttribute('aria-pressed', 'true');
+    });
+    const seen: (string | null)[] = [];
+    const watch = new MutationObserver(() => {
+      seen.push(button('like').getAttribute('aria-pressed'));
+    });
+    watch.observe(button('like'), { attributes: true });
+    for (let tap = 0; tap < 3; tap += 1) await userEvent.click(button('like'));
+    const puts = () => asked.filter((key) => key === 'PUT /api/v1/works/virsh/like').length;
+    // The first and the second are refused while the third still waits: the heart does not flicker.
+    answer(json(500, { error: { code: 'server_error', message: '' } }));
+    await waitFor(() => {
+      expect(puts()).toBe(2);
+    });
+    expect(button('like')).toHaveAttribute('aria-pressed', 'true');
+    expect(seen).toEqual(['true', 'false', 'true']);
+    answer(json(500, { error: { code: 'server_error', message: '' } }));
+    await waitFor(() => {
+      expect(button('like')).toHaveAttribute('aria-pressed', 'false');
+    });
+    watch.disconnect();
   });
 
   it('leaves a card of a list to the list, and follows what the list says anew', async () => {

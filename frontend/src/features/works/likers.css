@@ -29,6 +29,8 @@
   width: 2.75rem;
   height: 2.75rem;
   place-items: center;
+  /* The cross, not its larger touch area, ends the line as the hearts below do. */
+  margin-inline-end: -0.8rem;
   border: 0;
   background: none;
   color: var(--ink-quiet);

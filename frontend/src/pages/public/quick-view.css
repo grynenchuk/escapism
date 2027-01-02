@@ -179,8 +179,13 @@ html:has(.qv[open]) {
 }
 .qv-chapters {
   margin: 0.5rem 0 0;
-  padding-inline-start: 1.25rem;
+  padding-inline-start: 1.5rem;
   line-height: 2;
+  list-style: decimal;
+}
+.qv-chapters li::marker {
+  color: var(--margin);
+  font-variant-numeric: tabular-nums;
 }
 .qv-chapters a {
   color: var(--ink);
@@ -229,6 +234,10 @@ html:has(.qv[open]) {
   .qv .qv-read {
     flex: 1;
     justify-content: center;
+  }
+  /* The last icon ends where the button under it ends, as the first one starts. */
+  .qv-foot > .work-actions {
+    margin-inline-end: -0.69rem;
   }
 }
 

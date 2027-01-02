@@ -36,8 +36,7 @@ import { WorkDiscussion } from '@/features/social/WorkDiscussion';
 import { JoinDialog } from '@/features/works/JoinDialog';
 import { LikeHeart } from '@/features/works/LikeHeart';
 import { useWorkMarks } from '@/features/works/marks';
-import { alignClass } from '@/features/works/align';
-import { WorkFrame } from '@/features/works/WorkFrame';
+import { WorkText } from '@/features/works/WorkText';
 import { isPoetry } from '@/pages/reader/leafKind';
 import { WorkMenu } from '@/features/works/WorkMenu';
 import { PromoteButton } from '@/features/premium/PromoteButton';
@@ -51,7 +50,7 @@ import { workTitle } from '@/shared/seo/titles';
 import { smooth } from '@/shared/lib/smooth';
 import { type Edition, FEEDBACK, PUBLICATION_MODES } from '@/shared/lib/workDetails';
 import { usePersisted } from '@/shared/lib/usePersisted';
-import { RichPreview, RichText } from '@/shared/components/RichText';
+import { RichPreview } from '@/shared/components/RichText';
 
 /*
  * Reading a work. Likes and saves belong to the reader's account. Under the text is the discussion:
@@ -396,19 +395,14 @@ export function WorkReading({
 
       {work.body ? (
         // Selecting lines offers to discuss them; the text itself stays plain to read.
-        // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions
-        <article
-          className={`wk-prose ${isPoetry(work) ? 'is-verse' : ''} ${/^\s/.test(work.body) ? 'is-indented' : ''} ${alignClass(work.align, work.line_align)}`}
+        <WorkText
+          text={work}
+          verse={isPoetry(work)}
+          className="wk-prose"
           onMouseUp={pick}
           onTouchEnd={pick}
           onKeyUp={pick}
-        >
-          <WorkFrame frame={work.frame}>
-            <div className="wk-lines">
-              <RichText text={work.body} compact />
-            </div>
-          </WorkFrame>
-        </article>
+        />
       ) : null}
 
       <WorkEditorial slug={work.slug} body={work.body} book={work.format === 'book'} />

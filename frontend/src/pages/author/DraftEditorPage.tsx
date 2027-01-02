@@ -26,6 +26,7 @@ import { useStoryThings } from '@/features/stories/things';
 import type { Align } from '@/features/works/align';
 import { FramePicker } from '@/features/works/FramePicker';
 import { isPoetry } from '@/pages/reader/leafKind';
+import { refreshReading } from '@/features/works/refresh';
 import { type Frame, FREE_FRAMES } from '@/features/works/WorkFrame';
 import { shrinkImage } from '@/shared/lib/shrinkImage';
 import { isShortcut } from '@/shared/lib/shortcut';
@@ -232,6 +233,7 @@ function DraftEditor({ work, categories }: { work: WorkDraft; categories: Catego
       client.setQueryData(['my-work', work.id], updated);
       // Not waited for: publishing goes on right after this.
       void client.invalidateQueries({ queryKey: ['my-works'] });
+      void refreshReading(client);
     },
   });
   function editionChange(changes: Partial<typeof edition>) {
@@ -257,6 +259,7 @@ function DraftEditor({ work, categories }: { work: WorkDraft; categories: Catego
     },
     onSuccess: async (updated) => {
       client.setQueryData(['my-work', work.id], updated);
+      void refreshReading(client);
       await client.invalidateQueries({ queryKey: ['my-works'] });
     },
   });

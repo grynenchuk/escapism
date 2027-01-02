@@ -1,20 +1,22 @@
 import './quick-view.css';
+import '@/pages/reader/verse.css';
 
 import { useQuery } from '@tanstack/react-query';
 import { ArrowRight, Clock, Eye, X } from 'lucide-react';
 import { type ReactNode, useEffect, useRef } from 'react';
 import { Link } from 'react-router';
 
-import { WorkFrame } from '@/features/works/WorkFrame';
+import { WorkText } from '@/features/works/WorkText';
 import { UserBadge } from '@/features/economy/Cosmetics';
 import { Avatar } from '@/features/shell/AppShell';
 import { api, unwrap } from '@/shared/api/client';
 import type { components } from '@/shared/api/schema';
 import { ErrorState } from '@/shared/components/ErrorState';
 import { Skeleton } from '@/shared/components/Loader';
-import { RichPreview, RichText } from '@/shared/components/RichText';
+import { RichPreview } from '@/shared/components/RichText';
 import { BookFace } from '@/pages/public/BookFace';
 import { Leaf } from '@/pages/reader/Leaf';
+import { isPoetry } from '@/pages/reader/leafKind';
 
 type Work = components['schemas']['WorkCard'];
 
@@ -112,15 +114,17 @@ export function QuickView({
     };
   }, []);
 
+  // The card may be older than the work: its author could have changed it since the list was loaded.
+  const shown = query.data ?? work;
   const { alias, slug, appearance } = work.author;
   return (
     <dialog ref={ref} className="qv" aria-labelledby="qv-title" onClose={onClose}>
       <div className="qv-box">
         <div className="qv-face">
           {book ? (
-            <BookFace work={work} className="qv-leaf" />
+            <BookFace work={shown} className="qv-leaf" />
           ) : (
-            <Leaf work={work} className="qv-leaf" />
+            <Leaf work={shown} className="qv-leaf" />
           )}
           <button
             type="button"
@@ -136,16 +140,15 @@ export function QuickView({
 
         <div className="qv-scroll">
           <p className="qv-kicker">
-            <span className="qv-chip">{work.category?.label ?? 'Твір'}</span>
+            <span className="qv-chip">{shown.category?.label ?? 'Твір'}</span>
             <span>
-              <Clock aria-hidden="true" size={14} /> {work.minutes} хв
+              <Clock aria-hidden="true" size={14} /> {shown.minutes} хв
             </span>
             <span title="Перегляди">
-              <Eye role="img" aria-label="Перегляди" size={14} />{' '}
-              {query.data?.view_count ?? work.view_count}
+              <Eye role="img" aria-label="Перегляди" size={14} /> {shown.view_count}
             </span>
           </p>
-          <h2 id="qv-title">{work.title}</h2>
+          <h2 id="qv-title">{shown.title}</h2>
           {showAuthor ? (
             <Link to={`/authors/${slug}`} className="qv-author" onClick={onClose}>
               <Avatar name={alias} size="sm" appearance={appearance} />
@@ -155,9 +158,9 @@ export function QuickView({
               </strong>
             </Link>
           ) : null}
-          {work.summary ? (
+          {shown.summary ? (
             <p className="qv-summary">
-              <RichPreview text={work.summary} />
+              <RichPreview text={shown.summary} />
             </p>
           ) : null}
 
@@ -170,11 +173,7 @@ export function QuickView({
             />
           ) : null}
           {query.data?.body ? (
-            <div className="qv-prose">
-              <WorkFrame frame={query.data.frame}>
-                <RichText text={query.data.body} compact />
-              </WorkFrame>
-            </div>
+            <WorkText text={query.data} verse={isPoetry(query.data)} className="qv-prose" />
           ) : null}
           {query.data?.chapters.length ? <h3 className="qv-part">Зміст</h3> : null}
           {query.data?.chapters.length ? (
@@ -200,11 +199,7 @@ export function QuickView({
               <h3 className="qv-part">
                 Початок · {first.title || `Розділ ${String(first.position)}`}
               </h3>
-              <div className="qv-prose">
-                <WorkFrame frame={opening.data.frame}>
-                  <RichText text={opening.data.body} compact />
-                </WorkFrame>
-              </div>
+              <WorkText text={opening.data} verse={isPoetry(shown)} className="qv-prose" />
             </>
           ) : null}
           {first && opening.isPending ? (

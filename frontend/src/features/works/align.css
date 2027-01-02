@@ -3,6 +3,11 @@
  * around it (`al-`), and how the lines in the block stand (`ln-`). `:root` puts these above the page's
  * own placing of a poem.
  */
+.wk-lines {
+  /* As wide as its longest line, so that an ornament spans a poem, not the page. */
+  width: fit-content;
+  max-width: 100%;
+}
 :root :is(.al-left, .al-center, .al-right) .wk-lines {
   width: fit-content;
   max-width: 100%;

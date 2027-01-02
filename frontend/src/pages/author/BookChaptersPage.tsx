@@ -6,6 +6,7 @@ import { ArrowLeft, Plus, Send, Trash2, Undo2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
 
+import { refreshReading } from '@/features/works/refresh';
 import { api, unwrap } from '@/shared/api/client';
 import type { components } from '@/shared/api/schema';
 import { Loader } from '@/shared/components/Loader';
@@ -138,7 +139,11 @@ function ChapterEditor({
   const published = chapter.status === 'published';
   const dirty = title !== saved.title || body !== saved.body;
   const path = { work_id: workId, chapter_id: chapter.id };
-  const refresh = () => client.invalidateQueries({ queryKey: ['chapters', workId] });
+  const refresh = () =>
+    Promise.all([
+      client.invalidateQueries({ queryKey: ['chapters', workId] }),
+      refreshReading(client),
+    ]);
 
   const save = useMutation({
     mutationFn: (changes: typeof saved) =>

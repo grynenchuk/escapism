@@ -7,6 +7,7 @@ import { createPortal } from 'react-dom';
 import { Link } from 'react-router';
 
 import { LikeHeart } from '@/features/works/LikeHeart';
+import { useFlip } from '@/features/works/useFlip';
 import { UserBadge } from '@/features/economy/Cosmetics';
 import { Avatar } from '@/features/shell/AppShell';
 import { api, unwrap } from '@/shared/api/client';
@@ -81,6 +82,7 @@ export function StoryViewer({
   const [arrived, setArrived] = useState('');
   const at = order.findIndex((item) => item.id === currentId);
   const story = order[at];
+  const flipLike = useFlip(story?.liked ?? false, story?.id);
   const go = (id: string) => {
     setTalking(false);
     setLooking(false);
@@ -499,8 +501,9 @@ export function StoryViewer({
             aria-label="Подобається"
             className={liked ? 'is-liked' : ''}
             onClick={() => {
-              setBurst(liked ? '' : story.id);
-              like.mutate({ id: story.id, liked: !liked });
+              const next = flipLike();
+              setBurst(next ? story.id : '');
+              like.mutate({ id: story.id, liked: next });
             }}
           >
             <LikeHeart liked={liked} burst={burst === story.id} size={22} />
