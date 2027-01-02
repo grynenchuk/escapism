@@ -19,16 +19,18 @@ import {
   Trophy,
   UserRoundPen,
 } from 'lucide-react';
-import { type CSSProperties, useState } from 'react';
+import { type CSSProperties, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 
 import { AwardsBadges } from '@/features/contests/AwardsBadges';
-import { QualificationLine } from '@/features/contests/QualificationLine';
+import { QualificationLine, useQualifications } from '@/features/contests/QualificationLine';
+import { useAwards } from '@/features/contests/api';
 import { useMe } from '@/features/auth/session';
 import { ReportButton } from '@/features/feedback/ReportButton';
 import { FollowButton } from '@/features/follows/FollowButton';
 import { HonoursSections } from '@/features/honours/HonoursSections';
 import { PromoteWorks } from '@/features/premium/PromoteWorks';
+import { useHonours } from '@/features/honours/api';
 import { ProfileSummary } from '@/features/honours/ProfileSummary';
 import { useDesigns } from '@/features/economy/api';
 import { Bookplate, coverStyle, dress, UserBadge } from '@/features/economy/Cosmetics';
@@ -42,6 +44,7 @@ import { useAuthorPosts, useOpenConversation } from '@/features/social/social';
 import { api, unwrap } from '@/shared/api/client';
 import { ApiError } from '@/shared/api/errors';
 import { ErrorState } from '@/shared/components/ErrorState';
+import { useLate } from '@/shared/components/Late';
 import { Loader } from '@/shared/components/Loader';
 import { plural } from '@/shared/lib/plural';
 import { shareLink } from '@/shared/lib/shareLink';
@@ -101,6 +104,8 @@ export function AuthorPage() {
     queryFn: () => unwrap(api.GET('/api/v1/authors/{slug}', { params: { path: { slug } } })),
     retry: (count, error) => !(error instanceof ApiError && error.status === 404) && count < 2,
   });
+  // What stands beside the name besides the essential: asked for together with it, never waited for.
+  const beside = [useQualifications(slug), useHonours(slug), useAwards(slug)];
   const isOwnPage = me?.slug === slug;
   const [changing, setChanging] = useState(false);
   const edit = useProfileEdit(() => {
@@ -108,7 +113,16 @@ export function AuthorPage() {
   });
   const editing = isOwnPage && changing;
 
-  if (query.isPending || (query.isSuccess && awaited(stories)))
+  const waiting = query.isPending || (query.isSuccess && awaited(stories));
+  const hero = useRef<HTMLElement>(null);
+  const extras = useLate(
+    beside.every((one) => !one.isPending),
+    hero,
+    !waiting,
+  );
+
+  // `isPending` is a part of `waiting`; it is named again to tell the types that the data is there.
+  if (waiting || query.isPending)
     return (
       <div className="ap">
         <Loader full label="Завантажуємо сторінку автора…" />
@@ -190,7 +204,7 @@ export function AuthorPage() {
       {preview ? (
         <img className="feed-avatar-photo" src={preview} alt="" />
       ) : author.appearance['photo'] ? (
-        <Photo id={author.appearance['photo']} />
+        <Photo id={author.appearance['photo']} letters={initials(author.alias)} first />
       ) : dressed.emblem ? (
         <Emblem {...dressed.emblem} />
       ) : dressed.Icon ? (
@@ -216,7 +230,7 @@ export function AuthorPage() {
         content={author.bio || `Твори та обговорення автора ${author.alias} на Escapism.`}
       />
 
-      <header className="ap-hero">
+      <header ref={hero} className="ap-hero">
         <div className="ap-cover" aria-hidden="true" style={cover}>
           {cover ? null : <span>{initials(author.alias)}</span>}
         </div>
@@ -275,7 +289,7 @@ export function AuthorPage() {
             {editing ? null : (
               <>
                 <p className="ap-handle">@{author.slug}</p>
-                <QualificationLine slug={slug} />
+                {extras ? <QualificationLine slug={slug} /> : null}
               </>
             )}
           </div>
@@ -390,11 +404,11 @@ export function AuthorPage() {
                     <span>{author.social_url.replace(/^https?:\/\/(www\.)?|\/$/g, '')}</span>
                   </a>
                 ) : null}
-                <ProfileSummary slug={slug} />
+                {extras ? <ProfileSummary slug={slug} /> : null}
               </>
             )}
           </div>
-          <AwardsBadges slug={slug} />
+          {extras ? <AwardsBadges slug={slug} /> : null}
         </div>
       </header>
       {isOwnPage && params.has('promote') ? (

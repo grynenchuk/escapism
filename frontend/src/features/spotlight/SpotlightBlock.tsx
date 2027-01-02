@@ -7,13 +7,17 @@ import { UserBadge } from '@/features/economy/Cosmetics';
 import { Avatar } from '@/features/shell/AppShell';
 import { api, unwrap } from '@/shared/api/client';
 
-/** Whom readers noticed most last week. An extra: while nobody is chosen it takes no place at all. */
-export function SpotlightBlock({ className = '' }: { className?: string }) {
-  const { data } = useQuery({
+export function useSpotlight() {
+  return useQuery({
     queryKey: ['spotlight'],
     queryFn: () => unwrap(api.GET('/api/v1/spotlight')),
     staleTime: 5 * 60_000,
   });
+}
+
+/** Whom readers noticed most last week. An extra: while nobody is chosen it takes no place at all. */
+export function SpotlightBlock({ className = '' }: { className?: string }) {
+  const { data } = useSpotlight();
   const chosen = [
     { label: 'Автор тижня', about: 'найбільше вподобань і поширень', person: data?.author },
     { label: 'Новий голос', about: 'найпомітніший серед новеньких', person: data?.voice },

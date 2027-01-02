@@ -11,6 +11,10 @@
   min-height: 50svh;
   place-content: center;
 }
+/* While a page is on its way, what stands under it keeps below the screen instead of being pushed there. */
+#content:is(:empty, :has(.loader-full)) {
+  min-height: 100svh;
+}
 
 /* One cycle: write three lines (0–66%), turn the page (66–92%), rest. */
 .loader {

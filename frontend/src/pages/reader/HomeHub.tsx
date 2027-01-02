@@ -12,6 +12,7 @@ import { api, unwrap } from '@/shared/api/client';
 import { UserBadge } from '@/features/economy/Cosmetics';
 import { clock, useChat } from '@/features/chat/chat';
 import type { components } from '@/shared/api/schema';
+import { Skeleton } from '@/shared/components/Loader';
 import { NotSent } from '@/shared/components/NotSent';
 
 type Work = components['schemas']['AuthorWorkCard'];
@@ -90,6 +91,7 @@ function ChatCorner() {
         <span>Загальний чат</span>
       </p>
       <h2 id="hub-chat-title">Про що зараз говорять</h2>
+      {chat.loading ? <Skeleton variant="text" count={3} /> : null}
       <ol className="hub-chat-list">
         {last.map((message) => {
           const unsent = chat.onItsWay(message.id);

@@ -10,12 +10,14 @@ import logging
 import re
 import uuid
 from collections.abc import Iterable
+from functools import lru_cache
 from pathlib import Path
 
 from PIL import Image, ImageOps, UnidentifiedImageError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import Invalid, NotFound
+from app.core.images import image_size
 from app.modules.publications.models import Work
 from app.modules.publications.repository import PublicationRepository
 from app.modules.users.models import User
@@ -37,6 +39,18 @@ def path_of(media_dir: Path, name: str) -> Path:
     if not NAME.fullmatch(name):
         raise NotFound("Зображення не знайдено.")
     return media_dir / "covers" / name
+
+
+@lru_cache(maxsize=4096)
+def size_of(media_dir: Path, name: str | None) -> tuple[int, int] | None:
+    """Width and height of a cover, so that a page can keep room for it. A name never gets another picture."""
+    if not name:
+        return None
+    try:
+        with path_of(media_dir, name).open("rb") as file:
+            return image_size(file.read(32))
+    except (OSError, NotFound):
+        return None
 
 
 def convert(data: bytes) -> bytes:

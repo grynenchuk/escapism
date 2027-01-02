@@ -40527,6 +40527,28 @@
             "type": "array",
             "title": "Chapters"
           },
+          "cover_width": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cover Width"
+          },
+          "cover_height": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cover Height"
+          },
           "like_count": {
             "type": "integer",
             "title": "Like Count"

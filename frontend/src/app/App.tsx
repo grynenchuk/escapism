@@ -15,10 +15,14 @@ export function App() {
   const [router] = useState(() => createBrowserRouter(routes));
   useEffect(
     () =>
-      preloadLinks(routes, (pathname) => {
-        prefetchData(queryClient, pathname);
-      }),
-    [queryClient],
+      preloadLinks(
+        routes,
+        (pathname) => {
+          prefetchData(queryClient, pathname);
+        },
+        () => queryClient.isFetching() > 0 || !router.state.initialized,
+      ),
+    [queryClient, router],
   );
   return (
     <QueryClientProvider client={queryClient}>

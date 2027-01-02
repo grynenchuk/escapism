@@ -309,7 +309,13 @@ export function PostItem({
             {post.media.map((media, at) => (
               <li key={media.id}>
                 <a href={media.url} target="_blank" rel="noreferrer">
-                  <img src={media.thumb_url} alt={`Зображення ${String(at + 1)}`} loading="lazy" />
+                  <img
+                    src={media.thumb_url}
+                    alt={`Зображення ${String(at + 1)}`}
+                    width={media.width ?? undefined}
+                    height={media.height ?? undefined}
+                    loading="lazy"
+                  />
                 </a>
               </li>
             ))}

@@ -172,13 +172,20 @@ class WorkPage(WorkCard):
     align: WorkAlign
     line_align: WorkAlign
     chapters: list[ChapterHead]
+    # Of the picture, so that a page can keep room for it before it comes.
+    cover_width: int | None = None
+    cover_height: int | None = None
     like_count: int
     liked: bool
 
     @classmethod
-    def from_work(cls, work: Work, like_count: int, liked: bool) -> "WorkPage":
+    def from_work(
+        cls, work: Work, like_count: int, liked: bool, cover_size: tuple[int, int] | None = None
+    ) -> "WorkPage":
         return cls(
             **WorkCard.of(work).model_dump(),
+            cover_width=cover_size[0] if cover_size else None,
+            cover_height=cover_size[1] if cover_size else None,
             like_count=like_count,
             liked=liked,
             body=work.body,

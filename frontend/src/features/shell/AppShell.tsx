@@ -34,6 +34,7 @@ import { useKeyboard } from '@/shared/lib/useKeyboard';
 import { isActive, type NavItem, navigationFor, type SectionId } from './navigation';
 import { NavSections } from './NavSections';
 import { SystemPanel } from './SystemPanel';
+import { Photo } from './Face';
 import { useClosedSections } from './useClosedSections';
 
 /*
@@ -42,7 +43,7 @@ import { useClosedSections } from './useClosedSections';
  * menu here is built from navigation.ts, with one rule for the active section.
  */
 
-export { hue };
+export { hue, Photo };
 
 export function initials(name: string): string {
   return name
@@ -58,11 +59,14 @@ export function Avatar({
   name,
   size = 'md',
   appearance,
+  first,
 }: {
   name: string;
   size?: 'sm' | 'md' | 'lg';
   /** What the person wears from the shop: their frame, emblem and effect. */
   appearance?: Appearance | undefined;
+  /** At the top of a page: the photo is loaded before others. */
+  first?: boolean;
 }) {
   const className = `feed-avatar feed-avatar-${size}`;
   const style = { '--h': hue(name) } as CSSProperties;
@@ -73,17 +77,20 @@ export function Avatar({
     appearance?.['icon'] ||
     appearance?.['effect']
   )
-    return <DressedAvatar className={className} style={style} name={name} worn={appearance} />;
+    return (
+      <DressedAvatar
+        className={className}
+        style={style}
+        name={name}
+        worn={appearance}
+        first={first}
+      />
+    );
   return (
     <span aria-hidden="true" className={className} style={style}>
-      {photo ? <Photo id={photo} /> : initials(name)}
+      {photo ? <Photo id={photo} letters={initials(name)} first={first} /> : initials(name)}
     </span>
   );
-}
-
-/** The person's own picture, over the colour of their initials. */
-export function Photo({ id }: { id: string }) {
-  return <img className="feed-avatar-photo" src={`/api/v1/media/${id}`} alt="" loading="lazy" />;
 }
 
 /** Apart from the plain avatar, so that only dressed ones need to know how items look. */
@@ -92,9 +99,11 @@ function DressedAvatar({
   worn,
   className,
   style,
+  first,
 }: {
   name: string;
   worn: Appearance;
+  first: boolean | undefined;
   className: string;
   style: CSSProperties;
 }) {
@@ -106,7 +115,7 @@ function DressedAvatar({
       style={{ ...style, ...look.style }}
     >
       {worn['photo'] ? (
-        <Photo id={worn['photo']} />
+        <Photo id={worn['photo']} letters={initials(name)} first={first} />
       ) : look.emblem ? (
         <Emblem {...look.emblem} />
       ) : look.Icon ? (
@@ -419,7 +428,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               setMenuOpen(true);
             }}
           >
-            <Avatar name={alias} appearance={worn} />
+            <Avatar name={alias} appearance={worn} first />
             <PinnedBadge appearance={worn} />
           </button>
           <HeaderDecor />

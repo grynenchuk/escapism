@@ -52,7 +52,7 @@ export function AccountCover({
             <circle cx="50" cy="50" r="47" pathLength="1" />
           </svg>
           {photo ? (
-            <Photo id={photo} />
+            <Photo id={photo} letters={letters(name)[0]?.toLocaleUpperCase('uk') ?? ''} first />
           ) : (
             <span key={letters(name)[0]} className="font-display">
               {letters(name)[0]?.toLocaleUpperCase('uk')}

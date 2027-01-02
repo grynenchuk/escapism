@@ -12882,6 +12882,10 @@ export interface components {
             line_align: "" | "left" | "center" | "right";
             /** Chapters */
             chapters: components["schemas"]["ChapterHead"][];
+            /** Cover Width */
+            cover_width?: number | null;
+            /** Cover Height */
+            cover_height?: number | null;
             /** Like Count */
             like_count: number;
             /** Liked */

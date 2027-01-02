@@ -14,6 +14,15 @@
   align-content: start;
   gap: 1.75rem;
 }
+/* Extras may be none at all: then the place for them gives its gap back. */
+.rh-extras {
+  display: grid;
+  min-width: 0;
+  gap: 1.75rem;
+}
+.rh-extras:empty {
+  margin-top: -1.75rem;
+}
 @media (min-width: 80rem) {
   .rh {
     grid-template-columns: minmax(0, 1fr) 21rem;

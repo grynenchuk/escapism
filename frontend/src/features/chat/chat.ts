@@ -158,6 +158,7 @@ export function useChat() {
     /** The messages are what the server holds now, not what was kept from before. */
     fresh: query.isFetchedAfterMount,
     failed: query.isError,
+    retry: query.refetch,
   };
 }
 

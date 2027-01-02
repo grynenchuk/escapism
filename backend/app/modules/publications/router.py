@@ -108,7 +108,7 @@ async def work(
     visitor = visitor_of(request, settings, viewer)
     found = await service.get_public(session, slug, visitor)
     like_count, liked = await marks.likes(session, found.id, viewer)
-    return WorkPage.from_work(found, like_count, liked)
+    return WorkPage.from_work(found, like_count, liked, covers.size_of(settings.media_dir, found.cover))
 
 
 @router.get("/works/{slug}/opening", tags=["publishing"])

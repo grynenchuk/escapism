@@ -41,13 +41,16 @@ export function useSaveProfile() {
   });
 }
 
+/** A face is never shown large: a light file is sent sooner, also over a phone's connection. */
+const FACE = { light: 150 * 1024, sides: [800, 600], webp: true };
+
 /** A new photo, or none. */
 export function useSavePhoto() {
   const saved = useSaved();
   return useMutation({
     mutationFn: async (file: File | null) => {
       if (!file) return unwrap(api.DELETE('/api/v1/me/photo'));
-      const picture = await shrinkImage(file);
+      const picture = await shrinkImage(file, FACE);
       return unwrap(
         api.PUT('/api/v1/me/photo', {
           body: picture as unknown as string,

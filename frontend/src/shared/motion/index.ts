@@ -8,7 +8,7 @@ export { useRevealRoot } from './useReveal';
  * browsers): then everything is simply shown at once.
  */
 export function usePrefersReducedMotion(): boolean {
-  const [reduced, setReduced] = useState(() => queryReducedMotion()?.matches ?? true);
+  const [reduced, setReduced] = useState(prefersReducedMotion);
 
   useEffect(() => {
     const query = queryReducedMotion();
@@ -23,6 +23,11 @@ export function usePrefersReducedMotion(): boolean {
   }, []);
 
   return reduced;
+}
+
+/** The same outside a component. */
+export function prefersReducedMotion(): boolean {
+  return queryReducedMotion()?.matches ?? true;
 }
 
 function queryReducedMotion(): MediaQueryList | null {
