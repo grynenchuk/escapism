@@ -1,5 +1,6 @@
 import { noop, type QueryClient } from '@tanstack/react-query';
 
+import { threadQuery } from '@/features/social/social';
 import { api, unwrap } from '@/shared/api/client';
 
 /**
@@ -24,14 +25,7 @@ export function prefetchData(client: QueryClient, pathname: string): void {
           unwrap(api.GET('/api/v1/communities/{slug}', { params: { path: { slug: id } } })),
       })
       .catch(noop);
-  else if (section === 'posts' && id)
-    client
-      .query({
-        queryKey: ['thread', id],
-        queryFn: () =>
-          unwrap(api.GET('/api/v1/posts/{post_id}', { params: { path: { post_id: id } } })),
-      })
-      .catch(noop);
+  else if (section === 'posts' && id) client.query(threadQuery(client, id)).catch(noop);
   else if (section === 'shop' && !id)
     client
       .query({

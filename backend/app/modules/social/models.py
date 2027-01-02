@@ -238,6 +238,7 @@ class PostMention(Base):
 class NotificationKind(StrEnum):
     LIKE = "like"
     REPLY = "reply"
+    WORK_COMMENT = "work_comment"  # to the author: someone begins a conversation under their work
     FOLLOW = "follow"
     MENTION = "mention"
     COMMUNITY_INVITE = "community_invite"
@@ -319,6 +320,7 @@ CATEGORY_OF = {
     NotificationKind.SAVE: NotificationCategory.REACTIONS,
     NotificationKind.MESSAGE_REACTION: NotificationCategory.REACTIONS,
     NotificationKind.REPLY: NotificationCategory.REPLIES,
+    NotificationKind.WORK_COMMENT: NotificationCategory.REPLIES,
     NotificationKind.FOLLOW: NotificationCategory.FOLLOWS,
     NotificationKind.MENTION: NotificationCategory.MENTIONS,
     NotificationKind.COMMUNITY_INVITE: NotificationCategory.INVITATIONS,

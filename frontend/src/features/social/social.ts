@@ -3,6 +3,7 @@ import {
   type QueryClient,
   infiniteQueryOptions,
   keepPreviousData,
+  queryOptions,
   useInfiniteQuery,
   useMutation,
   useQuery,
@@ -40,24 +41,32 @@ export interface Space {
 
 /** Every cached list that holds posts. */
 const LISTS = [['feed'], ['author-posts'], ['work-discussion'], ['discussions'], ['space-posts']];
+/** Reactions on their way; until they are answered, the server does not know of them. */
+const REACTING = 'post-reaction';
 
 /* ---------------------------------------------------------------- feed and posts */
 
 /** Comments on one work, best first or newest first. */
 export function useWorkDiscussion(slug: string, sort: 'top' | 'new') {
+  const client = useQueryClient();
   return useInfiniteQuery({
     queryKey: ['work-discussion', slug, sort],
-    queryFn: ({ pageParam }) =>
-      unwrap(
-        api.GET('/api/v1/works/{slug}/discussion', {
-          params: {
-            path: { slug },
-            query: { sort, limit: 30, ...(pageParam ? { before: pageParam } : {}) },
-          },
-        }),
+    queryFn: async ({ pageParam }) =>
+      shared(
+        client,
+        await unwrap(
+          api.GET('/api/v1/works/{slug}/discussion', {
+            params: {
+              path: { slug },
+              query: { sort, limit: 30, ...(pageParam ? { before: pageParam } : {}) },
+            },
+          }),
+        ),
       ),
     initialPageParam: '',
     getNextPageParam: (last) => last.next ?? undefined,
+    // Another order of the same comments: they stay in place while it loads.
+    placeholderData: (previous, query) => (query?.queryKey[1] === slug ? previous : undefined),
   });
 }
 
@@ -73,23 +82,29 @@ interface DiscussionChoice {
   about?: DiscussionSubject | undefined;
 }
 
-function discussionsQuery({ tag = '', q = '', view = 'new', about }: DiscussionChoice) {
+function discussionsQuery(
+  client: QueryClient,
+  { tag = '', q = '', view = 'new', about }: DiscussionChoice,
+) {
   return infiniteQueryOptions({
     queryKey: ['discussions', tag, q ? `search:${q}` : view, about ?? 'all'],
-    queryFn: ({ pageParam }) =>
-      unwrap(
-        api.GET('/api/v1/discussions', {
-          params: {
-            query: {
-              limit: 20,
-              view,
-              ...(about ? { about } : {}),
-              ...(tag ? { tag } : {}),
-              ...(q ? { q } : {}),
-              ...(pageParam ? { before: pageParam } : {}),
+    queryFn: async ({ pageParam }) =>
+      shared(
+        client,
+        await unwrap(
+          api.GET('/api/v1/discussions', {
+            params: {
+              query: {
+                limit: 20,
+                view,
+                ...(about ? { about } : {}),
+                ...(tag ? { tag } : {}),
+                ...(q ? { q } : {}),
+                ...(pageParam ? { before: pageParam } : {}),
+              },
             },
-          },
-        }),
+          }),
+        ),
       ),
     initialPageParam: '',
     getNextPageParam: (last: FeedPage) => last.next ?? undefined,
@@ -98,14 +113,18 @@ function discussionsQuery({ tag = '', q = '', view = 'new', about }: DiscussionC
 
 /** Discussions that open a thread. While another choice loads, the previous list stays in place. */
 export function useDiscussions(choice: DiscussionChoice = {}) {
-  return useInfiniteQuery({ ...discussionsQuery(choice), placeholderData: keepPreviousData });
+  const client = useQueryClient();
+  return useInfiniteQuery({
+    ...discussionsQuery(client, choice),
+    placeholderData: keepPreviousData,
+  });
 }
 
 /** Loads a list the reader is about to open. */
 export function usePrefetchDiscussions() {
   const client = useQueryClient();
   return (choice: DiscussionChoice) => {
-    client.infiniteQuery(discussionsQuery(choice)).catch(() => undefined);
+    client.infiniteQuery(discussionsQuery(client, choice)).catch(() => undefined);
   };
 }
 
@@ -126,41 +145,104 @@ export function useAuthorPosts(slug: string, replies: boolean) {
   });
 }
 
-export function useThread(id: string) {
-  return useQuery({
+export function threadQuery(client: QueryClient, id: string) {
+  return queryOptions({
     queryKey: ['thread', id],
-    queryFn: () =>
-      unwrap(api.GET('/api/v1/posts/{post_id}', { params: { path: { post_id: id } } })),
-    enabled: Boolean(id),
+    queryFn: async () => {
+      const thread = await unwrap(
+        api.GET('/api/v1/posts/{post_id}', { params: { path: { post_id: id } } }),
+      );
+      shareCounters(client, [...thread.ancestors, thread.post, ...thread.replies]);
+      return thread;
+    },
   });
 }
 
-/** Applies a change to one post wherever it is cached: feeds, profiles and threads. */
-function patchPost(
-  client: ReturnType<typeof useQueryClient>,
-  id: string,
-  change: (post: Post) => Post,
-) {
-  const apply = (post: Post) => (post.id === id ? change(post) : post);
-  for (const key of LISTS) {
-    client.setQueriesData<InfiniteData<FeedPage>>({ queryKey: key }, (data) =>
-      data
-        ? {
-            ...data,
-            pages: data.pages.map((page) => ({ ...page, items: page.items.map(apply) })),
-          }
-        : data,
-    );
-  }
-  client.setQueriesData<Thread>({ queryKey: ['thread'] }, (data) =>
-    data
+/** One post with what it answers and its answers. What is already known of it is shown at once. */
+export function useThread(id: string) {
+  const client = useQueryClient();
+  return useQuery({
+    ...threadQuery(client, id),
+    enabled: Boolean(id),
+    placeholderData: () => {
+      const post = knownPost(client, id);
+      // Above an answer stands what it answers, and that is not known here: it would push the page down.
+      return post && !post.parent_id ? { ancestors: [], post, replies: [] } : undefined;
+    },
+  });
+}
+
+/** Loads the answers to a post the reader is about to open. */
+export function usePrefetchThread() {
+  const client = useQueryClient();
+  return (id: string) => {
+    client.query(threadQuery(client, id)).catch(() => undefined);
+  };
+}
+
+function knownPost(client: QueryClient, id: string): Post | undefined {
+  for (const queryKey of LISTS)
+    for (const [, data] of client.getQueriesData<InfiniteData<FeedPage>>({ queryKey }))
+      for (const page of data?.pages ?? []) {
+        const post = page.items.find((item) => item.id === id);
+        if (post) return post;
+      }
+  return undefined;
+}
+
+/** The same post has the same numbers in every list: those the server told last. */
+function shareCounters(client: QueryClient, posts: Post[]) {
+  const reacting = client.isMutating({
+    predicate: ({ options }) => options.scope?.id === REACTING,
+  });
+  if (reacting || !posts.length) return;
+  const fresh = new Map(posts.map((post) => [post.id, post]));
+  patchPosts(client, (post) => {
+    const now = fresh.get(post.id);
+    return now
       ? {
-          ancestors: data.ancestors.map(apply),
-          post: apply(data.post),
-          replies: data.replies.map(apply),
+          ...post,
+          reply_count: now.reply_count,
+          like_count: now.like_count,
+          reactions: now.reactions,
+          my_reaction: now.my_reaction,
+          liked: now.liked,
         }
-      : data,
-  );
+      : post;
+  });
+}
+
+function shared(client: QueryClient, page: FeedPage): FeedPage {
+  shareCounters(client, page.items);
+  return page;
+}
+
+/** Applies a change to one post wherever it is cached: feeds, profiles and threads. */
+function patchPost(client: QueryClient, id: string, change: (post: Post) => Post) {
+  patchPosts(client, (post) => (post.id === id ? change(post) : post));
+}
+
+/** A list changed here is no newer than it was: it is read again when its time comes. */
+function patchPosts(client: QueryClient, apply: (post: Post) => Post) {
+  const patch = <T>(queryKey: string[], change: (data: T) => T) => {
+    for (const query of client.getQueryCache().findAll({ queryKey })) {
+      const data = query.state.data as T | undefined;
+      if (data)
+        client.setQueryData(query.queryKey, change(data), {
+          updatedAt: query.state.dataUpdatedAt,
+        });
+    }
+  };
+  for (const key of LISTS)
+    patch<InfiniteData<FeedPage>>(key, (data) => ({
+      ...data,
+      pages: data.pages.map((page) => ({ ...page, items: page.items.map(apply) })),
+    }));
+  patch<Thread>(['thread'], (data) => ({
+    ancestors: data.ancestors.map(apply),
+    post: apply(data.post),
+    replies: data.replies.map(apply),
+  }));
 }
 
 /** Like or unlike, shown at once and put back if the server refuses. */
@@ -172,7 +254,7 @@ export function useLike() {
         ? unwrap(api.PUT('/api/v1/posts/{post_id}/like', { params: { path: { post_id: id } } }))
         : unwrap(api.DELETE('/api/v1/posts/{post_id}/like', { params: { path: { post_id: id } } })),
     meta: { free: true },
-    scope: { id: 'post-reaction' },
+    scope: { id: REACTING },
     onMutate: ({ id, like }) => {
       patchPost(client, id, (post) => ({
         ...post,
@@ -250,6 +332,7 @@ export function useSendComment() {
               pages: data.pages.map((page, index) => ({
                 ...page,
                 items: index ? without(page.items) : [post, ...without(page.items)],
+                total: (page.total ?? 0) + 1,
               })),
             },
         );
@@ -347,14 +430,14 @@ export function useReact() {
     },
     meta: { free: true },
     // Quick taps reach the server in the order they were made.
-    scope: { id: 'post-reaction' },
+    scope: { id: REACTING },
     onMutate: ({ id, kind }) => {
       apply(id, kind);
     },
-    // The server has the truth about what was there before.
+    // The server has the truth about what was there before, in every list the reaction was shown in.
     onError: async () => {
       await Promise.all(
-        [['space-posts'], ['thread']].map((queryKey) => client.invalidateQueries({ queryKey })),
+        [...LISTS, ['thread']].map((queryKey) => client.invalidateQueries({ queryKey })),
       );
     },
   });
@@ -459,9 +542,9 @@ export function useCounts() {
 const NOTES_PAGE = 30;
 
 /** Newest first, already gathered by the server: one entry per matter, new and read apart. */
-export function useNotifications(unread = false) {
+export function useNotifications(unread = false, kind: Notification['kind'] | null = null) {
   return useInfiniteQuery({
-    queryKey: ['notifications', unread],
+    queryKey: ['notifications', unread, kind],
     queryFn: ({ pageParam }) =>
       unwrap(
         api.GET('/api/v1/notifications', {
@@ -469,6 +552,7 @@ export function useNotifications(unread = false) {
             query: {
               limit: NOTES_PAGE,
               ...(unread ? { unread } : {}),
+              ...(kind ? { kind } : {}),
               ...(pageParam ? { before: pageParam } : {}),
             },
           },
@@ -477,6 +561,18 @@ export function useNotifications(unread = false) {
     initialPageParam: '',
     getNextPageParam: (last) =>
       last.length < NOTES_PAGE ? undefined : last[last.length - 1]?.created_at,
+    refetchInterval: 60_000,
+    placeholderData: keepPreviousData,
+  });
+}
+
+const NOTE_KINDS = ['notification-kinds'];
+
+/** How many entries of each kind there are in all, whatever part of the list is shown. */
+export function useNotificationKinds() {
+  return useQuery({
+    queryKey: NOTE_KINDS,
+    queryFn: () => unwrap(api.GET('/api/v1/notifications/kinds')),
     refetchInterval: 60_000,
   });
 }
@@ -488,7 +584,25 @@ export function useReadNotifications() {
     mutationFn: (ids?: string[]) =>
       unwrap(api.POST('/api/v1/notifications/read', { body: ids ? { ids } : {} })),
     meta: { free: true },
-    onMutate: (ids) => {
+    onMutate: async (ids) => {
+      // An answer already on its way does not know of this yet; all of them are asked again at the end.
+      await Promise.all(
+        [['counts'], ['notifications']].map((queryKey) => client.cancelQueries({ queryKey })),
+      );
+      const fresh = new Set<string>();
+      for (const [, data] of client.getQueriesData<InfiniteData<Notification[]>>({
+        queryKey: ['notifications'],
+      }))
+        for (const note of data?.pages.flat() ?? [])
+          if (!note.read && ids?.includes(note.id)) fresh.add(note.id);
+      client.setQueryData<components['schemas']['CountsOut']>(
+        ['counts'],
+        (data) =>
+          data && {
+            ...data,
+            notifications: ids ? Math.max(0, data.notifications - fresh.size) : 0,
+          },
+      );
       client.setQueriesData<InfiniteData<Notification[]>>(
         { queryKey: ['notifications'] },
         (data) =>
@@ -506,7 +620,9 @@ export function useReadNotifications() {
     },
     onSettled: () =>
       Promise.all(
-        [['counts'], ['notifications']].map((queryKey) => client.invalidateQueries({ queryKey })),
+        [['counts'], ['notifications'], NOTE_KINDS].map((queryKey) =>
+          client.invalidateQueries({ queryKey }),
+        ),
       ),
   });
 }
@@ -676,7 +792,10 @@ export function useReadConversation() {
         }),
       ),
     meta: { free: true },
-    onMutate: (id) => {
+    onMutate: async (id) => {
+      // A list already on its way would bring the old number back; the very first one is waited for.
+      if (client.getQueryData(['conversations']))
+        await client.cancelQueries({ queryKey: ['conversations'] });
       client.setQueryData<Conversation[]>(['conversations'], (data) =>
         data?.map((chat) => (chat.id === id ? { ...chat, unread: 0 } : chat)),
       );

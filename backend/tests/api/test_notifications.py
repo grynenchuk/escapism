@@ -14,6 +14,7 @@ from sqlalchemy import make_url, text
 from app.core.config import Settings
 from app.modules.social.models import NotificationKind, category_of
 from tests.api.conftest import World
+from tests.api.test_author_page import seed_author
 from tests.api.test_communities import API, community, person
 from tests.api.test_contests import contest, enter, move_to
 from tests.api.test_events import published
@@ -119,6 +120,147 @@ async def test_mentions_replies_and_preferences(world: World) -> None:
         assert (await boyan.put(url, json=daily)).status_code == 422
         await write(world.client, f"Ще @{b['slug']}", topic="Т")
         assert len(await inbox(boyan)) == 2
+
+
+async def _work(world: World) -> tuple[str, str]:
+    """A published work of the main client: its address and its author's."""
+    author, _ = await seed_author(world)
+    page = (await world.client.get(f"{API}/authors/{author}")).json()
+    return page["works"]["items"][0]["slug"], author
+
+
+async def _time_comes(world: World) -> None:
+    async with world.database.session() as session:
+        for table, column in (("posts", "published_at"), ("notifications", "created_at")):
+            await session.execute(
+                text(f"update app.{table} set {column} = now() - interval '1 minute' where {column} > now()")
+            )
+        await session.commit()
+
+
+async def _news(client: httpx.AsyncClient) -> list[tuple[str, str | None]]:
+    return [(i["kind"], i["post_id"]) for i in await inbox(client) if i["kind"] != "honour_granted"]
+
+
+async def test_the_author_of_a_work_hears_of_comments_on_it_once(world: World) -> None:
+    work, author = await _work(world)
+    async with (
+        someone(world, "b@example.com", "Боян") as (boyan, b),
+        someone(world, "v@example.com", "Віра") as (vira, _),
+    ):
+        # Their own comment is no news to the author; somebody else's is, and naming them adds nothing.
+        own = await write(world.client, "Від автора", work_slug=work)
+        assert await _news(world.client) == []
+        comment = await write(boyan, f"Гарно, @{author}", work_slug=work)
+        assert await _news(world.client) == [("work_comment", comment["id"])]
+        [note] = [i for i in await inbox(world.client) if i["kind"] == "work_comment"]
+        assert note["work_slug"] == work and note["actor"]["alias"] == "Боян"
+        # Changing the words, or naming the author in them anew, says it no second time.
+        await boyan.patch(f"{API}/posts/{comment['id']}", json={"body": f"Дуже гарно, @{author}"})
+        assert await _news(world.client) == [("work_comment", comment["id"])]
+
+        # The author answered under their own work: one notification, of the answer.
+        answer = await write(boyan, f"@{author} дякую", parent_id=own["id"])
+        assert (await _news(world.client))[0] == ("reply", answer["id"])
+        assert len(await _news(world.client)) == 2
+
+        # Deeper down the one answered hears of it, and the author of the work does not.
+        deeper = await write(vira, "Згодна", parent_id=comment["id"])
+        assert await _news(boyan) == [("reply", deeper["id"])]
+        deepest = await write(boyan, "І я", parent_id=deeper["id"])
+        assert await _news(vira) == [("reply", deepest["id"])]
+        assert len(await _news(world.client)) == 2
+        # Somebody named in an answer to another hears of it as well.
+        named = await write(vira, f"@{b['slug']} @{author} сюди", parent_id=own["id"])
+        assert ("mention", named["id"]) in await _news(boyan)
+        assert [kind for kind, post in await _news(world.client) if post == named["id"]] == ["reply"]
+
+        # A comment taken away takes its notification, and those of its answers, with it.
+        assert (await boyan.delete(f"{API}/posts/{comment['id']}")).status_code == 204
+        assert comment["id"] not in [post for _, post in await _news(world.client)]
+        assert await _news(vira) == []
+
+
+async def test_a_comment_on_a_work_waits_until_it_is_out(world: World) -> None:
+    work, _ = await _work(world)
+    async with someone(world, "b@example.com", "Боян") as (boyan, _):
+        draft = await write(boyan, "Чернетка", work_slug=work, status="draft")
+        url = f"{API}/posts/{draft['id']}"
+        assert await _news(world.client) == []
+        soon = (datetime.now(UTC) + timedelta(hours=1)).isoformat()
+        await boyan.patch(url, json={"status": "scheduled", "publish_at": soon})
+        before = await unread(world.client)
+        assert await _news(world.client) == []
+        # Put back among the drafts, it is not told of when the time comes.
+        await boyan.patch(url, json={"status": "draft"})
+        await _time_comes(world)
+        assert await _news(world.client) == []
+        await boyan.patch(url, json={"status": "scheduled", "publish_at": soon})
+        await _time_comes(world)
+        assert await _news(world.client) == [("work_comment", draft["id"])]
+        assert await unread(world.client) == before + 1
+        # Published at once from a draft.
+        other = await write(boyan, "Ще", work_slug=work, status="draft")
+        await boyan.patch(f"{API}/posts/{other['id']}", json={"status": "published"})
+        assert (await _news(world.client))[0] == ("work_comment", other["id"])
+
+
+async def test_comments_switched_off_still_leave_mentions(world: World) -> None:
+    work, author = await _work(world)
+    off = {"preferences": [{"category": "replies", "frequency": "off"}]}
+    await world.client.put(f"{API}/me/notification-preferences", json=off)
+    async with someone(world, "b@example.com", "Боян") as (boyan, _):
+        await write(boyan, "Гарно", work_slug=work)
+        assert await _news(world.client) == []
+        named = await write(boyan, f"Гарно, @{author}", work_slug=work)
+        assert await _news(world.client) == [("mention", named["id"])]
+
+
+async def test_kinds_are_counted_whatever_the_filters(world: World) -> None:
+    work, _ = await _work(world)
+    own = await write(world.client, "Моє", work_slug=work)
+    async with (
+        someone(world, "b@example.com", "Боян") as (boyan, _),
+        someone(world, "v@example.com", "Віра") as (vira, _),
+    ):
+        for client in (boyan, vira):
+            await write(client, "Гарно", work_slug=work)
+            await client.put(f"{API}/posts/{own['id']}/like")
+
+        async def counted() -> dict[str, int]:
+            rows = (await world.client.get(f"{API}/notifications/kinds")).json()
+            return {row["kind"]: row["count"] for row in rows if row["kind"] != "honour_granted"}
+
+        # Two comments are two entries, two likes of one post are one.
+        assert await counted() == {"work_comment": 2, "like": 1}
+        assert len(await inbox(world.client, kind="work_comment")) == 2
+        [first] = await inbox(world.client, kind="work_comment", limit=1)
+        [second] = await inbox(world.client, kind="work_comment", limit=1, before=first["created_at"])
+        assert first["id"] != second["id"]
+
+        was = await unread(world.client)
+        await world.client.post(f"{API}/notifications/read", json={"ids": [first["id"]]})
+        assert await unread(world.client) == was - 1
+        assert len(await inbox(world.client, kind="work_comment", unread=True)) == 1
+        assert await counted() == {"work_comment": 2, "like": 1}
+        await world.client.post(f"{API}/notifications/read", json={})
+        assert await unread(world.client) == 0 and await inbox(world.client, unread=True) == []
+        assert await counted() == {"work_comment": 2, "like": 1}
+
+
+async def test_reading_an_entry_leaves_what_came_after_it_was_shown(world: World) -> None:
+    await person(world, world.client, "a@example.com", "Ада")
+    post = await write(world.client, "Осінь", topic="Т")
+    async with (
+        someone(world, "b@example.com", "Боян") as (boyan, _),
+        someone(world, "v@example.com", "Віра") as (vira, _),
+    ):
+        await write(boyan, "Перша", parent_id=post["id"])
+        [shown] = await inbox(world.client, kind="reply")
+        later = await write(vira, "Друга", parent_id=post["id"])
+        await world.client.post(f"{API}/notifications/read", json={"ids": [shown["id"]]})
+        [fresh] = await inbox(world.client, kind="reply", unread=True)
+        assert fresh["post_id"] == later["id"]
 
 
 async def test_nothing_private_comes_out_through_notifications(world: World) -> None:

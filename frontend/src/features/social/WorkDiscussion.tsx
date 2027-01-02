@@ -7,7 +7,13 @@ import { useMe } from '@/features/auth/session';
 import { Composer } from './Composer';
 import { PendingPosts } from './PendingPosts';
 import { PostItem } from './PostItem';
-import { type Post, usePendingPosts, useThread, useWorkDiscussion } from './social';
+import {
+  type Post,
+  usePendingPosts,
+  usePrefetchThread,
+  useThread,
+  useWorkDiscussion,
+} from './social';
 import { MoreOnScroll } from '@/shared/components/MoreOnScroll';
 
 /**
@@ -36,6 +42,10 @@ export function ThreadItem({
   // Whom the field under the thread answers; null while there is no field.
   const [answering, setAnswering] = useState<Post['author'] | null>(null);
   const thread = useThread(open ? post.id : '');
+  const prefetch = usePrefetchThread();
+  const soon = () => {
+    prefetch(post.id);
+  };
   const pending = usePendingPosts({ parent: post.id });
   const reply = (to: Post) => {
     if (guest) {
@@ -66,6 +76,10 @@ export function ThreadItem({
         <button
           type="button"
           className="sp-replies-toggle"
+          // The answers are asked for as soon as the button is pointed at, touched or focused.
+          onPointerEnter={soon}
+          onTouchStart={soon}
+          onFocus={soon}
           onClick={() => {
             setOpen(true);
           }}
@@ -77,8 +91,20 @@ export function ThreadItem({
       ) : null}
       {open ? (
         <div className="sp-replies">
-          {thread.isPending && post.reply_count ? (
+          {(thread.isPending || thread.isPlaceholderData) && post.reply_count ? (
             <p className="sp-section-label">Завантажуємо…</p>
+          ) : null}
+          {thread.isError ? (
+            <p className="sp-section-label">
+              Відповіді не завантажились.{' '}
+              <button
+                type="button"
+                className="sp-button is-quiet"
+                onClick={() => void thread.refetch()}
+              >
+                Спробувати ще
+              </button>
+            </p>
           ) : null}
           {thread.data?.replies.map((item) => (
             <PostItem
@@ -145,7 +171,8 @@ export function WorkDiscussion({
   const query = useWorkDiscussion(slug, sort);
   const posts = query.data?.pages.flatMap((page) => page.items) ?? [];
   const pending = usePendingPosts({ work: slug });
-  const total = posts.reduce((sum, post) => sum + 1 + post.reply_count, pending.length);
+  // Counted by the server: neither the order nor how much of the list is loaded changes it.
+  const total = (query.data?.pages[0]?.total ?? 0) + pending.length;
 
   return (
     <section id="discussion" className="wk-discussion" aria-labelledby="talk-title">
@@ -203,7 +230,7 @@ export function WorkDiscussion({
           </button>
         </p>
       ) : null}
-      {query.data && !total ? (
+      {query.data && !total && !posts.length ? (
         <div className="sp-empty">
           <MessageCircle aria-hidden="true" size={36} />
           <p>
@@ -215,7 +242,7 @@ export function WorkDiscussion({
       {posts.map((post) => (
         <ThreadItem key={post.id} post={post} guest={guest} gate={gate} />
       ))}
-      {query.hasNextPage ? (
+      {query.hasNextPage && !query.isPlaceholderData ? (
         <MoreOnScroll
           busy={query.isFetchingNextPage}
           failed={query.isFetchNextPageError}

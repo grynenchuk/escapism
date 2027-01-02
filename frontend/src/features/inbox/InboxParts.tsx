@@ -64,6 +64,7 @@ export const KIND: Record<Kind, { icon: LucideIcon; tone: string }> = {
   save: { icon: Bookmark, tone: 'hsl(35 70% 42%)' },
   message_reaction: { icon: Heart, tone: 'hsl(350 65% 52%)' },
   reply: { icon: MessageCircle, tone: 'hsl(215 60% 50%)' },
+  work_comment: { icon: MessageCircle, tone: 'hsl(215 60% 50%)' },
   follow: { icon: UserPlus, tone: 'hsl(150 45% 38%)' },
   mention: { icon: AtSign, tone: 'hsl(215 60% 50%)' },
   community_invite: { icon: Users, tone: 'hsl(150 45% 38%)' },
@@ -148,6 +149,7 @@ const VERBS: Record<Exclude<Kind, Decision>, [string, string]> = {
   repost: ['поширює твій твір', 'поширили твій твір'],
   save: ['ставить на полицю твій твір', 'поставили на полицю твій твір'],
   reply: ['відповідає тобі', 'відповідають тобі'],
+  work_comment: ['коментує твій твір', 'коментують твій твір'],
   message_reaction: ['реагує на твоє повідомлення', 'реагують на твоє повідомлення'],
   story_like: ['вподобує твою історію', 'вподобали твою історію'],
   story_comment: ['коментує твою історію', 'коментують твою історію'],
@@ -176,7 +178,7 @@ const VERBS: Record<Exclude<Kind, Decision>, [string, string]> = {
 };
 
 /** These are about a post; the community or event it sits in is only where that happened. */
-const ABOUT_POST: Kind[] = ['like', 'reply', 'mention'];
+const ABOUT_POST: Kind[] = ['like', 'reply', 'work_comment', 'mention'];
 
 function names(note: Notification): ReactNode {
   const first = note.actors[0] ?? note.actor;
@@ -238,6 +240,8 @@ export function NoteRow({ note, onOpen }: { note: Notification; onOpen?: () => v
   return (
     <Link
       to={targetOf(note)}
+      // The page it leads to marks what the notification is about.
+      state={{ marked: true }}
       className={`sp-row ${note.read ? '' : 'is-unread'}`}
       style={{ '--tone': kind.tone } as CSSProperties}
       onClick={() => {
@@ -286,7 +290,11 @@ export function NoteRow({ note, onOpen }: { note: Notification; onOpen?: () => v
               ) : (
                 subjectOf(note)
               )}
-              {note.work_title ? <> до «{note.work_title}»</> : null}
+              {note.work_title ? (
+                <>
+                  {note.kind === 'work_comment' ? '' : ' до'} «{note.work_title}»
+                </>
+              ) : null}
             </>
           )}
         </span>

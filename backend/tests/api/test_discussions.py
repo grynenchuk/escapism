@@ -4,10 +4,11 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import httpx
-from sqlalchemy import text
+from sqlalchemy import event, text
 
 from app.modules.users.models import Role
 from tests.api.conftest import World
+from tests.api.test_author_page import seed_author
 from tests.api.test_communities import person
 from tests.api.test_follows import publish_profile
 
@@ -140,7 +141,8 @@ async def test_points_for_breaking_the_rules_silence_for_a_while(world: World) -
         async def judge(points: int) -> dict[str, Any]:
             answer = await moderator.post(url, json={"points": points, "reason": "Лайка"})
             assert answer.status_code == 200, answer.text
-            return answer.json()
+            judged: dict[str, Any] = answer.json()
+            return judged
 
         async def write_post() -> int:
             return (
@@ -161,3 +163,42 @@ async def test_points_for_breaking_the_rules_silence_for_a_while(world: World) -
         assert await write_post() == 201
     news = (await world.client.get(f"{API}/notifications")).json()
     assert {"moderation", "moderation_lifted"} <= {row["kind"] for row in news}
+
+
+async def test_a_deep_thread_opens_with_all_it_answers_and_a_steady_total(world: World) -> None:
+    author, _ = await seed_author(world)
+    work = (await world.client.get(f"{API}/authors/{author}")).json()["works"]["items"][0]["slug"]
+
+    async def say(body: str, **values: Any) -> str:
+        response = await world.client.post(f"{API}/posts", json={"body": body, **values})
+        assert response.status_code == 201, response.text
+        return str(response.json()["id"])
+
+    top = await say("0", work_slug=work)
+    await say("інший", work_slug=work)
+    parent, chain = top, [top]
+    for depth in range(1, 6):
+        parent = await say(str(depth), parent_id=parent)
+        chain.append(parent)
+    queries: list[str] = []
+
+    def heard(_c: Any, _u: Any, statement: str, *_rest: Any) -> None:
+        queries.append(statement)
+
+    engine = world.api.state.database.engine.sync_engine
+    event.listen(engine, "before_cursor_execute", heard)
+    asked: list[int] = []
+    for deep in (1, 5):
+        queries.clear()
+        thread = (await world.client.get(f"{API}/posts/{chain[deep]}")).json()
+        assert [item["id"] for item in thread["ancestors"]] == chain[:deep]
+        asked.append(len(queries))
+        # A card of the work is shown, never its text.
+        assert not [one for one in queries if "works_1.body" in one]
+    event.remove(engine, "before_cursor_execute", heard)
+    assert asked[1] <= asked[0], "every further answer above costs a query"
+
+    # Two comments and the answer to one of them, in any order and on any page.
+    for query in ("sort=top", "sort=new", "sort=new&limit=1"):
+        page = (await world.client.get(f"{API}/works/{work}/discussion?{query}")).json()
+        assert page["total"] == 3

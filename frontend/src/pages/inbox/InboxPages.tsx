@@ -45,6 +45,7 @@ import {
   useConversation,
   useConversations,
   useMessages,
+  useNotificationKinds,
   useNotifications,
   useOpenConversation,
   useReadConversation,
@@ -84,6 +85,7 @@ const KIND_LABELS: Record<Kind, string> = {
   save: 'На полиці',
   message_reaction: 'Реакції на повідомлення',
   reply: 'Відповіді',
+  work_comment: 'Коментарі до творів',
   follow: 'Нові читачі',
   mention: 'Згадки',
   community_invite: 'Спільноти',
@@ -132,8 +134,11 @@ export function NotificationsPage() {
   // Filters live in the address, so coming back from a post or a profile finds them as they were.
   const [params, setParams] = useSearchParams();
   const onlyUnread = params.get('unread') === '1';
-  const kind = params.get('kind') as Kind | null;
-  const notes = useNotifications(onlyUnread);
+  const asked = params.get('kind');
+  const kind = asked && asked in KIND_LABELS ? (asked as Kind) : null;
+  const notes = useNotifications(onlyUnread, kind);
+  // Of the whole list: what part of it is shown or loaded does not change them.
+  const counts = new Map(useNotificationKinds().data?.map((row) => [row.kind, row.count]));
   const unreadCount = useCounts().notifications;
   const setFilter = (key: string, value: string | null) => {
     const next = new URLSearchParams(params);
@@ -148,7 +153,11 @@ export function NotificationsPage() {
     setFilter('kind', value);
   };
   const all = notes.data?.pages.flat() ?? [];
-  const shown = kind ? all.filter((note) => note.kind === kind) : all;
+  // While another choice loads, what is already here of it.
+  const waiting = notes.isPlaceholderData;
+  const shown = waiting
+    ? all.filter((note) => (!kind || note.kind === kind) && !(onlyUnread && note.read))
+    : all;
 
   return (
     <div className="nt-page">
@@ -212,7 +221,7 @@ export function NotificationsPage() {
             </button>
           </div>
 
-          {notes.isPending ? (
+          {notes.isPending || (waiting && !shown.length) ? (
             <Skeleton variant="row" count={6} label="Завантажуємо сповіщення…" />
           ) : null}
           {notes.isError ? (
@@ -222,7 +231,7 @@ export function NotificationsPage() {
               onRetry={() => void notes.refetch()}
             />
           ) : null}
-          {notes.data && !shown.length ? (
+          {notes.data && !waiting && !shown.length ? (
             <div className="sp-empty">
               <Bell aria-hidden="true" size={40} />
               <strong>{onlyUnread || kind ? 'Тут порожньо' : 'Поки що тихо'}</strong>
@@ -249,7 +258,7 @@ export function NotificationsPage() {
               </Fragment>
             );
           })}
-          {notes.hasNextPage ? (
+          {notes.hasNextPage && !waiting ? (
             <MoreOnScroll
               busy={notes.isFetchingNextPage}
               failed={notes.isFetchNextPageError}
@@ -263,7 +272,7 @@ export function NotificationsPage() {
           <div className="nt-kinds" role="group" aria-label="Показати тип подій">
             {(Object.keys(KIND_LABELS) as Kind[]).map((id) => {
               const Icon = KIND[id].icon;
-              const count = all.filter((note) => note.kind === id).length;
+              const count = counts.get(id) ?? 0;
               // Only the kinds there is something of, besides the three that are always offered.
               if (!count && !['like', 'reply', 'follow'].includes(id)) return null;
               return (
