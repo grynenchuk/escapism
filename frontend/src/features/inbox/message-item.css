@@ -122,16 +122,19 @@
 }
 .msg-one.is-new:not(.is-seen) .msg-bubble {
   background: color-mix(in srgb, var(--margin) 16%, var(--raised));
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--margin) 38%, transparent);
+  /* Inside the bubble, as all its marks are: messages stand so close that outside they would overlap. */
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--margin) 38%, transparent);
 }
-/* The message a notification or a quote has led to. */
-.mx-row.is-asked {
+/* The message a notification or a quote has led to. An outline lies over a picture too. */
+.mx-row.is-asked .msg-bubble {
+  outline: 3px solid transparent;
+  outline-offset: -3px;
   animation: mx-asked 2.4s ease-out;
 }
 @keyframes mx-asked {
   0%,
   40% {
-    box-shadow: 0 0 0 0.3rem color-mix(in srgb, var(--margin) 45%, transparent);
+    outline-color: color-mix(in srgb, var(--margin) 65%, transparent);
   }
 }
 
