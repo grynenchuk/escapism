@@ -1,7 +1,7 @@
 """the author of a work is told of a comment on it
 
 Revision ID: 0096
-Revises: 0094
+Revises: 0095
 """
 
 import re
@@ -10,7 +10,7 @@ from alembic import op
 from sqlalchemy import text
 
 revision = "0096"
-down_revision = "0094"
+down_revision = "0095"
 branch_labels = None
 depends_on = None
 

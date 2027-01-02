@@ -17,13 +17,13 @@ async def test_an_author_sees_their_own_numbers(world: World) -> None:
         url = f"{API}/works/{work['slug']}"
         assert (await reader.put(f"{url}/like")).status_code == 204
         assert (await reader.put(f"{url}/save")).status_code == 204
-        # The author's own mark is not a reader's.
+        # The author's own mark is not a reader's; a reader's says that they saw the work.
         assert (await world.client.put(f"{url}/like")).status_code in (204, 403, 409)
 
         answer = await world.client.get(f"{API}/me/statistics")
         assert answer.status_code == 200, answer.text
         mine = answer.json()
-        assert mine["totals"] == {"views": 0, "likes": 1, "saves": 1, "comments": 0, "followers": 0}
+        assert mine["totals"] == {"views": 1, "likes": 1, "saves": 1, "comments": 0, "followers": 0}
         assert len(mine["series"]) == 30
         assert mine["series"][-1]["likes"] == 1
         assert [(row["slug"], row["likes"]) for row in mine["works"]] == [(work["slug"], 1)]

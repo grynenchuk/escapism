@@ -57,15 +57,51 @@ async def mark_active(session: AsyncSession, user_id: uuid.UUID) -> None:
 
 
 async def record_view(
-    session: AsyncSession, work_id: uuid.UUID, author_id: uuid.UUID, visitor: Visitor
+    session: AsyncSession, work_id: uuid.UUID, author_id: uuid.UUID, visitor: Visitor, *, opened: bool
 ) -> bool:
-    """True if this is a view to count: a person's first of this work today."""
+    """True if this is a view to count: a person's first of this work today, whether they saw its card or
+    opened it. Opening a work whose card was seen today turns that view into a reading."""
     if visitor.user_id == author_id or not counted(visitor):
         return False
     day = today()
+    if await _add_view(session, work_id, visitor, day, opened):
+        return True
+    if opened:
+        await session.execute(
+            update(WorkView)
+            .where(
+                WorkView.work_id == work_id,
+                WorkView.day == day,
+                WorkView.visitor == _digest(visitor, day),
+                WorkView.opened.is_(False),
+            )
+            .values(opened=True)
+        )
+    return False
+
+
+async def record_implied_view(session: AsyncSession, work_id: uuid.UUID, visitor: Visitor) -> bool:
+    """Whoever marks a work has seen it, the staff and its author too. True if nothing said so before."""
+    known = await session.scalar(
+        select(WorkView.work_id)
+        .where(WorkView.user_id == visitor.user_id, WorkView.work_id == work_id)
+        .limit(1)
+    )
+    return known is None and await _add_view(session, work_id, visitor, today(), opened=False)
+
+
+async def _add_view(
+    session: AsyncSession, work_id: uuid.UUID, visitor: Visitor, day: date, opened: bool
+) -> bool:
     added = await session.execute(
         insert(WorkView)
-        .values(work_id=work_id, day=day, visitor=_digest(visitor, day), user_id=visitor.user_id)
+        .values(
+            work_id=work_id,
+            day=day,
+            visitor=_digest(visitor, day),
+            user_id=visitor.user_id,
+            opened=opened,
+        )
         .on_conflict_do_nothing()
         .returning(WorkView.work_id)
     )
@@ -117,7 +153,7 @@ async def record_visit(
 async def record_reading(
     session: AsyncSession, work_id: uuid.UUID, visitor: Visitor, depth: int, seconds: int
 ) -> None:
-    """Adds to today's view of this reader. Without a counted view there is nothing to add to."""
+    """Adds to today's view of this reader. Without a counted opening there is nothing to add to."""
     day = today()
     await session.execute(
         update(WorkView)
@@ -125,6 +161,7 @@ async def record_reading(
             WorkView.work_id == work_id,
             WorkView.day == day,
             WorkView.visitor == _digest(visitor, day),
+            WorkView.opened,
         )
         .values(
             depth=func.greatest(WorkView.depth, depth),

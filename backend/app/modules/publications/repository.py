@@ -2,10 +2,10 @@
 
 import re
 import uuid
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from typing import Any
 
-from sqlalchemy import Select, case, func, or_, select, update
+from sqlalchemy import Row, Select, case, func, or_, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import InstrumentedAttribute, defer, selectinload, undefer
@@ -188,6 +188,35 @@ class PublicationRepository:
             .values(view_count=Work.view_count + 1, updated_at=Work.updated_at)
             .execution_options(synchronize_session=False)
         )
+
+    async def raise_views_to_likes(self, work_id: uuid.UUID | None = None) -> None:
+        """Whoever likes a work has seen it, so no work, or not this one, has fewer views than likes."""
+        likes = (
+            select(func.count())
+            .select_from(WorkLike)
+            .where(WorkLike.work_id == Work.id)
+            .correlate(Work)
+            .scalar_subquery()
+        )
+        query = update(Work).where(Work.view_count < likes)
+        if work_id:
+            query = query.where(Work.id == work_id)
+        await self.session.execute(
+            query.values(view_count=likes, updated_at=Work.updated_at).execution_options(
+                synchronize_session=False
+            )
+        )
+
+    async def public_owners(self, ids: Collection[uuid.UUID]) -> Sequence[Row[tuple[uuid.UUID, uuid.UUID]]]:
+        """Those of these works that the public may see, each with its author, always in the same order."""
+        rows = await self.session.execute(
+            select(Work.id, Work.author_id)
+            .join(Profile, Profile.user_id == Work.author_id)
+            .join(User, User.id == Work.author_id)
+            .where(Work.id.in_(ids), public_work_filter())
+            .order_by(Work.id)
+        )
+        return rows.all()
 
     async def by_slug(self, slug: str) -> Work | None:
         query = self.public_query(include_body=True).where(Work.slug == slug)

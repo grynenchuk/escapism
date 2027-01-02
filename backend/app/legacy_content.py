@@ -47,6 +47,7 @@ from app.modules.publications.models import (
     WorkSave,
     WorkTag,
 )
+from app.modules.publications.repository import PublicationRepository
 from app.modules.social.models import (
     Conversation,
     ConversationMember,
@@ -461,6 +462,8 @@ class _Import:
                 if work_id in self.works and user_id in self.users:
                     values = {"work_id": work_id, "user_id": user_id, "created_at": _when(row["created_at"])}
                     await self.add_once(model, name, values)
+        # The old views are not brought over, the likes are.
+        await PublicationRepository(self.session).raise_views_to_likes()
 
     async def follows(self) -> None:
         """The new site has no friends, only follows: an accepted friendship becomes one in each direction."""

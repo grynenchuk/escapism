@@ -9,10 +9,7 @@
   "display": "standalone",
   "theme_color": "#852638",
   "background_color": "#f8f5ef",
-  "categories": [
-    "books",
-    "social"
-  ],
+  "categories": ["books", "social"],
   "icons": [
     {
       "src": "/pwa/192.png",

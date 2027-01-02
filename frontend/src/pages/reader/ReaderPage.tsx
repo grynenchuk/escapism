@@ -27,6 +27,7 @@ import { TopAuthorsBlock } from '@/features/authors/TopAuthors';
 import { ContestBlock } from '@/features/contests/ContestBlock';
 import { HighlightStrip } from '@/features/events/HighlightStrip';
 import { LikeHeart } from '@/features/works/LikeHeart';
+import { useSeen } from '@/features/tracking/seen';
 import { useWorkMarks } from '@/features/works/marks';
 import { canPromote, promotePath } from '@/features/premium/api';
 import { LiveDuels } from '@/features/duels/LiveDuels';
@@ -364,8 +365,9 @@ const Post = memo(function Post({
   const [burst, setBurst] = useState(false);
   const [copied, setCopied] = useState(false);
   const text = work.excerpt || work.summary;
+  const seen = useSeen(work.id);
   return (
-    <article className="rh-post">
+    <article ref={seen} className="rh-post">
       <header className="rh-post-head">
         <Avatar name={work.author.alias} size="md" appearance={work.author.appearance} />
         <div>

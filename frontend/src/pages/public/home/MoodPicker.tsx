@@ -3,6 +3,7 @@ import { ArrowRight, Bookmark, RefreshCw } from 'lucide-react';
 import { type CSSProperties, useState } from 'react';
 import { Link } from 'react-router';
 
+import { useSeen } from '@/features/tracking/seen';
 import { RichPreview } from '@/shared/components/RichText';
 import { api, unwrap } from '@/shared/api/client';
 import type { components } from '@/shared/api/schema';
@@ -95,6 +96,7 @@ export function MoodPicker() {
   const chosen = MOODS.find((item) => item.id === mood);
   const passages = chosen ? forMood(works, chosen) : [];
   const passage = passages.length ? passages[turn % passages.length] : undefined;
+  const seen = useSeen(passage?.id);
   const saved = passage ? shelf.some((item) => item.id === passage.id) : false;
 
   const toggle = () => {
@@ -133,7 +135,7 @@ export function MoodPicker() {
 
       <div className="mood-stage" aria-live="polite">
         {passage ? (
-          <article key={passage.id} className="mood-card">
+          <article key={passage.id} ref={seen} className="mood-card">
             <span aria-hidden="true" className="mood-quote">
               «
             </span>

@@ -74,10 +74,25 @@ async def author_categories(session: AsyncSession, author_id: uuid.UUID) -> list
 
 async def _viewed(session: AsyncSession, work: Work, visitor: tracking.Visitor | None) -> None:
     """Counts a view once per reader and day; see app/modules/analytics/tracking.py."""
-    if visitor is not None and await tracking.record_view(session, work.id, work.author_id, visitor):
+    if visitor is not None and await tracking.record_view(
+        session, work.id, work.author_id, visitor, opened=True
+    ):
         # A view is not an edit: `updated_at` stays.
         await PublicationRepository(session).count_view(work.id)
         set_committed_value(work, "view_count", work.view_count + 1)
+    await session.commit()
+
+
+async def record_seen(session: AsyncSession, ids: Sequence[uuid.UUID], visitor: tracking.Visitor) -> None:
+    """Counts a view of each work whose card was on the reader's screen. Seeing the card and opening the
+    work on one day is one view. Works that are not public are passed over."""
+    if not tracking.counted(visitor):
+        return
+    repository = PublicationRepository(session)
+    # Always in the same order, so that two reports at once cannot wait for each other.
+    for work_id, author_id in await repository.public_owners(set(ids)):
+        if await tracking.record_view(session, work_id, author_id, visitor, opened=False):
+            await repository.count_view(work_id)
     await session.commit()
 
 
@@ -95,8 +110,8 @@ async def public_work(session: AsyncSession, slug: str) -> Work | None:
 
 
 async def opening_of(session: AsyncSession, slug: str) -> str:
-    """How a public work begins, line by line; a book begins with its first chapter. Being dealt a card
-    is not reading, so no view is counted."""
+    """How a public work begins, line by line; a book begins with its first chapter. Counts no view:
+    it is also asked for in advance, and the page reports the card once it was seen."""
     repository = PublicationRepository(session)
     work = await repository.by_slug(slug)
     if work is None:

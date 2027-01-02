@@ -9,6 +9,7 @@ import { PromotedShelf } from '@/features/premium/PromotedShelf';
 import { useMe } from '@/features/auth/session';
 import { Avatar } from '@/features/shell/AppShell';
 import { ShareWork } from '@/features/social/ShareWork';
+import { useSeen } from '@/features/tracking/seen';
 import { WorkMenu } from '@/features/works/WorkMenu';
 import { useSearchReport } from '@/features/tracking/useSearchReport';
 import { MoreOnScroll } from '@/shared/components/MoreOnScroll';
@@ -72,9 +73,10 @@ function CatalogueItem({
   onPeek: () => void;
 }) {
   const opening = work.summary || work.excerpt;
+  const seen = useSeen(work.id);
   const { alias, slug, appearance } = work.author;
   return (
-    <li className={`cat-card ${lead ? 'is-lead' : ''}`}>
+    <li ref={seen} className={`cat-card ${lead ? 'is-lead' : ''}`}>
       {work.format === 'book' ? (
         <BookFace work={work} className="cat-card-leaf" />
       ) : (

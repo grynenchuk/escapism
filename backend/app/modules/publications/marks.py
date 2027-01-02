@@ -14,6 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import Forbidden, Invalid, NotFound
 from app.modules.achievements.signals import touched
+from app.modules.analytics import tracking
 from app.modules.publications.models import TinderLike, Work, WorkLike, WorkRepost, WorkSave, WorkStatus
 from app.modules.publications.repository import PublicationRepository
 from app.modules.publications.schemas import (
@@ -103,9 +104,23 @@ async def _tell(session: AsyncSession, work: Work, user: User, mark: Mark, on: b
         )
 
 
-async def set_mark(session: AsyncSession, user: User, slug: str, mark: Mark, on: bool) -> None:
+async def _count_view(
+    session: AsyncSession, work_id: uuid.UUID, mark: Mark, visitor: tracking.Visitor
+) -> None:
+    """A mark says that the person saw the work, even if no view of theirs was counted."""
+    repository = PublicationRepository(session)
+    if await tracking.record_implied_view(session, work_id, visitor):
+        await repository.count_view(work_id)
+    if mark is WorkLike:
+        # Counts raised to the number of likes once do not say whose views they hold.
+        await repository.raise_views_to_likes(work_id)
+
+
+async def set_mark(
+    session: AsyncSession, user: User, slug: str, mark: Mark, on: bool, visitor: tracking.Visitor
+) -> None:
     """Puts or takes back a mark. Saying the same thing twice changes nothing."""
-    _, _, people = await _set_mark(session, user, slug, mark, on)
+    _, _, people = await _set_mark(session, user, slug, mark, on, visitor)
     await touched(session, *people)
     await session.commit()
 
@@ -125,12 +140,12 @@ async def tinder(session: AsyncSession, user: User, rewarded: bool = False) -> T
     )
 
 
-async def tinder_like(session: AsyncSession, user: User, slug: str) -> TinderOut:
+async def tinder_like(session: AsyncSession, user: User, slug: str, visitor: tracking.Visitor) -> TinderOut:
     """A like from the Literary Tinder: the work's ordinary like, which also counts towards a reward. Only a
     like that is new, of someone else's work, counts, and each work once."""
     from app.modules.wallet import rewards
 
-    work, added_new, people = await _set_mark(session, user, slug, WorkLike, True)
+    work, added_new, people = await _set_mark(session, user, slug, WorkLike, True, visitor)
     paid = 0
     if added_new and work.author_id != user.id:
         paid = await rewards.count_tinder_like(session, user.id, work.id)
@@ -140,7 +155,7 @@ async def tinder_like(session: AsyncSession, user: User, slug: str) -> TinderOut
 
 
 async def _set_mark(
-    session: AsyncSession, user: User, slug: str, mark: Mark, on: bool
+    session: AsyncSession, user: User, slug: str, mark: Mark, on: bool, visitor: tracking.Visitor
 ) -> tuple[Work, bool, set[uuid.UUID]]:
     """The work, whether the mark is new, and whose honours it counts for. The caller passes those people to
     `touched` and commits: counting them here would make every like wait for it, and hold the author's
@@ -161,6 +176,7 @@ async def _set_mark(
             people = {user.id, work.author_id} if mark is WorkLike else {user.id}
         if added_new:
             await _tell(session, work, user, mark, True)
+            await _count_view(session, work.id, mark, visitor)
     else:
         await session.execute(delete(mark).where(mark.work_id == work.id, mark.user_id == user.id))
         added_new = False

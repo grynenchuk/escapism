@@ -6,17 +6,12 @@ import { api, unwrap } from '@/shared/api/client';
 /**
  * The data behind a link, asked for while the link is only pointed at, so that the page opens filled.
  * Each key and request is the very one its page uses; a fresh answer is not asked for again.
+ * Only a work differs: see below.
  */
 export function prefetchData(client: QueryClient, pathname: string): void {
   const [, section, id, more] = pathname.split('/');
   if (more !== undefined) return;
-  if (section === 'works' && id)
-    client
-      .query({
-        queryKey: ['work', id],
-        queryFn: () => unwrap(api.GET('/api/v1/works/{slug}', { params: { path: { slug: id } } })),
-      })
-      .catch(noop);
+  if (section === 'works' && id) prefetchWork(client, id);
   else if (section === 'communities' && id && id !== 'new')
     client
       .query({
@@ -33,4 +28,26 @@ export function prefetchData(client: QueryClient, pathname: string): void {
         queryFn: () => unwrap(api.GET('/api/v1/shop')),
       })
       .catch(noop);
+}
+
+/**
+ * The server counts a view when it gives out a work, and a link pointed at is not a work opened: this request
+ * says so. What it brought shows at once, but counts as old, so that opening the work still asks for it.
+ */
+function prefetchWork(client: QueryClient, slug: string): void {
+  const queryKey = ['work', slug];
+  if (client.getQueryData(queryKey)) return;
+  let asked = false;
+  client
+    .query({
+      queryKey,
+      queryFn: () => {
+        asked = true;
+        return unwrap(
+          api.GET('/api/v1/works/{slug}', { params: { path: { slug }, query: { ahead: true } } }),
+        );
+      },
+    })
+    .then(() => (asked ? client.invalidateQueries({ queryKey, exact: true }) : undefined))
+    .catch(noop);
 }

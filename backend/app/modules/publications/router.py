@@ -10,7 +10,7 @@ from app.api import rate_limit
 from app.api.dependencies import OptionalUserDep, RedisDep, SessionDep, SettingsDep, UserDep
 from app.api.schemas import Page
 from app.core.errors import Invalid, NotFound
-from app.modules.analytics.collect import visitor_of
+from app.modules.analytics.collect import VisitorDep, visitor_of
 from app.modules.follows import service as follows
 from app.modules.media.schemas import VoiceIn
 from app.modules.publications import chapters, covers, marks, service, voices
@@ -103,10 +103,10 @@ async def chapter(
 
 @router.get("/works/{slug}", tags=["publishing"])
 async def work(
-    slug: str, request: Request, session: SessionDep, settings: SettingsDep, viewer: OptionalUserDep
+    slug: str, session: SessionDep, viewer: OptionalUserDep, visitor: VisitorDep, ahead: bool = False
 ) -> WorkPage:
-    visitor = visitor_of(request, settings, viewer)
-    found = await service.get_public(session, slug, visitor)
+    """With `ahead` the page only prepares for a link that may be followed, so no view is counted."""
+    found = await service.get_public(session, slug, None if ahead else visitor)
     like_count, liked = await marks.likes(session, found.id, viewer)
     return WorkPage.from_work(found, like_count, liked)
 
@@ -127,14 +127,14 @@ async def work_likers(slug: str, user: UserDep, session: SessionDep) -> list[Lik
 
 
 @router.put("/works/{slug}/like", status_code=status.HTTP_204_NO_CONTENT, tags=["publishing"])
-async def add_work_like(slug: str, user: UserDep, session: SessionDep) -> Response:
-    await marks.set_mark(session, user, slug, WorkLike, True)
+async def add_work_like(slug: str, user: UserDep, session: SessionDep, visitor: VisitorDep) -> Response:
+    await marks.set_mark(session, user, slug, WorkLike, True, visitor)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.delete("/works/{slug}/like", status_code=status.HTTP_204_NO_CONTENT, tags=["publishing"])
-async def remove_work_like(slug: str, user: UserDep, session: SessionDep) -> Response:
-    await marks.set_mark(session, user, slug, WorkLike, False)
+async def remove_work_like(slug: str, user: UserDep, session: SessionDep, visitor: VisitorDep) -> Response:
+    await marks.set_mark(session, user, slug, WorkLike, False, visitor)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
@@ -144,31 +144,31 @@ async def tinder(user: UserDep, session: SessionDep) -> TinderOut:
 
 
 @router.put("/works/{slug}/tinder-like", tags=["publishing"])
-async def add_tinder_like(slug: str, user: UserDep, session: SessionDep) -> TinderOut:
-    return await marks.tinder_like(session, user, slug)
+async def add_tinder_like(slug: str, user: UserDep, session: SessionDep, visitor: VisitorDep) -> TinderOut:
+    return await marks.tinder_like(session, user, slug, visitor)
 
 
 @router.put("/works/{slug}/save", status_code=status.HTTP_204_NO_CONTENT, tags=["publishing"])
-async def add_work_save(slug: str, user: UserDep, session: SessionDep) -> Response:
-    await marks.set_mark(session, user, slug, WorkSave, True)
+async def add_work_save(slug: str, user: UserDep, session: SessionDep, visitor: VisitorDep) -> Response:
+    await marks.set_mark(session, user, slug, WorkSave, True, visitor)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.delete("/works/{slug}/save", status_code=status.HTTP_204_NO_CONTENT, tags=["publishing"])
-async def remove_work_save(slug: str, user: UserDep, session: SessionDep) -> Response:
-    await marks.set_mark(session, user, slug, WorkSave, False)
+async def remove_work_save(slug: str, user: UserDep, session: SessionDep, visitor: VisitorDep) -> Response:
+    await marks.set_mark(session, user, slug, WorkSave, False, visitor)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.put("/works/{slug}/repost", status_code=status.HTTP_204_NO_CONTENT, tags=["publishing"])
-async def add_work_repost(slug: str, user: UserDep, session: SessionDep) -> Response:
-    await marks.set_mark(session, user, slug, WorkRepost, True)
+async def add_work_repost(slug: str, user: UserDep, session: SessionDep, visitor: VisitorDep) -> Response:
+    await marks.set_mark(session, user, slug, WorkRepost, True, visitor)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.delete("/works/{slug}/repost", status_code=status.HTTP_204_NO_CONTENT, tags=["publishing"])
-async def remove_work_repost(slug: str, user: UserDep, session: SessionDep) -> Response:
-    await marks.set_mark(session, user, slug, WorkRepost, False)
+async def remove_work_repost(slug: str, user: UserDep, session: SessionDep, visitor: VisitorDep) -> Response:
+    await marks.set_mark(session, user, slug, WorkRepost, False, visitor)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 

@@ -25,6 +25,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.engine import Row
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import aliased
 from sqlalchemy.sql.elements import ColumnElement
 
 from app.modules.achievements.models import UserAchievement
@@ -54,6 +55,16 @@ KYIV_SQL: ColumnElement[str] = literal_column("'Europe/Kyiv'")
 SHOWN_POSTS = (PostStatus.PUBLISHED, PostStatus.SCHEDULED)
 # What "published" means in statistics: out, and not taken down.
 LIVE_WORK = and_(Work.status == WorkStatus.PUBLISHED, Work.hidden_at.is_(None))
+# A view that is a reading: the work was opened, not only seen on its card. Readers are counted by these.
+OPENED = WorkView.opened.is_(True)
+# An author who likes their own work leaves a view, which is not audience.
+_own = aliased(Work)
+BY_OTHERS = ~(
+    select(_own.id)
+    .where(_own.id == WorkView.work_id, _own.author_id == WorkView.user_id)
+    .correlate(WorkView)
+    .exists()
+)
 # One person on one day, however many sections they opened.
 VISIT = func.count(distinct(tuple_(PageVisit.day, PageVisit.visitor)))
 # A text counts as read through from this depth, if it was on screen long enough to be read at all.
@@ -82,8 +93,8 @@ def measures() -> dict[str, Measure]:
         "active_users": Measure(ActivityDay.day, func.count(distinct(ActivityDay.user_id)), by_day=True),
         "new_authors": Measure(first.c.first_at, func.count()),
         "publications": Measure(Work.published_at, func.count(), (LIVE_WORK,)),
-        "views": Measure(WorkView.day, func.count(), by_day=True),
-        "readers": Measure(WorkView.day, func.count(distinct(WorkView.visitor)), by_day=True),
+        "views": Measure(WorkView.day, func.count(), (BY_OTHERS,), by_day=True),
+        "readers": Measure(WorkView.day, func.count(distinct(WorkView.visitor)), (OPENED,), by_day=True),
         "discussions": Measure(Post.published_at, func.count(), (shown_post(), Post.parent_id.is_(None))),
         "comments": Measure(Post.published_at, func.count(), (shown_post(), Post.parent_id.is_not(None))),
         "reactions": Measure(PostLike.created_at, func.count()),
@@ -193,7 +204,7 @@ class AnalyticsRepository:
         )
         if views_in:
             query = query.join(WorkView, WorkView.work_id == Work.id).where(
-                within(WorkView.day, views_in, by_day=True)
+                within(WorkView.day, views_in, by_day=True), BY_OTHERS
             )
         return [(str(name), int(count)) for name, count in await self._rows(query)]
 
@@ -254,9 +265,8 @@ class AnalyticsRepository:
                 WorkView.user_id.label("user_id"),
                 func.count(distinct(WorkView.day)).label("days"),
                 func.count(distinct(WorkView.work_id)).label("works"),
-                func.count().label("views"),
             )
-            .where(within(WorkView.day, period, by_day=True), WorkView.user_id.is_not(None))
+            .where(within(WorkView.day, period, by_day=True), WorkView.user_id.is_not(None), OPENED)
             .group_by(WorkView.user_id)
             .subquery()
         )
@@ -265,36 +275,40 @@ class AnalyticsRepository:
                 select(
                     func.count(),
                     func.count().filter(member.c.days > 1),
-                    func.coalesce(func.sum(member.c.views), 0),
                     func.count().filter(member.c.works == 1),
                     func.count().filter(member.c.works.between(2, 4)),
                     func.count().filter(member.c.works >= 5),
                 ).select_from(member)
             )
         ).one()
-        names = ("members", "returning", "member_views", "one_work", "few_works", "many_works")
+        names = ("members", "returning", "one_work", "few_works", "many_works")
         found = {name: int(value) for name, value in zip(names, row, strict=True)}
         first = (
             select(func.min(WorkView.day).label("first"))
-            .where(WorkView.user_id.is_not(None))
+            .where(WorkView.user_id.is_not(None), OPENED)
             .group_by(WorkView.user_id)
             .subquery()
         )
         found["new_members"] = await self._scalar(
             select(func.count()).select_from(first).where(within(first.c.first, period, by_day=True))
         )
-        found["guest_views"] = await self._scalar(
-            select(func.count())
-            .select_from(WorkView)
-            .where(within(WorkView.day, period, by_day=True), WorkView.user_id.is_(None))
-        )
+        # Of all views, cards seen included: together they are the number of views.
+        for name, whose in (
+            ("member_views", WorkView.user_id.is_not(None)),
+            ("guest_views", WorkView.user_id.is_(None)),
+        ):
+            found[name] = await self._scalar(
+                select(func.count())
+                .select_from(WorkView)
+                .where(within(WorkView.day, period, by_day=True), whose, BY_OTHERS)
+            )
         return found
 
     # Engagement
 
     async def participation(self, period: Period) -> dict[str, int]:
         """People, each counted once per kind of action."""
-        viewed = and_(within(WorkView.day, period, by_day=True), WorkView.user_id.is_not(None))
+        viewed = and_(within(WorkView.day, period, by_day=True), WorkView.user_id.is_not(None), OPENED)
         commenters = select(Post.user_id).where(shown_post(), within(Post.published_at, period))
         reactors = select(PostLike.user_id).where(within(PostLike.created_at, period))
         interacted = union_all(commenters, reactors).subquery()
@@ -427,7 +441,7 @@ class AnalyticsRepository:
     async def funnel(self, period: Period) -> dict[str, int]:
         guests = and_(within(PageVisit.day, period, by_day=True), PageVisit.user_id.is_(None))
         born = within(User.created_at, period)
-        read = select(WorkView.user_id).where(WorkView.user_id == User.id).exists()
+        read = select(WorkView.user_id).where(WorkView.user_id == User.id, OPENED).exists()
         acted = or_(
             *(
                 select(who).where(who == User.id).exists()
@@ -486,9 +500,9 @@ class AnalyticsRepository:
             select(
                 WorkView.work_id.label("work_id"),
                 func.count().label("views"),
-                func.count(distinct(WorkView.visitor)).label("readers"),
+                func.count(distinct(WorkView.visitor)).filter(OPENED).label("readers"),
             )
-            .where(within(WorkView.day, period, by_day=True))
+            .where(within(WorkView.day, period, by_day=True), BY_OTHERS)
             .group_by(WorkView.work_id)
             .subquery()
         )
@@ -602,7 +616,7 @@ class AnalyticsRepository:
         return rows, total
 
     async def views_of_work(self, work_id: uuid.UUID, period: Period) -> dict[date, int]:
-        measure = Measure(WorkView.day, func.count(), (WorkView.work_id == work_id,), by_day=True)
+        measure = Measure(WorkView.day, func.count(), (WorkView.work_id == work_id, BY_OTHERS), by_day=True)
         return await self.series(measure, period)
 
     # Authors
@@ -645,7 +659,7 @@ class AnalyticsRepository:
             select(func.count())
             .select_from(WorkView)
             .join(Work, Work.id == WorkView.work_id)
-            .where(within(WorkView.day, period, by_day=True), LIVE_WORK)
+            .where(within(WorkView.day, period, by_day=True), LIVE_WORK, BY_OTHERS)
         )
         return found
 
@@ -672,7 +686,7 @@ class AnalyticsRepository:
         readers = (
             select(Work.author_id.label("author_id"), func.count(distinct(WorkView.visitor)).label("readers"))
             .join(WorkView, WorkView.work_id == Work.id)
-            .where(within(WorkView.day, period, by_day=True), LIVE_WORK)
+            .where(within(WorkView.day, period, by_day=True), LIVE_WORK, OPENED)
             .group_by(Work.author_id)
             .subquery()
         )

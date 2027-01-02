@@ -7,6 +7,7 @@ import { type ReactNode, useEffect, useRef } from 'react';
 import { Link } from 'react-router';
 
 import { WorkText } from '@/features/works/WorkText';
+import { useShownViews } from '@/features/works/views';
 import { UserBadge } from '@/features/economy/Cosmetics';
 import { Avatar } from '@/features/shell/AppShell';
 import { api, unwrap } from '@/shared/api/client';
@@ -116,6 +117,7 @@ export function QuickView({
 
   // The card may be older than the work: its author could have changed it since the list was loaded.
   const shown = query.data ?? work;
+  const views = useShownViews(shown);
   const { alias, slug, appearance } = work.author;
   return (
     <dialog ref={ref} className="qv" aria-labelledby="qv-title" onClose={onClose}>
@@ -145,7 +147,7 @@ export function QuickView({
               <Clock aria-hidden="true" size={14} /> {shown.minutes} хв
             </span>
             <span title="Перегляди">
-              <Eye role="img" aria-label="Перегляди" size={14} /> {shown.view_count}
+              <Eye role="img" aria-label="Перегляди" size={14} /> {views}
             </span>
           </p>
           <h2 id="qv-title">{shown.title}</h2>

@@ -31,6 +31,7 @@ LIMITS = {
     "pdf": (Limit(60, 3600), Limit(60, 3600)),
     "duel": (Limit(40, 3600), Limit(10, 3600)),
     "visit": (Limit(900, 3600), Limit(900, 3600)),
+    "seen": (Limit(600, 3600), Limit(600, 3600)),
     "complaint": (Limit(30, 3600), Limit(10, 3600)),
     "suggestion": (Limit(20, 3600), Limit(5, 3600)),
     "mail_test": (Limit(5, 3600), Limit(5, 3600)),
