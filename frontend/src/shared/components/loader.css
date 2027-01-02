@@ -12,7 +12,7 @@
   place-content: center;
 }
 /* While a page is on its way, what stands under it keeps below the screen instead of being pushed there. */
-#content:is(:empty, :has(.loader-full)) {
+#content:is(:empty, :has(.loader-full, .skeleton-post)) {
   min-height: 100svh;
 }
 

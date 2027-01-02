@@ -6,7 +6,7 @@ html[data-booting] #root {
   visibility: hidden;
 }
 
-html[data-booting] body::after {
+html[data-booting]::after {
   content: '';
   position: fixed;
   inset: 50% auto auto 50%;
@@ -35,7 +35,7 @@ html[data-booting] body::after {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  html[data-booting] body::after {
+  html[data-booting]::after {
     animation: none;
   }
 }

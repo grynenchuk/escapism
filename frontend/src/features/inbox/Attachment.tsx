@@ -1,7 +1,7 @@
 import './attachment.css';
 
 import { Pause, Play, X } from 'lucide-react';
-import { type SyntheticEvent, useEffect, useRef, useState } from 'react';
+import { type CSSProperties, type SyntheticEvent, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
 import type { components } from '@/shared/api/schema';
@@ -51,8 +51,11 @@ function Picture({ attachment }: { attachment: Attached }) {
         <img
           src={attachment.url}
           alt="Фото"
-          width={attachment.width ?? undefined}
-          height={attachment.height ?? undefined}
+          style={
+            attachment.width && attachment.height
+              ? ({ '--wide': attachment.width, '--high': attachment.height } as CSSProperties)
+              : undefined
+          }
           loading="lazy"
           onError={() => {
             setBroken(true);

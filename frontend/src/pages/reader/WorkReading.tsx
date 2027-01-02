@@ -292,8 +292,11 @@ export function WorkReading({
           src={photo}
           alt={work.title}
           // The room for it is kept before it comes.
-          width={work.cover_width ?? undefined}
-          height={work.cover_height ?? undefined}
+          style={
+            work.cover_width && work.cover_height
+              ? ({ '--wide': work.cover_width, '--high': work.cover_height } as CSSProperties)
+              : undefined
+          }
           fetchPriority="high"
         />
       ) : null}
