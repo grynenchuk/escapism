@@ -29,11 +29,11 @@ const SECTIONS = [
 /** Loads the code of a page before it is opened. The browser keeps it, so a second call costs nothing. */
 export async function preload(routes: RouteObject[], pathname: string): Promise<void> {
   await Promise.all(
-    (matchRoutes(routes, pathname) ?? []).map(({ route }) =>
+    (matchRoutes(routes, pathname) ?? []).flatMap(({ route }) =>
       typeof route.lazy === 'function'
         ? // Offline or a new release: opening the page itself will say what went wrong.
-          route.lazy().catch(() => undefined)
-        : undefined,
+          [route.lazy().catch(() => undefined)]
+        : [],
     ),
   );
 }

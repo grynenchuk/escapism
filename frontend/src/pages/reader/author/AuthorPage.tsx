@@ -121,8 +121,7 @@ export function AuthorPage() {
     !waiting,
   );
 
-  // `isPending` is a part of `waiting`; it is named again to tell the types that the data is there.
-  if (waiting || query.isPending)
+  if (waiting)
     return (
       <div className="ap">
         <Loader full label="Завантажуємо сторінку автора…" />

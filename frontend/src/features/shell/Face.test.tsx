@@ -4,6 +4,10 @@ import { expect, it } from 'vitest';
 import { Photo } from './Face';
 
 const picture = () => document.querySelector('img');
+const tell = (what: 'load' | 'error') => {
+  const image = picture();
+  if (image) fireEvent[what](image);
+};
 
 it('asks for the small copy and keeps the letters until it has come', () => {
   render(<Photo id="one" letters="ОК" />);
@@ -11,13 +15,13 @@ it('asks for the small copy and keeps the letters until it has come', () => {
   expect(picture()).toHaveAttribute('loading', 'lazy');
   expect(screen.getByText('ОК')).toBeInTheDocument();
 
-  fireEvent.load(picture()!);
+  tell('load');
   expect(screen.queryByText('ОК')).toBeNull();
 });
 
 it('leaves the letters when the picture does not load, and tries again with another one', () => {
   const { rerender } = render(<Photo id="one" letters="ОК" />);
-  fireEvent.error(picture()!);
+  tell('error');
   expect(picture()).toBeNull();
   expect(screen.getByText('ОК')).toBeInTheDocument();
 
