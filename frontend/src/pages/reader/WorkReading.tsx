@@ -199,6 +199,8 @@ export function WorkReading({
   const work = query.data;
   // The page came with its own count; a like made or taken back since then is added on top.
   const likes = work.like_count + (loaded ? Number(liked) - Number(work.liked) : 0);
+  // Whoever likes it has seen it; the server counts that too.
+  const views = Math.max(work.view_count, likes);
   const date = new Intl.DateTimeFormat('uk-UA', {
     day: 'numeric',
     month: 'long',
@@ -265,7 +267,7 @@ export function WorkReading({
               <Clock aria-hidden="true" size={14} /> {work.minutes} хв
             </span>
             <span>
-              <Eye aria-hidden="true" size={14} /> {work.view_count}
+              <Eye aria-hidden="true" size={14} /> {views}
             </span>
           </p>
           <h1>{work.title}</h1>

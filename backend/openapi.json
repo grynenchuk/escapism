@@ -3380,6 +3380,7 @@
           "publishing"
         ],
         "summary": "Work",
+        "description": "With `ahead` the page only prepares for a link that may be followed, so no view is counted.",
         "operationId": "work_api_v1_works__slug__get",
         "parameters": [
           {
@@ -3389,6 +3390,16 @@
             "schema": {
               "type": "string",
               "title": "Slug"
+            }
+          },
+          {
+            "name": "ahead",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Ahead"
             }
           }
         ],
@@ -18659,6 +18670,41 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/Visit"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "default": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/views": {
+      "post": {
+        "tags": [
+          "analytics"
+        ],
+        "summary": "Seen",
+        "description": "Works whose cards, with their text, were on the screen long enough to be seen.",
+        "operationId": "seen_api_v1_views_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Seen"
               }
             }
           },
@@ -35112,6 +35158,25 @@
           "empty"
         ],
         "title": "SearchRow"
+      },
+      "Seen": {
+        "properties": {
+          "works": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Works"
+          }
+        },
+        "type": "object",
+        "required": [
+          "works"
+        ],
+        "title": "Seen"
       },
       "Sender": {
         "properties": {

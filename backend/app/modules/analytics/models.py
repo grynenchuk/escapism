@@ -1,4 +1,4 @@
-"""The two facts the platform cannot reconstruct later: who was here on a day, and who opened a work.
+"""The two facts the platform cannot reconstruct later: who was here on a day, and who saw a work.
 
 One row per person (or visitor) per day, so refreshing a page adds nothing and the tables stay small.
 Days are days in Kyiv. Neither table holds an address or a browser string; nor does the one of page visits.
@@ -7,7 +7,18 @@ Days are days in Kyiv. Neither table holds an address or a browser string; nor d
 import uuid
 from datetime import date
 
-from sqlalchemy import BigInteger, Date, ForeignKey, Identity, Index, Integer, SmallInteger, String
+from sqlalchemy import (
+    BigInteger,
+    Boolean,
+    Date,
+    ForeignKey,
+    Identity,
+    Index,
+    Integer,
+    SmallInteger,
+    String,
+    true,
+)
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.infrastructure.database import Base
@@ -30,6 +41,8 @@ class WorkView(Base):
     # A keyed digest: of the account, or for a guest of the day, address and browser together.
     visitor: Mapped[str] = mapped_column(String(32), primary_key=True)
     user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    # Whether the work itself was opened. Otherwise only its card was seen, or a mark put on it.
+    opened: Mapped[bool] = mapped_column(Boolean, default=True, server_default=true())
     # Reported by the page: how far the text was read, in percent, and for how long.
     depth: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     seconds: Mapped[int] = mapped_column(Integer, default=0, server_default="0")

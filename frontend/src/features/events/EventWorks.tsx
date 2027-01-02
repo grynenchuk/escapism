@@ -7,6 +7,7 @@ import { Link } from 'react-router';
 
 import { UserBadge } from '@/features/economy/Cosmetics';
 import { Avatar } from '@/features/shell/AppShell';
+import { useSeen } from '@/features/tracking/seen';
 import { WorkMenu } from '@/features/works/WorkMenu';
 import { api, unwrap } from '@/shared/api/client';
 import type { components } from '@/shared/api/schema';
@@ -24,8 +25,9 @@ const day = new Intl.DateTimeFormat('uk-UA', { day: 'numeric', month: 'long', ye
 function EventWork({ work }: { work: Work }) {
   const { alias, slug, appearance } = work.author;
   const text = work.excerpt || work.summary;
+  const seen = useSeen(work.id);
   return (
-    <li className="ew-card" style={{ '--h': hue(alias) } as CSSProperties}>
+    <li ref={seen} className="ew-card" style={{ '--h': hue(alias) } as CSSProperties}>
       {work.cover_url ? (
         <Cover src={work.cover_url} name={work.title} className="ew-cover" />
       ) : null}

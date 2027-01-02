@@ -1,4 +1,5 @@
-"""What the site's own pages report: which section was opened and how far a text was read.
+"""What the site's own pages report: which section was opened, which works were
+seen on their cards and how far a text was read.
 
 No cookie is set and no address or browser string is kept: a visitor is the same keyed digest as in
 tracking.py, and the browser is reduced to a family and a kind of device.
@@ -99,6 +100,14 @@ class Visit(BaseModel):
     utm_source: str = Field("", max_length=80)
 
 
+# The cards a page gathers before it sends them.
+MOST_SEEN = 20
+
+
+class Seen(BaseModel):
+    works: list[uuid.UUID] = Field(min_length=1, max_length=MOST_SEEN)
+
+
 class Reading(BaseModel):
     # The furthest point of the text reached, in percent, and the time it was on screen since the last report.
     depth: int = Field(ge=0, le=100)
@@ -191,6 +200,15 @@ async def visit(
         browser=browser_of(visitor.agent),
     )
     await session.commit()
+
+
+@router.post("/views", status_code=204)
+async def seen(
+    body: Seen, request: Request, session: SessionDep, redis: RedisDep, visitor: VisitorDep
+) -> None:
+    """Works whose cards, with their text, were on the screen long enough to be seen."""
+    await rate_limit.check(redis, "seen", rate_limit.client_address(request))
+    await publications.record_seen(session, body.works, visitor)
 
 
 @router.post("/works/{slug}/reading", status_code=204)

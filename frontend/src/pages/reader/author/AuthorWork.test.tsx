@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { expect, it, vi } from 'vitest';
 
@@ -31,16 +31,17 @@ const WORK: components['schemas']['AuthorWorkCard'] = {
   reposted: false,
 };
 
-function show(onPeek: () => void, onDiscuss = vi.fn()) {
+function show(onPeek: () => void, onDiscuss = vi.fn(), work = WORK) {
   const client = new QueryClient();
   client.setQueryData(['me'], null);
   render(
     <QueryClientProvider client={client}>
       <MemoryRouter>
-        <AuthorWork work={WORK} tile state={null} onPeek={onPeek} onDiscuss={onDiscuss} />
+        <AuthorWork work={work} tile state={null} onPeek={onPeek} onDiscuss={onDiscuss} />
       </MemoryRouter>
     </QueryClientProvider>,
   );
+  return client;
 }
 
 it('looks inside on a click and leaves a new tab to the browser', () => {
@@ -73,4 +74,15 @@ it('shows what readers made of the work, opens the comments and asks a guest to 
   expect(onDiscuss).toHaveBeenCalledTimes(1);
   fireEvent.click(screen.getByRole('button', { name: 'Подобається: 5' }));
   expect(screen.getByText('Зареєструйся, щоб вподобати твір')).toBeInTheDocument();
+});
+
+it('never shows fewer views than likes, a like just given included', async () => {
+  const views = () => screen.getByTitle('Перегляди').textContent.trim();
+  const client = show(vi.fn(), vi.fn(), { ...WORK, view_count: 5, like_count: 5 });
+  expect(views()).toBe('5');
+  act(() => {
+    client.setQueryData(['work-marks', 'lyst'], { liked: true, saved: false, reposted: false });
+  });
+  expect(await screen.findByRole('button', { name: 'Подобається: 6' })).toBeInTheDocument();
+  expect(views()).toBe('6');
 });

@@ -973,7 +973,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Work */
+        /**
+         * Work
+         * @description With `ahead` the page only prepares for a link that may be followed, so no view is counted.
+         */
         get: operations["work_api_v1_works__slug__get"];
         put?: never;
         post?: never;
@@ -5262,6 +5265,26 @@ export interface paths {
         put?: never;
         /** Visit */
         post: operations["visit_api_v1_visits_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/views": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Seen
+         * @description Works whose cards, with their text, were on the screen long enough to be seen.
+         */
+        post: operations["seen_api_v1_views_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -10992,6 +11015,11 @@ export interface components {
             /** Empty */
             empty: number;
         };
+        /** Seen */
+        Seen: {
+            /** Works */
+            works: string[];
+        };
         /** Sender */
         Sender: {
             /**
@@ -15145,7 +15173,9 @@ export interface operations {
     };
     work_api_v1_works__slug__get: {
         parameters: {
-            query?: never;
+            query?: {
+                ahead?: boolean;
+            };
             header?: never;
             path: {
                 slug: string;
@@ -25274,6 +25304,37 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["Visit"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    seen_api_v1_views_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Seen"];
             };
         };
         responses: {

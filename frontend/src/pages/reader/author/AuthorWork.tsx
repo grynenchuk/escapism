@@ -5,7 +5,9 @@ import { Link } from 'react-router';
 
 import { RichPreview } from '@/shared/components/RichText';
 import { UserBadge } from '@/features/economy/Cosmetics';
+import { useSeen } from '@/features/tracking/seen';
 import { WorkActions } from '@/features/works/WorkActions';
+import { useShownViews } from '@/features/works/views';
 import { BookFace } from '@/pages/public/BookFace';
 import type { components } from '@/shared/api/schema';
 
@@ -42,8 +44,10 @@ export function AuthorWork({
 }) {
   const to = `/works/${work.slug}`;
   const opening = work.summary || work.excerpt;
+  const seen = useSeen(work.id);
+  const views = useShownViews(work);
   return (
-    <article className={`author-work ${tile ? 'author-work-tile' : ''}`}>
+    <article ref={seen} className={`author-work ${tile ? 'author-work-tile' : ''}`}>
       {work.format === 'book' ? (
         <BookFace work={work} className="author-work-face" />
       ) : (
@@ -100,7 +104,7 @@ export function AuthorWork({
             <Clock role="img" aria-label="Час читання" size={14} /> {work.minutes} хв
           </span>
           <span className="author-work-fact" title="Перегляди">
-            <Eye role="img" aria-label="Перегляди" size={14} /> {work.view_count}
+            <Eye role="img" aria-label="Перегляди" size={14} /> {views}
           </span>
           <Link
             to={to}

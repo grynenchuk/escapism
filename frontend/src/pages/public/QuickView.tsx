@@ -6,6 +6,7 @@ import { type ReactNode, useEffect, useRef } from 'react';
 import { Link } from 'react-router';
 
 import { WorkFrame } from '@/features/works/WorkFrame';
+import { useShownViews } from '@/features/works/views';
 import { UserBadge } from '@/features/economy/Cosmetics';
 import { Avatar } from '@/features/shell/AppShell';
 import { api, unwrap } from '@/shared/api/client';
@@ -112,6 +113,7 @@ export function QuickView({
     };
   }, []);
 
+  const views = useShownViews(query.data ?? work);
   const { alias, slug, appearance } = work.author;
   return (
     <dialog ref={ref} className="qv" aria-labelledby="qv-title" onClose={onClose}>
@@ -141,8 +143,7 @@ export function QuickView({
               <Clock aria-hidden="true" size={14} /> {work.minutes} хв
             </span>
             <span title="Перегляди">
-              <Eye role="img" aria-label="Перегляди" size={14} />{' '}
-              {query.data?.view_count ?? work.view_count}
+              <Eye role="img" aria-label="Перегляди" size={14} /> {views}
             </span>
           </p>
           <h2 id="qv-title">{work.title}</h2>

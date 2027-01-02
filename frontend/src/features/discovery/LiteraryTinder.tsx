@@ -7,6 +7,7 @@ import { Link, useNavigate } from 'react-router';
 
 import { LikeHeart } from '@/features/works/LikeHeart';
 import { useMe } from '@/features/auth/session';
+import { useSeen } from '@/features/tracking/seen';
 
 import { UserBadge } from '@/features/economy/Cosmetics';
 import { Avatar, hue } from '@/features/shell/AppShell';
@@ -92,6 +93,8 @@ export function LiteraryTinder({
 
   // The card shows the text as it was written, line by line; the next one is ready before its turn.
   const opening = useQuery({ ...openingOf(top?.slug ?? ''), enabled: Boolean(top) });
+  // Only the top card is seen, and only with its text on it: the next one waits its turn.
+  const seen = useSeen(top?.id, !opening.isPending);
   const next = deck[1]?.slug;
   useQuery({ ...openingOf(next ?? ''), enabled: Boolean(next) });
 
@@ -321,6 +324,7 @@ export function LiteraryTinder({
                   ))}
                   <article
                     key={top.id}
+                    ref={seen}
                     className={`tnd-card tnd-top ${drag.active ? 'is-dragging' : ''} ${leaving ? 'is-leaving' : ''}`}
                     style={cardStyle}
                     aria-label={`${top.title}, ${top.author.alias}`}

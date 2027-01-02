@@ -5,6 +5,7 @@ import { Link } from 'react-router';
 
 import { UserBadge } from '@/features/economy/Cosmetics';
 import { Avatar } from '@/features/shell/AppShell';
+import { useSeen } from '@/features/tracking/seen';
 import type { components } from '@/shared/api/schema';
 import { RichPreview } from '@/shared/components/RichText';
 
@@ -16,8 +17,9 @@ type Work = components['schemas']['WorkCard'];
 
 export function DayCard({ work, label }: { work: Work; label: string }) {
   const text = work.summary || work.excerpt;
+  const seen = useSeen(work.id);
   return (
-    <article className="rh-day" aria-label={label}>
+    <article ref={seen} className="rh-day" aria-label={label}>
       <Leaf work={work} className="rh-day-leaf" />
       <div className="rh-day-text">
         <p className="rh-day-label">
