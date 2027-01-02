@@ -103,7 +103,12 @@ async def chapter(
 
 @router.get("/works/{slug}", tags=["publishing"])
 async def work(
-    slug: str, session: SessionDep, viewer: OptionalUserDep, visitor: VisitorDep, ahead: bool = False
+    slug: str,
+    session: SessionDep,
+    settings: SettingsDep,
+    viewer: OptionalUserDep,
+    visitor: VisitorDep,
+    ahead: bool = False,
 ) -> WorkPage:
     """With `ahead` the page only prepares for a link that may be followed, so no view is counted."""
     found = await service.get_public(session, slug, None if ahead else visitor)
