@@ -45,6 +45,9 @@ def migrated(settings: Settings, alembic_config: Config) -> Iterator[None]:
 @pytest.fixture
 async def database(settings: Settings, migrated: None) -> AsyncIterator[Database]:
     database = Database(settings.database_url)
+    # Migrations put a way to support the site there; tests begin with an empty page.
+    async with database.engine.begin() as connection:
+        await connection.execute(text("truncate app.support_methods"))
     yield database
     async with database.engine.begin() as connection:
         await connection.execute(
