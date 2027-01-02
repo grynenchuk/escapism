@@ -42,7 +42,7 @@ from app.modules.events.schemas import (
     Phase,
 )
 from app.modules.media import service as media_service
-from app.modules.media.models import MediaPurpose
+from app.modules.media.models import Media, MediaPurpose
 from app.modules.publications import service as publications
 from app.modules.social.models import NotificationKind
 from app.modules.social.notify import notify, retract, settle_request
@@ -747,14 +747,12 @@ async def add_image(
     return EventImageOut.of(slug, image)
 
 
-async def image(
-    session: AsyncSession, viewer: User | None, slug: str, image_id: uuid.UUID
-) -> tuple[bytes, str]:
+async def image(session: AsyncSession, viewer: User | None, slug: str, image_id: uuid.UUID) -> Media:
     event = await _visible(session, viewer, slug)
     found = await EventRepository(session).image(event.id, image_id)
     if found is None:
         raise NotFound("Зображення не знайдено.")
-    return await media_service.content(session, found.media), found.content_type
+    return found.media
 
 
 async def delete_image(session: AsyncSession, user: User, slug: str, image_id: uuid.UUID) -> None:

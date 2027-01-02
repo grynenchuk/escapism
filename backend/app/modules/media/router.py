@@ -7,10 +7,10 @@ from fastapi import APIRouter, Request, Response, status
 
 from app.api.body import ATTACHMENT_BODY, read_body
 from app.api.dependencies import OptionalUserDep, SessionDep, UserDep
+from app.api.pictures import headers_of, is_known, small_picture
 from app.core.images import MAX_IMAGE
 from app.core.sounds import MAX_SOUND
 from app.modules.media import service
-from app.modules.media.models import MediaPurpose
 from app.modules.media.schemas import MediaOut
 
 router = APIRouter(tags=["media"])
@@ -45,13 +45,8 @@ async def _serve(
     session: SessionDep, viewer: OptionalUserDep, media_id: uuid.UUID, request: Request
 ) -> Response:
     media = await service.readable(session, viewer, media_id)
-    tag = f'"{media.id.hex}"'
-    headers = {
-        "Cache-Control": service.KEEP_STORY if media.purpose == MediaPurpose.STORY else service.KEEP,
-        "Accept-Ranges": "bytes",
-        "ETag": tag,
-    }
-    if tag in request.headers.get("if-none-match", ""):
+    headers = {**headers_of(media), "Accept-Ranges": "bytes"}
+    if is_known(request, headers):
         return Response(status_code=status.HTTP_304_NOT_MODIFIED, headers=headers)
     # Video players ask for pieces; some will not play without them.
     if part := _slice(request.headers.get("range", ""), media.size):
@@ -75,8 +70,9 @@ async def media_file(
 async def media_thumbnail(
     media_id: uuid.UUID, request: Request, session: SessionDep, viewer: OptionalUserDep
 ) -> Response:
-    """The picture itself until thumbnails are made."""
-    return await _serve(session, viewer, media_id, request)
+    """The picture in the size pages show it in; the picture itself when it is small already."""
+    media = await service.readable(session, viewer, media_id)
+    return await small_picture(request, session, media)
 
 
 @router.delete("/media/{media_id}", status_code=status.HTTP_204_NO_CONTENT)

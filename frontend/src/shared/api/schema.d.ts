@@ -5019,7 +5019,7 @@ export interface paths {
         };
         /**
          * Media Thumbnail
-         * @description The picture itself until thumbnails are made.
+         * @description The picture in the size pages show it in; the picture itself when it is small already.
          */
         get: operations["media_thumbnail_api_v1_media__media_id__thumb_get"];
         put?: never;

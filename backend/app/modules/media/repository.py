@@ -20,6 +20,14 @@ class MediaRepository:
     async def get(self, media_id: uuid.UUID) -> Media | None:
         return await self.session.get(Media, media_id)
 
+    async def get_free(self, media_id: uuid.UUID) -> Media | None:
+        """Locked for a change, or None while another request is changing it."""
+        found: Media | None = await self.session.scalar(
+            select(Media).where(Media.id == media_id).with_for_update(skip_locked=True),
+            execution_options={"populate_existing": True},
+        )
+        return found
+
     async def many(self, ids: Sequence[uuid.UUID]) -> list[Media]:
         if not ids:
             return []

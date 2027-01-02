@@ -35,7 +35,7 @@ class Media(Base):
     width: Mapped[int | None] = mapped_column(Integer)
     height: Mapped[int | None] = mapped_column(Integer)
     storage_key: Mapped[str] = mapped_column(String(64))
-    # There are no thumbnails yet: null means the picture itself is served.
+    # The smaller copy; the same as `storage_key` when the picture itself is small enough. Null until made.
     thumb_key: Mapped[str | None] = mapped_column(String(64))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 

@@ -4,6 +4,7 @@ Who may read a picture is decided by the module that shows it: it registers a re
 A picture that nothing shows can be read only by whoever uploaded it.
 """
 
+import asyncio
 import uuid
 from collections.abc import Awaitable, Callable, Sequence
 from datetime import UTC, datetime, timedelta
@@ -14,7 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import InstrumentedAttribute
 
 from app.core.errors import Conflict, Invalid, NotFound
-from app.core.images import check_image, image_size
+from app.core.images import check_image, image_size, small_copy
 from app.core.sounds import check_sound
 from app.core.videos import check_video
 from app.modules.jobs.service import enqueue
@@ -35,6 +36,21 @@ CLEANUP_BATCH = 500
 # again behind the scenes. A story lives a day or two, so a copy of it is good for as long as it is shown.
 KEEP = "private, max-age=300, stale-while-revalidate=86400"
 KEEP_STORY = "private, max-age=86400"
+# A person's picture is shown to everyone who sees their name, and a new one has a new address: the browser
+# need not ask again. Still private: no one on the way may keep a picture its owner has taken down.
+KEEP_FACE = "private, max-age=2592000, immutable"
+
+# The longest side of the smaller copy of a picture: of a face wherever there is a name, and of a picture as
+# wide as a page.
+FACE = 320
+WIDE = 1600
+SIDES = {
+    MediaPurpose.PROFILE_PHOTO: FACE,
+    MediaPurpose.COMMUNITY_AVATAR: FACE,
+    MediaPurpose.COMMUNITY_COVER: WIDE,
+    MediaPurpose.EVENT_COVER: WIDE,
+    MediaPurpose.POST: 1280,
+}
 
 Reader = Callable[[AsyncSession, User | None, uuid.UUID], Awaitable[bool]]
 _readers: dict[str, Reader] = {}
@@ -67,7 +83,43 @@ async def store(
     )
     await MediaRepository(session).add(media)
     await DatabaseStorage(session).put(media.storage_key, data)
+    if content_type.startswith("image/"):
+        await _keep_small(session, media, await _make_small(media, data))
     return media
+
+
+def _small_key(media: Media) -> str:
+    return f"{media.storage_key}-small"
+
+
+async def _make_small(media: Media, data: bytes) -> bytes | None:
+    side = SIDES.get(MediaPurpose(media.purpose))
+    return await asyncio.to_thread(small_copy, data, side) if side else None
+
+
+async def _keep_small(session: AsyncSession, media: Media, small: bytes | None) -> None:
+    media.thumb_key = _small_key(media) if small else media.storage_key
+    if small:
+        await DatabaseStorage(session).put(media.thumb_key, small)
+
+
+async def small(session: AsyncSession, media: Media) -> tuple[bytes, str]:
+    """The picture in the size pages show it in, and its type. Of one uploaded before there were smaller
+    copies it is made at the first request."""
+    if media.thumb_key and media.thumb_key != media.storage_key:
+        data = await DatabaseStorage(session).get(media.thumb_key)
+        if data is not None:
+            return data, "image/webp"
+    original, content_type = await content(session, media), media.content_type
+    if media.thumb_key or not content_type.startswith("image/"):
+        return original, content_type
+    made = await _make_small(media, original)
+    # Whoever comes at the same moment is answered as well, but only one keeps the copy.
+    free = await MediaRepository(session).get_free(media.id)
+    if free is not None and free.thumb_key is None:
+        await _keep_small(session, free, made)
+        await session.commit()
+    return (made, "image/webp") if made else (original, content_type)
 
 
 async def content(session: AsyncSession, media: Media) -> bytes:
@@ -79,7 +131,8 @@ async def content(session: AsyncSession, media: Media) -> bytes:
 
 async def discard(session: AsyncSession, rows: Sequence[Media]) -> None:
     """Deletes pictures that nothing points at any more, in the caller's transaction."""
-    keys = [key for row in rows for key in (row.storage_key, row.thumb_key) if key]
+    # The smaller copy may have been made since these rows were read.
+    keys = [key for row in rows for key in (row.storage_key, _small_key(row))]
     await MediaRepository(session).remove([row.id for row in rows])
     await DatabaseStorage(session).delete(keys)
 
